@@ -9,6 +9,7 @@
 
 #include "internal/ch32rv_pins.h"
 #include "ch32rv_version.h"
+#include "ch32rv_log.h"           /* log_e() .. log_v(), Core Debug Level */
 #include "internal/ch32rv_bus_clock.h"   /* CH32RV_HCLK_HZ, CH32RV_PCLK1_HZ / 2_HZ, CH32RV_ADC_CLOCK_OK */
 
 #if !CH32RV_ADC_CLOCK_OK

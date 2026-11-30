@@ -15,7 +15,10 @@ public:
      * begun it, so SerialUSB.begin() alone is enough. The baud rate is the
      * host's business; the argument exists for Serial compatibility. */
     void begin(unsigned long baud = 115200);
-    void end() {}
+    void end() { ch32rv_log_withdraw(this); }
+    /* arduino-esp32's: true makes this port the log port (ch32rv_log.h) whatever
+     * is begun later; false stops logging here. */
+    void setDebugOutput(bool on) { ch32rv_log_set_debug_output(this, on); }
     /* The buffers, borrowed transfers and onRx() / onRxData() /
      * onTxComplete() are CH32RVUsbDeviceBulkStream's; CDC's default
      * streamTermination ends write()'s data with a zero-length packet after

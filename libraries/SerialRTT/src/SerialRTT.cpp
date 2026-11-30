@@ -71,10 +71,12 @@ void CH32RVSerialRTT::begin(unsigned long baudrate, uint16_t config)
     memcpy(_SEGGER_RTT.id, "SEGGER RTT", 11);
 
     _started = true;
+    ch32rv_log_offer(this);     /* the newest port takes the log (ch32rv_log.h) */
 }
 
 void CH32RVSerialRTT::end()
 {
+    ch32rv_log_withdraw(this);
     /* The control block is left standing: a host that is already attached is
      * reading these offsets, and pulling them out from under it would look
      * like a corrupt stream rather than an end of one. */

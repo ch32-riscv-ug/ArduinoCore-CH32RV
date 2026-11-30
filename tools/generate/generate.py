@@ -275,6 +275,7 @@ MENU_HEADER = ("menu.part=Part Number\nmenu.clock=CPU Clock\nmenu.clocksrc=Clock
                + "menu.wdtautostart=Watchdog Auto Start\n"
                + "menu.erase=Erase All Flash Before Sketch Upload\n"
                + "menu.unprotect=Remove Read Protection Before Sketch Upload\n"
+               + "menu.DebugLevel=Core Debug Level\n"
                + "menu.stack=Stack Size\n"
                + "menu.stackcheck=Stack Check\n")
 
@@ -597,6 +598,30 @@ def unprotect_menu(board: str) -> list[str]:
     for key, label, args in UNPROTECT_MENU:
         lines.append(f"{board}.menu.unprotect.{key}={label}")
         lines.append(f"{board}.menu.unprotect.{key}.upload.unprotect_args={args}")
+    return lines
+
+
+# Core Debug Level (platform.txt build.code_debug -> CORE_DEBUG_LEVEL,
+# cores/arduino/ch32rv_log.h): which log_e() .. log_v() calls in the core and
+# libraries are compiled in. arduino-esp32's menu id, values and labels. None
+# first and the default: any level links the printf formatting (about 2.6-2.8
+# KB on V003 / V203, measured 2026-12-01) and about 50 bytes per log call,
+# too much to impose on a 16 KB part that never reads the log.
+DEBUG_LEVEL_MENU = (
+    ("none", "None", 0),
+    ("error", "Error", 1),
+    ("warn", "Warn", 2),
+    ("info", "Info", 3),
+    ("debug", "Debug", 4),
+    ("verbose", "Verbose", 5),
+)
+
+
+def debug_level_menu(board: str) -> list[str]:
+    lines = []
+    for key, label, level in DEBUG_LEVEL_MENU:
+        lines.append(f"{board}.menu.DebugLevel.{key}={label}")
+        lines.append(f"{board}.menu.DebugLevel.{key}.build.code_debug={level}")
     return lines
 
 
@@ -6250,6 +6275,8 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
     lines.append("")
     lines += unprotect_menu(board)
     lines.append("")
+    lines += debug_level_menu(board)
+    lines.append("")
     lines.append("")
     lines += stack_menu(board, LOADCODE_RAM[cfg["family"]][1] if loadcode else min_sram, bool(loadcode))
     lines.append("")
@@ -6454,7 +6481,8 @@ def main() -> int:
                                      remap, forbidden, variant_text)) + "\n"
         # and the Floating Point menu every board has
         flash = int(re.search(rf"^{board_id}\.upload\.maximum_size=(\d+)", text, re.M).group(1))
-        text += "\n" + "\n".join(rtlib_menu(board_id, flash) + parsefloat_menu(board_id)) + "\n"
+        text += "\n" + "\n".join(rtlib_menu(board_id, flash) + parsefloat_menu(board_id)
+                                    + debug_level_menu(board_id)) + "\n"
         # and XW where the series has it
         if SERIES_XW.get(series, False):
             text += f"{board_id}.build.march_xw=_xwchc\n"

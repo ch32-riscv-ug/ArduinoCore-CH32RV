@@ -12,6 +12,7 @@
 #include "internal/ch32rv_bus_clock.h"
 #include "internal/ch32rv_pins.h"
 #include "internal/ch32rv_printf.h"
+#include "ch32rv_log.h"
 #include "internal/ch32rv_ringbuffer.h"
 #include "internal/ch32rv_route.h"
 #include "CH32RVCallback.h"
@@ -173,6 +174,9 @@ public:
     void begin(unsigned long baudrate, uint16_t config, int rxPin, int txPin,
                bool invert = false);
     void end() override;
+    /* arduino-esp32's: true makes this port the log port (ch32rv_log.h) whatever
+     * is begun later; false stops logging here. */
+    void setDebugOutput(bool on) { ch32rv_log_set_debug_output(this, on); }
 
     int available(void) override;
     /* Room left in the transmit ring. Print declares it with a default of 0,

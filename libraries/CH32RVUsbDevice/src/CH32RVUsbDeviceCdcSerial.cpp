@@ -56,6 +56,7 @@ void CH32RVUsbDeviceCdcSerial::begin(unsigned long baud)
     if (!device().started()) {      /* the core may have begun it already */
         device().begin();
     }
+    ch32rv_log_offer(this);         /* the newest port takes the log (ch32rv_log.h) */
 }
 
 /* ---------------------------------------------------------- the stack's side */

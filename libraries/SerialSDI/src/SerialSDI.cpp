@@ -51,10 +51,12 @@ void CH32RVSerialSDI::begin(unsigned long baudrate, uint16_t config)
      * otherwise be read as a frame. */
     *CH32RV_DM_DATA0 = 0;
     _started = true;
+    ch32rv_log_offer(this);     /* the newest port takes the log (ch32rv_log.h) */
 }
 
 void CH32RVSerialSDI::end()
 {
+    ch32rv_log_withdraw(this);
     _started = false;
 }
 

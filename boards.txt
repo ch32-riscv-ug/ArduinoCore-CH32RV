@@ -31,6 +31,7 @@ menu.resetpin=Reset Pin
 menu.wdtautostart=Watchdog Auto Start
 menu.erase=Erase All Flash Before Sketch Upload
 menu.unprotect=Remove Read Protection Before Sketch Upload
+menu.DebugLevel=Core Debug Level
 menu.stack=Stack Size
 menu.stackcheck=Stack Check
 
@@ -180,6 +181,19 @@ CH32V002.menu.unprotect.none=Disabled (default)
 CH32V002.menu.unprotect.none.upload.unprotect_args=
 CH32V002.menu.unprotect.remove=Enabled (erases all flash)
 CH32V002.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32V002.menu.DebugLevel.none=None
+CH32V002.menu.DebugLevel.none.build.code_debug=0
+CH32V002.menu.DebugLevel.error=Error
+CH32V002.menu.DebugLevel.error.build.code_debug=1
+CH32V002.menu.DebugLevel.warn=Warn
+CH32V002.menu.DebugLevel.warn.build.code_debug=2
+CH32V002.menu.DebugLevel.info=Info
+CH32V002.menu.DebugLevel.info.build.code_debug=3
+CH32V002.menu.DebugLevel.debug=Debug
+CH32V002.menu.DebugLevel.debug.build.code_debug=4
+CH32V002.menu.DebugLevel.verbose=Verbose
+CH32V002.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32V002.menu.stack.512b=512 B (default)
@@ -370,6 +384,19 @@ CH32V003.menu.unprotect.none.upload.unprotect_args=
 CH32V003.menu.unprotect.remove=Enabled (erases all flash)
 CH32V003.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32V003.menu.DebugLevel.none=None
+CH32V003.menu.DebugLevel.none.build.code_debug=0
+CH32V003.menu.DebugLevel.error=Error
+CH32V003.menu.DebugLevel.error.build.code_debug=1
+CH32V003.menu.DebugLevel.warn=Warn
+CH32V003.menu.DebugLevel.warn.build.code_debug=2
+CH32V003.menu.DebugLevel.info=Info
+CH32V003.menu.DebugLevel.info.build.code_debug=3
+CH32V003.menu.DebugLevel.debug=Debug
+CH32V003.menu.DebugLevel.debug.build.code_debug=4
+CH32V003.menu.DebugLevel.verbose=Verbose
+CH32V003.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32V003.menu.stack.512b=512 B (default)
 CH32V003.menu.stack.512b.build.stack_size=512
@@ -538,6 +565,19 @@ CH32V004.menu.unprotect.none=Disabled (default)
 CH32V004.menu.unprotect.none.upload.unprotect_args=
 CH32V004.menu.unprotect.remove=Enabled (erases all flash)
 CH32V004.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32V004.menu.DebugLevel.none=None
+CH32V004.menu.DebugLevel.none.build.code_debug=0
+CH32V004.menu.DebugLevel.error=Error
+CH32V004.menu.DebugLevel.error.build.code_debug=1
+CH32V004.menu.DebugLevel.warn=Warn
+CH32V004.menu.DebugLevel.warn.build.code_debug=2
+CH32V004.menu.DebugLevel.info=Info
+CH32V004.menu.DebugLevel.info.build.code_debug=3
+CH32V004.menu.DebugLevel.debug=Debug
+CH32V004.menu.DebugLevel.debug.build.code_debug=4
+CH32V004.menu.DebugLevel.verbose=Verbose
+CH32V004.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32V004.menu.stack.512b=512 B (default)
@@ -727,6 +767,19 @@ CH32V005.menu.unprotect.none=Disabled (default)
 CH32V005.menu.unprotect.none.upload.unprotect_args=
 CH32V005.menu.unprotect.remove=Enabled (erases all flash)
 CH32V005.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32V005.menu.DebugLevel.none=None
+CH32V005.menu.DebugLevel.none.build.code_debug=0
+CH32V005.menu.DebugLevel.error=Error
+CH32V005.menu.DebugLevel.error.build.code_debug=1
+CH32V005.menu.DebugLevel.warn=Warn
+CH32V005.menu.DebugLevel.warn.build.code_debug=2
+CH32V005.menu.DebugLevel.info=Info
+CH32V005.menu.DebugLevel.info.build.code_debug=3
+CH32V005.menu.DebugLevel.debug=Debug
+CH32V005.menu.DebugLevel.debug.build.code_debug=4
+CH32V005.menu.DebugLevel.verbose=Verbose
+CH32V005.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32V005.menu.stack.512b=512 B (default)
@@ -973,6 +1026,19 @@ CH32V006.menu.unprotect.none.upload.unprotect_args=
 CH32V006.menu.unprotect.remove=Enabled (erases all flash)
 CH32V006.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32V006.menu.DebugLevel.none=None
+CH32V006.menu.DebugLevel.none.build.code_debug=0
+CH32V006.menu.DebugLevel.error=Error
+CH32V006.menu.DebugLevel.error.build.code_debug=1
+CH32V006.menu.DebugLevel.warn=Warn
+CH32V006.menu.DebugLevel.warn.build.code_debug=2
+CH32V006.menu.DebugLevel.info=Info
+CH32V006.menu.DebugLevel.info.build.code_debug=3
+CH32V006.menu.DebugLevel.debug=Debug
+CH32V006.menu.DebugLevel.debug.build.code_debug=4
+CH32V006.menu.DebugLevel.verbose=Verbose
+CH32V006.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32V006.menu.stack.512b=512 B (default)
 CH32V006.menu.stack.512b.build.stack_size=512
@@ -1202,6 +1268,19 @@ CH32V007.menu.unprotect.none.upload.unprotect_args=
 CH32V007.menu.unprotect.remove=Enabled (erases all flash)
 CH32V007.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32V007.menu.DebugLevel.none=None
+CH32V007.menu.DebugLevel.none.build.code_debug=0
+CH32V007.menu.DebugLevel.error=Error
+CH32V007.menu.DebugLevel.error.build.code_debug=1
+CH32V007.menu.DebugLevel.warn=Warn
+CH32V007.menu.DebugLevel.warn.build.code_debug=2
+CH32V007.menu.DebugLevel.info=Info
+CH32V007.menu.DebugLevel.info.build.code_debug=3
+CH32V007.menu.DebugLevel.debug=Debug
+CH32V007.menu.DebugLevel.debug.build.code_debug=4
+CH32V007.menu.DebugLevel.verbose=Verbose
+CH32V007.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32V007.menu.stack.512b=512 B (default)
 CH32V007.menu.stack.512b.build.stack_size=512
@@ -1422,6 +1501,19 @@ CH32V103.menu.unprotect.none=Disabled (default)
 CH32V103.menu.unprotect.none.upload.unprotect_args=
 CH32V103.menu.unprotect.remove=Enabled (erases all flash)
 CH32V103.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32V103.menu.DebugLevel.none=None
+CH32V103.menu.DebugLevel.none.build.code_debug=0
+CH32V103.menu.DebugLevel.error=Error
+CH32V103.menu.DebugLevel.error.build.code_debug=1
+CH32V103.menu.DebugLevel.warn=Warn
+CH32V103.menu.DebugLevel.warn.build.code_debug=2
+CH32V103.menu.DebugLevel.info=Info
+CH32V103.menu.DebugLevel.info.build.code_debug=3
+CH32V103.menu.DebugLevel.debug=Debug
+CH32V103.menu.DebugLevel.debug.build.code_debug=4
+CH32V103.menu.DebugLevel.verbose=Verbose
+CH32V103.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32V103.menu.stack.512b=512 B (default)
@@ -1707,6 +1799,19 @@ CH32V203.menu.unprotect.none.upload.unprotect_args=
 CH32V203.menu.unprotect.remove=Enabled (erases all flash)
 CH32V203.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32V203.menu.DebugLevel.none=None
+CH32V203.menu.DebugLevel.none.build.code_debug=0
+CH32V203.menu.DebugLevel.error=Error
+CH32V203.menu.DebugLevel.error.build.code_debug=1
+CH32V203.menu.DebugLevel.warn=Warn
+CH32V203.menu.DebugLevel.warn.build.code_debug=2
+CH32V203.menu.DebugLevel.info=Info
+CH32V203.menu.DebugLevel.info.build.code_debug=3
+CH32V203.menu.DebugLevel.debug=Debug
+CH32V203.menu.DebugLevel.debug.build.code_debug=4
+CH32V203.menu.DebugLevel.verbose=Verbose
+CH32V203.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32V203.menu.stack.512b=512 B (default)
 CH32V203.menu.stack.512b.build.stack_size=512
@@ -1933,6 +2038,19 @@ CH32V205.menu.unprotect.none=Disabled (default)
 CH32V205.menu.unprotect.none.upload.unprotect_args=
 CH32V205.menu.unprotect.remove=Enabled (erases all flash)
 CH32V205.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32V205.menu.DebugLevel.none=None
+CH32V205.menu.DebugLevel.none.build.code_debug=0
+CH32V205.menu.DebugLevel.error=Error
+CH32V205.menu.DebugLevel.error.build.code_debug=1
+CH32V205.menu.DebugLevel.warn=Warn
+CH32V205.menu.DebugLevel.warn.build.code_debug=2
+CH32V205.menu.DebugLevel.info=Info
+CH32V205.menu.DebugLevel.info.build.code_debug=3
+CH32V205.menu.DebugLevel.debug=Debug
+CH32V205.menu.DebugLevel.debug.build.code_debug=4
+CH32V205.menu.DebugLevel.verbose=Verbose
+CH32V205.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32V205.menu.stack.2k=2 KB (default)
@@ -2335,6 +2453,19 @@ CH32V208.menu.unprotect.none.upload.unprotect_args=
 CH32V208.menu.unprotect.remove=Enabled (erases all flash)
 CH32V208.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32V208.menu.DebugLevel.none=None
+CH32V208.menu.DebugLevel.none.build.code_debug=0
+CH32V208.menu.DebugLevel.error=Error
+CH32V208.menu.DebugLevel.error.build.code_debug=1
+CH32V208.menu.DebugLevel.warn=Warn
+CH32V208.menu.DebugLevel.warn.build.code_debug=2
+CH32V208.menu.DebugLevel.info=Info
+CH32V208.menu.DebugLevel.info.build.code_debug=3
+CH32V208.menu.DebugLevel.debug=Debug
+CH32V208.menu.DebugLevel.debug.build.code_debug=4
+CH32V208.menu.DebugLevel.verbose=Verbose
+CH32V208.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32V208.menu.stack.4k=4 KB (default)
 CH32V208.menu.stack.4k.build.stack_size=4096
@@ -2597,6 +2728,19 @@ CH32V303.menu.unprotect.none=Disabled (default)
 CH32V303.menu.unprotect.none.upload.unprotect_args=
 CH32V303.menu.unprotect.remove=Enabled (erases all flash)
 CH32V303.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32V303.menu.DebugLevel.none=None
+CH32V303.menu.DebugLevel.none.build.code_debug=0
+CH32V303.menu.DebugLevel.error=Error
+CH32V303.menu.DebugLevel.error.build.code_debug=1
+CH32V303.menu.DebugLevel.warn=Warn
+CH32V303.menu.DebugLevel.warn.build.code_debug=2
+CH32V303.menu.DebugLevel.info=Info
+CH32V303.menu.DebugLevel.info.build.code_debug=3
+CH32V303.menu.DebugLevel.debug=Debug
+CH32V303.menu.DebugLevel.debug.build.code_debug=4
+CH32V303.menu.DebugLevel.verbose=Verbose
+CH32V303.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32V303.menu.stack.2k=2 KB (default)
@@ -2891,6 +3035,19 @@ CH32V305.menu.unprotect.none.upload.unprotect_args=
 CH32V305.menu.unprotect.remove=Enabled (erases all flash)
 CH32V305.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32V305.menu.DebugLevel.none=None
+CH32V305.menu.DebugLevel.none.build.code_debug=0
+CH32V305.menu.DebugLevel.error=Error
+CH32V305.menu.DebugLevel.error.build.code_debug=1
+CH32V305.menu.DebugLevel.warn=Warn
+CH32V305.menu.DebugLevel.warn.build.code_debug=2
+CH32V305.menu.DebugLevel.info=Info
+CH32V305.menu.DebugLevel.info.build.code_debug=3
+CH32V305.menu.DebugLevel.debug=Debug
+CH32V305.menu.DebugLevel.debug.build.code_debug=4
+CH32V305.menu.DebugLevel.verbose=Verbose
+CH32V305.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32V305.menu.stack.2k=2 KB (default)
 CH32V305.menu.stack.2k.build.stack_size=2048
@@ -3184,6 +3341,19 @@ CH32V307.menu.unprotect.none=Disabled (default)
 CH32V307.menu.unprotect.none.upload.unprotect_args=
 CH32V307.menu.unprotect.remove=Enabled (erases all flash)
 CH32V307.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32V307.menu.DebugLevel.none=None
+CH32V307.menu.DebugLevel.none.build.code_debug=0
+CH32V307.menu.DebugLevel.error=Error
+CH32V307.menu.DebugLevel.error.build.code_debug=1
+CH32V307.menu.DebugLevel.warn=Warn
+CH32V307.menu.DebugLevel.warn.build.code_debug=2
+CH32V307.menu.DebugLevel.info=Info
+CH32V307.menu.DebugLevel.info.build.code_debug=3
+CH32V307.menu.DebugLevel.debug=Debug
+CH32V307.menu.DebugLevel.debug.build.code_debug=4
+CH32V307.menu.DebugLevel.verbose=Verbose
+CH32V307.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32V307.menu.stack.4k=4 KB (default)
@@ -3489,6 +3659,19 @@ CH32V317.menu.unprotect.none.upload.unprotect_args=
 CH32V317.menu.unprotect.remove=Enabled (erases all flash)
 CH32V317.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32V317.menu.DebugLevel.none=None
+CH32V317.menu.DebugLevel.none.build.code_debug=0
+CH32V317.menu.DebugLevel.error=Error
+CH32V317.menu.DebugLevel.error.build.code_debug=1
+CH32V317.menu.DebugLevel.warn=Warn
+CH32V317.menu.DebugLevel.warn.build.code_debug=2
+CH32V317.menu.DebugLevel.info=Info
+CH32V317.menu.DebugLevel.info.build.code_debug=3
+CH32V317.menu.DebugLevel.debug=Debug
+CH32V317.menu.DebugLevel.debug.build.code_debug=4
+CH32V317.menu.DebugLevel.verbose=Verbose
+CH32V317.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32V317.menu.stack.4k=4 KB (default)
 CH32V317.menu.stack.4k.build.stack_size=4096
@@ -3777,6 +3960,19 @@ CH32V407.menu.unprotect.none=Disabled (default)
 CH32V407.menu.unprotect.none.upload.unprotect_args=
 CH32V407.menu.unprotect.remove=Enabled (erases all flash)
 CH32V407.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32V407.menu.DebugLevel.none=None
+CH32V407.menu.DebugLevel.none.build.code_debug=0
+CH32V407.menu.DebugLevel.error=Error
+CH32V407.menu.DebugLevel.error.build.code_debug=1
+CH32V407.menu.DebugLevel.warn=Warn
+CH32V407.menu.DebugLevel.warn.build.code_debug=2
+CH32V407.menu.DebugLevel.info=Info
+CH32V407.menu.DebugLevel.info.build.code_debug=3
+CH32V407.menu.DebugLevel.debug=Debug
+CH32V407.menu.DebugLevel.debug.build.code_debug=4
+CH32V407.menu.DebugLevel.verbose=Verbose
+CH32V407.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32V407.menu.stack.4k=4 KB (default)
@@ -4083,6 +4279,19 @@ CH32V467.menu.unprotect.none.upload.unprotect_args=
 CH32V467.menu.unprotect.remove=Enabled (erases all flash)
 CH32V467.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32V467.menu.DebugLevel.none=None
+CH32V467.menu.DebugLevel.none.build.code_debug=0
+CH32V467.menu.DebugLevel.error=Error
+CH32V467.menu.DebugLevel.error.build.code_debug=1
+CH32V467.menu.DebugLevel.warn=Warn
+CH32V467.menu.DebugLevel.warn.build.code_debug=2
+CH32V467.menu.DebugLevel.info=Info
+CH32V467.menu.DebugLevel.info.build.code_debug=3
+CH32V467.menu.DebugLevel.debug=Debug
+CH32V467.menu.DebugLevel.debug.build.code_debug=4
+CH32V467.menu.DebugLevel.verbose=Verbose
+CH32V467.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32V467.menu.stack.4k=4 KB (default)
 CH32V467.menu.stack.4k.build.stack_size=4096
@@ -4360,6 +4569,19 @@ CH32X033.menu.unprotect.none.upload.unprotect_args=
 CH32X033.menu.unprotect.remove=Enabled (erases all flash)
 CH32X033.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32X033.menu.DebugLevel.none=None
+CH32X033.menu.DebugLevel.none.build.code_debug=0
+CH32X033.menu.DebugLevel.error=Error
+CH32X033.menu.DebugLevel.error.build.code_debug=1
+CH32X033.menu.DebugLevel.warn=Warn
+CH32X033.menu.DebugLevel.warn.build.code_debug=2
+CH32X033.menu.DebugLevel.info=Info
+CH32X033.menu.DebugLevel.info.build.code_debug=3
+CH32X033.menu.DebugLevel.debug=Debug
+CH32X033.menu.DebugLevel.debug.build.code_debug=4
+CH32X033.menu.DebugLevel.verbose=Verbose
+CH32X033.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32X033.menu.stack.1k=1 KB (default)
 CH32X033.menu.stack.1k.build.stack_size=1024
@@ -4589,6 +4811,19 @@ CH32X035.menu.unprotect.none.upload.unprotect_args=
 CH32X035.menu.unprotect.remove=Enabled (erases all flash)
 CH32X035.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32X035.menu.DebugLevel.none=None
+CH32X035.menu.DebugLevel.none.build.code_debug=0
+CH32X035.menu.DebugLevel.error=Error
+CH32X035.menu.DebugLevel.error.build.code_debug=1
+CH32X035.menu.DebugLevel.warn=Warn
+CH32X035.menu.DebugLevel.warn.build.code_debug=2
+CH32X035.menu.DebugLevel.info=Info
+CH32X035.menu.DebugLevel.info.build.code_debug=3
+CH32X035.menu.DebugLevel.debug=Debug
+CH32X035.menu.DebugLevel.debug.build.code_debug=4
+CH32X035.menu.DebugLevel.verbose=Verbose
+CH32X035.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32X035.menu.stack.1k=1 KB (default)
 CH32X035.menu.stack.1k.build.stack_size=1024
@@ -4802,6 +5037,19 @@ CH32X305.menu.unprotect.none=Disabled (default)
 CH32X305.menu.unprotect.none.upload.unprotect_args=
 CH32X305.menu.unprotect.remove=Enabled (erases all flash)
 CH32X305.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32X305.menu.DebugLevel.none=None
+CH32X305.menu.DebugLevel.none.build.code_debug=0
+CH32X305.menu.DebugLevel.error=Error
+CH32X305.menu.DebugLevel.error.build.code_debug=1
+CH32X305.menu.DebugLevel.warn=Warn
+CH32X305.menu.DebugLevel.warn.build.code_debug=2
+CH32X305.menu.DebugLevel.info=Info
+CH32X305.menu.DebugLevel.info.build.code_debug=3
+CH32X305.menu.DebugLevel.debug=Debug
+CH32X305.menu.DebugLevel.debug.build.code_debug=4
+CH32X305.menu.DebugLevel.verbose=Verbose
+CH32X305.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32X305.menu.stack.4k=4 KB (default)
@@ -5246,6 +5494,19 @@ CH32X315.menu.unprotect.none=Disabled (default)
 CH32X315.menu.unprotect.none.upload.unprotect_args=
 CH32X315.menu.unprotect.remove=Enabled (erases all flash)
 CH32X315.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32X315.menu.DebugLevel.none=None
+CH32X315.menu.DebugLevel.none.build.code_debug=0
+CH32X315.menu.DebugLevel.error=Error
+CH32X315.menu.DebugLevel.error.build.code_debug=1
+CH32X315.menu.DebugLevel.warn=Warn
+CH32X315.menu.DebugLevel.warn.build.code_debug=2
+CH32X315.menu.DebugLevel.info=Info
+CH32X315.menu.DebugLevel.info.build.code_debug=3
+CH32X315.menu.DebugLevel.debug=Debug
+CH32X315.menu.DebugLevel.debug.build.code_debug=4
+CH32X315.menu.DebugLevel.verbose=Verbose
+CH32X315.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32X315.menu.stack.4k=4 KB (default)
@@ -5840,6 +6101,19 @@ CH32L103.menu.unprotect.none.upload.unprotect_args=
 CH32L103.menu.unprotect.remove=Enabled (erases all flash)
 CH32L103.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32L103.menu.DebugLevel.none=None
+CH32L103.menu.DebugLevel.none.build.code_debug=0
+CH32L103.menu.DebugLevel.error=Error
+CH32L103.menu.DebugLevel.error.build.code_debug=1
+CH32L103.menu.DebugLevel.warn=Warn
+CH32L103.menu.DebugLevel.warn.build.code_debug=2
+CH32L103.menu.DebugLevel.info=Info
+CH32L103.menu.DebugLevel.info.build.code_debug=3
+CH32L103.menu.DebugLevel.debug=Debug
+CH32L103.menu.DebugLevel.debug.build.code_debug=4
+CH32L103.menu.DebugLevel.verbose=Verbose
+CH32L103.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32L103.menu.stack.1k=1 KB (default)
 CH32L103.menu.stack.1k.build.stack_size=1024
@@ -6077,6 +6351,19 @@ CH32M007.menu.unprotect.none.upload.unprotect_args=
 CH32M007.menu.unprotect.remove=Enabled (erases all flash)
 CH32M007.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32M007.menu.DebugLevel.none=None
+CH32M007.menu.DebugLevel.none.build.code_debug=0
+CH32M007.menu.DebugLevel.error=Error
+CH32M007.menu.DebugLevel.error.build.code_debug=1
+CH32M007.menu.DebugLevel.warn=Warn
+CH32M007.menu.DebugLevel.warn.build.code_debug=2
+CH32M007.menu.DebugLevel.info=Info
+CH32M007.menu.DebugLevel.info.build.code_debug=3
+CH32M007.menu.DebugLevel.debug=Debug
+CH32M007.menu.DebugLevel.debug.build.code_debug=4
+CH32M007.menu.DebugLevel.verbose=Verbose
+CH32M007.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32M007.menu.stack.512b=512 B (default)
 CH32M007.menu.stack.512b.build.stack_size=512
@@ -6282,6 +6569,19 @@ CH32M030.menu.unprotect.none.upload.unprotect_args=
 CH32M030.menu.unprotect.remove=Enabled (erases all flash)
 CH32M030.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32M030.menu.DebugLevel.none=None
+CH32M030.menu.DebugLevel.none.build.code_debug=0
+CH32M030.menu.DebugLevel.error=Error
+CH32M030.menu.DebugLevel.error.build.code_debug=1
+CH32M030.menu.DebugLevel.warn=Warn
+CH32M030.menu.DebugLevel.warn.build.code_debug=2
+CH32M030.menu.DebugLevel.info=Info
+CH32M030.menu.DebugLevel.info.build.code_debug=3
+CH32M030.menu.DebugLevel.debug=Debug
+CH32M030.menu.DebugLevel.debug.build.code_debug=4
+CH32M030.menu.DebugLevel.verbose=Verbose
+CH32M030.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32M030.menu.stack.512b=512 B (default)
 CH32M030.menu.stack.512b.build.stack_size=512
@@ -6461,6 +6761,19 @@ CH32M103.menu.unprotect.none=Disabled (default)
 CH32M103.menu.unprotect.none.upload.unprotect_args=
 CH32M103.menu.unprotect.remove=Enabled (erases all flash)
 CH32M103.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32M103.menu.DebugLevel.none=None
+CH32M103.menu.DebugLevel.none.build.code_debug=0
+CH32M103.menu.DebugLevel.error=Error
+CH32M103.menu.DebugLevel.error.build.code_debug=1
+CH32M103.menu.DebugLevel.warn=Warn
+CH32M103.menu.DebugLevel.warn.build.code_debug=2
+CH32M103.menu.DebugLevel.info=Info
+CH32M103.menu.DebugLevel.info.build.code_debug=3
+CH32M103.menu.DebugLevel.debug=Debug
+CH32M103.menu.DebugLevel.debug.build.code_debug=4
+CH32M103.menu.DebugLevel.verbose=Verbose
+CH32M103.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32M103.menu.stack.1k=1 KB (default)
@@ -6673,6 +6986,19 @@ CH32H415.menu.unprotect.none=Disabled (default)
 CH32H415.menu.unprotect.none.upload.unprotect_args=
 CH32H415.menu.unprotect.remove=Enabled (erases all flash)
 CH32H415.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32H415.menu.DebugLevel.none=None
+CH32H415.menu.DebugLevel.none.build.code_debug=0
+CH32H415.menu.DebugLevel.error=Error
+CH32H415.menu.DebugLevel.error.build.code_debug=1
+CH32H415.menu.DebugLevel.warn=Warn
+CH32H415.menu.DebugLevel.warn.build.code_debug=2
+CH32H415.menu.DebugLevel.info=Info
+CH32H415.menu.DebugLevel.info.build.code_debug=3
+CH32H415.menu.DebugLevel.debug=Debug
+CH32H415.menu.DebugLevel.debug.build.code_debug=4
+CH32H415.menu.DebugLevel.verbose=Verbose
+CH32H415.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32H415.menu.stack.16k=16 KB (default)
@@ -7052,6 +7378,19 @@ CH32H416.menu.unprotect.none.upload.unprotect_args=
 CH32H416.menu.unprotect.remove=Enabled (erases all flash)
 CH32H416.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
+CH32H416.menu.DebugLevel.none=None
+CH32H416.menu.DebugLevel.none.build.code_debug=0
+CH32H416.menu.DebugLevel.error=Error
+CH32H416.menu.DebugLevel.error.build.code_debug=1
+CH32H416.menu.DebugLevel.warn=Warn
+CH32H416.menu.DebugLevel.warn.build.code_debug=2
+CH32H416.menu.DebugLevel.info=Info
+CH32H416.menu.DebugLevel.info.build.code_debug=3
+CH32H416.menu.DebugLevel.debug=Debug
+CH32H416.menu.DebugLevel.debug.build.code_debug=4
+CH32H416.menu.DebugLevel.verbose=Verbose
+CH32H416.menu.DebugLevel.verbose.build.code_debug=5
+
 
 CH32H416.menu.stack.16k=16 KB (default)
 CH32H416.menu.stack.16k.build.stack_size=16384
@@ -7367,6 +7706,19 @@ CH32H417.menu.unprotect.none=Disabled (default)
 CH32H417.menu.unprotect.none.upload.unprotect_args=
 CH32H417.menu.unprotect.remove=Enabled (erases all flash)
 CH32H417.menu.unprotect.remove.upload.unprotect_args=--unprotect
+
+CH32H417.menu.DebugLevel.none=None
+CH32H417.menu.DebugLevel.none.build.code_debug=0
+CH32H417.menu.DebugLevel.error=Error
+CH32H417.menu.DebugLevel.error.build.code_debug=1
+CH32H417.menu.DebugLevel.warn=Warn
+CH32H417.menu.DebugLevel.warn.build.code_debug=2
+CH32H417.menu.DebugLevel.info=Info
+CH32H417.menu.DebugLevel.info.build.code_debug=3
+CH32H417.menu.DebugLevel.debug=Debug
+CH32H417.menu.DebugLevel.debug.build.code_debug=4
+CH32H417.menu.DebugLevel.verbose=Verbose
+CH32H417.menu.DebugLevel.verbose.build.code_debug=5
 
 
 CH32H417.menu.stack.16k=16 KB (default)
@@ -7797,5 +8149,17 @@ UIAPDUINO_V003_V14.menu.parsefloat.float=Float
 UIAPDUINO_V003_V14.menu.parsefloat.float.build.parse_defines=-DCH32RV_PARSE_FLOAT=3
 UIAPDUINO_V003_V14.menu.parsefloat.double=Double
 UIAPDUINO_V003_V14.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
+UIAPDUINO_V003_V14.menu.DebugLevel.none=None
+UIAPDUINO_V003_V14.menu.DebugLevel.none.build.code_debug=0
+UIAPDUINO_V003_V14.menu.DebugLevel.error=Error
+UIAPDUINO_V003_V14.menu.DebugLevel.error.build.code_debug=1
+UIAPDUINO_V003_V14.menu.DebugLevel.warn=Warn
+UIAPDUINO_V003_V14.menu.DebugLevel.warn.build.code_debug=2
+UIAPDUINO_V003_V14.menu.DebugLevel.info=Info
+UIAPDUINO_V003_V14.menu.DebugLevel.info.build.code_debug=3
+UIAPDUINO_V003_V14.menu.DebugLevel.debug=Debug
+UIAPDUINO_V003_V14.menu.DebugLevel.debug.build.code_debug=4
+UIAPDUINO_V003_V14.menu.DebugLevel.verbose=Verbose
+UIAPDUINO_V003_V14.menu.DebugLevel.verbose.build.code_debug=5
 UIAPDUINO_V003_V14.build.march_xw=_xwchc
 UIAPDUINO_V003_V14.build.svd=CH32V003

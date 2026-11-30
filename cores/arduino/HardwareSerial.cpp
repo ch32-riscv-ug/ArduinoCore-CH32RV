@@ -709,6 +709,9 @@ void CH32RVHardwareSerial::begin(unsigned long baudrate, uint16_t config)
 #if CH32RV_PCLK1_HZ == CH32RV_PCLK2_HZ
     const unsigned long brr = baudrate ? (CH32RV_PCLK1_HZ + baudrate / 2) / baudrate : 0;
     if (brr < 16 || brr > 0xFFFFul) {
+        log_e("Serial%u: %lu baud is out of reach at %lu Hz (%lu .. %lu)", _number, baudrate,
+              (unsigned long)CH32RV_PCLK1_HZ, (unsigned long)(CH32RV_PCLK1_HZ / 0xFFFFul),
+              (unsigned long)(CH32RV_PCLK1_HZ / 16u));
         return;
     }
     _brr = (uint16_t)brr;
@@ -717,6 +720,8 @@ void CH32RVHardwareSerial::begin(unsigned long baudrate, uint16_t config)
      * PCLK2 (the lower) / 16 at most, PCLK1 / 65535 at least. */
     if (!baudrate || (CH32RV_PCLK2_HZ + baudrate / 2) / baudrate < 16 ||
         (CH32RV_PCLK1_HZ + baudrate / 2) / baudrate > 0xFFFFul) {
+        log_e("Serial%u: %lu baud is out of reach (%lu .. %lu)", _number, baudrate,
+              (unsigned long)(CH32RV_PCLK1_HZ / 0xFFFFul), (unsigned long)(CH32RV_PCLK2_HZ / 16u));
         return;
     }
     _baud = baudrate;
@@ -728,15 +733,22 @@ void CH32RVHardwareSerial::begin(unsigned long baudrate, uint16_t config)
         /* No pins named: the fallback, this name's row on its default (or
          * fixed) pins. */
         if (USART_COUNT == 0) {
+            log_e("Serial%u: every USART is Disabled in the board menu", _number);
             return;            /* every USART is Disable on this board */
         }
         index = USART_COUNT == 1 ? 0 : _number;
         route = &usarts[index].def;
         if (route->pins[0] == CH32RV_ROUTE_NO_PIN) {
+            log_e("Serial%u: no default pins on this part; name them with setPins()", _number);
             return;            /* no default route: pins have to be named */
         }
     }
     bind(index, *route);       /* one call site: bind() is inlined once */
+    if (_slot) {
+        ch32rv_log_offer(this);    /* the newest port takes the log (ch32rv_log.h) */
+    } else {
+        log_e("Serial%u: could not open the USART", _number);
+    }
 }
 
 uint32_t CH32RVHardwareSerial::baudRate(void) const
@@ -756,9 +768,11 @@ void CH32RVHardwareSerial::begin(unsigned long baudrate, uint16_t config, int rx
         end();
     }
     if (invert) {
+        log_e("Serial%u: invert is not supported (no USART here inverts its lines)", _number);
         return;
     }
     if ((rxPin >= 0 || txPin >= 0) && !setPins(rxPin, txPin)) {
+        log_e("Serial%u: RX %d / TX %d is no route of an enabled USART", _number, rxPin, txPin);
         return;
     }
     begin(baudrate, config);
@@ -769,6 +783,7 @@ void CH32RVHardwareSerial::end(void)
     if (!_slot) {
         return;
     }
+    ch32rv_log_withdraw(this);
     flush();
     close();
 }

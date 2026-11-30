@@ -101,10 +101,12 @@ void CH32RVSerialDMDATA::begin(unsigned long baudrate, uint16_t config)
     _left = false;
     _host = false;
     _started = true;
+    ch32rv_log_offer(this);     /* the newest port takes the log (ch32rv_log.h) */
 }
 
 void CH32RVSerialDMDATA::end()
 {
+    ch32rv_log_withdraw(this);
     _started = false;
 }
 

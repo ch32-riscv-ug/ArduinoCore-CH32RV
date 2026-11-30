@@ -228,10 +228,12 @@ void CH32RVSerialDMSeq::begin(unsigned long baudrate, uint16_t config)
     _stale_calls = 0;
     _stale_limit = waitPolls();   /* the short wait: _host is false here */
     _started = true;
+    ch32rv_log_offer(this);     /* the newest port takes the log (ch32rv_log.h) */
 }
 
 void CH32RVSerialDMSeq::end()
 {
+    ch32rv_log_withdraw(this);
     _started = false;
 }
 

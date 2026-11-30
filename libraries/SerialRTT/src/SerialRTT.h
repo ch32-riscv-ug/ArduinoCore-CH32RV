@@ -21,6 +21,8 @@
  */
 #pragma once
 
+#include <Arduino.h>
+
 #include "internal/ch32rv_printf.h"
 #include "api/HardwareSerial.h"
 
@@ -61,6 +63,9 @@ public:
     void begin(unsigned long baudrate) override { begin(baudrate, 0); }
     void begin(unsigned long baudrate, uint16_t config) override;
     void end() override;
+    /* arduino-esp32's: true makes this port the log port (ch32rv_log.h) whatever
+     * is begun later; false stops logging here. */
+    void setDebugOutput(bool on) { ch32rv_log_set_debug_output(this, on); }
 
     int available(void) override;
     int peek(void) override;

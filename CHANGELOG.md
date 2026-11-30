@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) Log output for finding out why something did not work: `log_e()` / `log_w()` / `log_i()` / `log_d()` / `log_v()` and Tools > Core Debug Level, as arduino-esp32 has them (same menu, levels and line format, `[ms][E][file:line] func(): msg`). None, the default, compiles every log away (sizes unchanged); Error and above link printf (about 2.6-2.8 KB on V003 / V203). Lines go to the Serial-family port begun last (Serial, Serial1.., SerialUSB, SerialDMSeq, SerialRTT, SerialSDI, SerialDMDATA), or the one `setDebugOutput(true)` pins. HardwareSerial now says why begin() left a port closed (baud out of reach, no default pins, no route for the pins named, invert).
+- (JA) うまくいかなかった理由を調べるためのログ出力を足した: `log_e()` / `log_w()` / `log_i()` / `log_d()` / `log_v()` とツール → Core Debug Level（arduino-esp32 と同じメニュー・レベル・書式 `[ms][E][file:line] func(): msg`）。既定の None はログを全部消す（大きさは変わらない）。Error 以上は printf が入る（V003 / V203 で約 2.6〜2.8 KB）。出力先は最後に `begin()` した Serial 系（Serial、Serial1〜、SerialUSB、SerialDMSeq、SerialRTT、SerialSDI、SerialDMDATA）か、`setDebugOutput(true)` で固定した口。HardwareSerial の begin() が口を開けなかった理由（届かないボーレート、既定の端子が無い、指定の端子が経路に無い、invert）を出すようにした。
 
 ## 0.27.0
 - (EN) IDE 2's debugger shows the peripherals' registers by name and bit field (the Peripherals view): one SVD per family, generated from ch32-device-data's register tables (no vendor SVD), passed as debug.svd_file. A family's file lists every peripheral of the family, including ones the chosen part lacks.
