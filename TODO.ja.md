@@ -78,11 +78,23 @@
   - V203 + OEP: 開いてから 3.2 秒何も出ず、3 行がまとめて届く。スケッチも 191 / 99 ms 止まる。
   - [ch32rv] に報告した（UART は探す間も流す、hart を止めずに探す、開いただけでリセットしない）。直した build はベンチで確かめる。
     再現のスケッチと道具は scratchpad の monlat/。
-- [ ] **ライブラリのログ出力。** 今はコアと同梱のライブラリにログが一切無い。ログレベルを選べ、最後（か最初）に初期化した
-  シリアル系（Serial、SerialUSB、SerialDMSeq など）へ出す仕組みを作る。ESP32 の `log_e()` / `log_w()` / `log_i()` / `log_d()`
-  と Core Debug Level のメニューにそろえるのが候補（名前と形は比べてから決める。ESP の名前の別名ヘッダーは作らない）。
-  決めること: 出力先の選び方（最後に begin したもの / 最初 / 明示）、レベルのメニュー、0 にしたときコードが消えること
-  （flash と RAM の費用を測る）、割り込みの中からの出力、各ライブラリのどこにログを置くか。
+- [x] **ライブラリのログ出力。** 2026-12-01: `log_e` 〜 `log_v` と Core Debug Level（arduino-esp32 と同じメニュー・書式、既定 None）、
+  出力先は最後に `begin()` した Serial 系か `setDebugOutput(true)` の口（docs/logging.ja.md）。None は大きさが変わらない。
+  ログを入れた所: HardwareSerial の begin()、Wire。
+  - [ ] 残りのライブラリにログを入れる（黙って false / 0 を返して戻る所）: SPI、アナログ（analogRead / analogWrite / PWM の無い端子）、
+    pinMode の無い端子、attachInterrupt、tone、Servo、SoftwareSerial、CAN、USB Device / Host、SD / SD_MMC / FS、I2S、Network、
+    CH32RV* の各ライブラリ。失敗の理由が分かる文にし、スキャンのように普通に起きる失敗は Verbose にする。
+- [ ] **`_SEGGER_RTT` を RAM の決まった位置に置く（[ch32rv] の依頼、2026-12-01）。** monitor の Auto が RTT を探すとき、WCH-Link は
+  走行中にメモリを読めず、読むたびに halt する（1 回最低 7.4 ms、64 KiB の窓を探すと 8〜17 ms の止まりが約 11 秒続く。先頭 512 B
+  だけなら 7.4 ms × 3 回）。位置が決まっていれば、先頭の数百 B だけ探せば済む。今は CH32RV_DMA_MEM（.bss）で、番地は .data の
+  大きさで変わる。調べたこと: リンカーの並びが 3 種類（sections.ld、RAM から走る sections_loadcode.ld、H417 V5F の v5f/）で、
+  RAM の先頭は V205 の PIOC（.pioc_sram_low、使うときだけ 4 KiB）や、RAM から走る系列のベクタ表が使い、末尾はスタックの大きさ
+  のメニューや X035 の .pioc_sram_high で変わる。案（先頭の固定の予約の直後、RAM の末尾、ch32rv が ELF から番地を覚える）を
+  試作して、どの系列でも決まる番地になるかと費用を比べてから決め、[ch32rv] に読み方（固定の番地 / 系列ごとの表）を連絡する。
+- [ ] **SerialDMSeq の最初の行のかけら（[ch32rv] の依頼、2026-12-01）。** monitor がリセットせずに開くと、WCH-Link の attach が
+  DATA0 / DATA1 を上書きし（e339e339 / 1ffff7f0）、最初の行の前に出しかけのかけらが付く（`tick tick 5027`）。SerialDMSeq が
+  上書きされたフレームをどう扱うかを調べ、かけらを残さないようにできるか見る。ch32rv は手当てとして、リセットしないときは
+  郵便受けの経路の最初の行を捨てる案。
 - [ ] **V003 などでソフトウェア USB をアプリでも使う（独自実装、2026-11-30 ユーザー）。** UIAPduino のように USB を GPIO で
   ビットバングする板で、スケッチの実行中も USB を動かす。rv003usb は使わず、コアの独自実装にする。ch32rv と連携して
   次の 2 つをする:
