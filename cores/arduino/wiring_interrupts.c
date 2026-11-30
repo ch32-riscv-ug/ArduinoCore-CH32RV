@@ -39,6 +39,7 @@ static void ch32rv_exti_set(pin_size_t pin, PinStatus mode,
     const uint8_t bit = (uint8_t)CH32RV_PIN_BIT(pin);
 
     if (port >= CH32RV_PORT_COUNT || bit >= CH32RV_EXTI_LINES) {
+        log_e("attachInterrupt(%s): no EXTI line for this pin", digitalPinToName(pin));
         return;   /* no EXTI line for this bit */
     }
 

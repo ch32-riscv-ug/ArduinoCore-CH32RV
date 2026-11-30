@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) attachInterrupt() on a pin with no EXTI line, tone() on a pad the part lacks or while another pin is sounding, and Servo.attach() on a non-pin or with every servo slot in use now say so in the log (Core Debug Level).
+- (JA) EXTI の線の無い端子での attachInterrupt()、その品に無い端子や別の端子で鳴っている間の tone()、端子でない番号や枠が埋まっているときの Servo.attach() をログに出すようにした（Core Debug Level）。
 - (EN) SerialRTT is removed. A CH32's debug module cannot read memory while the hart runs (no system bus access), so every host read of the RTT ring halted the sketch for 7-15 ms, and the monitor's Auto halted it while searching for the block; the mailbox consoles (SerialDMSeq, SerialDMDATA, SerialSDI) never halt it. Use SerialDMSeq for a two-way debug console.
 - (JA) SerialRTT を外した。CH32 の debug module は走っている hart のメモリを読めない（system bus access が無い）ので、host が RTT のリングを読むたびにスケッチを 7〜15 ms 止め、monitor の Auto も制御ブロックを探す間に止めていた。郵便受けの経路（SerialDMSeq、SerialDMDATA、SerialSDI）は止めない。両方向のデバッグのコンソールには SerialDMSeq を使う。
 - (EN) SerialUSB (USB CDC) waits at most 250 ms for the host to take data, down from 1 s (as arduino-esp32's TinyUSB CDC): a PC that keeps the port open without reading no longer stalls the sketch for a second per write. `setTxTimeoutMs()` still sets it.

@@ -78,6 +78,7 @@ void tone(uint8_t pin, unsigned int frequency, unsigned long duration)
         /* Nothing to do: a pin that does not exist cannot be the one playing,
          * and stopping the tone that *is* playing would break the rule below
          * that a sounding tone on another pin wins. */
+        log_e("tone(%u): this part has no such pad", (unsigned)pin);
         return;
     }
     if (frequency == 0u) {
@@ -87,6 +88,8 @@ void tone(uint8_t pin, unsigned int frequency, unsigned long duration)
     /* AVR's rule: a tone already sounding on another pin wins. Without it a
      * library that forgets to call noTone() silently steals the speaker. */
     if (tone_pin != 0xFF && tone_pin != pin) {
+        log_w("tone(%s): a tone is already sounding on %s; call noTone() there first",
+              digitalPinToName(pin), digitalPinToName(tone_pin));
         return;
     }
 

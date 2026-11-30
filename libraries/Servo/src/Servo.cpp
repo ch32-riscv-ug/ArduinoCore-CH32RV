@@ -184,10 +184,12 @@ uint8_t Servo::attach(int pin)
 uint8_t Servo::attach(int pin, int min, int max)
 {
     if (pin < 0) {
+        log_e("Servo.attach(%d): not a pin", pin);
         return INVALID_SERVO;
     }
     pin = CH32RV_PIN_RESOLVE(pin);
     if (!ch32rv_pad_is_valid((uint8_t)pin)) {
+        log_e("Servo.attach(%d): this part has no such pad", pin);
         return INVALID_SERVO;
     }
     if (_index != INVALID_SERVO && slots[_index].owner != this) {
@@ -204,6 +206,8 @@ uint8_t Servo::attach(int pin, int min, int max)
         }
     }
     if (_index == INVALID_SERVO) {
+        log_e("Servo.attach(%s): all %u servos are in use (CH32RV_SERVO_MAX)", digitalPinToName((pin_size_t)pin),
+              (unsigned)CH32RV_SERVO_MAX);
         return INVALID_SERVO;
     }
 
