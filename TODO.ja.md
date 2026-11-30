@@ -25,7 +25,7 @@
   メニューの既定、USB の製品名の既定。
 
 ### 1b. デバッグを追加のインストールなしで（2026-11-30 調査）
-- [ ] 同梱の ch32rv の GDB サーバーを、IDE 2 と `arduino-cli debug` から使えるようにする（今は WCH 版の OpenOCD を利用者が入れて
+- [x] 同梱の ch32rv の GDB サーバーを、IDE 2 と `arduino-cli debug` から使えるようにする（2026-11-30 に済んだ: ch32rv 0.40.0〜0.43.0、`--optimize-for-debug`、SysTick の修正、family ごとの SVD。IDE 2 でユーザーが確認。docs/debugger.ja.md）（今は WCH 版の OpenOCD を利用者が入れて
   指定する形で、無いと「OpenOCD が見つかりません」）。調べたこと:
   - arduino-cli 1.6.0 の `debug` は `debug.server=openocd` だけを起動する。GDB に
     `target extended-remote | "<server.openocd.path>" -s <scripts_dir> --file <script>... -c "gdb_port pipe" -c "telnet_port 0"`
@@ -68,6 +68,22 @@
 - [ ] 英訳の対のずれを確かめる（`python3 tools/docs/pairdiff.py .`）。
 - [ ] ライセンス: 同梱しているベンダーのコード（EVT 由来のヘッダーなど）と外部のコードの表記と、LICENSE / NOTICE を確かめる。
 - [ ] CHANGELOG の正式版の節（何を約束するか、前の版からの移行の注意）を書く。
+
+## 要望（2026-11-30 ユーザー）
+
+- [ ] **monitor の出力が、接続の直後に少し出たあと 5 秒ほど止まり、遅れてまとめて出る。** 板・口（wchlink / oep / serial /
+  ch32rv-app）・source（Auto の uart / dmseq / rtt）のどれで起きるかをまず切り分ける。5 秒は OEP の再起動の検出（5 秒の無音）や
+  Auto の経路を探す間と同じ長さなので、そこから疑う。monitor は ch32rv の側なので、再現の条件が分かったら [ch32rv] に渡す。
+- [ ] **ライブラリのログ出力。** 今はコアと同梱のライブラリにログが一切無い。ログレベルを選べ、最後（か最初）に初期化した
+  シリアル系（Serial、SerialUSB、SerialDMSeq など）へ出す仕組みを作る。ESP32 の `log_e()` / `log_w()` / `log_i()` / `log_d()`
+  と Core Debug Level のメニューにそろえるのが候補（名前と形は比べてから決める。ESP の名前の別名ヘッダーは作らない）。
+  決めること: 出力先の選び方（最後に begin したもの / 最初 / 明示）、レベルのメニュー、0 にしたときコードが消えること
+  （flash と RAM の費用を測る）、割り込みの中からの出力、各ライブラリのどこにログを置くか。
+- [ ] **V003 などでソフトウェア USB をアプリでも使う。** UIAPduino のように rv003usb のブートローダーで書く板で、スケッチの実行中も
+  USB を動かし、HID でシリアル相当を流す（ホストの monitor から読める形）と、スケッチから（またはホストから）ブートモードへ
+  移す（書き込みのたびに外部の操作が要らなくなる）。決めること: rv003usb をアプリに持つ費用（flash / RAM / CPU 時間、
+  V003 の 16 KB に入るか）、USB の割り込みとほかの処理の両立、ch32rv の discovery / monitor / upload の対応（[ch32rv]）、
+  ブートローダーへの入り方（rv003usb の約束事）。
 
 ## 未実装の機能（一番先にやる。2026-11-14 ユーザー）
 
