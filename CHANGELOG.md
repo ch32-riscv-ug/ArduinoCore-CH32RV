@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) Fixed: each WCH-LinkE attach (monitor, debugger, target info) put SysTick's counter back to 0 when the core re-ran its clock setup, so code timing with the tick counter (delayMicroseconds(), a sketch's own measurement) saw one jump of a whole 32-bit wrap. SysTick is now set up once per start; millis() was not affected.
+- (JA) WCH-LinkE が接続するたび（monitor、デバッガ、target info）、コアがクロックの設定をやり直すときに SysTick のカウンタを 0 に戻していたため、tick のカウンタで時間を測るコード（delayMicroseconds()、スケッチ自身の計測）が 32 ビット 1 周分ずれていたのを直した。SysTick の設定は起動ごとに 1 回だけにした。millis() はずれていなかった。
 - (EN) attachInterrupt() on a pin with no EXTI line, tone() on a pad the part lacks or while another pin is sounding, and Servo.attach() on a non-pin or with every servo slot in use now say so in the log (Core Debug Level).
 - (JA) EXTI の線の無い端子での attachInterrupt()、その品に無い端子や別の端子で鳴っている間の tone()、端子でない番号や枠が埋まっているときの Servo.attach() をログに出すようにした（Core Debug Level）。
 - (EN) SerialRTT is removed. A CH32's debug module cannot read memory while the hart runs (no system bus access), so every host read of the RTT ring halted the sketch for 7-15 ms, and the monitor's Auto halted it while searching for the block; the mailbox consoles (SerialDMSeq, SerialDMDATA, SerialSDI) never halt it. Use SerialDMSeq for a two-way debug console.

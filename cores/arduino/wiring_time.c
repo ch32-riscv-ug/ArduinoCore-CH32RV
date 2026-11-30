@@ -338,7 +338,19 @@ void SystemInit(void)
 #endif
     }
 
-    /* 1 kHz tick off HCLK - or HCLK/8 on CH32V103, which cannot select. */
+    /* 1 kHz tick off HCLK - or HCLK/8 on CH32V103, which cannot select.
+     * Once: SystemInit() also runs again when a probe's attach rewrote the
+     * clock (the SysTick handler's clock guard) and after a sleep, and setting
+     * SysTick up again there put its counter back to 0 - ch32rv_ticks() users
+     * (delayMicroseconds(), a sketch timing with it) saw one jump of a whole
+     * 32-bit wrap per attach (WCH-LinkE, found by [ch32rv] 2026-12-01). The
+     * counter runs on HCLK whatever the clock was, so it stays as it is.
+     * Told by a flag in .bss, cleared by every start, not by SysTick's own
+     * enable bit: whether a reset clears the core-private SysTick is not
+     * something to lean on. */
+    static bool systick_set;
+    if (!systick_set) {
+    systick_set = true;
     CH32RV_SYSTICK_CTLR = 0u;
 #if !CH32RV_SYSTICK_V103
     CH32RV_SYSTICK_SR_CLEAR();
@@ -354,6 +366,7 @@ void SystemInit(void)
 #endif
     ch32rv_systick_compare(CH32RV_TICKS_PER_MS, 0u);
     ch32rv_systick_base = 0u;
+    }
     ch32rv_irq_enable(CH32RV_IRQN_SYSTICK);
 #if defined(CH32RV_HAS_VIO18) && defined(CH32RV_VIO18_MV)
     /* The VIO18 Supply menu: before setup() drives any of those pins. */
@@ -363,7 +376,7 @@ void SystemInit(void)
     /* STE is the whole configuration here: the other two bits do not exist
      * (writing 0x7 reads back 0x1), the PFIC enable above is what lets the
      * match through, and the source is fixed. EVT's SYSTICK_Interrupt example
-     * does exactly this. */
+     * does exactly this. Writing it again while it runs changes nothing. */
     CH32RV_SYSTICK_CTLR = CH32RV_SYSTICK_CTLR_STE;
 #else
     CH32RV_SYSTICK_CTLR = CH32RV_SYSTICK_CTLR_STE | CH32RV_SYSTICK_CTLR_STIE |
