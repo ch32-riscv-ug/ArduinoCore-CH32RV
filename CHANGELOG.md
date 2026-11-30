@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+
+## 0.25.0
 - (EN) `#include <pgmspace.h>` (the ESP8266 / ESP32 spelling) works: it is `<avr/pgmspace.h>` under that name (`PROGMEM`, `pgm_read_byte()`, `strcpy_P()`, ...). Flash and RAM share one address space, so these are plain reads.
 - (JA) `#include <pgmspace.h>`（ESP8266 / ESP32 の書き方）が使えるようにした。中身は `<avr/pgmspace.h>` と同じ（`PROGMEM`、`pgm_read_byte()`、`strcpy_P()` など）。flash と RAM は同じアドレス空間なので、どれも普通の読み出し。
 
