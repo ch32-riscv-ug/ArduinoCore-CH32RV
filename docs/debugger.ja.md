@@ -56,8 +56,13 @@ GDB のプロンプトが出たら、たとえば次のように使います。
 - **WCH-Link で monitor の Auto を開いたままだと、デバッグが待たされることがあります。** WCH-Link の monitor の Auto は、まだ
   Link を直接開くためです（OEP のプローブは monitor とデバッグが同じブローカーを通るので、開いたままで使えます）。WCH-Link では
   monitor を閉じてからデバッグを始めます。
-- **同じプローブで前のデバッグが残っていると、新しいデバッグが落ちることがあります**（ch32rv 0.40.0。2 つ目の利用者が来たときの
-  扱いを [ch32rv] で直している）。前のデバッグを止めてから始めます。
+- **デバッグ中は、同じプローブへのほかの接続を断ります**（ch32rv 0.41.0 から）。2 つ目のデバッグ、書き込み、情報の読み出しは、
+  すぐ exit 13 で止まります（`a gdb session (ch32rv pid N) is debugging the target on this probe ...`、WCH-Link の書き込みでは
+  `error[device-busy]: the probe holds its lock for another session ...`）。先にデバッグを終えてから書き込みます。monitor は
+  開いたままで構いません。前のデバッグの GDB が残っているとき（IDE やコマンドを強制終了したときなど）も同じエラーになるので、
+  そのプロセスを終わらせます。
+- **ブレークポイントで 20 秒ほど以上止めておくと、次の `continue` でブレークポイントに止まらないことがあります**（ch32rv 0.41.0、
+  V307 の WCH-LinkE で確認。15 秒までは止まる。[ch32rv] で調べている）。そのときはデバッグを始め直します。
 - ハードウェアのブレークポイントが無いコア（V203 など）のブレークポイントは、flash のページを書き換えて置きます。1 回に約 2 秒
   かかり、flash の書き換えの回数も使います。
 - 別の GDB サーバー（WCH の OpenOCD など）を使うときは、platform.local.txt で `debug.server.openocd.*` を上書きします。
@@ -70,5 +75,6 @@ GDB のプロンプトが出たら、たとえば次のように使います。
 | `Function "loop" not defined`、変数が `<optimized out>` | デバッグ用に最適化してビルドしたか |
 | 終了コード 14 と、プローブの候補の一覧 | プローブが 2 台以上つながっている。1 台にするか `-p` で選ぶ |
 | toolchain の path のエラー | ch32rv-toolchain の `bin/`（`riscv32-unknown-elf-gdb` がある）が入っているか |
+| 終了コード 13 と `a gdb session ... is debugging the target` | 同じプローブでデバッグが動いている。終えてから書き込む |
 | WCH-Link が開けない、待たされる | monitor など、同じ Link をほかのプロセスが開いていないか |
 | ブレークポイントの後に正しく動かない | セッションを始めた後に `load` したか |
