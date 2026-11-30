@@ -42,8 +42,8 @@ public:
      * port), the rest is dropped, like an unconnected UART. The return value
      * is what was queued. */
     size_t write(const uint8_t *buf, size_t size) override;
-    /* How long write() and flush() wait for the host to take data (1000 ms;
-     * 0 never waits). */
+    /* How long write() and flush() wait for the host to take data (250 ms, as
+     * arduino-esp32's TinyUSB CDC; 0 never waits). */
     void setTxTimeoutMs(uint32_t ms) { _txTimeoutMs = ms; }
     uint32_t txTimeoutMs() const { return _txTimeoutMs; }
     using Print::write;
@@ -89,7 +89,7 @@ protected:
 
 private:
     uint8_t _coding[7] = {0, 0, 0, 0, 0, 0, 8};
-    uint32_t _txTimeoutMs = 1000;
+    uint32_t _txTimeoutMs = 250;
     bool _bootTouch = true;
     uint8_t _pending = 0;                        /* notifications for usbDeliver() */
     CH32RVUsbDeviceCdcLineCoding _lineCoding;

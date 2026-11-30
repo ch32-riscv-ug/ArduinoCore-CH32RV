@@ -63,7 +63,7 @@ CDC, and troubleshooting. Every example has English and Japanese instructions.
 - **Only the keyboard layouts a sketch names are linked**; all 19 together
   would be about 17 KB.
 - **CDC is a `Stream`** (`print()` and the rest work as they are), and blocks until everything is written while a host
-  has the port open - up to `setTxTimeoutMs()` (1000 ms) without progress,
+  has the port open - up to `setTxTimeoutMs()` (250 ms) without progress,
   then the rest is dropped (EspUsbDevice does the same, but sends without a
   host that has the port open too). How this library
   follows EspUsbDevice v3 is in [docs/usb-espusbdevice-v3.ja.md](../../docs/usb-espusbdevice-v3.ja.md). It also takes the
