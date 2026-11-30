@@ -24,6 +24,24 @@
 - [ ] 既定値の見直し: 既定の端子（X035 の Serial の既定の PB10 が F8U6 に無い件を含む）、Optimize・Floating Point・Stack などの
   メニューの既定、USB の製品名の既定。
 
+### 1b. デバッグを追加のインストールなしで（2026-11-30 調査）
+- [ ] 同梱の ch32rv の GDB サーバーを、IDE 2 と `arduino-cli debug` から使えるようにする（今は WCH 版の OpenOCD を利用者が入れて
+  指定する形で、無いと「OpenOCD が見つかりません」）。調べたこと:
+  - arduino-cli 1.6.0 の `debug` は `debug.server=openocd` だけを起動する。GDB に
+    `target extended-remote | "<server.openocd.path>" -s <scripts_dir> --file <script>... -c "gdb_port pipe" -c "telnet_port 0"`
+    を渡し、サーバーは標準入出力で GDB と話す。`debug.port`（`-p` の口のアドレス）と、ボードのメニューの値（`build.ch32rv_chip`）は
+    設定の中で展開できる。
+  - IDE 2（vscode-arduino-tools）は `debug --info` の結果を cortex-debug の起動設定に写す。`server` が `servertype` になり、
+    `debug.cortex-debug.custom.*` で足した値も `servertype` だけはこれで上書きされる。`debug --info` に口を渡さないので、
+    IDE 2 では `debug.port` は空（プローブは自動で選ぶしかない）。
+  - cortex-debug の OpenOCD の起動: `-f <拡張>/support/openocd-helpers.tcl -c "gdb_port N" -c "tcl_port N" -c "telnet_port N"
+    -s <dir> -f <configFiles>...`。出力に `Info : ... Listening on port N for gdb connections` が出るのを待ち、TCP の N に GDB を
+    つなぐ。GDB からは `monitor reset halt`・`monitor halt`・`monitor gdb_sync` と `load`。TCL の口は RTT にだけ使う。
+  - 案: ch32rv が OpenOCD と同じ起動のされ方を受ける（標準入出力の `gdb_port pipe` と、TCP の `gdb_port N` と上の 1 行、
+    知らない `-c` は無視、`monitor reset halt` などを受ける）。コアは `debug.server.openocd.path` を同梱の ch32rv に向け、
+    チップと口は `scripts.N` の値で渡す（例 `ch32rv:chip={build.ch32rv_chip}`、`ch32rv:probe={debug.port}`）。
+    ほかの案（cortex-debug の `external` は IDE 2 では使えず arduino-cli でも動かない、利用者の OpenOCD のまま）と比べて決める。
+
 ### 2. 方針の判断（ユーザー）
 - [ ] 未実装の機能（docs/unimplemented.ja.md、優先 1 が 47 件）のうち、正式版に入れるものと後の版に回すものを決める。
 - [ ] 範囲の判断が要る項目（RTOS の port、EVT / SPL 互換、ベンダ IDE 互換、CH32F、無線 SoC、汎用ドライバの同梱、EVT のバイナリの
