@@ -17,7 +17,7 @@
 | [chip-caveats.ja.md](chip-caveats.ja.md) | 系列ごとの注意点。エラッタには無いが、知らないとつまずく振る舞いと、コアの対応、自分で書くときに要ること |
 | [usb.ja.md](usb.ja.md) | USB Device・Host・PD、サンプルの入口、配線・操作と USB 書き込み |
 | [debug-output.ja.md](debug-output.ja.md) | UART、SDI、RTT、DMDATA、DMSEQ の使い分け |
-| [debugger.ja.md](debugger.ja.md) | `arduino-cli debug` と GDB server の設定 |
+| [debugger.ja.md](debugger.ja.md) | `arduino-cli debug` と IDE 2 のデバッガ（同梱の ch32rv が GDB サーバー） |
 | [uiapduino-hid-upload.ja.md](uiapduino-hid-upload.ja.md) | UIAPduino の HID 書き込みと復旧 |
 | [small-sketch.ja.md](small-sketch.ja.md) | スケッチを小さくする: メニュー・出力の経路・書き方の効き目（測った値） |
 | [flash-size.ja.md](flash-size.ja.md) | flash 使用量の調査と削減 |

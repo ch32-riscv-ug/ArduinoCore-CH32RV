@@ -1,60 +1,42 @@
 # GDB デバッガ
 
-`arduino-cli debug` は source breakpoint、step、backtrace、変数の読み書きに使えます。
-この platform は GDB と設定 file `debug/ch32-riscv.cfg` を提供しますが、GDB server の OpenOCD は同梱しません。
+`arduino-cli debug` と Arduino IDE 2 のデバッガで、ブレークポイント、ステップ実行、バックトレース、変数の読み書きができます。
+GDB は ch32rv-toolchain に、GDB サーバーは同梱の ch32rv（0.40.0 から）に入っているので、**OpenOCD などを別に入れる必要は
+ありません**。WCH-Link と OEP のプローブの両方で使えます。
 
-## OpenOCD を同梱しない理由
+## しくみ
 
-mainline OpenOCD は WCH-Link の RISC-V interface を扱いません。利用できる WCH fork は対応 source を通常の公開 archive
-として配布しておらず、この project が GPL binary を再配布すると対応 source の提供責任も負います。そのため、
-利用者が MounRiver Studio または別の CH32 環境で導入した OpenOCD を明示指定します。
+arduino-cli と IDE 2（cortex-debug）は、GDB サーバーとして OpenOCD だけを起動できます。同梱の ch32rv は OpenOCD の引数で
+起動されると、OpenOCD と同じ形で GDB に応えます。
 
-Linux で WCH OpenOCD が `libjaylink.so.0` を要求する場合は、同じ配布物の library directory を
-`LD_LIBRARY_PATH` に加えます。
+| 起動するもの | GDB とのつなぎ方 |
+|---|---|
+| `arduino-cli debug` | 標準入出力（`-c "gdb_port pipe"`） |
+| IDE 2（cortex-debug） | TCP（`-c "gdb_port N"`。待ち受けを始めると `Info : Listening on port N for gdb connections` を出す） |
 
-## OpenOCD の指定
+- **チップ:** ボードメニューで選んだ品（Part Number が ANY なら系列）を渡します。
+- **プローブ:** `arduino-cli debug -p <口>` で選んだ口を渡します。IDE 2 は口を渡さないので、つながっている WCH-Link と OEP の
+  プローブが合わせて 1 台ならそれを使います。2 台以上なら、候補（`wchlink://…` / `oep://…`）を出してエラー（exit 14）に
+  なります。そのときは使わないプローブを外すか、`arduino-cli debug -p` で選びます。
+- **接続で flash は変わりません。** `load` で書くと、書き込みと同じ方法で書いて照合します。
+- monitor のコマンドは `reset halt`・`halt`・`reset`・`resume`・`gdb_sync` を受けます（IDE 2 の起動・リセットのボタンが使う）。
+- 設定は platform.txt の debug の節にあります。`debug/ch32rv.cfg` は ch32rv が読まない説明用のファイルです。
 
-`platform.txt` は編集しません。更新で置き換わるためです。
+## デバッグ用に最適化する
 
-```sh
-# shell 単位
-export PATH="<openocd-bin>:$PATH"
+既定の Optimize（`-Oz` と LTO）では、`loop()` が `main()` に埋め込まれてブレークポイントを置けず、変数も最適化で消えます。
+デバッグするスケッチは **IDE 2 のスケッチ → デバッグ用に最適化**（arduino-cli は `compile --optimize-for-debug`）でビルドします。
+`-Og` で LTO なしになり、Optimize のメニューより優先します。大きさは LTO ありの 1.4〜2.5 倍になります。
 
-# command 単位
-arduino-cli debug \
-  --debug-property server.openocd.path=/path/to/openocd \
-  --fqbn ch32-riscv-ug:ch32rv:CH32V003:part=CH32V003F4P6 \
-  -P wch-link ./MySketch
-```
-
-repository を Arduino hardware directory として直接使う場合は、GDB（ch32rv-toolchain の `bin/`）の directory も指定します。
-
-```sh
-arduino-cli debug \
-  --debug-property toolchain.path=/path/to/ch32rv-toolchain/bin/ \
-  --debug-property server.openocd.path=/path/to/openocd \
-  --fqbn ch32-riscv-ug:ch32rv:CH32V003:part=CH32V003F4P6 \
-  -P wch-link ./MySketch
-```
-
-恒久的な local override は platform root の `platform.local.txt` に置けます。
-
-```text
-debug.server.openocd.path=/path/to/openocd
-```
-
-## Debug session
+## arduino-cli で使う
 
 ```sh
-arduino-cli compile \
-  --fqbn ch32-riscv-ug:ch32rv:CH32V003:part=CH32V003F4P6 ./MySketch
-arduino-cli debug \
-  --fqbn ch32-riscv-ug:ch32rv:CH32V003:part=CH32V003F4P6 \
-  -P wch-link ./MySketch
+arduino-cli compile --optimize-for-debug --fqbn ch32-riscv-ug:ch32rv:CH32V203:part=CH32V203C8T6 ./MySketch
+arduino-cli debug --fqbn ch32-riscv-ug:ch32rv:CH32V203:part=CH32V203C8T6 \
+  -P wch-link -p wchlink://<serial> ./MySketch
 ```
 
-WCH OpenOCD は attach 時に reset 停止用の instruction を flash 先頭へ書くため、GDB prompt が出たら必ず
-`load` で sketch を書き戻します。
+GDB のプロンプトが出たら、たとえば次のように使います。
 
 ```text
 (gdb) monitor reset halt
@@ -63,16 +45,29 @@ WCH OpenOCD は attach 時に reset 停止用の instruction を flash 先頭へ
 (gdb) continue
 ```
 
-debug 終了後の board には最後に `load` した image が残ります。通常の書き込みへ戻す場合は
-`arduino-cli upload` を実行します。
+デバッグを終えた後の板には、最後に `load` したイメージが残ります。
+
+## IDE 2 で使う
+
+ツール → プログラマで WCH-Link を選び、スケッチ → デバッグを開始します。デバッグに使うプローブは 1 台だけつないでおきます。
+
+## 注意
+
+- **WCH-Link で monitor の Auto を開いたままだと、デバッグが待たされることがあります。** WCH-Link の monitor の Auto は、まだ
+  Link を直接開くためです（OEP のプローブは monitor とデバッグが同じブローカーを通るので、開いたままで使えます）。WCH-Link では
+  monitor を閉じてからデバッグを始めます。
+- **ハードウェアのブレークポイントが無いコア（V203 など）では、今はブレークポイントで止めると接続が切れます**（ch32rv 0.40.0。
+  GDB が flash の番地にハードウェアのブレークポイントを使おうとして失敗する。[ch32rv] で修正中）。V307 など、トリガーのある
+  コアでは使えます。トリガーの無いコアのブレークポイントは flash のページを書き換えるので、1 回に約 2 秒かかります。
+- 別の GDB サーバー（WCH の OpenOCD など）を使うときは、platform.local.txt で `debug.server.openocd.*` を上書きします。
 
 ## よくあるエラー
 
 | 症状 | 確認すること |
 |---|---|
 | `Debugging not supported for board` | 正しい platform / FQBN を使っているか |
-| `GDB server ... is not supported` | arduino-cli の server 名は `openocd` か |
-| toolchain path のエラー | ch32rv-toolchain の `bin/`（`riscv32-unknown-elf-gdb` がある）を `toolchain.path` に渡したか |
-| `libjaylink.so.0` が無い | WCH OpenOCD と同じ配布物の library path を設定したか |
-| `WCH-Link not found` | 他 process が probe を保持していないか |
-| breakpoint 後に正常実行しない | session 開始後に `load` したか |
+| `Function "loop" not defined`、変数が `<optimized out>` | デバッグ用に最適化してビルドしたか |
+| 終了コード 14 と、プローブの候補の一覧 | プローブが 2 台以上つながっている。1 台にするか `-p` で選ぶ |
+| toolchain の path のエラー | ch32rv-toolchain の `bin/`（`riscv32-unknown-elf-gdb` がある）が入っているか |
+| WCH-Link が開けない、待たされる | monitor など、同じ Link をほかのプロセスが開いていないか |
+| ブレークポイントの後に正しく動かない | セッションを始めた後に `load` したか |

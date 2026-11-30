@@ -6,6 +6,10 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) Debugging needs no OpenOCD any more: `arduino-cli debug` and IDE 2's debugger use the bundled ch32rv 0.40.0 as the GDB server, over a WCH-Link or an OEP probe. The board menu's part is passed; the probe is `arduino-cli debug -p`'s port, or in IDE 2 the one probe attached (with two or more it lists them and stops). `load` writes and verifies the sketch; attaching changes nothing in flash. debug/ch32-riscv.cfg (WCH's OpenOCD) is gone; platform.local.txt can still point debug.server.openocd.* at another server. Known: on cores without hardware breakpoints (V203 and others) a breakpoint currently drops the connection (being fixed in ch32rv); with a WCH-Link, close the monitor's Auto source before debugging.
+- (JA) デバッグに OpenOCD が要らなくなった。`arduino-cli debug` と IDE 2 のデバッガは、同梱の ch32rv 0.40.0 を GDB サーバーとして使う（WCH-Link と OEP のプローブ）。チップはボードメニューの品、プローブは `arduino-cli debug -p` の口、IDE 2 ではつながっている 1 台（2 台以上なら一覧を出して止まる）。`load` はスケッチを書いて照合する。接続で flash は変わらない。WCH の OpenOCD 用の debug/ch32-riscv.cfg は消した（platform.local.txt で debug.server.openocd.* を別のサーバーに向けることはできる）。既知の問題: ハードウェアのブレークポイントが無いコア（V203 など）では、今はブレークポイントで止めると接続が切れる（ch32rv で修正中）。WCH-Link では、monitor の Auto を閉じてからデバッグする。
+- (EN) IDE 2's Sketch > Optimize for Debugging (`arduino-cli compile --optimize-for-debug`) works: -Og without LTO instead of the Optimize menu's level, so loop() and variables stay visible to GDB.
+- (JA) IDE 2 のスケッチ → デバッグ用に最適化（`arduino-cli compile --optimize-for-debug`）が効くようにした。Optimize のメニューの代わりに -Og で LTO なしにし、loop() や変数が GDB から見える。
 
 ## 0.25.0
 - (EN) `#include <pgmspace.h>` (the ESP8266 / ESP32 spelling) works: it is `<avr/pgmspace.h>` under that name (`PROGMEM`, `pgm_read_byte()`, `strcpy_P()`, ...). Flash and RAM share one address space, so these are plain reads.

@@ -64,7 +64,15 @@ build.lto_flags=
 # bitcode); the libraries are machine code, which is what keeps the core's
 # sbrk() and _exit() in the link when libc asks for them after LTO.
 build.optimize_flags=-Oz -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
-compiler.common_flags={compiler.target_flags} -march={compiler.march} -mabi={build.mabi} -g -MMD -ffunction-sections -fdata-sections {compiler.warning_flags} {build.optimize_flags}
+# IDE 2's Sketch > Optimize for Debugging and `arduino-cli compile
+# --optimize-for-debug` pick compiler.optimization_flags.debug instead of
+# .release: -Og with no LTO, so loop() and the sketch's variables stay where
+# GDB can see them (with the menu's -Oz LTO, loop() is folded into main() and
+# a breakpoint on it cannot be set). Larger: no LTO is 1.4-2.5 times the size.
+compiler.optimization_flags.release={build.optimize_flags}
+compiler.optimization_flags.debug=-Og
+compiler.optimization_flags={compiler.optimization_flags.release}
+compiler.common_flags={compiler.target_flags} -march={compiler.march} -mabi={build.mabi} -g -MMD -ffunction-sections -fdata-sections {compiler.warning_flags} {compiler.optimization_flags}
 # api/deprecated-avr-comp is on the include path so that <avr/dtostrf.h> and
 # <avr/pgmspace.h> resolve the way AVR sketches spell them. ArduinoCore-API
 # ships those headers for exactly that reason, and samd/renesas add the same
@@ -187,7 +195,7 @@ recipe.ar.pattern="{compiler.path}{compiler.ar.cmd}" rcs "{archive_file_path}" "
 # order the sketch includes them, and one library's archive may need
 # another's that came earlier (a sketch with NetworkClientSecure.h before
 # Network.h).
-recipe.c.combine.pattern="{compiler.path}{compiler.c.cmd}" {compiler.target_flags} -march={compiler.march} -mabi={build.mabi} -ffunction-sections -fdata-sections {build.optimize_flags} -nostartfiles {compiler.ld_flags} {build.lto_flags} {compiler.c.elf.extra_flags} -Wl,--gc-sections {build.ld_layout_flags} "-L{build.core.path}" "-L{build.variant.path}" "-T{build.variant.path}/{build.ldscript}" "-Wl,--defsym=__stack_size={build.stack_size}" "-Wl,-Map,{build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf" -Wl,--start-group {object_files} "{build.path}/{archive_file}" {compiler.libs} -Wl,--end-group
+recipe.c.combine.pattern="{compiler.path}{compiler.c.cmd}" {compiler.target_flags} -march={compiler.march} -mabi={build.mabi} -ffunction-sections -fdata-sections {compiler.optimization_flags} -nostartfiles {compiler.ld_flags} {build.lto_flags} {compiler.c.elf.extra_flags} -Wl,--gc-sections {build.ld_layout_flags} "-L{build.core.path}" "-L{build.variant.path}" "-T{build.variant.path}/{build.ldscript}" "-Wl,--defsym=__stack_size={build.stack_size}" "-Wl,-Map,{build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf" -Wl,--start-group {object_files} "{build.path}/{archive_file}" {compiler.libs} -Wl,--end-group
 recipe.objcopy.hex.pattern="{compiler.path}{compiler.objcopy.cmd}" -O ihex "{build.path}/{build.project_name}.elf" "{build.path}/{build.project_name}.hex"
 recipe.objcopy.bin.pattern="{compiler.path}{compiler.objcopy.cmd}" -O binary "{build.path}/{build.project_name}.elf" "{build.path}/{build.project_name}.bin"
 
@@ -342,21 +350,25 @@ pluggable_monitor.pattern.ch32rv-hid="{runtime.tools.ch32rv.path}/ch32rv" arduin
 pluggable_monitor.pattern.ch32rv-bootloader="{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-bootloader
 
 # ---------------------------------------------------------------- debug
-# `arduino-cli debug` (and the IDE's debugger) drive GDB plus a GDB server.
-# arduino-cli only understands `debug.server=openocd`, and it launches it as
-#   openocd -s <scripts_dir> --file <script> -c "gdb_port pipe" -c "telnet_port 0"
-# so the server speaks the GDB remote protocol on stdio, not a socket.
+# `arduino-cli debug` and the IDE's debugger (IDE 2: vscode-arduino-tools ->
+# cortex-debug) drive GDB plus a GDB server, and both know only
+# `debug.server=openocd`. The bundled ch32rv is that server: started with
+# OpenOCD's arguments (ch32rv 0.40.0) it serves GDB the way OpenOCD would -
+#   arduino-cli:   ch32rv -s <scripts_dir> --file <scripts.N>... -c "gdb_port pipe" -c "telnet_port 0"
+#                  (the remote protocol on stdio)
+#   cortex-debug:  ch32rv -f <its helpers.tcl> -c "gdb_port N" -c "tcl_port M" ... -f <scripts.N>...
+#                  (TCP port N; "Info : Listening on port N for gdb connections")
+# - with `load` (flash written and verified as an upload does), and the
+# monitor commands GDB and cortex-debug send (reset halt, halt, reset, resume,
+# gdb_sync). Attaching changes nothing in flash. It is a client of the probe's
+# broker, as `ch32rv gdb` is, so an OEP probe's monitor can stay open.
 #
-# **This platform does not ship OpenOCD.** A stock one cannot drive a WCH-Link
-# at all - mainline has no `wlinke` adapter driver - and WCH does not publish
-# the source of the build that can. So the binary is looked up on PATH, the way
-# compiler.path already does it, and only the configuration is ours.
-#
-# Point it at one you already have (MounRiver Studio's, or the one another CH32
-# core installed) without editing this file:
-#   platform.local.txt:  debug.server.openocd.path=/path/to/openocd
-#   arduino-cli debug --debug-property server.openocd.path=/path/to/openocd
-# docs/debugger.ja.md has the per-OS locations and the rest of the recipe.
+# Unknown -c commands and files are ignored; the `ch32rv:` entries are its
+# settings. chip: the part (or series) the board menu chose. probe: the port
+# `arduino-cli debug -p` names; IDE 2 passes none, so it stays "{debug.port}",
+# which ch32rv takes as unset: then the one WCH-Link or OEP probe attached is
+# used, and with two or more ch32rv lists them and exits 14.
+# docs/debugger.ja.md has the recipe.
 debug.executable={build.path}/{build.project_name}.elf
 # GDB comes with the toolchain (ch32rv-toolchain's bin/riscv32-unknown-elf-gdb).
 # arduino-cli's "gcc" toolchain type is the one that drives a GDB.
@@ -364,6 +376,9 @@ debug.toolchain=gcc
 debug.toolchain.prefix=riscv32-unknown-elf
 debug.toolchain.path={runtime.tools.ch32rv-toolchain.path}/bin/
 debug.server=openocd
-debug.server.openocd.path=openocd
+debug.server.openocd.path={runtime.tools.ch32rv.path}/ch32rv
+debug.server.openocd.path.windows={runtime.tools.ch32rv.path}/ch32rv.exe
 debug.server.openocd.scripts_dir={runtime.platform.path}/debug
-debug.server.openocd.script={runtime.platform.path}/debug/ch32-riscv.cfg
+debug.server.openocd.scripts.0={runtime.platform.path}/debug/ch32rv.cfg
+debug.server.openocd.scripts.1=ch32rv:chip={build.ch32rv_chip}
+debug.server.openocd.scripts.2=ch32rv:probe={debug.port}
