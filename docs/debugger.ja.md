@@ -53,14 +53,18 @@ GDB のプロンプトが出たら、たとえば次のように使います。
 
 ## 注意
 
-- **WCH-Link で monitor の Auto を開いたままだと、デバッグが待たされることがあります。** WCH-Link の monitor の Auto は、まだ
-  Link を直接開くためです（OEP のプローブは monitor とデバッグが同じブローカーを通るので、開いたままで使えます）。WCH-Link では
-  monitor を閉じてからデバッグを始めます。
-- **デバッグ中は、同じプローブへのほかの接続を断ります**（ch32rv 0.41.0 から）。2 つ目のデバッグ、書き込み、情報の読み出しは、
-  すぐ exit 13 で止まります（`a gdb session (ch32rv pid N) is debugging the target on this probe ...`、WCH-Link の書き込みでは
-  `error[device-busy]: the probe holds its lock for another session ...`）。先にデバッグを終えてから書き込みます。monitor は
-  開いたままで構いません。前のデバッグの GDB が残っているとき（IDE やコマンドを強制終了したときなど）も同じエラーになるので、
-  そのプロセスを終わらせます。
+- **デバッグ中は、同じプローブへのほかの接続を断ります**（ch32rv 0.42.0 から WCH-Link も同じ）。2 つ目のデバッグ、書き込み、
+  情報の読み出しは、すぐ次のエラー（exit 13）で止まります。先にデバッグを終えてから書き込みます。
+
+  ```
+  a gdb session (ch32rv pid N) is debugging the target on this probe; nothing else may attach while it runs
+  ```
+
+  前のデバッグの GDB が残っているとき（IDE やコマンドを強制終了したときなど）も、この pid を名指したエラーになるので、そのプロセス
+  を終わらせます。
+- **monitor:** OEP のプローブでは、monitor を開いたままデバッグできます（同じブローカーを通る）。WCH-Link では、monitor の Auto
+  がまだ Link を直接使うので、デバッグ中に開くと 10 秒ほど待ったあと UART だけを読みます（`warning: reading the UART only;
+  the debug paths did not open ...`）。SerialDMSeq や RTT の出力は、デバッグを終えて monitor を開き直すと読めます。
 - 止めている間も SysTick は数え続けるので、`continue` の後の `millis()` は止めていた時間の分だけ進みます。2^32 tick（144 MHz で
   約 30 秒、48 MHz で約 89 秒）以上止めると、その周回の分は `millis()` に入りません（32 ビットで数えるため）。
 - ハードウェアのブレークポイントが無いコア（V203 など）のブレークポイントは、flash のページを書き換えて置きます。1 回に約 2 秒
