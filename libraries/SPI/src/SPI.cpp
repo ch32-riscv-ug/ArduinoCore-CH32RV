@@ -313,6 +313,7 @@ void CH32RVSPIClass::begin()
     }
 #if CH32RV_SPI_SINGLE
     if (SPI_COUNT == 0) {
+        log_e("SPI%s: the SPI is Disabled in the board menu", ch32rv_log_suffix(_number));
         return;                /* the SPI is Disable on this board */
     }
     /* Its own constant rather than &spis[0].def: a pointer into the table
@@ -326,6 +327,7 @@ void CH32RVSPIClass::begin()
 #endif
     const uint8_t index = 0;
     if (!_want && def.pins[0] == CH32RV_ROUTE_NO_PIN) {
+        log_e("SPI%s: no default pins on this part; name them with setPins()", ch32rv_log_suffix(_number));
         return;                /* no default route: pins have to be named */
     }
     const ch32rv_route_t *route = _want ? _want : &def;
@@ -336,11 +338,13 @@ void CH32RVSPIClass::begin()
         /* No pins named: the fallback, this name's row on its default (or
          * fixed) pins. */
         if (SPI_COUNT == 0) {
+            log_e("SPI%s: every SPI is Disabled in the board menu", ch32rv_log_suffix(_number));
             return;            /* every SPI is Disable on this board */
         }
         index = _number;
         route = &spis[index].def;
         if (route->pins[0] == CH32RV_ROUTE_NO_PIN) {
+            log_e("SPI%s: no default pins on this part; name them with setPins()", ch32rv_log_suffix(_number));
             return;            /* no default route: pins have to be named */
         }
     }
@@ -348,6 +352,7 @@ void CH32RVSPIClass::begin()
         index = 0;             /* the only instance: lets the table fold to constants */
     }
     if (owner[index] && owner[index] != this) {
+        log_e("SPI%s: that SPI is already used by another SPIClass instance", ch32rv_log_suffix(_number));
         return;
     }
 #endif
@@ -693,22 +698,29 @@ void async_release(const SpiDma &d, AsyncRun &run)
 bool CH32RVSPIClass::transferAsync(const void *send, void *recv, size_t bytes)
 {
     if (!_started || _periph || SPI_COUNT == 0 || (_three && recv)) {
+        log_e("SPI%s: transferAsync() needs a begun controller%s", ch32rv_log_suffix(_number),
+              (_three && recv) ? " (and a receive buffer has no MISO in 3-wire mode)" : "");
         return false;
     }
     const uint8_t index = index_of(_slot);
     const SpiDma &d = spi_dma[index];
     AsyncRun &run = async_runs[index];
     if (d.tx.ch == 0u || run.busy) {
+        log_e("SPI%s: transferAsync(): %s", ch32rv_log_suffix(_number), run.busy ? "a transfer is still running" : "this SPI has no DMA channel");
         return false;
     }
     if (bytes == 0) {
         return true;
     }
     if (!ch32rv_dma_claim(d.tx.dma, d.tx.channel)) {
+        log_e("SPI%s: transferAsync(): DMA%u channel %u is taken by something else", ch32rv_log_suffix(_number),
+              (unsigned)d.tx.dma, (unsigned)d.tx.channel);
         return false;
     }
     if (recv && !ch32rv_dma_claim(d.rx.dma, d.rx.channel)) {
         ch32rv_dma_release(d.tx.dma, d.tx.channel);
+        log_e("SPI%s: transferAsync(): DMA%u channel %u is taken by something else", ch32rv_log_suffix(_number),
+              (unsigned)d.rx.dma, (unsigned)d.rx.channel);
         return false;
     }
     ch32rv_dma_open(&d.tx);
@@ -817,11 +829,13 @@ uint8_t CH32RVSPIClass::peripheral_transfer(uint8_t data)
 bool CH32RVSPIClass::setRoute(uint8_t route)
 {
     if (SPI_COUNT == 0) {
+        log_e("SPI%s: every SPI is Disabled in the board menu", ch32rv_log_suffix(_number));
         return false;
     }
     const RouteSet &set = route_sets[SPI_COUNT == 1 ? 0 : _number];
     const int r = ch32rv_route_find(set.rows, set.count, route);
     if (r < 0) {
+        log_e("SPI%s: no route %u", ch32rv_log_suffix(_number), (unsigned)route);
         return false;
     }
     return setPins(set.rows[r].pins[0], set.rows[r].pins[1], set.rows[r].pins[2]);
@@ -836,8 +850,13 @@ static bool debug_locked(int pin)
 
 bool CH32RVSPIClass::setPins(int sck, int miso, int mosi)
 {
-    if (sck < 0 || miso < 0 || mosi < 0 || sck > 0xFE || miso > 0xFE || mosi > 0xFE ||
-        debug_locked(sck) || debug_locked(miso) || debug_locked(mosi)) {
+    if (sck < 0 || miso < 0 || mosi < 0 || sck > 0xFE || miso > 0xFE || mosi > 0xFE) {
+        log_e("SPI%s: SCK %d / MISO %d / MOSI %d is not a pin", ch32rv_log_suffix(_number), sck, miso, mosi);
+        return false;
+    }
+    if (debug_locked(sck) || debug_locked(miso) || debug_locked(mosi)) {
+        log_e("SPI%s: %s is a debug pad; call CH32RV.releaseDebugPins() first", ch32rv_log_suffix(_number),
+              digitalPinToName(debug_locked(sck) ? sck : debug_locked(miso) ? miso : mosi));
         return false;
     }
     const uint8_t want[CH32RV_ROUTE_PINS] = {(uint8_t)CH32RV_PIN_RESOLVE(sck),
@@ -845,6 +864,8 @@ bool CH32RVSPIClass::setPins(int sck, int miso, int mosi)
                                              (uint8_t)CH32RV_PIN_RESOLVE(mosi)};
     const Found f = find_route(_number, want, this);
     if (f.index < 0) {
+        log_e("SPI%s: no SPI route for SCK %s / MISO %s / MOSI %s (or it is Disabled in the board menu)", ch32rv_log_suffix(_number),
+              digitalPinToName(sck), digitalPinToName(miso), digitalPinToName(mosi));
         return false;
     }
     _want = f.row;
