@@ -235,6 +235,7 @@ static uint32_t ch32rv_adc_prepare(pin_size_t pin, uint8_t *index)
     pin = CH32RV_PIN_RESOLVE(pin);
     const uint32_t channel = CH32RV_PIN_TO_ADC_CHANNEL(pin);
     if (channel == NOT_AN_ANALOG_PIN) {
+        log_e("analogRead(%s): not an ADC input on this part; reads 0", digitalPinToName(pin));
         return channel;
     }
     const uint8_t port = (uint8_t)CH32RV_PIN_PORT(pin);

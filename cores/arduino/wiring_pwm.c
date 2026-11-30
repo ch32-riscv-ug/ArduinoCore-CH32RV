@@ -239,6 +239,8 @@ void ch32rv_pwm_start(pin_size_t pin, int value, const CH32RVTimerPad *padp, int
     };
     CH32RVTimerLease lease = ch32rv_timer_takeover(&request, &ch32rv_pwm_owner);
     if (!ch32rv_timer_lease_valid(&lease) || !ch32rv_timer_apply_base(&lease)) {
+        log_e("analogWrite(%s): TIM%u is held by something else (Servo, tone, a timer library) at another frequency",
+              digitalPinToName(pin), (unsigned)pad.timer);
         return;
     }
     if (ch32rv_pwm_lease[index][channel - 1u].timer == 0u) {
@@ -308,6 +310,9 @@ void ch32rv_pwm_default(pin_size_t pin, int value)
     };
     const int index = ch32rv_timer_index(pad.timer);
     if (value <= 0 || (uint32_t)value >= full || index < 0 || pad.channel == 0u) {
+        if (value > 0 && (uint32_t)value < full) {
+            log_w("analogWrite(%s, %d): no PWM on this pad; driven HIGH instead", digitalPinToName(pin), value);
+        }
         ch32rv_pwm_level(pin, value > 0);
         return;
     }

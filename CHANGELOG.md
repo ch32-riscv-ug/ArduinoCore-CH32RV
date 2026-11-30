@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) analogRead() on a pin with no ADC input, analogWrite() on one with no PWM (driven HIGH instead) or whose timer something else holds, and pinMode() on a pin the part lacks now say so in the log (Core Debug Level).
+- (JA) ADC の無い端子での analogRead()、PWM の無い端子（代わりに HIGH にする）やタイマーをほかが使っている端子での analogWrite()、その品に無い端子での pinMode() をログに出すようにした（Core Debug Level）。
 - (EN) SPI logs why it did not work (Core Debug Level): the SPI disabled in the board menu or used by another instance, no default pins, pins with no SPI route or still the debug pads, transferAsync() without a DMA channel, with one taken or with a transfer still running.
 - (JA) SPI がうまくいかなかった理由をログに出す（Core Debug Level）: ボードメニューで無効・別のインスタンスが使用中、既定の端子が無い、SPI の経路の無い端子やデバッグの端子のままの端子、transferAsync() で DMA のチャネルが無い・ほかが使用中・前の転送が終わっていない。
 - (EN) Wire logs why it did not work (Core Debug Level): pins with no I2C route or still the debug pads, a clock below the slowest, the I2C disabled in the board menu or used by another Wire, a busy bus, lost arbitration, a failed transfer (a timeout says to check the pull-ups); a NACK only at Verbose, as a scan meets one at every empty address.

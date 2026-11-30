@@ -80,7 +80,7 @@
     再現のスケッチと道具は scratchpad の monlat/。
 - [x] **ライブラリのログ出力。** 2026-12-01: `log_e` 〜 `log_v` と Core Debug Level（arduino-esp32 と同じメニュー・書式、既定 None）、
   出力先は最後に `begin()` した Serial 系か `setDebugOutput(true)` の口（docs/logging.ja.md）。None は大きさが変わらない。
-  ログを入れた所: HardwareSerial の begin()、Wire、SPI。
+  ログを入れた所: HardwareSerial の begin()、Wire、SPI、analogRead / analogWrite、pinMode。
   - [ ] 残りのライブラリにログを入れる（黙って false / 0 を返して戻る所）: SPI、アナログ（analogRead / analogWrite / PWM の無い端子）、
     pinMode の無い端子、attachInterrupt、tone、Servo、SoftwareSerial、CAN、USB Device / Host、SD / SD_MMC / FS、I2S、Network、
     CH32RV* の各ライブラリ。失敗の理由が分かる文にし、スキャンのように普通に起きる失敗は Verbose にする。

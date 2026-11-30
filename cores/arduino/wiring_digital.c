@@ -38,8 +38,15 @@ void pinMode(pin_size_t pin, PinMode mode)
     const uint8_t bit  = (uint8_t)CH32RV_PIN_BIT(pin);
 
     if (port >= CH32RV_PORT_COUNT) {
+        log_e("pin %u is not a pin", (unsigned)pin);
         return;
     }
+#if CORE_DEBUG_LEVEL >= ARDUHAL_LOG_LEVEL_WARN
+    /* Only with the log on: the check costs a table lookup on every call. */
+    if (!ch32rv_pad_is_valid(pin)) {
+        log_w("pin %u: this part has no such pad", (unsigned)pin);
+    }
+#endif
     ch32rv_pwm_stop(pin);       /* a new mode ends the pad's PWM */
     ch32rv_gpio_clock_enable(port);
 
