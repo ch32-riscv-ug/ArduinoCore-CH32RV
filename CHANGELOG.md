@@ -6,6 +6,10 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) Wire logs why it did not work (Core Debug Level): pins with no I2C route or still the debug pads, a clock below the slowest, the I2C disabled in the board menu or used by another Wire, a busy bus, lost arbitration, a failed transfer (a timeout says to check the pull-ups); a NACK only at Verbose, as a scan meets one at every empty address.
+- (JA) Wire がうまくいかなかった理由をログに出す（Core Debug Level）: I2C の経路の無い端子やデバッグの端子のままの端子、最も遅いクロックより遅い指定、ボードメニューで無効・別の Wire が使用中、バスが使用中、アービトレーションの負け、転送の失敗（時間切れならプルアップを確かめるよう出す）。NACK はスキャンで空のアドレスごとに起きるので Verbose だけ。
+- (EN) Fixed: digitalPinToName() used one buffer, so two names in one printf() printed the second twice; it now rotates four.
+- (JA) digitalPinToName() が置き場を 1 つしか持たず、1 つの printf() に 2 つの名前を並べると後の名前が 2 回出ていたのを直した（4 つを順に使う）。
 - (EN) Log output for finding out why something did not work: `log_e()` / `log_w()` / `log_i()` / `log_d()` / `log_v()` and Tools > Core Debug Level, as arduino-esp32 has them (same menu, levels and line format, `[ms][E][file:line] func(): msg`). None, the default, compiles every log away (sizes unchanged); Error and above link printf (about 2.6-2.8 KB on V003 / V203). Lines go to the Serial-family port begun last (Serial, Serial1.., SerialUSB, SerialDMSeq, SerialRTT, SerialSDI, SerialDMDATA), or the one `setDebugOutput(true)` pins. HardwareSerial now says why begin() left a port closed (baud out of reach, no default pins, no route for the pins named, invert).
 - (JA) うまくいかなかった理由を調べるためのログ出力を足した: `log_e()` / `log_w()` / `log_i()` / `log_d()` / `log_v()` とツール → Core Debug Level（arduino-esp32 と同じメニュー・レベル・書式 `[ms][E][file:line] func(): msg`）。既定の None はログを全部消す（大きさは変わらない）。Error 以上は printf が入る（V003 / V203 で約 2.6〜2.8 KB）。出力先は最後に `begin()` した Serial 系（Serial、Serial1〜、SerialUSB、SerialDMSeq、SerialRTT、SerialSDI、SerialDMDATA）か、`setDebugOutput(true)` で固定した口。HardwareSerial の begin() が口を開けなかった理由（届かないボーレート、既定の端子が無い、指定の端子が経路に無い、invert）を出すようにした。
 

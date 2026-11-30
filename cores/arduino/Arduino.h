@@ -117,7 +117,8 @@ extern const uint8_t ch32rv_board_pins[CH32RV_BOARD_PIN_COUNT];
  * that packs the port and the bit (PC19 is 147), so printing the number itself
  * says nothing. A board's printed number gives its pad ("2" on UIAPduino is
  * "PC0"); a pin this series does not have gives "NC". The text is the
- * function's own and stays valid until the next call (ch32rv_pin_name.c). */
+ * function's own: it stays valid for the next three calls, so up to four
+ * names fit in one printf() (ch32rv_pin_name.c). */
 #ifdef __cplusplus
 extern "C" {
 #endif

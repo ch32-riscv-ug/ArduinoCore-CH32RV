@@ -275,11 +275,13 @@ void CH32RVTwoWire::begin()
         /* No pins named: the fallback, this name's row on its default (or
          * fixed) pins. */
         if (WIRE_COUNT == 0) {
+            log_e("Wire%s: every I2C is Disabled in the board menu", ch32rv_log_suffix(_number));
             return;            /* every I2C is Disable on this board */
         }
         index = _number;
         route = &wires[WIRE_COUNT == 1 ? 0 : index].def;
         if (route->pins[0] == CH32RV_ROUTE_NO_PIN) {
+            log_e("Wire%s: no default pins on this part; name them with setPins()", ch32rv_log_suffix(_number));
             return;            /* no default route: pins have to be named */
         }
     }
@@ -287,6 +289,7 @@ void CH32RVTwoWire::begin()
         index = 0;             /* the only instance: lets the table fold to constants */
     }
     if (owner[index] && owner[index] != this) {
+        log_e("Wire%s: that I2C is already used by another Wire instance", ch32rv_log_suffix(_number));
         return;
     }
     const WireDesc &d = wires[index];
@@ -385,6 +388,8 @@ __attribute__((noinline)) bool CH32RVTwoWire::setClock(uint32_t freq)
      * 12 kHz with a 100 MHz I2C clock, 2.9 kHz at 24 MHz). Slower would run at
      * that, faster than asked: refused, as 0 is. */
     if (freq == 0 || freq < (CH32RV_I2C_PCLK1 + 2u * CH32RV_I2C_CKCFGR_CCR_MASK - 1u) / (2u * CH32RV_I2C_CKCFGR_CCR_MASK)) {
+        log_e("Wire%s: %lu Hz is below the slowest clock (%lu Hz)", ch32rv_log_suffix(_number), (unsigned long)freq,
+              (unsigned long)((CH32RV_I2C_PCLK1 + 2u * CH32RV_I2C_CKCFGR_CCR_MASK - 1u) / (2u * CH32RV_I2C_CKCFGR_CCR_MASK)));
         return false;
     }
     _clock_hz = freq;
@@ -597,6 +602,13 @@ uint8_t CH32RVTwoWire::fail(uint8_t nack_code)
     stop();
     _needs_recovery = !nack;
     release_bus();
+    if (nack) {
+        /* Verbose only: a scan meets this at every empty address. */
+        log_v("Wire%s: NACK (%s)", ch32rv_log_suffix(_number), nack_code == 2 ? "no device at the address" : "data refused");
+    } else {
+        log_w("Wire%s: transfer failed (STAR1 0x%04x%s)", ch32rv_log_suffix(_number), (unsigned)s1,
+              s1 ? "" : ": timed out - pull-ups on SDA / SCL?");
+    }
     return nack ? nack_code : 5;
 }
 
@@ -604,6 +616,7 @@ uint8_t CH32RVTwoWire::transmit(bool stopBit)
 {
     for (uint8_t tries = 0;; tries++) {
         if (!claim()) {
+            log_w("Wire%s: the bus is busy (SDA or SCL held low?)", ch32rv_log_suffix(_number));
             return 5;
         }
         const uint8_t rc = transmit_once(stopBit);
@@ -612,6 +625,7 @@ uint8_t CH32RVTwoWire::transmit(bool stopBit)
             return rc;
         }
         if (tries == CH32RV_WIRE_ARBITRATION_RETRIES) {
+            log_w("Wire%s: arbitration lost %u times", ch32rv_log_suffix(_number), (unsigned)tries + 1u);
             return 4;
         }
     }
@@ -892,11 +906,13 @@ static bool debug_locked(int pin)
 bool CH32RVTwoWire::setRoute(uint8_t route)
 {
     if (WIRE_COUNT == 0) {
+        log_e("Wire%s: every I2C is Disabled in the board menu", ch32rv_log_suffix(_number));
         return false;
     }
     const RouteSet &set = route_sets[WIRE_COUNT == 1 ? 0 : _number];
     const int r = ch32rv_route_find(set.rows, set.count, route);
     if (r < 0) {
+        log_e("Wire%s: no route %u", ch32rv_log_suffix(_number), (unsigned)route);
         return false;
     }
     return setPins(set.rows[r].pins[1], set.rows[r].pins[0]);
@@ -904,12 +920,20 @@ bool CH32RVTwoWire::setRoute(uint8_t route)
 
 bool CH32RVTwoWire::setPins(int sda, int scl)
 {
-    if (sda < 0 || scl < 0 || sda > 0xFE || scl > 0xFE || debug_locked(sda) || debug_locked(scl)) {
+    if (sda < 0 || scl < 0 || sda > 0xFE || scl > 0xFE) {
+        log_e("Wire%s: SDA %d / SCL %d is not a pin", ch32rv_log_suffix(_number), sda, scl);
+        return false;
+    }
+    if (debug_locked(sda) || debug_locked(scl)) {
+        log_e("Wire%s: %s is a debug pad; call CH32RV.releaseDebugPins() first", ch32rv_log_suffix(_number),
+              digitalPinToName(debug_locked(sda) ? sda : scl));
         return false;
     }
     const Found f = find_route(_number, (uint8_t)CH32RV_PIN_RESOLVE(scl),
                                (uint8_t)CH32RV_PIN_RESOLVE(sda), this);
     if (f.index < 0) {
+        log_e("Wire%s: no I2C route for SDA %s / SCL %s (or it is Disabled in the board menu)", ch32rv_log_suffix(_number),
+              digitalPinToName(sda), digitalPinToName(scl));
         return false;
     }
     _want = f.row;

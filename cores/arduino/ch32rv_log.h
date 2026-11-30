@@ -74,6 +74,14 @@ unsigned long millis(void);
 #define log_e(format, ...) do { } while (0)
 #endif
 
+/* "" for instance 0 and "1".."9" after it, so a log names Serial / Serial1,
+ * Wire / Wire1 the way a sketch spells them. */
+static inline __attribute__((unused)) const char *ch32rv_log_suffix(unsigned n)
+{
+    static const char digits[] = "\0" "1\0" "2\0" "3\0" "4\0" "5\0" "6\0" "7\0" "8\0" "9";
+    return n == 0 ? "" : n < 10 ? digits + 2u * n - 1u : "?";
+}
+
 #ifdef __cplusplus
 namespace arduino {
 class Print;
