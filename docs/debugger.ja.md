@@ -22,6 +22,19 @@ arduino-cli と IDE 2（cortex-debug）は、GDB サーバーとして OpenOCD �
 - monitor のコマンドは `reset halt`・`halt`・`reset`・`resume`・`gdb_sync` を受けます（IDE 2 の起動・リセットのボタンが使う）。
 - 設定は platform.txt の debug の節にあります。`debug/ch32rv.cfg` は ch32rv が読まない説明用のファイルです。
 
+## レジスタの表示（SVD）
+
+IDE 2 のデバッグ画面の **Peripherals（周辺機能）** に、GPIO・USART・TIM・RCC などのレジスタが名前とビットフィールドで
+並びます。値を読むだけでなく、書き換えることもできます。arduino-cli のコマンドラインの GDB には効きません。
+
+- 元は ch32-device-data のレジスタの表（EVT のヘッダーとリファレンスマニュアルで突き合わせたもの）です。ベンダーの SVD は
+  使っていません。`tools/generate/svd.py` が family ごとに `debug/svd/<family>.svd` を作り、ボードの `build.svd` が使う
+  family を選びます（CH32V203 と V208 は CH32V20x、X033 は CH32X035 など）。
+- **family で 1 つ** なので、選んだ品に無い周辺（V203 の Ethernet など）も並びます。無い周辺を読むと、0 か意味の無い値が
+  返ります。
+- 入れていないもの: EVT が領域の中の 1 ビットに付けた名前（`MODE0_0`、`CKD_1`。広い方の領域 `MODE0`、`CKD` で見る）と、
+  列挙値の名前。同じ番地の別名（union。PIOC の 8 / 32 ビットの見え方など）は `alternateRegister` で並びます。
+
 ## デバッグ用に最適化する
 
 既定の Optimize（`-Oz` と LTO）では、`loop()` が `main()` に埋め込まれてブレークポイントを置けず、変数も最適化で消えます。

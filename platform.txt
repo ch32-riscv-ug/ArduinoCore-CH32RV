@@ -382,3 +382,7 @@ debug.server.openocd.scripts_dir={runtime.platform.path}/debug
 debug.server.openocd.scripts.0={runtime.platform.path}/debug/ch32rv.cfg
 debug.server.openocd.scripts.1=ch32rv:chip={build.ch32rv_chip}
 debug.server.openocd.scripts.2=ch32rv:probe={debug.port}
+# The peripherals' registers by name and bit field in IDE 2's debugger
+# (cortex-debug's svdFile): one SVD per family, generated from ch32-device-data
+# by tools/generate/svd.py; boards.txt names the family (build.svd).
+debug.svd_file={runtime.platform.path}/debug/svd/{build.svd}.svd

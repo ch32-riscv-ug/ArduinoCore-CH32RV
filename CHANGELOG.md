@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) IDE 2's debugger shows the peripherals' registers by name and bit field (the Peripherals view): one SVD per family, generated from ch32-device-data's register tables (no vendor SVD), passed as debug.svd_file. A family's file lists every peripheral of the family, including ones the chosen part lacks.
+- (JA) IDE 2 のデバッガで、周辺のレジスタを名前とビットフィールドで見られるようにした（Peripherals の表示）。family ごとの SVD を ch32-device-data のレジスタの表から作り（ベンダーの SVD は使わない）、debug.svd_file で渡す。family で 1 つなので、選んだ品に無い周辺も並ぶ。
 
 ## 0.26.0
 - (EN) Fixed: millis() stopped for good, and delay() never returned, after interrupts were held off for 2^31 SysTick ticks or more (14.9 s at 144 MHz, 44.7 s at 48 MHz) - most visibly after a debugger kept the sketch at a breakpoint that long, when the next continue never came back to it. The SysTick handler now catches up whatever time passed (up to 2^32 ticks; longer halts lose the whole wraps from millis() but never stop it). 48-72 bytes more flash.

@@ -49,6 +49,7 @@ CH32V002.build.lto_flags=
 CH32V002.build.march_xw=_xwchc
 CH32V002.build.f_cpu=24000000L
 CH32V002.build.series=CH32V002
+CH32V002.build.svd=CH32V006
 CH32V002.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x1880 -DCH32RV_INTSYSCR_INIT=0x3
 CH32V002.build.vector_variant=v00x
 CH32V002.build.clock_init=clock_init_ch32v006.h
@@ -244,6 +245,7 @@ CH32V003.build.lto_flags=
 CH32V003.build.march_xw=_xwchc
 CH32V003.build.f_cpu=24000000L
 CH32V003.build.series=CH32V003
+CH32V003.build.svd=CH32V003
 CH32V003.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x1880 -DCH32RV_INTSYSCR_INIT=0x3
 CH32V003.build.vector_variant=v003
 CH32V003.build.clock_init=clock_init_ch32v003.h
@@ -426,6 +428,7 @@ CH32V004.build.lto_flags=
 CH32V004.build.march_xw=_xwchc
 CH32V004.build.f_cpu=24000000L
 CH32V004.build.series=CH32V004
+CH32V004.build.svd=CH32V006
 CH32V004.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x1880 -DCH32RV_INTSYSCR_INIT=0x3
 CH32V004.build.vector_variant=v00x
 CH32V004.build.clock_init=clock_init_ch32v006.h
@@ -600,6 +603,7 @@ CH32V005.build.lto_flags=
 CH32V005.build.march_xw=_xwchc
 CH32V005.build.f_cpu=24000000L
 CH32V005.build.series=CH32V005
+CH32V005.build.svd=CH32V006
 CH32V005.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x1880 -DCH32RV_INTSYSCR_INIT=0x3
 CH32V005.build.vector_variant=v00x
 CH32V005.build.clock_init=clock_init_ch32v006.h
@@ -816,6 +820,7 @@ CH32V006.build.lto_flags=
 CH32V006.build.march_xw=_xwchc
 CH32V006.build.f_cpu=24000000L
 CH32V006.build.series=CH32V006
+CH32V006.build.svd=CH32V006
 CH32V006.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x1880 -DCH32RV_INTSYSCR_INIT=0x3
 CH32V006.build.vector_variant=v00x
 CH32V006.build.clock_init=clock_init_ch32v006.h
@@ -1072,6 +1077,7 @@ CH32V007.build.lto_flags=
 CH32V007.build.march_xw=_xwchc
 CH32V007.build.f_cpu=24000000L
 CH32V007.build.series=CH32V007
+CH32V007.build.svd=CH32V006
 CH32V007.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x1880 -DCH32RV_INTSYSCR_INIT=0x3
 CH32V007.build.vector_variant=v00x
 CH32V007.build.clock_init=clock_init_ch32v006.h
@@ -1301,6 +1307,7 @@ CH32V103.build.mabi=ilp32
 CH32V103.build.lto_flags=
 CH32V103.build.f_cpu=72000000L
 CH32V103.build.series=CH32V103
+CH32V103.build.svd=CH32V103
 CH32V103.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x1888 -DCH32RV_MTVEC_MODE=1
 CH32V103.build.vector_variant=v103
 CH32V103.build.clock_init=clock_init_ch32v103.h
@@ -1504,6 +1511,7 @@ CH32V203.build.lto_flags=
 CH32V203.build.march_xw=_xwchc
 CH32V203.build.f_cpu=144000000L
 CH32V203.build.series=CH32V203
+CH32V203.build.svd=CH32V20x
 CH32V203.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x88 -DCH32RV_INTSYSCR_INIT=0x3 -DCH32RV_CORECFGR=0x1f
 CH32V203.build.vector_variant=v20x_d6
 CH32V203.build.clock_init=clock_init_ch32v20x.h
@@ -1795,6 +1803,7 @@ CH32V205.build.lto_flags=
 CH32V205.build.march_xw=_xwchc
 CH32V205.build.f_cpu=160000000L
 CH32V205.build.series=CH32V205
+CH32V205.build.svd=CH32V205
 CH32V205.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x88 -DCH32RV_INTSYSCR_INIT=0x7 -DCH32RV_CORECFGR=0x21 -DCH32RV_CSR_BC1=0x1
 CH32V205.build.vector_variant=v205
 CH32V205.build.clock_init=clock_init_ch32v205.h
@@ -2187,6 +2196,7 @@ CH32V208.build.lto_flags=
 CH32V208.build.march_xw=_xwchc
 CH32V208.build.f_cpu=144000000L
 CH32V208.build.series=CH32V208
+CH32V208.build.svd=CH32V20x
 CH32V208.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x88 -DCH32RV_INTSYSCR_INIT=0x3 -DCH32RV_CORECFGR=0x1f
 CH32V208.build.vector_variant=v20x_d8w
 CH32V208.build.clock_init=clock_init_ch32v20x.h
@@ -2427,6 +2437,7 @@ CH32V303.build.lto_flags=-Wl,-mllvm,-mattr=+f
 CH32V303.build.march_xw=_xwchc
 CH32V303.build.f_cpu=144000000L
 CH32V303.build.series=CH32V303
+CH32V303.build.svd=CH32V307
 CH32V303.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x6088 -DCH32RV_INTSYSCR_INIT=0x0b -DCH32RV_CORECFGR=0x1f
 CH32V303.build.vector_variant=v307_d8
 CH32V303.build.clock_init=clock_init_ch32v307.h
@@ -2749,6 +2760,7 @@ CH32V305.build.lto_flags=-Wl,-mllvm,-mattr=+f
 CH32V305.build.march_xw=_xwchc
 CH32V305.build.f_cpu=144000000L
 CH32V305.build.series=CH32V305
+CH32V305.build.svd=CH32V307
 CH32V305.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x6088 -DCH32RV_INTSYSCR_INIT=0x0b -DCH32RV_CORECFGR=0x1f
 CH32V305.build.vector_variant=v307_d8c
 CH32V305.build.clock_init=clock_init_ch32v307.h
@@ -3027,6 +3039,7 @@ CH32V307.build.lto_flags=-Wl,-mllvm,-mattr=+f
 CH32V307.build.march_xw=_xwchc
 CH32V307.build.f_cpu=144000000L
 CH32V307.build.series=CH32V307
+CH32V307.build.svd=CH32V307
 CH32V307.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x6088 -DCH32RV_INTSYSCR_INIT=0x0b -DCH32RV_CORECFGR=0x1f
 CH32V307.build.vector_variant=v307_d8c
 CH32V307.build.clock_init=clock_init_ch32v307.h
@@ -3336,6 +3349,7 @@ CH32V317.build.lto_flags=-Wl,-mllvm,-mattr=+f
 CH32V317.build.march_xw=_xwchc
 CH32V317.build.f_cpu=144000000L
 CH32V317.build.series=CH32V317
+CH32V317.build.svd=CH32V307
 CH32V317.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x6088 -DCH32RV_INTSYSCR_INIT=0x0b -DCH32RV_CORECFGR=0x1f
 CH32V317.build.vector_variant=v307_d8c
 CH32V317.build.clock_init=clock_init_ch32v307.h
@@ -3629,6 +3643,7 @@ CH32V407.build.lto_flags=
 CH32V407.build.march_xw=_xwchc
 CH32V407.build.f_cpu=200000000L
 CH32V407.build.series=CH32V407
+CH32V407.build.svd=CH32V407
 CH32V407.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x688 -DCH32RV_INTSYSCR_INIT=0x07 -DCH32RV_CORECFGR=0x21 -DCH32RV_CSR_BC1=0x01 -DCH32RV_CSR805_CLR=0x100
 CH32V407.build.vector_variant=v4x7
 CH32V407.build.clock_init=clock_init_ch32v407.h
@@ -3941,6 +3956,7 @@ CH32V467.build.lto_flags=
 CH32V467.build.march_xw=_xwchc
 CH32V467.build.f_cpu=200000000L
 CH32V467.build.series=CH32V467
+CH32V467.build.svd=CH32V407
 CH32V467.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x688 -DCH32RV_INTSYSCR_INIT=0x07 -DCH32RV_CORECFGR=0x21 -DCH32RV_CSR_BC1=0x01 -DCH32RV_CSR805_CLR=0x100
 CH32V467.build.vector_variant=v4x7
 CH32V467.build.clock_init=clock_init_ch32v407.h
@@ -4245,6 +4261,7 @@ CH32X033.build.lto_flags=
 CH32X033.build.march_xw=_xwchc
 CH32X033.build.f_cpu=48000000L
 CH32X033.build.series=CH32X033
+CH32X033.build.svd=CH32X035
 CH32X033.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x88 -DCH32RV_INTSYSCR_INIT=0x3 -DCH32RV_CORECFGR=0x1f
 CH32X033.build.vector_variant=x035
 CH32X033.build.clock_init=clock_init_ch32x035.h
@@ -4431,6 +4448,7 @@ CH32X035.build.lto_flags=
 CH32X035.build.march_xw=_xwchc
 CH32X035.build.f_cpu=48000000L
 CH32X035.build.series=CH32X035
+CH32X035.build.svd=CH32X035
 CH32X035.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x88 -DCH32RV_INTSYSCR_INIT=0x3 -DCH32RV_CORECFGR=0x1f
 CH32X035.build.vector_variant=x035
 CH32X035.build.clock_init=clock_init_ch32x035.h
@@ -4685,6 +4703,7 @@ CH32X305.build.lto_flags=-Wl,-mllvm,-mattr=+f
 CH32X305.build.march_xw=_xwchc
 CH32X305.build.f_cpu=240000000L
 CH32X305.build.series=CH32X305
+CH32X305.build.svd=CH32X315
 CH32X305.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x6088 -DCH32RV_INTSYSCR_INIT=0x07 -DCH32RV_CORECFGR=0x123703E1 -DCH32RV_CSR_BC1=0x01
 CH32X305.build.vector_variant=x3x5
 CH32X305.build.clock_init=clock_init_ch32x315.h
@@ -5114,6 +5133,7 @@ CH32X315.build.lto_flags=-Wl,-mllvm,-mattr=+f
 CH32X315.build.march_xw=_xwchc
 CH32X315.build.f_cpu=240000000L
 CH32X315.build.series=CH32X315
+CH32X315.build.svd=CH32X315
 CH32X315.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x6088 -DCH32RV_INTSYSCR_INIT=0x07 -DCH32RV_CORECFGR=0x123703E1 -DCH32RV_CSR_BC1=0x01
 CH32X315.build.vector_variant=x3x5
 CH32X315.build.clock_init=clock_init_ch32x315.h
@@ -5679,6 +5699,7 @@ CH32L103.build.lto_flags=
 CH32L103.build.march_xw=_xwchc
 CH32L103.build.f_cpu=96000000L
 CH32L103.build.series=CH32L103
+CH32L103.build.svd=CH32L103
 CH32L103.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x88 -DCH32RV_INTSYSCR_INIT=0x3 -DCH32RV_CORECFGR=0x1f
 CH32L103.build.vector_variant=l103
 CH32L103.build.clock_init=clock_init_ch32l103.h
@@ -5931,6 +5952,7 @@ CH32M007.build.lto_flags=
 CH32M007.build.march_xw=_xwchc
 CH32M007.build.f_cpu=24000000L
 CH32M007.build.series=CH32M007
+CH32M007.build.svd=CH32V006
 CH32M007.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x1880 -DCH32RV_INTSYSCR_INIT=0x3
 CH32M007.build.vector_variant=v00x
 CH32M007.build.clock_init=clock_init_ch32v006.h
@@ -6131,6 +6153,7 @@ CH32M030.build.lto_flags=
 CH32M030.build.march_xw=_xwchc
 CH32M030.build.f_cpu=72000000L
 CH32M030.build.series=CH32M030
+CH32M030.build.svd=CH32M030
 CH32M030.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x88 -DCH32RV_INTSYSCR_INIT=0x3 -DCH32RV_CORECFGR=0x21 -DCH32RV_CSR_BC1=0x1
 CH32M030.build.vector_variant=m030
 CH32M030.build.clock_init=clock_init_ch32m030.h
@@ -6333,6 +6356,7 @@ CH32M103.build.lto_flags=
 CH32M103.build.march_xw=_xwchc
 CH32M103.build.f_cpu=96000000L
 CH32M103.build.series=CH32M103
+CH32M103.build.svd=CH32L103
 CH32M103.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x88 -DCH32RV_INTSYSCR_INIT=0x3 -DCH32RV_CORECFGR=0x1f
 CH32M103.build.vector_variant=l103
 CH32M103.build.clock_init=clock_init_ch32l103.h
@@ -6535,6 +6559,7 @@ CH32H415.build.f_cpu=100000000L
 CH32H415.build.clock_v5f_hz=400000000
 CH32H415.build.clock_hclk_hz=100000000
 CH32H415.build.series=CH32H415
+CH32H415.build.svd=CH32H417
 CH32H415.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x6088 -DCH32RV_INTSYSCR_INIT=0x07 -DCH32RV_CORECFGR=0x123703E1 -DCH32RV_CSR_BC1=0x01 -DCH32RV_LOADCODE=1
 CH32H415.build.vector_variant=h417
 CH32H415.build.clock_init=clock_init_ch32h417.h
@@ -6912,6 +6937,7 @@ CH32H416.build.f_cpu=100000000L
 CH32H416.build.clock_v5f_hz=400000000
 CH32H416.build.clock_hclk_hz=100000000
 CH32H416.build.series=CH32H416
+CH32H416.build.svd=CH32H417
 CH32H416.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x6088 -DCH32RV_INTSYSCR_INIT=0x07 -DCH32RV_CORECFGR=0x123703E1 -DCH32RV_CSR_BC1=0x01 -DCH32RV_LOADCODE=1
 CH32H416.build.vector_variant=h417
 CH32H416.build.clock_init=clock_init_ch32h417.h
@@ -7213,6 +7239,7 @@ CH32H417.build.f_cpu=100000000L
 CH32H417.build.clock_v5f_hz=400000000
 CH32H417.build.clock_hclk_hz=100000000
 CH32H417.build.series=CH32H417
+CH32H417.build.svd=CH32H417
 CH32H417.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x6088 -DCH32RV_INTSYSCR_INIT=0x07 -DCH32RV_CORECFGR=0x123703E1 -DCH32RV_CSR_BC1=0x01 -DCH32RV_LOADCODE=1
 CH32H417.build.vector_variant=h417
 CH32H417.build.clock_init=clock_init_ch32h417.h
@@ -7771,3 +7798,4 @@ UIAPDUINO_V003_V14.menu.parsefloat.float.build.parse_defines=-DCH32RV_PARSE_FLOA
 UIAPDUINO_V003_V14.menu.parsefloat.double=Double
 UIAPDUINO_V003_V14.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
 UIAPDUINO_V003_V14.build.march_xw=_xwchc
+UIAPDUINO_V003_V14.build.svd=CH32V003

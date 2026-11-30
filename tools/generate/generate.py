@@ -30,6 +30,10 @@ import textwrap
 import subprocess
 import sys
 
+# svd.py sits next to this file; the tests import this module from elsewhere.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from svd import gen_svd  # noqa: E402
+
 # Per-family generation config. What is left here is either a decision of ours
 # or a fact no table holds yet; everything ch32-device-data can answer is read
 # from it instead (load_family_facts), so there is no second copy to drift.
@@ -6045,6 +6049,8 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
         # The first CPU Clock entry's, as build.f_cpu is.
         lines += h41x_clock_hz(board, menu[0][2] * 1000000 * clk["h41x"]["fpre_div"], menu[0][2] * 1000000)
     lines.append(f"{board}.build.series={series}")
+    # The debugger's register view (platform.txt debug.svd_file): one SVD per family.
+    lines.append(f"{board}.build.svd={cfg['family']}")
     lines.append(f"{board}.build.startup_defines={fam['defines']}")
     # One stem, three file names: platform.txt builds vectors_*.inc, irqn_*.h
     # and exti_*.h from it. Keeping it a single property is what lets a menu
@@ -6332,6 +6338,9 @@ def main() -> int:
     die_macro_series, die_macro_part = load_die_macros(args.tables)
     clock_configs_t, clock_symbols_t, clock_prescalers_t = load_clock(args.tables)
     register_addresses_t = load_register_addresses(args.tables)
+    svd_blocks_t = read_table(args.tables, "register_blocks.csv", ("family", "block", "type", "base_address"))
+    svd_registers_t = read_table(args.tables, "registers.csv",
+                                 ("family", "type", "register", "offset", "width_bits", "field", "kind", "bits", "access", "description"))
     clock_init_t, clock_functions_t = load_clock_init(args.tables)
     disagreements = check_family_facts(args.tables, facts)
     if disagreements:
@@ -6449,6 +6458,7 @@ def main() -> int:
         # and XW where the series has it
         if SERIES_XW.get(series, False):
             text += f"{board_id}.build.march_xw=_xwchc\n"
+        text += f"{board_id}.build.svd={SERIES_CONFIG[series]['family']}\n"
         named_boards.append(text)
     outputs[args.platform / "boards.txt"] = (
         gen_header() + "\n" + MENU_HEADER + "\n" + "\n".join(boards_blocks)
@@ -6483,6 +6493,11 @@ def main() -> int:
                            + ([(n + 1, name, clock_functions_t[(family, name)], "HSE_")
                                for n, name in enumerate(sequenced_configs(family, clock_configs_t, "HSE"))]
                               if FAMILY[family].get("hse_sequenced") else []))
+
+    for family in sorted({SERIES_CONFIG[s]["family"] for s in SERIES_CONFIG}):
+        outputs[args.platform / "debug" / "svd" / f"{family}.svd"] = gen_svd(
+            family, [r for r in svd_blocks_t if r["family"] == family],
+            [r for r in svd_registers_t if r["family"] == family])
 
     # Last: gen_lock checks that every table actually read is inside the
     # manifest it pins, so every loader above has to have run first.
