@@ -25,7 +25,7 @@
 
 ## 出力先
 
-**最後に `begin()` した Serial 系**に出ます。Serial・Serial1〜・SerialUSB・SerialDMSeq・SerialRTT・SerialSDI・
+**最後に `begin()` した Serial 系**に出ます。Serial・Serial1〜・SerialUSB・SerialDMSeq・SerialSDI・
 SerialDMDATA のどれでも構いません。
 
 - 特定の口に固定するときは `Serial1.setDebugOutput(true);`。後で別の口を `begin()` しても変わりません。

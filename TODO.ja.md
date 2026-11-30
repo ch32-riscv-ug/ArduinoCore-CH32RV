@@ -84,7 +84,7 @@
   - [ ] 残りのライブラリにログを入れる（黙って false / 0 を返して戻る所）: SPI、アナログ（analogRead / analogWrite / PWM の無い端子）、
     pinMode の無い端子、attachInterrupt、tone、Servo、SoftwareSerial、CAN、USB Device / Host、SD / SD_MMC / FS、I2S、Network、
     CH32RV* の各ライブラリ。失敗の理由が分かる文にし、スキャンのように普通に起きる失敗は Verbose にする。
-- [ ] **`_SEGGER_RTT` を RAM の決まった位置に置く（[ch32rv] の依頼、2026-12-01）。** monitor の Auto が RTT を探すとき、WCH-Link は
+- [x] **`_SEGGER_RTT` を RAM の決まった位置に置く（[ch32rv] の依頼、2026-12-01）。** → 不要になった: 2026-12-01 にユーザーの判断で RTT（SerialRTT）をコアから外した。 monitor の Auto が RTT を探すとき、WCH-Link は
   走行中にメモリを読めず、読むたびに halt する（1 回最低 7.4 ms、64 KiB の窓を探すと 8〜17 ms の止まりが約 11 秒続く。先頭 512 B
   だけなら 7.4 ms × 3 回）。位置が決まっていれば、先頭の数百 B だけ探せば済む。今は CH32RV_DMA_MEM（.bss）で、番地は .data の
   大きさで変わる。調べたこと: リンカーの並びが 3 種類（sections.ld、RAM から走る sections_loadcode.ld、H417 V5F の v5f/）で、

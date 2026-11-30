@@ -2,7 +2,7 @@
  *
  * ArduinoCore-API's Print is vendored unmodified (ADR-0009) and has no printf,
  * so each Print-derived class in this core that a sketch prints to (Serial1..,
- * SerialDMSeq, SerialSDI, SerialRTT, SerialDMDATA) adds the member with
+ * SerialDMSeq, SerialSDI, SerialDMDATA) adds the member with
  * CH32RV_PRINTF_MEMBER. The formatting is the core's own (ch32rv_format.h),
  * or picolibc's when the Floating Point menu asks for it; %f follows that menu. */
 #pragma once

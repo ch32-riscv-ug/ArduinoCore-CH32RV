@@ -78,7 +78,7 @@ GDB のプロンプトが出たら、たとえば次のように使います。
   を終わらせます。
 - **monitor:** OEP のプローブでは、monitor を開いたままデバッグできます（同じブローカーを通る）。WCH-Link では、monitor の Auto
   がまだ Link を直接使うので、デバッグ中に開くとすぐ UART だけを読みます（ch32rv 0.43.0 から。`warning: reading the UART only;
-  the debug paths did not open: a gdb session (ch32rv pid N) is debugging the target on this probe ...`）。SerialDMSeq や RTT の
+  the debug paths did not open: a gdb session (ch32rv pid N) is debugging the target on this probe ...`）。SerialDMSeq や SerialDMDATA の
   出力は、デバッグを終えて monitor を開き直すと読めます。
 - 止めている間も SysTick は数え続けるので、`continue` の後の `millis()` は止めていた時間の分だけ進みます。2^32 tick（144 MHz で
   約 30 秒、48 MHz で約 89 秒）以上止めると、その周回の分は `millis()` に入りません（32 ビットで数えるため）。

@@ -51,7 +51,6 @@ others as noise.
 | `SerialSDI` | ch32rv monitor --source sdi, wlink, WCH-LinkUtility | send only | none |
 | `SerialDMDATA` | minichlink, `ch32rv --source dmdata` | two-way | none |
 | **`SerialDMSeq`** | **`ch32rv --source dmseq`, OEP** | **two-way** | **sequence + CRC** |
-| `SerialRTT` | ch32rv monitor --source rtt | two-way | - |
 
 ## Receiving needs the sketch to poll
 

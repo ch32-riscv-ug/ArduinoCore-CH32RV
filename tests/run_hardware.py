@@ -62,7 +62,6 @@ MODULES = {
     "selfsys": TESTS / "instrumented/selfsys/test_selfsys_contract.py",
     "selfapi": TESTS / "instrumented/selfapi/test_selfapi_contract.py",
     "selfexti": TESTS / "instrumented/selfexti/test_selfexti_contract.py",
-    "console-rtt": TESTS / "instrumented/console/test_console_contract.py",
     "console-dmdata": TESTS / "instrumented/console/test_console_contract.py",
     "console-sdi": TESTS / "instrumented/console/test_console_contract.py",
     "usb-peer": TESTS / "peer/usb/device/test_usb_peer_device.py",
@@ -83,7 +82,7 @@ MODULES = {
 }
 # Sketches other than core_contracts, and helper modules staged beside a case's test.
 # The console cases: the monitor's source (port_config), and the flag that makes the sketch use that console.
-CONSOLE_SOURCES = {"console-rtt": "rtt", "console-dmdata": "dmdata", "console-sdi": "sdi"}
+CONSOLE_SOURCES = {"console-dmdata": "dmdata", "console-sdi": "sdi"}
 # The console of every case goes to the probe's UART lines (<port>.tx / .rx, the fixture UART) where the target has
 # them: Serial on those pins (bench_console.h, CONSOLE_UART_RX / _TX) and the monitor on fixture-uart. The DMSeq monitor
 # polls the debug wire all the time, and on V407 that put +-80 counts on the DAC's PA4 line beside it (+-4 with the
@@ -130,7 +129,7 @@ CASE_LIBRARIES = {"eth-libs": ("PubSubClient (2.8)", "ArduinoMqttClient (0.1.8)"
 # A case's own build flag (build_config.toml [flags]: a #define): the console it runs on, or the part of a shared
 # sketch only that case builds (usb-peer-host-fs: the FS library, 15-33 KB, which the 64 KB parts' other host
 # cases cannot carry).
-CONSOLE_FLAGS = {"console-rtt": "CONSOLE_RTT", "console-dmdata": "CONSOLE_DMDATA", "console-sdi": "CONSOLE_SDI",
+CONSOLE_FLAGS = {"console-dmdata": "CONSOLE_DMDATA", "console-sdi": "CONSOLE_SDI",
                  "usb-peer-host-fs": "USB_HOST_FS", "usb-peer-host-net": "USB_HOST_NET",
                  "usb-peer-host-media": "USB_HOST_AUDIO"}
 SKETCHES = {
@@ -164,7 +163,6 @@ SKETCHES = {
     "selfsys": TESTS / "sketch_support/selfsys/selfsys.ino",
     "selfapi": TESTS / "sketch_support/selfapi/selfapi.ino",
     "selfexti": TESTS / "sketch_support/selfexti/selfexti.ino",
-    "console-rtt": TESTS / "sketch_support/console/console.ino",
     "console-dmdata": TESTS / "sketch_support/console/console.ino",
     "console-sdi": TESTS / "sketch_support/console/console.ino",
     "usb-peer": TESTS / "sketch_support/usb_contracts/usb_contracts.ino",

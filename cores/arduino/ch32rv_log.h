@@ -6,7 +6,7 @@
  *   [  1234][E][Wire.cpp:120] begin(): SDA PC18 is a locked debug pad
  *
  * The line goes to the Serial-family port begun last (Serial, Serial1..,
- * SerialUSB, SerialDMSeq, SerialRTT, SerialSDI, SerialDMDATA), or to the one
+ * SerialUSB, SerialDMSeq, SerialSDI, SerialDMDATA), or to the one
  * a sketch pinned with setDebugOutput(true). Before any port is begun, or
  * after the chosen one ended, a log line goes nowhere.
  *

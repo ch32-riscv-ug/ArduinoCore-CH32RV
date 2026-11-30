@@ -125,7 +125,6 @@ family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無�
 | ペリフェラル | 状態 | Arduino API | V003 | V00x/M007 | V103 | V203/V208 | V205 | V303/305/307/317 | V407/V467 | L103/M103 | M030 | X033/X035 | X305/X315 | H415/H416/H417 | 備考 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | SDI print (debug出力) | 実装済 | SerialSDI(library) | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 送信のみ |
-| RTT (debug出力) | 実装済 | SerialRTT(library) | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 双方向。RAM ring bufferを使用 |
 | DMDATA mailbox (debug出力) | 実装済 | SerialDMDATA(library) | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 双方向。SerialSDIと同時使用不可 |
 | DMSEQ console (debug出力) | 実装済 | SerialDMSeq(library) | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 双方向。通し番号とCRC-8を使用 |
 

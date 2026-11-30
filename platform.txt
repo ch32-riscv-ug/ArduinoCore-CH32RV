@@ -336,7 +336,7 @@ pluggable_discovery.ch32rv.pattern="{runtime.tools.ch32rv.path}/ch32rv" arduino 
 # ---------------------------------------------------------------- monitor
 # Every monitor is ch32rv's (docs/oep-workflow.ja.md §6), for the IDE's serial
 # ports too: its `source` setting reads the target's UART (default, a plain
-# pass-through), SDI, DMDATA, DMSeq, RTT or an OEP probe's fixture UART. Its
+# pass-through), SDI, DMDATA, DMSeq or an OEP probe's fixture UART. Its
 # `chip` setting is left to ch32rv (auto): the monitor reads the attached chip
 # itself, and a part number saved by the IDE would outlive the Part Number menu.
 # On an ordinary serial port

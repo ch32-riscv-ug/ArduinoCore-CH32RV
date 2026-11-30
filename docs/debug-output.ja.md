@@ -6,7 +6,6 @@ CH32RV では UART と debug interface を使う複数の `Print` / `Stream` を
 |---|---|---|---|
 | `Serial` | Arduino Serial Monitor | 双方向 | UART pin と baud rate が必要 |
 | `SerialSDI` | `ch32rv monitor --source sdi` | target → host | 郵便受け（DM の DATA0）を使う。`SerialDMDATA`・`SerialDMSeq` と併用不可 |
-| `SerialRTT` | `ch32rv monitor --source rtt` | 双方向 | RAM ring buffer を使用し、poll 時に短時間 halt する |
 | `SerialDMDATA` | `ch32rv monitor --source dmdata` | 双方向 | `SerialSDI` と同じ register を使うため併用不可 |
 | `SerialDMSeq` | `ch32rv monitor --source dmseq` | 双方向 | DMI transport が必要。通し番号と CRC-8 を使用 |
 
@@ -19,8 +18,10 @@ API の buffer size、`printf()`、同時使用制約は各 library の README �
 3. **ログを出すだけ（一方向）で、大きさを最小にしたいなら `SerialSDI`。** 例のスケッチ（X035）で `SerialSDI` 1264 B、
    `SerialDMSeq` 2392 B でした。PC からスケッチへは送れません。
 
-`SerialDMDATA`（ch32fun の minichlink と同じ書き方。番号が無く、重複や欠けを見分けられない）と `SerialRTT`（poll のたびに
-短時間 halt する）は、それが要る事情があるときに選びます。
+`SerialDMDATA`（ch32fun の minichlink と同じ書き方。番号が無く、重複や欠けを見分けられない）は、それが要る事情があるときに選びます。
+
+RTT（SEGGER の RAM のリング）は、2026-12-01 にコアから外しました。CH32 の debug module は走っている hart のメモリを止めずに
+読めない（system bus access が無い）ので、host が読むたびに 7〜15 ms hart を止めるためです。
 
 ## Arduino IDE / CLI
 
@@ -33,7 +34,7 @@ WCH-Link は `wchlink://…`、OEP probe は `oep://…` の port として disc
 **Auto（既定、ch32rv 0.35.0 から）:**
 
 - **読むもの:** UART（LinkE の CDC、OEP の probe の fixture-uart）と、郵便受け系の 1 つ（`SerialDMSeq`・`SerialSDI`・`SerialDMDATA`
-  のうちスケッチが使うもの）と、RTT（`SerialRTT` を使っていれば）を、1 本にまとめて出します。どの経路から来た行かは付きません。
+  のうちスケッチが使うもの）を、1 本にまとめて出します。どの経路から来た行かは付きません。
   行は経路ごとにまとめて出すので、2 つの経路の行が 1 行に混ざることはありません。
 - **送るもの:** 窓から送った文字は、スケッチの出力が最後に来た経路へ送ります。まだ何も来ていなければ UART へ送ります。
   `SerialSDI` は受け取れないので、最後が SDI のときも UART へ送ります。
@@ -41,7 +42,7 @@ WCH-Link は `wchlink://…`、OEP probe は `oep://…` の port として disc
   1 行だけ出ます。どの経路が見つかったかは出しません（その経路の出力が窓に出ることが、読めている印です）。
 - **`wchlink://`:** モニターを開くたびにスケッチを最初から走らせ直します（接続でクロックが組み直されたり、V103 / V205 で
   レジスタが壊れたりする副作用を、走らせ直しで消すため）。開く前に窓で打った文字は捨てます。スケッチが自分で再起動したら、
-  郵便受け系と RTT を選び直します。
+  郵便受け系を選び直します。
 - **`oep://`:** スケッチを止めず、走らせ直しもしません。郵便受け系は DMSeq → SDI → DMDATA の順に 3 秒ずつ試して、データが来た
   ものに決めます（決まるまで数秒かかります）。決めた経路が 5 秒黙ったら試し直します。UART は、probe の口に rx / tx のラベルが
   あるときだけ読みます。
@@ -49,9 +50,9 @@ WCH-Link は `wchlink://…`、OEP probe は `oep://…` の port として disc
 
 | Monitor Source | serial port（LinkE の COM など） | `wchlink://` | `oep://` |
 |---|---|---|---|
-| `auto`（既定） | UART だけ | CDC の UART・郵便受け系・RTT | fixture-uart・郵便受け系・RTT |
+| `auto`（既定） | UART だけ | CDC の UART・郵便受け系 | fixture-uart・郵便受け系 |
 | `uart` | UART bridge の素通し | Link の CDC | ―（`fixture-uart`: probe の UART の線） |
-| `dmseq` / `dmdata` / `sdi` / `rtt` | その経路（debug で attach） | 同じ | 同じ |
+| `dmseq` / `dmdata` / `sdi` | その経路（debug で attach） | 同じ | 同じ |
 
 `SDI` は、WCH-Link でも ch32rv が郵便受けを DMI で直接読むので、UART と一緒に読めて、Link の設定も変えません。
 LinkE 自身の SDI の転送（WCH 純正のやり方）は、あまりおすすめしません。ch32rv が Link を開くたびに（書き込みも、Auto の
@@ -116,7 +117,6 @@ USB-UART などの serial port には、distribution の serial-port group（`di
 
 - 通常の user I/O と互換性を優先するなら `Serial`
 - UART pin と RAM を使わず一方向の log だけ欲しいなら `SerialSDI`
-- 大きめの双方向 buffer が必要なら `SerialRTT`
 - RAM を節約し、DMI が安定している環境なら `SerialDMDATA`
 - 欠落・重複を検出できる console が必要なら `SerialDMSeq`
 

@@ -44,9 +44,7 @@ other as noise. Pick by the tool you have:
 |---|---|---|---|
 | `SerialSDI` | ch32rv monitor --source sdi, wlink, WCH-LinkUtility | send only | none |
 | **`SerialDMDATA`** | **ch32rv monitor --source dmdata, minichlink** | **two-way** | **none** |
-| `SerialRTT` | ch32rv monitor --source rtt | two-way | RAM |
 
-`SerialRTT` uses neither register, so it can be used alongside this one.
 
 ## Receiving needs the sketch to poll
 

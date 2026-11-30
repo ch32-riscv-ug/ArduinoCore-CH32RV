@@ -320,7 +320,6 @@ STATUS = {
         ")`)。selfapiの試験はビルドのみ(2026-11-17)"),
     "BLE": ("除外", "-", "V208のみ。ユーザーの判断で作らない(2026-11-14)"),
     "SDI print (debug出力)": ("実装済", "SerialSDI(library)", "送信のみ"),
-    "RTT (debug出力)": ("実装済", "SerialRTT(library)", "双方向。RAM ring bufferを使用"),
     "DMDATA mailbox (debug出力)": ("実装済", "SerialDMDATA(library)", "双方向。SerialSDIと同時使用不可"),
     "DMSEQ console (debug出力)": ("実装済", "SerialDMSeq(library)", "双方向。通し番号とCRC-8を使用"),
     "V5F (2つ目のコア)/HSEM/IPC": ("実装済", "CPU Core menu, setup1()/loop1(), CH32RV.startV3F(), CH32RV.hsem*()/ipc*()",
@@ -415,14 +414,12 @@ CELLS = {
     "AWU (自動起床)": {"V003": "●", "V00x/M007": "●", "M030": "●", "X033/X035": "●"},
     "FPU": {"V303/305/307/317": "●", "X305/X315": "●", "H415/H416/H417": "●"},
     "SDI print (debug出力)": {ALL: "●"},
-    "RTT (debug出力)": {ALL: "●"},
     "DMDATA mailbox (debug出力)": {ALL: "●"},
     "DMSEQ console (debug出力)": {ALL: "●"},
 }
 
 # Rows that are not an EVT directory: features of the core itself.
 EXTRA_ROWS = [
-    ("RTT (debug出力)", "debug"),
     ("DMDATA mailbox (debug出力)", "debug"),
     ("DMSEQ console (debug出力)", "debug"),
     ("V5F (2つ目のコア)/HSEM/IPC", "basic"),

@@ -1,12 +1,10 @@
-/* The debug consoles (tests/instrumented/console): SerialRTT, SerialDMDATA or
- * SerialSDI as the sketch's only console, chosen by the build (CONSOLE_RTT /
- * CONSOLE_DMDATA / CONSOLE_SDI, run_hardware.py's flags for the case):
+/* The debug consoles (tests/instrumented/console): SerialDMDATA or SerialSDI as
+ * the sketch's only console, chosen by the build (CONSOLE_DMDATA / CONSOLE_SDI,
+ * run_hardware.py's flags for the case):
  *
  *   ready <nonce>        READY <nonce> <build id>
  *   echo <text>          ECHO <text>: what came in, back
- *   burst <n>            n lines BURST <i> <FNV-1a 32 of "line <i>", hex>, then BURST DONE (on
- *                        RTT each line waits for availableForWrite(): its write() drops what
- *                        does not fit)
+ *   burst <n>            n lines BURST <i> <FNV-1a 32 of "line <i>", hex>, then BURST DONE
  *
  * SerialSDI only sends: it says SDI <build id> <count> every 100 ms. */
 #include <Arduino.h>
@@ -17,17 +15,14 @@
 #error BENCH_BUILD_ID must identify this compilation
 #endif
 
-#if defined(CONSOLE_RTT)
-#include <SerialRTT.h>
-#define CONSOLE SerialRTT
-#elif defined(CONSOLE_DMDATA)
+#if defined(CONSOLE_DMDATA)
 #include <SerialDMDATA.h>
 #define CONSOLE SerialDMDATA
 #elif defined(CONSOLE_SDI)
 #include <SerialSDI.h>
 #define CONSOLE SerialSDI
 #else
-#error the build names the console: CONSOLE_RTT, CONSOLE_DMDATA or CONSOLE_SDI
+#error the build names the console: CONSOLE_DMDATA or CONSOLE_SDI
 #endif
 
 static char line[96];
@@ -57,12 +52,6 @@ static void reply(const char *command)
         char text[24];
         for (unsigned long i = 0; i < n; i++) {
             snprintf(text, sizeof text, "line %lu", i);
-#if defined(CONSOLE_RTT)
-            /* RTT's write() never waits - what does not fit is dropped (libraries/SerialRTT) - so a
-             * sketch that wants every line waits for room, here up to 1 s a line. */
-            for (const uint32_t t0 = millis(); CONSOLE.availableForWrite() < 32 && millis() - t0 < 1000;) {
-            }
-#endif
             CONSOLE.print("BURST ");
             CONSOLE.print(i);
             CONSOLE.print(' ');

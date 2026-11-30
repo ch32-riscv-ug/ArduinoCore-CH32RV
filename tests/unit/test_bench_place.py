@@ -321,7 +321,7 @@ NO_SDI = {"monitor sdi": dict(supported=False, reason="SDI print forwarding is W
 def test_a_console_the_probe_cannot_carry_is_skipped(monkeypatch, tmp_path):
     p, _ = fake_resolve(monkeypatch, tmp_path, info=V203RB, address="wchlink://BC5F4B9807F7", capabilities=NO_SDI)
     assert p["cases"]["console-sdi"] == "skip: the probe: SDI print forwarding is WCH-LinkE only"
-    assert p["cases"]["console-dmdata"] == "run" and p["cases"]["console-rtt"] == "run"   # no row: left as it was
+    assert p["cases"]["console-dmdata"] == "run"   # no row: left as it was
 
 
 def test_a_wch_link_takes_its_record_from_the_environment(monkeypatch, tmp_path):

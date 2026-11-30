@@ -83,7 +83,6 @@ Stack Size は RAM の予約で、flash は変わりません。Stack Check（On
 |---|---|---|---|---|
 | `Serial`（UART） | 1780 / 188 | 2356 / 212 | 双方向 | UART の端子 |
 | `SerialSDI` | 1004 / 36 | 972 / 40 | 石 → PC だけ | WCH-LinkE の SDI print に対応した石 |
-| `SerialRTT` | 1108 / 380 | 1388 / 384 | 双方向 | RAM のリング（ここでは RAM が多い） |
 | `SerialDMDATA` | 1236 / 52 | 1196 / 56 | 双方向 | デバッガ |
 | `SerialDMSeq` | 1940 / 76 | 1848 / 80 | 双方向 | デバッガ。通し番号と CRC で欠けを見つける |
 

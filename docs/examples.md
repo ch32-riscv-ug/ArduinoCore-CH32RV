@@ -40,7 +40,6 @@ Start with a small example, confirm wiring and I/O, then combine functions. Ever
 | Debug text output | [SerialSDI](../libraries/SerialSDI/README.md) | HelloSDI / PrintfToSDI |
 | Bidirectional debug terminal | [SerialDMDATA](../libraries/SerialDMDATA/README.md) | HelloDMDATA |
 | Bidirectional debug terminal | [SerialDMSeq](../libraries/SerialDMSeq/README.md) | HelloDMSeq |
-| RAM-buffer terminal | [SerialRTT](../libraries/SerialRTT/README.md) | HelloRTT / RttEcho |
 
 Distinguish USB roles first: Device connects as a peripheral to a PC or another host; Host controls connected peripherals; PD negotiates power. A USB-UART adapter for diagnostics is separate from the MCU's own USB data connection.
 

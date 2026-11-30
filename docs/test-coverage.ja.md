@@ -104,7 +104,7 @@ V205RCT6/X315MCU6 の LinkE・RVSWD のみで、初期化・constructor・DMSEQ 
 | I2S（I2S ライブラリ、V30x・V4x7・H41x） | あり（2026-11-23、マスターの出力・入力。H417 で確認、V30x・V4x7 はビルドのみ） | 現行: spi::test_i2s（16・32 bit の Philips、24 bit の左詰め・右詰め、16 bit モノラルの 8 フレームの乱数、32 kHz、WireSkein の i2s）、spi::test_i2s_input（プローブの PWM を SD に入れ、読んだスロットの 1・0 の割合と立ち上がりの数） | 実データの入力（プローブに I2S の出力が要る）、PCM、MCK、V30x・V4x7 の実機 |
 | SerialDMSeq | あり | 間接利用: 多くの sketch の Console | 損失、buffer、host 不在、再接続、reset の独立契約。対応 probe と別観測経路 |
 | SerialSDI | あり | 現行: console-sdi::test_console_sdi | buffer、host 不在、reset。RX を想定しない |
-| SerialDMDATA / SerialRTT | あり | 現行: console-dmdata / console-rtt::test_console_two_way | 容量・host 不在・再接続 |
+| SerialDMDATA | あり | 現行: console-dmdata::test_console_two_way | 容量・host 不在・再接続 |
 
 Wire slave は、プローブの i2c-controller を独立 master にして、単一 I2C の DUT でも検証します（旧の同一 DUT 内の
 I2C1 master と I2C2 slave の折返しは使いません）。

@@ -16,7 +16,7 @@ TESTS = pathlib.Path(__file__).resolve().parents[1]
 HW = TESTS / "hw"
 HEADER = "# Written by harness/profiles.py from tests/hw/profiles.toml - edit those, not this file.\n"
 # A test directory whose sketch talks through another console than SerialDMSeq.
-CONSOLE = {"console_rtt": "rtt", "console_dmdata": "dmdata", "console_sdi": "sdi"}
+CONSOLE = {"console_dmdata": "dmdata", "console_sdi": "sdi"}
 
 
 def load(path=HW / "profiles.toml"):

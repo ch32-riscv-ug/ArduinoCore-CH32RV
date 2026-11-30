@@ -1,8 +1,8 @@
-"""console-rtt / console-dmdata / console-sdi: a debug console as the sketch's only one
+"""console-dmdata / console-sdi: a debug console as the sketch's only one
 (tests/sketch_support/console/console.ino), read through the probe's monitor with that source (the case's
 port_config, run_hardware.py).
 
-- console-rtt and console-dmdata, both ways: the sketch answers a nonce with its build id; 20 lines of random text
+- console-dmdata, both ways: the sketch answers a nonce with its build id; 20 lines of random text
   come back as sent (echo, up to 80 characters); a burst of 200 numbered lines with a hash each arrives whole and
   in order.
 - console-sdi, send only (docs in libraries/SerialSDI): a line every 100 ms with the build id and a count; 20 of them
