@@ -26,6 +26,7 @@ arduino-cli と IDE 2（cortex-debug）は、GDB サーバーとして OpenOCD �
 
 IDE 2 のデバッグ画面の **Peripherals（周辺機能）** に、GPIO・USART・TIM・RCC などのレジスタが名前とビットフィールドで
 並びます。値を読むだけでなく、書き換えることもできます。arduino-cli のコマンドラインの GDB には効きません。
+IDE 2 で、GPIOA の OUTDR（ODR0）が `digitalWrite()` に合わせて変わることを確かめています（2026-11-30）。
 
 - 元は ch32-device-data のレジスタの表（EVT のヘッダーとリファレンスマニュアルで突き合わせたもの）です。ベンダーの SVD は
   使っていません。`tools/generate/svd.py` が family ごとに `debug/svd/<family>.svd` を作り、ボードの `build.svd` が使う
