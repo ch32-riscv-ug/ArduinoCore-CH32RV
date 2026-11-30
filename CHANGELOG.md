@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) `#include <pgmspace.h>` (the ESP8266 / ESP32 spelling) works: it is `<avr/pgmspace.h>` under that name (`PROGMEM`, `pgm_read_byte()`, `strcpy_P()`, ...). Flash and RAM share one address space, so these are plain reads.
+- (JA) `#include <pgmspace.h>`（ESP8266 / ESP32 の書き方）が使えるようにした。中身は `<avr/pgmspace.h>` と同じ（`PROGMEM`、`pgm_read_byte()`、`strcpy_P()` など）。flash と RAM は同じアドレス空間なので、どれも普通の読み出し。
 
 ## 0.24.0
 - (EN) ch32rv 0.39.0: Remove Read Protection Before Sketch Upload over the USB bootloader (factory ISP) no longer fails to verify after turning the protection off: the setting applies from the chip's next reset, so ch32rv resets it and asks to put it in the bootloader again with the BOOT key, waits up to 60 s and then writes. The BOOT key is used twice.
