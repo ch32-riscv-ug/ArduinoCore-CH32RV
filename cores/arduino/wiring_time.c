@@ -56,11 +56,9 @@ static volatile uint32_t ch32rv_millis_counter;
  * there instead lost the ticks between the match and the write every
  * millisecond (+1000 ppm slow on V103 at 72 MHz and V307 at 144 MHz), and the
  * hardware's own reload (STRE) would wrap it under micros() while interrupts
- * are off. The high word only exists for the 64-bit counters. */
+ * are off. Only the low word is kept: the handler takes the high word of a
+ * 64-bit counter from the counter itself. */
 static volatile uint32_t ch32rv_systick_base;
-#if CH32RV_SYSTICK_V103 || CH32RV_SYSTICK_64
-static uint32_t ch32rv_systick_base_hi;
-#endif
 
 static inline void ch32rv_systick_compare(uint32_t lo, uint32_t hi)
 {
@@ -356,9 +354,6 @@ void SystemInit(void)
 #endif
     ch32rv_systick_compare(CH32RV_TICKS_PER_MS, 0u);
     ch32rv_systick_base = 0u;
-#if CH32RV_SYSTICK_V103 || CH32RV_SYSTICK_64
-    ch32rv_systick_base_hi = 0u;
-#endif
     ch32rv_irq_enable(CH32RV_IRQN_SYSTICK);
 #if defined(CH32RV_HAS_VIO18) && defined(CH32RV_VIO18_MV)
     /* The VIO18 Supply menu: before setup() drives any of those pins. */
@@ -446,33 +441,64 @@ CH32RV_INTERRUPT void CH32RV_SYSTICK_HANDLER(void)
     /* Every millisecond the counter has passed, then the compare one ahead
      * of it. A compare written as the counter reaches it is caught by the
      * second look; a match on a half-written compare only enters here with
-     * nothing due. */
+     * nothing due.
+     *
+     * How far the counter is past base is taken unsigned: SysTick keeps
+     * counting while a debugger holds the hart at a breakpoint or interrupts
+     * stay off, and a signed 32-bit difference turned negative after 2^31
+     * ticks (14.9 s at 144 MHz) - the handler then left the compare behind
+     * the counter, millis() stopped and delay() never returned (V307 / V203,
+     * 2026-11-30). The time missed is added at once, a second at a go, so a
+     * long halt costs a few hundred turns once. Over the low 32 bits only:
+     * 64-bit arithmetic pulls in __udivdi3 and the shift helpers (about
+     * 800 bytes on V203 / X035 / V307). So a halt of 2^32 ticks or more (30 s
+     * at 144 MHz, 89 s at 48 MHz) loses those whole wraps from millis(); the
+     * high word of a 64-bit counter is then taken from the counter itself,
+     * so the compare is never left behind. */
     uint32_t base = ch32rv_systick_base;
-#if CH32RV_SYSTICK_V103 || CH32RV_SYSTICK_64
-    uint32_t base_hi = ch32rv_systick_base_hi;
-#else
-    const uint32_t base_hi = 0u;
-#endif
     uint32_t ms = ch32rv_millis_counter;
-    uint32_t next;
-    for (;;) {
-        while ((int32_t)(CH32RV_SYSTICK_CNT - (base + CH32RV_TICKS_PER_MS)) >= 0) {
-            base += CH32RV_TICKS_PER_MS;
+    uint32_t now, elapsed, next;
 #if CH32RV_SYSTICK_V103 || CH32RV_SYSTICK_64
-            base_hi += base < CH32RV_TICKS_PER_MS;
+    uint32_t now_hi;
 #endif
+    for (;;) {
+#if CH32RV_SYSTICK_V103 || CH32RV_SYSTICK_64
+        do {
+            now_hi = CH32RV_SYSTICK_CNT_HI;
+            now = CH32RV_SYSTICK_CNT;
+        } while (now_hi != CH32RV_SYSTICK_CNT_HI);
+#else
+        now = CH32RV_SYSTICK_CNT;
+#endif
+        elapsed = now - base;
+        while (elapsed >= CH32RV_TICKS_PER_MS * 1000u) {
+            /* Kept a loop: clang otherwise turns it into a division. */
+            __asm__("" : "+r"(elapsed));
+            elapsed -= CH32RV_TICKS_PER_MS * 1000u;
+            base += CH32RV_TICKS_PER_MS * 1000u;
+            ms += 1000u;
+        }
+        while (elapsed >= CH32RV_TICKS_PER_MS) {
+            __asm__("" : "+r"(elapsed));
+            elapsed -= CH32RV_TICKS_PER_MS;
+            base += CH32RV_TICKS_PER_MS;
             ms++;
         }
+        /* base is now at most a millisecond behind now (in the low word). */
         next = base + CH32RV_TICKS_PER_MS;
+#if CH32RV_SYSTICK_V103 || CH32RV_SYSTICK_64
+        /* The high word of base: now's, or the one before when the low word
+         * wrapped between base and now. next carries once more past base. */
+        const uint32_t base_hi = now_hi - (base > now);
         ch32rv_systick_compare(next, base_hi + (next < base));
-        if ((int32_t)(CH32RV_SYSTICK_CNT - next) < 0) {
+#else
+        ch32rv_systick_compare(next, 0u);
+#endif
+        if ((uint32_t)(CH32RV_SYSTICK_CNT - base) < CH32RV_TICKS_PER_MS) {
             break;
         }
     }
     ch32rv_systick_base = base;
-#if CH32RV_SYSTICK_V103 || CH32RV_SYSTICK_64
-    ch32rv_systick_base_hi = base_hi;
-#endif
     ch32rv_millis_counter = ms;
 }
 
