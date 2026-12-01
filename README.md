@@ -140,5 +140,6 @@ Third-party material retains its own license.
 | `libraries/Network/src/lwip-src/` | lwIP 2.2.1 | BSD-3-Clause |
 | `libraries/NetworkClientSecure/src/mbedtls-src/` | Mbed TLS 4.1.1 | Apache-2.0 or GPL-2.0-or-later |
 | USB serial chip sequences in `libraries/CH32RVUsbHost/src/CH32RVUsbHostCdc.cpp` | rewritten from TinyUSB's cdc_host.c (after the Linux drivers) | MIT |
+| `bootloaders/uiapduino/` (the UIAPduino bootloader image and its patch) | rv003usb 7f78d7b5's bootloader with ch32fun a8242046 | MIT (`LICENSE.rv003usb`) |
 
 Pinned revisions and file hashes are recorded in `vendor/*.lock.toml` and checked by the vendor tools.

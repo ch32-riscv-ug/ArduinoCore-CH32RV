@@ -137,5 +137,6 @@ Board Manager の配布物は allowlist 方式で作られます。正確な対�
 | `libraries/Network/src/lwip-src/` | lwIP 2.2.1 | BSD-3-Clause |
 | `libraries/NetworkClientSecure/src/mbedtls-src/` | Mbed TLS 4.1.1 | Apache-2.0 または GPL-2.0-or-later |
 | `libraries/CH32RVUsbHost/src/CH32RVUsbHostCdc.cpp` の USB シリアルチップの手順 | TinyUSB の cdc_host.c（Linux のドライバ由来）を書き直したもの | MIT |
+| `bootloaders/uiapduino/`（UIAPduino のブートローダーの像とパッチ） | rv003usb 7f78d7b5 の bootloader（ch32fun a8242046） | MIT（`LICENSE.rv003usb`） |
 
 固定 revision とファイル hash は `vendor/*.lock.toml` に記録し、検証ツールで一致を確認します。
