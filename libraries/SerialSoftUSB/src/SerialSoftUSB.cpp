@@ -2,9 +2,10 @@
  * receiving, the handshakes and replies, the HSI trim from the keep-alives - is SerialSoftUSB_v003.S. */
 #include "SerialSoftUSB.h"
 
-#if defined(CH32RV_SERIES_CH32V003) && F_CPU == 48000000L
+#ifdef CH32RV_SOFTUSB_SUPPORTED
 
 #include <ch32rv_priority.h>
+#include "internal/ch32rv_gpio.h"
 #include <stddef.h>
 
 #define REG32(a) (*(volatile uint32_t *)(a))
@@ -41,13 +42,17 @@ struct SuState {
     volatile uint32_t teop;                                                                 // 72
     volatile uint8_t nka, pad[3];                                                           // 76
     volatile OutSlot ring[4];                                                               // 80: OUT DATA, in order
+    /* the pins (begin()): the GPIO port's base, INDR masks, BSHR words, CFGLR fields, D-'s EXTI line */
+    uint32_t port, m_dm, m_both, b_j, b_jk, b_se0, cfg_clr, cfg_out, cfg_in, exti;         // 160..196
 };
 static_assert(offsetof(SuState, rbits) == 16 && offsetof(SuState, lastka) == 20 && offsetof(SuState, in_bufs) == 28 &&
               offsetof(SuState, raw) == 40 && offsetof(SuState, draw) == 56 && offsetof(SuState, teop) == 72 &&
-              offsetof(SuState, nka) == 76 && offsetof(SuState, ring) == 80 && sizeof(OutSlot) == 20,
+              offsetof(SuState, nka) == 76 && offsetof(SuState, ring) == 80 && sizeof(OutSlot) == 20 &&
+              offsetof(SuState, port) == 160 && offsetof(SuState, exti) == 196,
               "SerialSoftUSB_v003.S's offsets");
 
 extern "C" {
+void ch32rv_exti_configure(pin_size_t pin, PinStatus mode);   /* the core (wiring_interrupts.c) */
 SuState ch32rv_su_st;
 Small ch32rv_su_c_ack, ch32rv_su_c_nak, ch32rv_su_c_stall;
 void EXTI7_0_IRQHandler(void);
@@ -289,9 +294,9 @@ uint8_t boot_request;
 [[noreturn]] void reboot_to_bootloader()
 {
     noInterrupts();
-    REG32(0x40010400) &= ~(1u << 4);               /* EXTI line 4 off */
-    REG32(0x40011400) = (REG32(0x40011400) & ~(0xfu << 16)) | (0x3u << 16);   /* PD4 push-pull */
-    REG32(0x40011410) = 1u << (4 + 16);            /* PD4 low */
+    REG32(0x40010400) &= ~ch32rv_su_st.exti;       /* EXTI_INTENR: D-'s line off */
+    REG32(ch32rv_su_st.port) = (REG32(ch32rv_su_st.port) & ch32rv_su_st.cfg_clr) | ch32rv_su_st.cfg_out;
+    REG32(ch32rv_su_st.port + 0x10u) = ch32rv_su_st.b_se0;  /* both low: the host sees a detach */
     for (volatile uint32_t n = F_CPU / 400u; n; n--) {
     }                                              /* about 10 ms of SE0 */
     REG32(0x20000780) = 0xB007B007u;               /* the request: above the RAM the bootloader clears */
@@ -609,17 +614,71 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
     fill_slots();
 }
 
+bool CH32RVSerialSoftUSB::setPins(int dp, int dm, int dpu)
+{
+    if (dp < 0 || dm < 0) {
+        log_e("SerialSoftUSB: setPins() needs D+ and D-");
+        return false;
+    }
+    dp = (int)CH32RV_PIN_RESOLVE(dp);
+    dm = (int)CH32RV_PIN_RESOLVE(dm);
+    if (!ch32rv_pad_is_valid(dp) || !ch32rv_pad_is_valid(dm) || CH32RV_PIN_PORT(dp) != CH32RV_PIN_PORT(dm) ||
+        CH32RV_PIN_BIT(dp) > 7 || CH32RV_PIN_BIT(dm) > 7 || dp == dm) {
+        log_e("SerialSoftUSB: D+ and D- must be two pins 0..7 of one port (%s, %s)", digitalPinToName((pin_size_t)dp),
+              digitalPinToName((pin_size_t)dm));
+        return false;
+    }
+    if (dpu >= 0) {
+        dpu = (int)CH32RV_PIN_RESOLVE(dpu);
+        if (!ch32rv_pad_is_valid(dpu) || dpu == dp || dpu == dm) {
+            log_e("SerialSoftUSB: the pull-up pin %s is not a third pin", digitalPinToName((pin_size_t)dpu));
+            return false;
+        }
+    }
+    _dp = (int16_t)dp;
+    _dm = (int16_t)dm;
+    _dpu = (int16_t)dpu;
+    return true;
+}
+
 bool CH32RVSerialSoftUSB::begin(uint16_t vid, uint16_t pid)
 {
     end();
+#if defined(PIN_USB_DP) && defined(PIN_USB_DM)
+    if (_dp < 0) {
+        setPins(PIN_USB_DP, PIN_USB_DM);           /* the board's own USB lines */
+    }
+#endif
+    if (_dp < 0) {
+        log_e("SerialSoftUSB: no D+ / D- pins: setPins(dp, dm) first");
+        return false;
+    }
+    SuState &st = ch32rv_su_st;
+    const uint32_t dpb = 1u << CH32RV_PIN_BIT(_dp), dmb = 1u << CH32RV_PIN_BIT(_dm);
+    st.port = CH32RV_GPIO_BASE(CH32RV_PIN_PORT(_dm));
+    st.m_dm = dmb;
+    st.m_both = dpb | dmb;
+    st.b_j = dmb | (dpb << 16);                    /* low speed J: D- high, D+ low */
+    st.b_jk = (dpb | dmb) | ((dpb | dmb) << 16);
+    st.b_se0 = (dpb | dmb) << 16;
+    const uint32_t f = (0xfu << (CH32RV_PIN_BIT(_dp) * 4u)) | (0xfu << (CH32RV_PIN_BIT(_dm) * 4u));
+#ifdef CH32RV_SERIES_CH32V003
+    const uint32_t out = 0x2u;                     /* push-pull, 2 MHz (MODE 10) */
+#else
+    const uint32_t out = 0x1u;                     /* push-pull (V00x: MODE is one bit) */
+#endif
+    st.cfg_clr = ~f;
+    st.cfg_out = (out << (CH32RV_PIN_BIT(_dp) * 4u)) | (out << (CH32RV_PIN_BIT(_dm) * 4u));
+    st.cfg_in = (0x4u << (CH32RV_PIN_BIT(_dp) * 4u)) | (0x4u << (CH32RV_PIN_BIT(_dm) * 4u));   /* floating */
+    st.exti = dmb;
     dev_desc[8] = (uint8_t)vid;
     dev_desc[9] = (uint8_t)(vid >> 8);
     dev_desc[10] = (uint8_t)pid;
     dev_desc[11] = (uint8_t)(pid >> 8);
-    ch32rv_su_st.in_bufs[0] = &c_in[0];
-    ch32rv_su_st.in_bufs[1] = &c_in[1];
-    ch32rv_su_st.in_bufs[2] = &c_in[2];
-    ch32rv_su_st.trim = (uint8_t)((REG32(0x40021000) >> 3) & 0x1f);
+    st.in_bufs[0] = &c_in[0];
+    st.in_bufs[1] = &c_in[1];
+    st.in_bufs[2] = &c_in[2];
+    st.trim = (uint8_t)((REG32(0x40021000) >> 3) & 0x1f);
     build(&ch32rv_su_c_ack, PID_ACK, nullptr, 0, false);
     build(&ch32rv_su_c_nak, PID_NAK, nullptr, 0, false);
     build(&ch32rv_su_c_stall, PID_STALL, nullptr, 0, false);
@@ -628,31 +687,44 @@ bool CH32RVSerialSoftUSB::begin(uint16_t vid, uint16_t pid)
     last_h = syn = 1;
     dropped = 0;
     frames_in = 0;
-    REG32(0x40021018) |= (1u << 0) | (1u << 5);  /* AFIO, GPIOD */
-    pinMode(PD3, INPUT);
-    pinMode(PD4, OUTPUT);                          /* detached: D- held low, then let go */
-    digitalWrite(PD4, LOW);
+    pinMode(_dp, OUTPUT);                          /* detached: both low (SE0) for 300 ms, then let go */
+    pinMode(_dm, OUTPUT);
+    digitalWrite(_dp, LOW);
+    digitalWrite(_dm, LOW);
+    if (_dpu >= 0) {
+        pinMode(_dpu, OUTPUT);
+        digitalWrite(_dpu, LOW);
+    }
     delay(300);
-    REG32(0x40010008) = (REG32(0x40010008) & ~(3u << 8)) | (3u << 8);   /* EXTI line 4: port D */
-    REG32(0x4001040C) |= 1u << 4;                  /* falling edge */
     ch32rv_irq_set_priority(CH32RV_IRQN_CORE_SYSTICK, CH32RV_IRQ_PRIORITY(1));
     ch32rv_irq_set_priority(CH32RV_IRQN_USART1, CH32RV_IRQ_PRIORITY(1));
     ch32rv_irq_set_priority(CH32RV_IRQN_SW, CH32RV_IRQ_PRIORITY(1));
     ch32rv_irq_set_priority(CH32RV_IRQN_EXTI7_0, CH32RV_IRQ_PRIORITY(0));
     ch32rv_irq_enable(CH32RV_IRQN_SW);
-    pinMode(PD4, INPUT);
-    REG32(0x40010414) = 1u << 4;
-    REG32(0x40010400) |= 1u << 4;
-    ch32rv_irq_enable(CH32RV_IRQN_EXTI7_0);
+    pinMode(_dp, INPUT);
+    pinMode(_dm, INPUT);
+    if (_dpu >= 0) {
+        digitalWrite(_dpu, HIGH);                  /* attach */
+    }
+    ch32rv_exti_configure((pin_size_t)_dm, FALLING);   /* D-'s line, routed to its port: the series' own EXTICR */
     return true;
 }
 
 void CH32RVSerialSoftUSB::end()
 {
-    ch32rv_irq_disable(CH32RV_IRQN_EXTI7_0);
-    REG32(0x40010400) &= ~(1u << 4);
-    pinMode(PD4, OUTPUT);                          /* detached */
-    digitalWrite(PD4, LOW);
+    if (ch32rv_su_st.exti) {
+        ch32rv_irq_disable(CH32RV_IRQN_EXTI7_0);
+        REG32(0x40010400) &= ~ch32rv_su_st.exti;
+    }
+    if (_dm >= 0) {
+        pinMode(_dp, OUTPUT);                      /* detached */
+        pinMode(_dm, OUTPUT);
+        digitalWrite(_dp, LOW);
+        digitalWrite(_dm, LOW);
+        if (_dpu >= 0) {
+            digitalWrite(_dpu, LOW);
+        }
+    }
     frames_in = 0;
 }
 
@@ -707,13 +779,14 @@ void CH32RVSerialSoftUSB::flush()
     }
 }
 
-#else   /* not a CH32V003 at 48 MHz */
+#else   /* not CH32V003 / V00x / M007 at 48 MHz */
 
 bool CH32RVSerialSoftUSB::begin(uint16_t, uint16_t)
 {
-    log_e("SerialSoftUSB: runs on a CH32V003 at 48 MHz only (CPU Clock 48 MHz)");
+    log_e("SerialSoftUSB: runs on CH32V003 / V002 / V004 / V005 / V006 / V007 / M007 at 48 MHz only (CPU Clock 48 MHz)");
     return false;
 }
+bool CH32RVSerialSoftUSB::setPins(int, int, int) { return false; }
 void CH32RVSerialSoftUSB::end() {}
 bool CH32RVSerialSoftUSB::connected() const { return false; }
 int CH32RVSerialSoftUSB::available() { return 0; }

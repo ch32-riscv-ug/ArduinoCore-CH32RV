@@ -1,9 +1,11 @@
-/* SerialSoftUSB: low-speed USB in software for CH32V003 at 48 MHz, D+ on PD3 and D- on PD4 (UIAPduino Pro Micro
- * CH32V003 V1.4) - the receiver, the replies and the HSI trim, run from RAM (CH32RV_RAMFUNC's .highcode).
- * The C++ side (SerialSoftUSB.cpp) answers the control requests and carries the serial frames.
- * Experimental (2026-12-01): see the README for what is known and what is not. */
-#if defined(CH32RV_SERIES_CH32V003) && F_CPU == 48000000L
-/* Software USB low speed for CH32V003 @ 48 MHz (UIAPduino: D+ = PD3, D- = PD4).
+/* SerialSoftUSB: low-speed USB in software for CH32V003 and CH32V00x / M007 at 48 MHz, D+ and D- on two pins 0..7 of
+ * one port (begin() puts the port, masks and words in ch32rv_su_st) - the receiver, the replies and the HSI trim. The
+ * time-critical parts run from RAM (CH32RV_RAMFUNC's .highcode), deciding from flash. The C++ side
+ * (SerialSoftUSB.cpp) answers the control requests and carries the serial frames. Experimental. */
+#if (defined(CH32RV_SERIES_CH32V003) || defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) || \
+     defined(CH32RV_SERIES_CH32V005) || defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) || \
+     defined(CH32RV_SERIES_CH32M007)) && F_CPU == 48000000L
+/* Software USB low speed at 48 MHz.
  *
  * Receive by sampling, as a USB receiver does: on D-'s falling edge (J -> K,
  * the SYNC) follow the SYNC's changes, take the time of its last one (to K),
@@ -16,11 +18,8 @@
  * (the first 8 bits, which hold no stuffed bit): IN -> the prepared DATA, a
  * STALL or a NAK; SETUP / OUT -> expect the DATA; DATA -> ACK and hand the
  * words to the task; ACK -> the DATA we sent is done. */
-    .equ INDR,   0x40011408
-    .equ BSHR,   0x40011410
-    .equ CFGLR,  0x40011400
     .equ STK,    0xE000F008
-    .equ INTFR,  0x40010414
+    .equ INTFR,  0x40010414         /* EXTI_INTFR: the same on CH32V003 and CH32V00x */
     .equ RCC_CTLR, 0x40021000
     .equ IPSR,   0xE000E200
 #ifndef SY0
@@ -56,14 +55,22 @@
     .equ ST_NKA, 76
     .equ ST_RING, 80                /* RING_N slots of 20: raw[4] words, bits (16), the SETUP's number (8) */
     .equ RING_N, 4
+    /* the pins, set by begin(): GPIO port base (CFGLR; INDR at +8, BSHR at +0x10), INDR masks, BSHR words, CFGLR */
+    .equ ST_PORT, 160
+    .equ ST_MDM, 164                /* D- */
+    .equ ST_MBOTH, 168              /* D+ and D- */
+    .equ ST_BJ, 172                 /* J: D- high, D+ low */
+    .equ ST_BJK, 176                /* J ^ K */
+    .equ ST_BSE0, 180               /* both low */
+    .equ ST_CFGCLR, 184             /* CFGLR with the two pins' fields cleared ... */
+    .equ ST_CFGOUT, 188             /* ... and these or-ed in: push-pull outputs */
+    .equ ST_CFGIN, 192              /* ... or these: floating inputs */
+    .equ ST_EXTI, 196               /* D-'s EXTI line bit */
     .equ IN_N, 3
 #ifndef DSTEP
 #define DSTEP 32
 #endif
 #define SU_SECTION .section .highcode,"ax",@progbits
-#ifndef TXMODE
-#define TXMODE 0x00022000
-#endif
 #ifndef TA
 #define TA 118
 #endif
@@ -101,22 +108,29 @@
     .global EXTI7_0_IRQHandler
     .align 2
 EXTI7_0_IRQHandler:
-    li      a0, INDR
+    addi    sp, sp, -8              /* s0 and s1 hold the pin masks while the handler runs */
+    sw      s0, 0(sp)
+    sw      s1, 4(sp)
+    la      a5, ch32rv_su_st
+    lw      a0, ST_PORT(a5)
+    lw      s0, ST_MDM(a5)
+    lw      s1, ST_MBOTH(a5)
+    addi    a0, a0, 8               /* INDR */
     lw      t0, 0(a0)
 rx_go:                              /* also from a reply that waits for its handshake */
-    andi    t1, t0, 0x18
+    and     t1, t0, s1
     beqz    t1, to_keepalive
     /* SYNC: follow D-; the last change before 5 quiet polls (about 45
      * cycles: more than one cell, less than two) is the one to K that ends it */
     li      a5, STK
-    andi    a4, t0, 0x10
+    and     a4, t0, s0
     /* SYNC (KJKJKJKK): follow its changes. Each is seen up to a poll late, so
      * the time of the last change is taken as the smaller of the one seen and
      * the one before + 32: the estimate keeps the least late of them. 48
      * cycles with no change after it is the SYNC's KK; PID bit 0 is next. */
     li      a1, 40
 sy: lw      t0, 0(a0)
-    andi    t0, t0, 0x10
+    and     t0, t0, s0
     bne     t0, a4, syedge
     addi    a1, a1, -1
     bnez    a1, sy
@@ -127,7 +141,7 @@ syedge:
     li      t2, 48
 sy3:
     lw      t0, 0(a0)
-    andi    t0, t0, 0x10
+    and     t0, t0, s0
     bne     t0, a4, sy4
     lw      t1, 0(a5)
     sub     t1, t1, a2
@@ -154,9 +168,9 @@ smp:
     bltz    t0, smp
     lw      t0, 0(a0)
     addi    t2, t2, 32
-    andi    t1, t0, 0x18
+    and     t1, t0, s1
     beqz    t1, eop
-    andi    t0, t0, 0x10
+    and     t0, t0, s0
     xor     t1, t0, a4
     mv      a4, t0
     seqz    t1, t1
@@ -187,16 +201,30 @@ eop:
     sh      t0, ST_RBITS(a5)
     /* edges from now on are the next packet's: let them call again */
     li      t0, INTFR
-    li      t1, 0x10
+    lw      t1, ST_EXTI(a5)
     sw      t1, 0(t0)
     call    ch32rv_su_decide        /* in flash: what to answer is settled well inside the turnaround */
     j       exit2
 
 exit:
     li      t0, INTFR
-    li      t1, 0x10
+    la      t1, ch32rv_su_st
+    lw      t1, ST_EXTI(t1)
     sw      t1, 0(t0)
 exit2:
+    /* the vector's other lines (attachInterrupt() on another pin 0..7): to the core's dispatch */
+    li      t0, INTFR
+    lw      t1, 0(t0)
+    la      t2, ch32rv_su_st
+    lw      t2, ST_EXTI(t2)
+    not     t2, t2
+    and     t1, t1, t2
+    andi    a0, t1, 0xff
+    beqz    a0, 1f
+    call    ch32rv_exti_dispatch
+1:  lw      s0, 0(sp)
+    lw      s1, 4(sp)
+    addi    sp, sp, 8
     mret
 
 /* ch32rv_su_decide: the packet's PID is the low byte of the first word. Everything the next packet depends on is
@@ -406,14 +434,15 @@ ret0:
  * taken again could come too late for its SYNC. */
     .align 2
 su_inwait:
-    li      a0, INDR
+    la      a0, ch32rv_su_st
+    lw      a0, ST_PORT(a0)
+    addi    a0, a0, 8               /* INDR */
     li      a3, STK
     lw      a2, 0(a3)
     addi    a2, a2, 512             /* 16 cells */
 1:  lw      t0, 0(a0)
-    andi    t1, t0, 0x18
-    li      t2, 0x10
-    bne     t1, t2, rx_go
+    and     t1, t0, s1
+    bne     t1, s0, rx_go           /* anything but J: a packet */
     lw      t1, 0(a3)
     sub     t1, t1, a2
     bltz    t1, 1b
@@ -439,20 +468,20 @@ ch32rv_su_tx:
 1:  lw      t1, 0(t0)
     sub     t1, t1, t2
     bltz    t1, 1b
-    li      a2, BSHR
-    li      a3, 0x00080010        /* J */
-    li      a4, 0x00180018        /* J ^ K */
-    sw      a3, 0(a2)
-    li      a5, CFGLR
-    lw      t1, 0(a5)
-    li      t2, 0xfff00fff
-    and     t1, t1, t2
-    li      t2, TXMODE            /* PD3, PD4: push-pull */
-    or      t2, t1, t2
-    sw      t2, 0(a5)
-    li      t2, 0x00044000        /* inputs, floating: for the end */
-    or      t1, t1, t2
     la      t2, ch32rv_su_st
+    lw      a5, ST_PORT(t2)       /* CFGLR */
+    addi    a2, a5, 0x10          /* BSHR */
+    lw      a3, ST_BJ(t2)
+    lw      a4, ST_BJK(t2)
+    sw      a3, 0(a2)
+    lw      t1, 0(a5)
+    lw      s0, ST_CFGCLR(t2)
+    and     t1, t1, s0
+    lw      s0, ST_CFGOUT(t2)
+    or      s0, t1, s0
+    sw      s0, 0(a5)             /* the pins drive */
+    lw      s0, ST_CFGIN(t2)
+    or      t1, t1, s0            /* inputs, floating: for the end */
     sw      t1, ST_TEOP(t2)       /* kept here till the end */
     /* the cells: 31 a word from bit 0 (1 = K), bit 31 set above them */
     lw      a5, 0(a0)
@@ -475,15 +504,14 @@ cell:
     lw      a5, 0(a0)
     addi    a0, a0, 4
     j       cell
-5:  lw      t1, 0(t0)
-    sub     t1, t1, t2
-    bltz    t1, 5b
-    li      t1, 0x00180000        /* SE0, two cells */
-    sw      t1, 0(a2)
+5:  la      t1, ch32rv_su_st
+    lw      t1, ST_BSE0(t1)
+    /* the EOP on the cells' cycle too: written after a plain wait, the last cell came out 1..5 cycles short and
+     * hosts behind a hub refused most packets (2026-12-02) */
+    WAITC   we1
+    sw      t1, 0(a2)             /* SE0, two cells */
     addi    t2, t2, 64
-6:  lw      t1, 0(t0)
-    sub     t1, t1, t2
-    bltz    t1, 6b
+    WAITC   we2
     sw      a3, 0(a2)             /* J, one cell */
     addi    t2, t2, 32
 4:  lw      t1, 0(t0)
@@ -491,11 +519,11 @@ cell:
     bltz    t1, 4b
     la      t1, ch32rv_su_st
     lw      a5, ST_TEOP(t1)
-    li      t1, CFGLR
-    sw      a5, 0(t1)
+    lw      t2, ST_EXTI(t1)
+    lw      t1, ST_PORT(t1)
+    sw      a5, 0(t1)             /* the pins let go */
     li      t0, INTFR             /* our own edges are not a packet */
-    li      t1, 0x10
-    sw      t1, 0(t0)
+    sw      t2, 0(t0)
     lw      s0, 0(sp)
     lw      s1, 4(sp)
     lw      ra, 8(sp)
@@ -551,14 +579,16 @@ keepalive:
     /* wait for the SE0 to end: a long one is a bus reset */
     li      a5, 400                 /* polls: ~3600 cycles = 75 us */
 8:  lw      t0, 0(a0)
-    andi    t0, t0, 0x18
+    and     t0, t0, s1
     bnez    t0, to_exit
     addi    a5, a5, -1
     bnez    a5, 8b
     call    ch32rv_su_bus_reset
-    li      a0, INDR                /* the call took a0 */
+    la      a0, ch32rv_su_st        /* the call took a0 */
+    lw      a0, ST_PORT(a0)
+    addi    a0, a0, 8
 9:  lw      t0, 0(a0)               /* the rest of the reset */
-    andi    t0, t0, 0x18
+    and     t0, t0, s1
     beqz    t0, 9b
 to_exit:
     lui     t2, %hi(exit)

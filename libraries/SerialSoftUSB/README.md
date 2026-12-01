@@ -1,13 +1,17 @@
 # SerialSoftUSB (experimental)
 
-A serial port over a low-speed USB device done in software, for a CH32V003 board whose USB lines go to GPIO
-(UIAPduino Pro Micro CH32V003 V1.4: D+ on PD3, D- on PD4, D- pulled up to 3.3 V). It is a HID that needs no driver;
+A serial port over a low-speed USB device done in software, on CH32V003 and the CH32V00x family (V002 / V004 / V005 /
+V006 / V007, M007) with the USB lines on GPIO. It is a HID that needs no driver;
 the bundled ch32rv's monitor is to read it (in progress).
 
 ```cpp
 #include <SerialSoftUSB.h>
 
-void setup() { SerialSoftUSB.begin(); }
+void setup()
+{
+    SerialSoftUSB.setPins(PC1, PC2);   // D+, D- (a board with its own USB pins, the UIAPduino and the like: not needed)
+    SerialSoftUSB.begin();
+}
 void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftUSB.read()); }
 ```
 
@@ -15,7 +19,14 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 ## Boards and conditions
 
-- CH32V003 at CPU Clock 48 MHz with D+ on PD3 and D- on PD4 (the UIAPduino's wiring). Elsewhere `begin()` returns false.
+- CH32V003, V002, V004, V005, V006, V007 and M007 at CPU Clock 48 MHz. Elsewhere `begin()` returns false.
+- D+ and D- on two pins 0..7 of one port (`setPins(dp, dm)`), D- pulled up to 3.3 V by 1.5 kohm (a fixed resistor, or
+  from a pin: `setPins(dp, dm, dpu)` drives dpu high to attach). A board with its own USB pins (the variant's
+  `PIN_USB_DP` / `PIN_USB_DM`; the UIAPduino's PD3 / PD4) needs no `setPins()`.
+- Checked on hardware on the UIAPduino (V003, PD3 / PD4) only; V00x and M007 are built only. Every time comes from
+  absolute SysTick times, so a core with other instruction timings should run as it is - not yet checked.
+- SerialSoftUSB owns the EXTI 7..0 vector. `attachInterrupt()` on another pin of it still works: the USB interrupt hands
+  those lines to the core's dispatch when it ends (late by the USB work).
 - The USB ids default to pid.codes' test pair (`1209:0001`). A product names its own with `begin(vid, pid)`.
 - Uploads go as before (the board's HID bootloader, or a debug probe on SWIO). A host's CMD frame with the payload `B`
   restarts the board into the BOOT area with 0xB007B007 left at 0x20000780 (after D- is held low about 10 ms): a
@@ -29,8 +40,9 @@ A `Stream` (`available()`, `read()`, `peek()`, `write()`, `print()`, ...).
 
 | Function | What it does |
 |---|---|
-| `begin(vid = 0x1209, pid = 0x0001)` | Attaches (holds D- low for 300 ms, then lets go). False off a V003 at 48 MHz |
-| `end()` | Detaches (holds D- low) |
+| `setPins(dp, dm, dpu = -1)` | D+ and D- (two pins 0..7 of one port) and, if D-'s pull-up hangs on a pin, that pin. Before `begin()`; false if not such pins |
+| `begin(vid = 0x1209, pid = 0x0001)` | Attaches (holds D+ and D- low for 300 ms, then lets go). False off the series and clock above, or without pins |
+| `end()` | Detaches (holds D+ and D- low) |
 | `connected()` | A host polled within `CH32RV_SOFTUSB_PRESENT_MS` (100 ms by default) |
 | `flush()` | While a host is there, waits until what was queued has been taken |
 
@@ -50,7 +62,9 @@ a full queue waits until there is room (as SerialDMSeq does).
 - Send: a reply starts 118 cycles after the host packet's EOP was seen, a cell every 32 cycles by SysTick. Each cell
   is written on the same cycle every time: the wait's overshoot (0..7 cycles) takes that many nops off. With the wait
   loop's 0..4 cycles of wobble left in, a hub's transaction translator lost about 3 % of packets, and two cycles more
-  of it stopped enumeration (2026-12-02). After DATA it stays in the interrupt for the host's ACK.
+  of it stopped enumeration (2026-12-02). The EOP's SE0 and J are written the same way: after a plain wait the last
+  cell came out 1..5 cycles short and hosts behind a hub refused most packets. After DATA it stays in the interrupt
+  for the host's ACK.
 - HSI: the keep-alive (an SE0 each millisecond) is timed; away from 48000 cycles, HSITRIM moves one step.
 - Interrupt priorities: USB (EXTI 7..0) the most urgent, SysTick, USART1 and the software interrupt one level below
   (`ch32rv_priority.h`). Adding long work at the top level breaks USB.

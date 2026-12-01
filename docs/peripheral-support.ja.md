@@ -94,7 +94,7 @@ family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無�
 | USB HS | 一部実装 | `CH32RVUsbDevice`(`CH32RVUsbController::HighSpeed`) |  |  |  |  | ◐ | ◐ | ◐ |  |  |  | ◐ | ◐ | 第1世代USBHS(V305/V307/V317、HSEが要る)と第2世代USBHS(V205・V407/V467・X305/X315・H41x)のdeviceドライバがあり、どれもビルドのみ。hostも両世代にある(第2世代はHSハブの先のFS・LSをsplitで。ビルドのみ)。V303はUSBHSが無い。H41xのUSBHSはSWDと端子を共有する |
 | USB SS | 一部実装 | `CH32RVUsbDevice`(`CH32RVUsbController::SuperSpeed`) |  |  |  |  |  |  |  |  |  |  | ◐ | ◐ | H417/H416のUSBSS device。H417で実機確認(DFU、vendor bulkで194〜246 MB/s)。X315のdeviceはビルドのみ。等時の1間隔に複数burst（Mult 1〜2、`superSpeedBurst()`）はビルドのみ（試験 usb-ss-iso）。hostは未実装 |
 | USB PD | 一部実装 | `CH32RVUsbPd`(library: `USBPD`、`USBPDSource`) |  |  |  |  | ◐ |  |  | ◐ | ◐ | ◐ | ◐ | ◐ | sinkとsource。X035のsinkは実機確認、L103/M103・V205・X305/X315・H41x・M030はビルドのみ(CCの端子と設定はlibraries/CH32RVUsbPd/README.ja.md)。X033はCCの端子が無い。M030はUSBPD0(PA0/PA1)だけ(比較器のビットが別。USBPD1は未対応) |
-| ソフト USB（GPIO、LS device） | 一部実装 | SerialSoftUSB(library) | ◐ |  |  |  |  |  |  |  |  |  |  |  | V003・48 MHz・D+ PD3 / D- PD4（UIAPduino の配線）だけ。HID の feature report のフレームでの双方向のバイト列（3826 B/s・転送の失敗 0、UIAPduino で実機確認 2026-12-02）。ほかの V00x と端子は未対応 |
+| ソフト USB（GPIO、LS device） | 一部実装 | SerialSoftUSB(library) | ◐ | ◐ |  |  |  |  |  |  |  |  |  |  | V003・V00x・M007 の 48 MHz、D+ / D- は同じポートの 0〜7 の 2 本（setPins）。HID の feature report のフレームでの双方向のバイト列（5153 B/s・転送の失敗 0、UIAPduino で実機確認 2026-12-02）。V00x / M007 はビルドのみ |
 
 ## 通信・外部バス
 

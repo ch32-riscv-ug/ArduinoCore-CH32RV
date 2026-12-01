@@ -3,6 +3,9 @@
 
 void setup()
 {
+#ifndef PIN_USB_DP
+    SerialSoftUSB.setPins(PD3, PD4);   /* the bench builds the UIAPduino as the generic CH32V003: its USB lines */
+#endif
     SerialSoftUSB.begin();
 }
 

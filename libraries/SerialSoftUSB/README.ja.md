@@ -1,13 +1,17 @@
 # SerialSoftUSB（実験的）
 
-USB を GPIO につないだ CH32V003 の板（UIAPduino Pro Micro CH32V003 V1.4: D+ が PD3、D- が PD4、D- は 3.3 V へ固定の
-プルアップ）で、USB の低速デバイスをソフトウェアで動かし、シリアルの口にします。ドライバーの要らない HID で、PC 側は
+USB の線を GPIO につないだ CH32V003 と CH32V00x（V002 / V004 / V005 / V006 / V007、M007）で、USB の低速デバイスを
+ソフトウェアで動かし、シリアルの口にします。ドライバーの要らない HID で、PC 側は
 同梱の ch32rv の monitor が読む予定です（作業中）。
 
 ```cpp
 #include <SerialSoftUSB.h>
 
-void setup() { SerialSoftUSB.begin(); }
+void setup()
+{
+    SerialSoftUSB.setPins(PC1, PC2);   // D+, D-（USB の端子を持つ板、UIAPduino などは不要）
+    SerialSoftUSB.begin();
+}
 void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftUSB.read()); }
 ```
 
@@ -15,7 +19,14 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 ## 使える板と条件
 
-- CH32V003、CPU Clock 48 MHz、D+ が PD3・D- が PD4（UIAPduino の配線）。ほかの系列・クロックでは `begin()` が false を返します。
+- CH32V003・V002・V004・V005・V006・V007・M007、CPU Clock 48 MHz。ほかの系列・クロックでは `begin()` が false を返します。
+- D+ と D- は同じポートの 0〜7 番の 2 本（`setPins(dp, dm)`）。D- は 1.5 kΩ で 3.3 V へプルアップします（固定の抵抗か、
+  端子から: `setPins(dp, dm, dpu)` の dpu を High にしてつなぐ）。USB の端子を持つ板（variant の `PIN_USB_DP` / `PIN_USB_DM`、
+  UIAPduino は PD3 / PD4）では `setPins()` は要りません。
+- 実機で確かめたのは UIAPduino（V003、PD3 / PD4）だけです。V00x と M007 はビルドのみ。時刻は全部 SysTick の絶対時刻で
+  決めるので、命令の速さの違うコアでもそのまま動く作りですが、未確認です。
+- EXTI の 7..0 のベクタを SerialSoftUSB が持ちます。同じベクタのほかの端子の `attachInterrupt()` は、USB の割り込みの終わりに
+  コアの配りへ渡すので使えます（USB の処理の分だけ遅れます）。
 - USB の ID は既定で pid.codes の試験用（`1209:0001`）です。製品では自分の ID を `begin(vid, pid)` で渡してください。
 - 書き込みは今までどおり（板の HID のブートローダーか、SWIO のデバッグプローブ）。host が CMD のフレームで中身 `B` を送ると、
   D- を約 10 ms Low にしてから、0x20000780 に 0xB007B007 を置いて BOOT 領域へ再起動します。この印で留まるブートローダーなら、
@@ -29,8 +40,9 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 | 関数 | 内容 |
 |---|---|
-| `begin(vid = 0x1209, pid = 0x0001)` | USB をつなぐ（D- を 300 ms 押さえてから放す）。V003 / 48 MHz 以外は false |
-| `end()` | USB を切る（D- を Low に押さえる） |
+| `setPins(dp, dm, dpu = -1)` | D+・D-（同じポートの 0..7）と、D- のプルアップを端子から取るならその端子。`begin()` の前。違えば false |
+| `begin(vid = 0x1209, pid = 0x0001)` | USB をつなぐ（D+・D- を 300 ms Low に押さえてから放す）。対応しない系列・クロック、端子が無ければ false |
+| `end()` | USB を切る（D+・D- を Low に押さえる） |
 | `connected()` | host が `CH32RV_SOFTUSB_PRESENT_MS`（既定 100 ms）以内に問い合わせた |
 | `flush()` | host が居る間、送りに積んだ分が取られるまで待つ |
 
@@ -50,7 +62,8 @@ host が居ない間の `write()` は待たずに捨て、次のデータのフ�
 - 送信: 返事は、host のパケットの EOP を見た時刻から 118 サイクル後に送り始め、セルを SysTick で 32 サイクルごとに出します。
   各セルは、待ちを抜けた行き過ぎ（0〜7 サイクル）の分だけ NOP を減らして、毎回同じサイクルに書きます。待ちのループの
   0〜4 サイクルの揺れが残っていたときは、ハブの TT が約 3% のパケットを取りこぼし、揺れを 2 サイクル増やすと列挙も
-  できませんでした（2026-12-02）。DATA を返した後は、割り込みを抜けずに host の ACK を受けます。
+  できませんでした（2026-12-02）。EOP の SE0 と J も同じ書き方です（普通の待ちの後に書くと、最後のセルが 1〜5 サイクル
+  短くなり、ハブの先の host がほとんどのパケットを断った）。DATA を返した後は、割り込みを抜けずに host の ACK を受けます。
 - HSI: キープアライブ（1 ms ごとの SE0）の間隔が 48000 サイクルからずれたら、HSITRIM を 1 段ずつ動かします。
 - 割り込みの優先度: USB（EXTI 7..0）を最上位、SysTick・USART1・ソフトウェア割り込みを 1 段下に設定します
   （`ch32rv_priority.h`）。最上位で長く走る処理を足すと USB が壊れます。

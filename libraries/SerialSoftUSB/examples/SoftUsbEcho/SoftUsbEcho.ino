@@ -8,6 +8,11 @@
 
 void setup()
 {
+#ifndef PIN_USB_DP
+    // en: A board without its own USB lines: D+ and D- (two pins 0..7 of one port; D- pulled up by 1.5 kohm).
+    // ja: USB の端子を持たない板: D+ と D-（同じポートの 0..7 の 2 本。D- は 1.5 kΩ でプルアップ）。
+    SerialSoftUSB.setPins(PD3, PD4);
+#endif
     // en: pid.codes' test ids by default; a product names its own: begin(vid, pid).
     // ja: 既定は pid.codes の試験用の ID。製品では自分の ID を begin(vid, pid) で渡す。
     SerialSoftUSB.begin();
