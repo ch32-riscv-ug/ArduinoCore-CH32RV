@@ -28,34 +28,35 @@
 #endif
     .equ RAWW,   4               /* words of samples: 128 bits (8 bytes of DATA, stuffed, fit) */
 
-    /* ch32rv_su_st (softusb2.cpp's SuState): offsets */
+    /* ch32rv_su_st (SerialSoftUSB.cpp's SuState): offsets */
     .equ ST_ADDR, 0
-    .equ ST_IN_READY, 1
+    .equ ST_IN_RDY, 1               /* EP0's two IN slots: bit n, slot n holds a chunk to send */
     .equ ST_STALL0, 2
-    .equ ST_SENT_EP, 3
-    .equ ST_IN_DONE, 4
-    .equ ST_EXPECT, 5
+    .equ ST_SENT_EP, 3              /* 1: EP0's chunk went out, its ACK is awaited */
+    .equ ST_IN_DONE, 4              /* chunks acknowledged (counts up) */
+    .equ ST_EXPECT, 5               /* the token a DATA follows: SETUP 0x2d, OUT 0xe1, 0 none */
     .equ ST_EXPECT_EP, 6
-    .equ ST_DPEND, 7
-    .equ ST_DKIND, 8
-    .equ ST_DEP, 9
-    .equ ST_NTOK, 10
-    .equ ST_NDATA, 11
-    .equ ST_NIN, 12
-    .equ ST_NBAD, 13
-    .equ ST_NKA, 14
+    .equ ST_DPEND, 7                /* a SETUP's DATA in draw for the task */
+    .equ ST_TOG, 8                  /* the OUT DATA PID expected next (0xc3 / 0x4b) */
+    .equ ST_OH, 9                   /* OUT ring: the next slot the handler fills */
+    .equ ST_OT, 10                  /* OUT ring: the next slot the task takes */
+    .equ ST_IN_CUR, 11              /* the IN slot sent next */
+    .equ ST_SEQ, 12                 /* SETUPs taken (counts up) */
+    .equ ST_DSEQ, 13                /* the number of the SETUP in draw */
+    .equ ST_NBAD, 14
     .equ ST_TRIM, 15
     .equ ST_RBITS, 16
     .equ ST_DBITS, 18
     .equ ST_LASTKA, 20
     .equ ST_RESETS, 24
-    .equ ST_IN_BUFS, 28
-    .equ ST_RAW, 36
-    .equ ST_DRAW, 52
-    .equ ST_ORAW, 68
-    .equ ST_TEOP, 84
-    .equ ST_OBITS, 88
-    .equ ST_OPEND, 90
+    .equ ST_IN_BUFS, 28             /* EP0's three IN slots */
+    .equ ST_RAW, 40
+    .equ ST_DRAW, 56
+    .equ ST_TEOP, 72
+    .equ ST_NKA, 76
+    .equ ST_RING, 80                /* RING_N slots of 20: raw[4] words, bits (16), the SETUP's number (8) */
+    .equ RING_N, 4
+    .equ IN_N, 3
 #ifndef DSTEP
 #define DSTEP 32
 #endif
@@ -68,6 +69,34 @@
 #endif
 
 
+
+
+/* WAITC: wait for the time in t2 to within a cycle (su_waitc). Without it the cells' edges moved by the poll loop's
+ * 0..4 cycles, and a hub's transaction translator lost about 3 % of packets (2026-12-02); two cycles more of that
+ * and nothing enumerated. A call and a return: the same cycles every time. Uses s0, s1, ra (saved by the caller). */
+    .macro WAITC lbl
+    .option push
+    .option norvc
+\lbl\()_p:
+    lw      s0, 0(t0)
+    sub     s0, s0, t2
+    addi    s0, s0, 8
+    bltz    s0, \lbl\()_p
+    andi    s0, s0, 7
+    slli    s0, s0, 1
+    auipc   s1, 0
+    add     s1, s1, s0
+    jalr    x0, 12(s1)
+    .option pop
+    c.nop
+    c.nop
+    c.nop
+    c.nop
+    c.nop
+    c.nop
+    c.nop
+    c.nop
+    .endm
     SU_SECTION
     .global EXTI7_0_IRQHandler
     .align 2
@@ -160,7 +189,7 @@ eop:
     li      t0, INTFR
     li      t1, 0x10
     sw      t1, 0(t0)
-    jal     ra, ch32rv_su_decide
+    call    ch32rv_su_decide        /* in flash: what to answer is settled well inside the turnaround */
     j       exit2
 
 exit:
@@ -170,7 +199,10 @@ exit:
 exit2:
     mret
 
-/* ch32rv_su_decide: the packet's PID is the low byte of the first word. */
+/* ch32rv_su_decide: the packet's PID is the low byte of the first word. Everything the next packet depends on is
+ * settled here, in the order the packets came: the data toggle, the SETUP's number, the ring of OUT DATA, the IN slot.
+ * The task (SW_Handler) only unstuffs, checks CRCs and fills slots. */
+    .section .text.ch32rv_su_decide,"ax",@progbits
     .global ch32rv_su_decide
     .align 2
 ch32rv_su_decide:
@@ -182,67 +214,198 @@ ch32rv_su_decide:
     xori    t1, t1, 0x0f
     andi    t2, t0, 0x0f
     bne     t1, t2, bad            /* the check nibble */
-    li      t1, 0x69
-    beq     t0, t1, isin
-    li      t1, 0x2d
-    beq     t0, t1, istok
-    li      t1, 0xe1
-    beq     t0, t1, istok
     li      t1, 0xc3
     beq     t0, t1, isdata
     li      t1, 0x4b
     beq     t0, t1, isdata
     li      t1, 0xd2
     beq     t0, t1, isack
+    li      t1, 0x69
+    beq     t0, t1, istok
+    li      t1, 0x2d
+    beq     t0, t1, istok
+    li      t1, 0xe1
+    beq     t0, t1, istok
     j       ret0
 bad:
+
     lbu     t1, ST_NBAD(a5)
     addi    t1, t1, 1
     sb      t1, ST_NBAD(a5)
     j       ret0
-istok:                              /* SETUP / OUT: endpoint in bits 15..18 */
-    sb      t0, ST_EXPECT(a5)
+istok:                              /* address in bits 8..14, endpoint in 15..18 */
     lw      t1, ST_RAW(a5)
-    srli    t1, t1, 15
+    srli    t2, t1, 8
+    andi    t2, t2, 0x7f
+    lbu     a3, ST_ADDR(a5)
+    beq     t2, a3, 1f
+
+    sb      zero, ST_EXPECT(a5)     /* another device's: no answer, and its DATA is not ours */
+    j       ret0
+1:  srli    t1, t1, 15
     andi    t1, t1, 0x0f
+    li      t2, 0x69
+    beq     t0, t2, isin
+    sb      t0, ST_EXPECT(a5)
     sb      t1, ST_EXPECT_EP(a5)
-    lbu     t1, ST_NTOK(a5)
-    addi    t1, t1, 1
-    sb      t1, ST_NTOK(a5)
+    li      t2, 0x2d
+    bne     t0, t2, 2f
+
+    j       ret0
+2:    nop
     j       ret0
 isin:
-    lbu     t1, ST_NIN(a5)
-    addi    t1, t1, 1
-    sb      t1, ST_NIN(a5)
-    lw      t1, ST_RAW(a5)
-    srli    t1, t1, 15
-    andi    t1, t1, 0x0f            /* endpoint */
+    sb      zero, ST_EXPECT(a5)
+    bnez    t1, nak                 /* EP1 (the HID interrupt IN): nothing to send */
     lbu     a3, ST_STALL0(a5)
-    bnez    t1, 1f
-    beqz    a3, 1f
-    lbu     t0, ST_DEP(a5)          /* count: STALLs sent */
-    addi    t0, t0, 1
-    sb      t0, ST_DEP(a5)
+    beqz    a3, 2f
     la      a0, ch32rv_su_c_stall
     j       txc
-1:  li      a3, 2
-    bgeu    t1, a3, nak
-    lbu     a3, ST_IN_READY(a5)
-    srl     a3, a3, t1
+2:  lbu     t2, ST_IN_CUR(a5)
+    lbu     a3, ST_IN_RDY(a5)
+    srl     a3, a3, t2
     andi    a3, a3, 1
-    beqz    a3, nak
-    addi    t2, t1, 1
-    sb      t2, ST_SENT_EP(a5)
-    slli    t1, t1, 2
-    add     a0, a5, t1
+    beqz    a3, innak
+    li      a3, 1
+    sb      a3, ST_SENT_EP(a5)
+    slli    t2, t2, 2
+    add     a0, a5, t2
     lw      a0, ST_IN_BUFS(a0)
     lw      a1, 0(a0)
     addi    a0, a0, 4
-    jal     ra, ch32rv_su_tx
+    call    ch32rv_su_tx
     /* the host's ACK comes 2 to 7.5 cells after: wait for it here, as an
      * interrupt taken again could come too late for its SYNC */
     lw      ra, 0(sp)
     addi    sp, sp, 4
+    lui     t2, %hi(su_inwait)
+    jalr    x0, %lo(su_inwait)(t2)
+innak:
+nak:
+    la      a0, ch32rv_su_c_nak
+txc:
+    lw      a1, 0(a0)
+    addi    a0, a0, 4
+    call    ch32rv_su_tx
+    j       ret0
+isack:                              /* the host has the chunk: the other slot is next */
+    lbu     t1, ST_SENT_EP(a5)
+    beqz    t1, ret0
+    sb      zero, ST_SENT_EP(a5)
+
+    lbu     t1, ST_IN_CUR(a5)
+    li      t2, 1
+    sll     t2, t2, t1
+    lbu     a4, ST_IN_RDY(a5)
+    not     t2, t2
+    and     a4, a4, t2
+    sb      a4, ST_IN_RDY(a5)
+    addi    t1, t1, 1
+    li      t2, IN_N
+    bltu    t1, t2, 4f
+    li      t1, 0
+4:  sb      t1, ST_IN_CUR(a5)
+    lbu     t1, ST_IN_DONE(a5)
+    addi    t1, t1, 1
+    sb      t1, ST_IN_DONE(a5)
+    j       kick
+isdata:
+
+    lbu     t1, ST_EXPECT(a5)
+    beqz    t1, ret0
+    sb      zero, ST_EXPECT(a5)
+    li      t2, 0x2d
+    beq     t1, t2, dsetup
+    li      t2, 0xe1
+    bne     t1, t2, ret0
+    lbu     t2, ST_TOG(a5)
+    bne     t0, t2, ackonly         /* the toggle we have had: sent again, as our ACK was lost */
+    lbu     t1, ST_OH(a5)
+    addi    t2, t1, 1
+    li      a3, RING_N
+    bltu    t2, a3, 1f
+    li      t2, 0
+1:  lbu     a3, ST_OT(a5)
+    bne     t2, a3, 2f
+    j       nak                     /* the ring is full: the host sends it again */
+2:  la      a0, ch32rv_su_c_ack     /* the handshake first: it has a deadline */
+    lw      a1, 0(a0)
+    addi    a0, a0, 4
+    call    ch32rv_su_tx
+    la      a5, ch32rv_su_st
+    lbu     t1, ST_OH(a5)
+    slli    a3, t1, 4
+    slli    t2, t1, 2
+    add     a3, a3, t2              /* the slot * 20 */
+    add     a1, a5, a3
+    lw      t0, ST_RAW(a5)
+    sw      t0, ST_RING(a1)
+    lw      t0, ST_RAW+4(a5)
+    sw      t0, ST_RING+4(a1)
+    lw      t0, ST_RAW+8(a5)
+    sw      t0, ST_RING+8(a1)
+    lw      t0, ST_RAW+12(a5)
+    sw      t0, ST_RING+12(a1)
+    lhu     t0, ST_RBITS(a5)
+    sh      t0, ST_RING+16(a1)
+    lbu     t0, ST_SEQ(a5)
+    sb      t0, ST_RING+18(a1)
+    addi    t1, t1, 1
+    li      t2, RING_N
+    bltu    t1, t2, 3f
+    li      t1, 0
+3:  sb      t1, ST_OH(a5)
+    lbu     t0, ST_TOG(a5)
+    xori    t0, t0, 0x88            /* DATA0 <-> DATA1 */
+    sb      t0, ST_TOG(a5)
+    j       kick
+ackonly:
+    la      a0, ch32rv_su_c_ack
+    j       txc
+dsetup:                             /* a SETUP's DATA0: a new request, whatever came before */
+    li      t2, 0xc3
+    bne     t0, t2, ret0
+    la      a0, ch32rv_su_c_ack
+    lw      a1, 0(a0)
+    addi    a0, a0, 4
+    call    ch32rv_su_tx
+    la      a5, ch32rv_su_st
+    lw      t0, ST_RAW(a5)
+    sw      t0, ST_DRAW(a5)
+    lw      t0, ST_RAW+4(a5)
+    sw      t0, ST_DRAW+4(a5)
+    lw      t0, ST_RAW+8(a5)
+    sw      t0, ST_DRAW+8(a5)
+    lw      t0, ST_RAW+12(a5)
+    sw      t0, ST_DRAW+12(a5)
+    lhu     t0, ST_RBITS(a5)
+    sh      t0, ST_DBITS(a5)
+    lbu     t0, ST_SEQ(a5)
+    addi    t0, t0, 1
+    sb      t0, ST_SEQ(a5)
+    sb      t0, ST_DSEQ(a5)
+    li      t0, 1
+    sb      t0, ST_DPEND(a5)
+    li      t0, 0x4b                /* the data stage begins with DATA1 */
+    sb      t0, ST_TOG(a5)
+    sb      zero, ST_IN_RDY(a5)     /* the last request's reply is not this one's */
+    sb      zero, ST_IN_CUR(a5)
+    sb      zero, ST_STALL0(a5)
+    sb      zero, ST_SENT_EP(a5)
+kick:
+    li      a0, IPSR
+    li      a1, 1 << 14
+    sw      a1, 0(a0)
+ret0:
+    lw      ra, 0(sp)
+    addi    sp, sp, 4
+    ret
+
+    SU_SECTION
+/* su_inwait: after an IN's DATA, the host's ACK comes 2 to 7.5 cells later: wait for it here (RAM), as an interrupt
+ * taken again could come too late for its SYNC. */
+    .align 2
+su_inwait:
     li      a0, INDR
     li      a3, STK
     lw      a2, 0(a3)
@@ -255,101 +418,6 @@ isin:
     sub     t1, t1, a2
     bltz    t1, 1b
     j       exit
-    j       txc
-nak:
-    la      a0, ch32rv_su_c_nak
-txc:
-    lw      a1, 0(a0)
-    addi    a0, a0, 4
-    jal     ra, ch32rv_su_tx
-    j       ret0
-isdata:
-    lbu     t1, ST_NDATA(a5)
-    addi    t1, t1, 1
-    sb      t1, ST_NDATA(a5)
-    lbu     t1, ST_EXPECT(a5)
-    bnez    t1, 1f
-    j       ret0
-1:  li      t0, 0xe1                /* OUT while the task has the last OUT: NAK, the host sends it again */
-    bne     t1, t0, 2f
-    lbu     t0, ST_OPEND(a5)
-    beqz    t0, 2f
-    sb      zero, ST_EXPECT(a5)
-    lbu     t0, ST_NBAD(a5)
-    addi    t0, t0, 1
-    sb      t0, ST_NBAD(a5)
-    la      a0, ch32rv_su_c_nak
-    j       txc
-2:  la      a0, ch32rv_su_c_ack            /* the handshake first: it has a deadline */
-    lw      a1, 0(a0)
-    addi    a0, a0, 4
-    jal     ra, ch32rv_su_tx
-    la      a5, ch32rv_su_st
-    lbu     t1, ST_EXPECT(a5)
-    sb      zero, ST_EXPECT(a5)
-    /* to the task: a SETUP's DATA and an OUT's each have their own place, so
-     * an OUT need not wait for the SETUP before it to be handled */
-    lhu     t2, ST_RBITS(a5)
-    li      t0, 0xe1
-    beq     t1, t0, 7f
-    lbu     t0, ST_DPEND(a5)
-    beqz    t0, 9f
-    lbu     t0, ST_DKIND(a5)        /* count: SETUPs over one the task had not taken */
-    addi    t0, t0, 1
-    sb      t0, ST_DKIND(a5)
-    /* the newest SETUP wins: the host has moved on to it (dropping it left the
-     * last request's reply going out for the new one: a string descriptor read
-     * back as the language list, 2026-12-01) */
-9:
-    sh      t2, ST_DBITS(a5)
-    addi    a1, a5, ST_DRAW
-    addi    a4, a5, ST_DPEND
-    j       8f
-7:  sh      t2, ST_OBITS(a5)
-    addi    a1, a5, ST_ORAW
-    addi    a4, a5, ST_OPEND
-8:  addi    a0, a5, ST_RAW
-    addi    a3, a0, RAWW * 4
-4:  lw      t0, 0(a0)
-    sw      t0, 0(a1)
-    addi    a0, a0, 4
-    addi    a1, a1, 4
-    bltu    a0, a3, 4b
-    li      t0, 1
-    sb      t0, 0(a4)
-    li      t0, 0x2d
-    bne     t1, t0, 5f
-    sb      zero, ST_STALL0(a5)     /* a new SETUP: the last request is over at once */
-    sb      zero, ST_SENT_EP(a5)
-    lbu     t0, ST_IN_READY(a5)
-    andi    t0, t0, 0xfe
-    sb      t0, ST_IN_READY(a5)
-    lbu     t0, ST_IN_DONE(a5)      /* and its ACKed chunk is not to be followed */
-    andi    t0, t0, 0xfe
-    sb      t0, ST_IN_DONE(a5)
-5:  j       kick
-isack:
-    lbu     t1, ST_SENT_EP(a5)
-    beqz    t1, ret0
-    sb      zero, ST_SENT_EP(a5)
-    addi    t1, t1, -1
-    li      t2, 1
-    sll     t2, t2, t1
-    lbu     a4, ST_IN_READY(a5)
-    not     t1, t2
-    and     a4, a4, t1
-    sb      a4, ST_IN_READY(a5)
-    lbu     a4, ST_IN_DONE(a5)
-    or      a4, a4, t2
-    sb      a4, ST_IN_DONE(a5)
-kick:
-    li      a0, IPSR
-    li      a1, 1 << 14
-    sw      a1, 0(a0)
-ret0:
-    lw      ra, 0(sp)
-    addi    sp, sp, 4
-    ret
 
 /* ch32rv_su_tx(levels, cells): drive the cells (0 = J, 1 = K), then SE0 for two cells
  * and J for one, then let go. 32 cycles a cell (measured). Waits for the
@@ -357,6 +425,10 @@ ret0:
     .global ch32rv_su_tx
     .align 2
 ch32rv_su_tx:
+    addi    sp, sp, -12
+    sw      s0, 0(sp)
+    sw      s1, 4(sp)
+    sw      ra, 8(sp)
     /* start 2.5 cells after the host's EOP ended (its SE0 seen at TEOP, about
      * half a cell in: the EOP's J begins 1.5 cells later): within the 2 to 6.5
      * the reply must keep. Every cell is timed by SysTick, 32 cycles apart. */
@@ -386,34 +458,32 @@ ch32rv_su_tx:
     lw      a5, 0(a0)
     addi    a0, a0, 4
     lw      t2, 0(t0)
-    addi    t2, t2, 8
-1:  lw      t1, 0(t0)
-    sub     t1, t1, t2
-    bltz    t1, 1b
+    addi    t2, t2, 16
+cell:
     andi    t1, a5, 1
     neg     t1, t1
     and     t1, t1, a4
-    xor     t1, t1, a3
+    xor     t1, t1, a3              /* the cell's BSHR word, ready before the wait */
+    WAITC   wc
     sw      t1, 0(a2)
     srli    a5, a5, 1
     addi    t2, t2, 32
     addi    a1, a1, -1
     beqz    a1, 5f
     li      t1, 1
-    bne     a5, t1, 1b
+    bne     a5, t1, cell
     lw      a5, 0(a0)
     addi    a0, a0, 4
-    j       1b
-5:
-2:  lw      t1, 0(t0)
+    j       cell
+5:  lw      t1, 0(t0)
     sub     t1, t1, t2
-    bltz    t1, 2b
+    bltz    t1, 5b
     li      t1, 0x00180000        /* SE0, two cells */
     sw      t1, 0(a2)
     addi    t2, t2, 64
-3:  lw      t1, 0(t0)
+6:  lw      t1, 0(t0)
     sub     t1, t1, t2
-    bltz    t1, 3b
+    bltz    t1, 6b
     sw      a3, 0(a2)             /* J, one cell */
     addi    t2, t2, 32
 4:  lw      t1, 0(t0)
@@ -426,6 +496,10 @@ ch32rv_su_tx:
     li      t0, INTFR             /* our own edges are not a packet */
     li      t1, 0x10
     sw      t1, 0(t0)
+    lw      s0, 0(sp)
+    lw      s1, 4(sp)
+    lw      ra, 8(sp)
+    addi    sp, sp, 12
     ret
 
 /* The keep-alive and the bus reset: not timed to the bit, so run from flash (the RAM is the V003's scarce 2 KB).

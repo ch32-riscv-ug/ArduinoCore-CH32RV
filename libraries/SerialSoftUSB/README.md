@@ -39,15 +39,24 @@ a full queue waits until there is room (as SerialDMSeq does).
 
 ## How it works
 
-- Receive: D-'s falling edge enters the EXTI interrupt, which takes the time of the SYNC's changes and reads the middle
-  of each bit by SysTick's absolute time (a loop counting instructions to 32 cycles drifted with where the code lay).
-  Unstuffing and the CRC run in the software interrupt one level below.
-- Send: a reply (ACK, NAK, DATA) starts 118 cycles after the host packet's EOP was seen, each cell timed by SysTick
-  32 cycles apart; after a DATA the interrupt stays to take the host's ACK.
-- HSI: the keep-alive (an SE0 every millisecond) is timed against 48000 cycles, and HSITRIM moved a step toward it.
-- Priorities: the USB (EXTI 7..0) at the top, SysTick, USART1 and the software interrupt one level below
-  (`ch32rv_priority.h`). A long handler at the top level breaks the USB.
-- RAM: about 1.1 KB of receive and reply code runs from RAM (of the V003's 2 KB); the keep-alive and bus reset from flash.
+- Receive: D-'s falling edge enters the EXTI interrupt; from the SYNC's changes it reads each bit's middle at absolute
+  SysTick times (a loop counting instructions for 32 cycles drifted with the code's placement).
+- Decide (in the interrupt, in packet order): it checks the token's address, follows the data toggle (DATA0 / DATA1)
+  and numbers each SETUP. OUT DATA goes into a ring of four slots (a toggle seen before gets its ACK and is dropped);
+  an IN takes the ready one of three slots, and the ACK moves to the next. NAK only when the slots are full or empty.
+- Work (the software interrupt, a level lower): unstuffing, CRCs, requests and building the next 8-byte replies ahead,
+  as soon as a slot frees. Byte tables take 8 bits at once where no six ones can run (the V003 has no divide
+  instruction; dividing per bit cost 15000 cycles a packet).
+- Send: a reply starts 118 cycles after the host packet's EOP was seen, a cell every 32 cycles by SysTick. Each cell
+  is written on the same cycle every time: the wait's overshoot (0..7 cycles) takes that many nops off. With the wait
+  loop's 0..4 cycles of wobble left in, a hub's transaction translator lost about 3 % of packets, and two cycles more
+  of it stopped enumeration (2026-12-02). After DATA it stays in the interrupt for the host's ACK.
+- HSI: the keep-alive (an SE0 each millisecond) is timed; away from 48000 cycles, HSITRIM moves one step.
+- Interrupt priorities: USB (EXTI 7..0) the most urgent, SysTick, USART1 and the software interrupt one level below
+  (`ch32rv_priority.h`). Adding long work at the top level breaks USB.
+- RAM: about 670 bytes of time-critical code (receive, send, the wait for an ACK) run from RAM; deciding, the
+  keep-alive and the bus reset from flash. The echo's deepest stack was 336 bytes (Stack Size's default 512 B is
+  enough; 320 B and less overflowed).
 
 ## The convention (frames)
 
@@ -70,16 +79,15 @@ frame) then GET_REPORT (the device's). Both ways the same layout:
 - At the start the host does one GET and sets its S to the opposite of the device's A, and its A to the opposite of
   the device's S (the posted frame is taken as new).
 
-## Checked (2026-12-01, UIAPduino behind a USB 2.0 hub on a PC)
+## Checked (UIAPduino behind a USB 2.0 hub's transaction translator)
 
-- It enumerates and binds hid-generic the first time (three resets out of three).
-- The echo (examples/SoftUsbEcho) brings 20000 bytes back intact, about 940 B/s each way; a poll (SET and GET) takes
-  about 14 ms.
-- Through the hub's TT, the PC sends SETUP and OUT data again about 30% of the time and 5-7% of the control transfers
-  fail (Pipe and the like; the device sends no STALL; not yet explained). The frames' resending above absorbs them all.
-- The bench's softusb case (an 8000-byte echo through pyusb) passes six runs out of six at 1105-1288 B/s with the next
-  frame fixed at the first GET (2026-12-02; 970-1020 B/s before, fixed at the acknowledgement), with 4-25
-  control transfers failed and resent. The ch32rv monitor's receiver read about 1000 B/s; the payload it saw replaced
-  at frame starts came from SET and GET sharing one buffer, now separate.
+- 2026-12-02: the bench's softusb case (an 8000-byte echo through pyusb) runs at 3826 B/s with no transfer failing;
+  experiments (4000-byte echoes, three runs) had no failed SET or GET, a 64-byte SET in 2.1-2.4 ms and a GET in
+  2.8-3.1 ms. Against the earlier build (1105-1288 B/s, SET 6.2 ms, GET 9.1 ms, a few percent of control transfers
+  failing with Pipe) the changes are the steady cells, building without division, how the toggle is followed and the
+  number of slots. CMD `B` into the bootloader (0.37-0.59 s) passed three times out of three.
+- rv003usb's demo_hidapi on the same port (255-byte reports, all handled in its interrupt): SET 5.0 ms, GET 4.5 ms, no
+  failures. A transaction still takes about twice rv003usb's: the NAKs at a GET's start (until the SETUP is handled
+  and the first 8 bytes are built) remain.
 - The receive and send queues are 32 bytes each (`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`, powers of
   two). RAM is short: larger ones take from the stack (Stack Size's 512 B).
