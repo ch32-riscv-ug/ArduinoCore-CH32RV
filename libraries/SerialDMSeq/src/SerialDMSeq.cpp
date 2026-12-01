@@ -200,6 +200,7 @@ void CH32RVSerialDMSeq::pump(void)
  * a break on both sides - so one D covers both. The interrupt keeps off. */
 void CH32RVSerialDMSeq::drop(void)
 {
+    const bool was_busy0 = _busy;
     _busy = true;
     __asm__ volatile ("" ::: "memory");
     if (_gap_pending) {
@@ -209,11 +210,14 @@ void CH32RVSerialDMSeq::drop(void)
         _gap_pending = true;
     }
     __asm__ volatile ("" ::: "memory");
-    _busy = false;
+    _busy = was_busy0;
 }
 
 void CH32RVSerialDMSeq::pump_call(void)
 {
+    if (_busy) {
+        return;                        /* a pump this interrupted (the tick hook, or a call) is not done */
+    }
     _busy = true;
     __asm__ volatile ("" ::: "memory");
     pump();

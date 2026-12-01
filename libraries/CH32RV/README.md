@@ -315,11 +315,14 @@ ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // ch32rv_priority.h
   V5F (the startup's INTSYSCR, the EVTs' core_riscv.h). A more urgent level interrupts a less urgent handler, as
   deep as the hardware register stack allows (V30x: 4 levels, 3 deep). Interrupt numbers: `CH32RV_IRQN_<name>`
   (the EVTs' names), a timer capability's `update_irq`, `ch32rv_pin_irqn(pin)` (the pin's EXTI vector, shared by
-  its group), `CH32RV_IRQN_CORE_SYSTICK`. **The contract with the core's interrupts:** the core never writes a
-  priority, so every interrupt - SysTick (millis()), the USARTs, the timers of tone() / Servo, EXTI, USB, the RTC
-  alarm, the WWDG's early warning - stays at 0, the most urgent level, and nothing nests until a sketch sets
-  something. A handler set less urgent is interrupted by the core's (millis() and Serial keep running through
-  it): the use the core is built for. The core's own may be made less urgent too; its thread-side code guards what
+  its group), `CH32RV_IRQN_CORE_SYSTICK`. **The contract with the core's interrupts:** the core writes one priority:
+  SysTick (millis(), and the mailbox consoles' tick hook) goes to the least urgent level at start, as ESP32's
+  FreeRTOS tick. Every other interrupt - the USARTs, the timers of tone() / Servo, EXTI, USB, the RTC alarm, the
+  WWDG's early warning - stays at 0, the most urgent level, so out of the box only the tick is interrupted (a
+  USART at 1 Mbaud on V006 overran behind the tick's 26.6 us hook: 8 receptions of 40 lost bytes, none with the
+  tick below, 2026-12-01). millis() and micros() read the counter, so they move while a handler holds the tick
+  back. A handler set less urgent is interrupted by the core's (Serial keeps receiving through it): the use the
+  core is built for. The core's own may be made less urgent too; its thread-side code guards what
   it shares with its handlers by masking every interrupt, which holds at any level, but no driver is re-entrant -
   a handler that can interrupt a driver's handler must not call that driver. `noInterrupts()` masks every level.
   On H41x each core has its own. V103 (no HPE) nests by the PFIC as the EVT says; not yet checked on the board.

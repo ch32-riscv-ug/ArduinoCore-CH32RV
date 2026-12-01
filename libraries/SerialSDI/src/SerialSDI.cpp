@@ -152,6 +152,9 @@ void CH32RVSerialSDI::pump(void)
 
 void CH32RVSerialSDI::pump_call(void)
 {
+    if (_busy) {
+        return;                        /* a pump this interrupted (the tick hook, or a call) is not done */
+    }
     _busy = true;
     __asm__ volatile ("" ::: "memory");
     pump();
@@ -214,9 +217,10 @@ void CH32RVSerialSDI::flush(void)
             tail = _tx_tail;
             spins = 0;
         } else if (++spins >= limit) {
+            const bool was_busy0 = _busy;
             _busy = true;
             gone();
-            _busy = false;
+            _busy = was_busy0;
         }
     }
 }
@@ -252,9 +256,10 @@ size_t CH32RVSerialSDI::write(const uint8_t *buffer, size_t size)
     if (_state == HOST_ABSENT) {
         _resync = buffer[size - 1] != '\n';
         if (!_left) {
+            const bool was_busy1 = _busy;
             _busy = true;
             leave(1u | ((uint32_t)'\n' << 8), 0);
-            _busy = false;
+            _busy = was_busy1;
         }
         return size;
     }
@@ -291,17 +296,19 @@ size_t CH32RVSerialSDI::write(const uint8_t *buffer, size_t size)
         while (_state == HOST_PRESENT && tx_used() >= sizeof(_tx) - 1u) {
             pump_call();
             if (++spins >= limit) {
+                const bool was_busy2 = _busy;
                 _busy = true;
                 gone();
-                _busy = false;
+                _busy = was_busy2;
             }
         }
         if (_state != HOST_PRESENT) {
+            const bool was_busy3 = _busy;
             _busy = true;
             if (_state == HOST_UNSURE) {
                 trim();                /* the queue stays: no half line in it */
             }
-            _busy = false;
+            _busy = was_busy3;
             _resync = buffer[size - 1] != '\n';
             break;
         }

@@ -184,6 +184,9 @@ void CH32RVSerialDMDATA::unsure(uint32_t now)
 
 void CH32RVSerialDMDATA::pump_call(void)
 {
+    if (_busy) {
+        return;                        /* a pump this interrupted (the tick hook, or a call) is not done */
+    }
     _busy = true;
     __asm__ volatile ("" ::: "memory");
     pump();
@@ -271,9 +274,10 @@ void CH32RVSerialDMDATA::flush(void)
             tail = _tx_tail;
             spins = 0;
         } else if (++spins >= limit) {
+            const bool was_busy0 = _busy;
             _busy = true;
             gone();
-            _busy = false;
+            _busy = was_busy0;
         }
     }
 }
@@ -342,17 +346,19 @@ size_t CH32RVSerialDMDATA::write(const uint8_t *buffer, size_t size)
         while (_state == HOST_PRESENT && tx_used() >= sizeof(_tx) - 1u) {
             pump_call();
             if (++spins >= limit) {
+                const bool was_busy1 = _busy;
                 _busy = true;
                 gone();
-                _busy = false;
+                _busy = was_busy1;
             }
         }
         if (_state != HOST_PRESENT) {
+            const bool was_busy2 = _busy;
             _busy = true;
             if (_state == HOST_UNSURE) {
                 trim();                /* the queue stays: no half line in it */
             }
-            _busy = false;
+            _busy = was_busy2;
             _resync = buffer[size - 1] != '\n';
             break;
         }

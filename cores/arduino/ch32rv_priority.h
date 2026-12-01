@@ -25,10 +25,13 @@
  * The contract with the core's own interrupts (SysTick for millis(), the
  * USARTs, the timers behind tone() / Servo / analogWrite()'s takeover, EXTI
  * for attachInterrupt(), USB, the RTC alarm, the WWDG's early warning):
- *  - The core never writes a priority. Every interrupt, the core's included,
- *    is at the reset value 0 (CH32RV_IRQ_PRIORITY_CORE: the most urgent
- *    level) until a sketch or library sets it here, so out of the box nothing
- *    nests.
+ *  - The core writes one priority: SysTick (millis(), and the mailbox
+ *    consoles' tick hook) goes to the least urgent level at start, as the
+ *    tick of ESP32's FreeRTOS. Every other interrupt, the core's included, is
+ *    at the reset value 0 (CH32RV_IRQ_PRIORITY_CORE: the most urgent level)
+ *    until a sketch or library sets it here, so out of the box only the tick
+ *    is interrupted: a USART at 1 Mbaud keeps receiving through it (the
+ *    hook's 26.6 us on CH32V006 had overrun it).
  *  - A handler of yours set to a less urgent level is interrupted by the
  *    core's: millis() keeps counting and Serial keeps receiving through a
  *    long handler. This is the use the core is built for.

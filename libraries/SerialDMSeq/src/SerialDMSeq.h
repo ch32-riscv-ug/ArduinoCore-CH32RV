@@ -110,7 +110,7 @@ public:
     bool alive(void) { return _state == HOST_PRESENT; }
 
     /* The SysTick hook's entry: one look at the mailbox. Public for the hook. */
-    void tick(void) { if (!_busy) { pump(); } }
+    void tick(void) { if (!_busy) { _busy = true; pump(); _busy = false; } }
 
 private:
     uint8_t _rx[CH32RV_DMSEQ_RX_BUFFER_SIZE];

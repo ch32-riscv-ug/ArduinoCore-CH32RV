@@ -20,6 +20,7 @@
 #include CH32RV_GENERATED_(CH32RV_CLOCK_INIT)
 #include "internal/ch32rv_interrupt.h"
 #include "internal/ch32rv_stack.h"
+#include "ch32rv_priority.h"
 
 /* Where the PLL word goes: RCC_CFGR0, or (CH32H41x) RCC_PLLCFGR. */
 #ifdef CH32RV_CLOCK_PLL_ADDR
@@ -368,6 +369,13 @@ void SystemInit(void)
 #endif
     ch32rv_systick_compare(CH32RV_TICKS_PER_MS, 0u);
     ch32rv_systick_base = 0u;
+    /* The least urgent level (ch32rv_priority.h): every other interrupt, the
+     * USARTs' receive above all, takes the CPU from the tick and the hook it
+     * runs. At the same level the mailbox consoles' hook (26.6 us on CH32V006
+     * with a host polling) held a byte at 1 Mbaud past the next one and the
+     * USART overran: 8 of 40 receptions lost bytes, none with the tick one
+     * level below (2026-12-01). Set once: a sketch's own choice stays. */
+    CH32RV_PFIC_IPRIOR(CH32RV_IRQN_SYSTICK) = CH32RV_IRQ_PRIORITY(CH32RV_IRQ_PREEMPT_LEVELS - 1u);
     }
     ch32rv_irq_enable(CH32RV_IRQN_SYSTICK);
 #if defined(CH32RV_HAS_VIO18) && defined(CH32RV_VIO18_MV)
@@ -447,8 +455,7 @@ CH32RV_INTERRUPT void CH32RV_SYSTICK_HANDLER(void)
      * few-hundred-microsecond SystemInit() runs once per attach. */
     if (!ch32rv_clock_is_ours()) {
         SystemInit();
-        ch32rv_millis_counter++;
-        return;
+        return;                     /* the match is still pending: taken again at once, and counted there */
     }
 #if !CH32RV_SYSTICK_V103
     CH32RV_SYSTICK_SR_CLEAR();
@@ -513,8 +520,13 @@ CH32RV_INTERRUPT void CH32RV_SYSTICK_HANDLER(void)
             break;
         }
     }
+    /* Both at once: an interrupt that takes the CPU from here (the tick is
+     * the least urgent) and reads micros() must not see one moved without
+     * the other. */
+    const uint32_t irq = ch32rv_irq_save();
     ch32rv_systick_base = base;
     ch32rv_millis_counter = ms;
+    ch32rv_irq_restore(irq);
     /* The mailbox consoles' look, once a millisecond (internal/ch32rv_tick_hook.h). */
     const ch32rv_tick_hook_fn hook = ch32rv_tick_hook;
     if (hook) {
@@ -522,9 +534,24 @@ CH32RV_INTERRUPT void CH32RV_SYSTICK_HANDLER(void)
     }
 }
 
+/* From the counter, as micros(): the tick is the least urgent interrupt, so
+ * a handler that runs long holds it back, and millis() still moves meanwhile
+ * (the whole milliseconds since the last tick added here). */
 unsigned long millis(void)
 {
-    return ch32rv_millis_counter;
+    uint32_t ms, ticks;
+
+    do {
+        ms = ch32rv_millis_counter;
+        ticks = CH32RV_SYSTICK_CNT - ch32rv_systick_base;
+    } while (ms != ch32rv_millis_counter);
+    while (ticks >= CH32RV_TICKS_PER_MS) {
+        /* Kept a loop: clang otherwise turns it into a division. */
+        __asm__("" : "+r"(ticks));
+        ticks -= CH32RV_TICKS_PER_MS;
+        ms++;
+    }
+    return ms;
 }
 
 /* For the low-power code (ch32rv_power.c): SysTick, and so millis(), stops
@@ -596,6 +623,11 @@ unsigned long micros(void)
         ms = ch32rv_millis_counter;
         ticks = CH32RV_SYSTICK_CNT - ch32rv_systick_base;
     } while (ms != ch32rv_millis_counter);
+    while (ticks >= CH32RV_TICKS_PER_MS) {     /* a tick held back (see millis()) */
+        __asm__("" : "+r"(ticks));
+        ticks -= CH32RV_TICKS_PER_MS;
+        ms++;
+    }
 
     /* ms * 1000 spelled out the same way: the plain form calls __mulsi3 on rv32ec. */
     return CH32RV_MULC(ms, 1000u) + CH32RV_US_FROM_TICKS(ticks);
