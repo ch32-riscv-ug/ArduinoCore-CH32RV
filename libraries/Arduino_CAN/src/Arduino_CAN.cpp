@@ -139,6 +139,7 @@ bool CH32RVCan::setPins(int rx, int tx)
      * (internal/ch32rv_debug_pins.h). */
     if ((rx >= 0 && rx <= 0xFE && ch32rv_debug_pin_locked((uint8_t)CH32RV_PIN_RESOLVE(rx))) ||
         (tx >= 0 && tx <= 0xFE && ch32rv_debug_pin_locked((uint8_t)CH32RV_PIN_RESOLVE(tx)))) {
+        log_e("CAN%u: a debug pad; call CH32RV.releaseDebugPins() first", (unsigned)_number);
         return false;
     }
     const ch32rv_route_t *rows = nullptr;
@@ -156,6 +157,7 @@ bool CH32RVCan::setPins(int rx, int tx)
     }
 #endif
     if (rx < 0 || tx < 0) {
+        log_e("CAN%u: RX %d / TX %d is not a pin", (unsigned)_number, rx, tx);
         return false;
     }
     const uint8_t r = (uint8_t)CH32RV_PIN_RESOLVE(rx), t = (uint8_t)CH32RV_PIN_RESOLVE(tx);
@@ -169,6 +171,7 @@ bool CH32RVCan::setPins(int rx, int tx)
             return true;
         }
     }
+    log_e("CAN%u: no CAN route for RX %s / TX %s", (unsigned)_number, digitalPinToName(rx), digitalPinToName(tx));
     return false;
 }
 
@@ -183,7 +186,13 @@ bool CH32RVCan::begin(uint32_t bitrate)
     const CanDesc &d = cans[_number - 1];
     const uint32_t btimr = timing(CH32RV_PCLK1_HZ, bitrate);
     const uint8_t rx = _routeSet ? (uint8_t)_rx : d.rx, tx = _routeSet ? (uint8_t)_tx : d.tx;
-    if (!btimr || rx == CH32RV_ROUTE_NO_PIN || tx == CH32RV_ROUTE_NO_PIN) {
+    if (!btimr) {
+        log_e("CAN%u: %lu bit/s cannot be timed from %lu Hz", (unsigned)_number, (unsigned long)bitrate,
+              (unsigned long)CH32RV_PCLK1_HZ);
+        return false;
+    }
+    if (rx == CH32RV_ROUTE_NO_PIN || tx == CH32RV_ROUTE_NO_PIN) {
+        log_e("CAN%u: no default pins on this part; name them with setPins()", (unsigned)_number);
         return false;
     }
     const uint32_t remap = _routeSet ? _remap : d.remap_val, remap2 = _routeSet ? _remap2 : d.remap2_val;
@@ -217,6 +226,7 @@ bool CH32RVCan::begin(uint32_t bitrate)
     CAN_CTLR(_base) = (CAN_CTLR(_base) & ~CTLR_SLEEP) | CTLR_INRQ;
     if (!wait_for(_base, STATR_INAK, true) || !wait_for(_base, STATR_SLAK, false)) {
         _base = 0;
+        log_e("CAN%u: the controller did not enter initialisation", (unsigned)_number);
         return false;
     }
     /* Automatic bus-off recovery; mailboxes in the order written. */
@@ -251,6 +261,8 @@ bool CH32RVCan::begin(uint32_t bitrate)
     CAN_CTLR(_base) &= ~CTLR_INRQ;
     if (!wait_for(_base, STATR_INAK, false, 200)) {
         _base = 0;
+        log_e("CAN%u: did not join the bus within 200 ms (RX %s held dominant? no transceiver or bus?)", (unsigned)_number,
+              digitalPinToName(rx));
         return false;
     }
     _head = _count = 0;
