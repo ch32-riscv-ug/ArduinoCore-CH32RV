@@ -45,6 +45,15 @@
 #define CH32RV_SDI_PRESENT_MS 100u
 #endif
 
+/* After begin() and after the target itself was away (a sleep, a halt), a host
+ * is not known either way until it takes a frame or one waits this long:
+ * writes are queued, never waited for, and dropped once it runs out. An OEP
+ * probe needed 150-200 ms to answer again after a stop-mode sleep (V203,
+ * 2026-12-01). */
+#ifndef CH32RV_SDI_GRACE_MS
+#define CH32RV_SDI_GRACE_MS 1000u
+#endif
+
 /* The send queue: small, to keep SerialSDI the lightest console. */
 #ifndef CH32RV_SDI_TX_BUFFER_SIZE
 #define CH32RV_SDI_TX_BUFFER_SIZE 32u
@@ -79,7 +88,7 @@ public:
     operator bool() override { return _started; }
 
     /* True while the host takes what is left (within CH32RV_SDI_PRESENT_MS). */
-    bool alive(void) { return _present; }
+    bool alive(void) { return _state == HOST_PRESENT; }
 
     /* The SysTick hook's entry: one look at data0. */
     void tick(void) { if (!_busy) { pump(); } }
@@ -90,16 +99,20 @@ private:
     volatile uint8_t _tx_tail = 0;
     bool _started = false;
     bool _left = false;              /* a frame is in data0, not taken yet */
-    volatile bool _present = false;
-    volatile bool _busy = false;
+    enum : uint8_t { HOST_ABSENT, HOST_PRESENT, HOST_UNSURE };
+    volatile uint8_t _state = HOST_ABSENT; /* present: took what was left within CH32RV_SDI_PRESENT_MS */
+    uint32_t _unsure_ms = 0;         /* HOST_UNSURE: since when something waited */
+    volatile bool _busy = false;     /* a call is pumping: the interrupt keeps off */
+    uint32_t _seen_ms = 0;           /* when the mailbox was last looked at */
     uint32_t _w0 = 0;                /* the frame left, to put back after an attach */
     uint32_t _w1 = 0;
     uint32_t _left_ms = 0;           /* when it was left */
     bool _resync = false;            /* bytes of a line were dropped: skip to its end */
 
     uint8_t tx_used(void) const;
-    void leave(uint32_t w0, uint32_t w1);
+    bool leave(uint32_t w0, uint32_t w1);
     void gone(void);
+    void trim(void);
     void post(void);
     void pump(void);
     void pump_call(void);

@@ -15,6 +15,6 @@
 
 #include "Arduino.h"
 
-/* The chip-level object: CH32RV.restart(), CH32RV.resetReason(), the watchdog.
+/* The chip-level object: CH32RV.restart(), CH32RV.getResetReason(), the watchdog.
  * Modeled on the ESP cores' `ESP` - see CH32RVSystem.h. */
 #include "CH32RVSystem.h"

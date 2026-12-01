@@ -8,7 +8,7 @@ electronic signature.
 selfsys.temperature: analogReadTemp() reads 0-70 degrees C where the family has a sensor (the bench is indoors); the
 factory's calibration word is recorded.
 
-selfsys.restart: CH32RV.restart() boots again with resetReasonName() "software".
+selfsys.restart: CH32RV.restart() boots again with getResetReasonName() "software".
 
 selfsys.watchdog: wdtEnable(500) fed for 300 ms, then not fed: the chip resets within 0.15-1.5 s of the last feed
 by the host's clock (the LSI's tolerance and the console's latency) and boots with "watchdog".
@@ -19,14 +19,14 @@ selfsys.window_watchdog: wwdgEnable(T, T / 2) with T = min(wwdgMaxTimeoutUs(), 4
 reset, never before the early one (a .noinit count the next boot reports).
 
 selfsys.backup_registers: every backup word written with a pattern survives CH32RV.restart(); n/a where
-backupRegisterCount() is 0 (no RTC domain: V003, V00x, M030, X033 / X035).
+getBackupRegisterCount() is 0 (no RTC domain: V003, V00x, M030, X033 / X035).
 
 selfsys.rtc_alarm: setAlarm(time() + 2) runs its callback 0.95-3.1 s later (the RTC's whole second at or after the
 time asked) and getAlarm() is 0 after it; lightSleep() with enableAlarmWakeup() returns CH32RVWakeupCause::Alarm with
 millis() moved as long. n/a where setAlarm() refuses (no RTC); the sleep half is n/a (recorded, the callback still
 judged) where lightSleep() answers CH32RVSleepResult::Unsupported (none since V103 sleeps, 2026-11-18).
 
-selfsys.light_sleep: lightSleep() with a timer wake after 200 ms returns CH32RVSleepResult::Ok, wakeupCause() is
+selfsys.light_sleep: lightSleep() with a timer wake after 200 ms returns CH32RVSleepResult::Ok, getWakeupCause() is
 CH32RVWakeupCause::Timer and millis() moved 150-400 ms across it; a family that cannot sleep says
 CH32RVSleepResult::Unsupported and skips. deepSleep() is left to the system case: a WCH-LinkE could not get a part out of
 standby again (2026-10).
@@ -193,7 +193,7 @@ def test_backup_registers(dut, ready, record_property):
     seed = secrets.randbelow(0x10000)
     count, keeps = (int(x) for x in ask(dut, f"bkpw {seed}", rb"BKPW (\d+) (\d)").groups())
     if count == 0:
-        pytest.skip("n/a: backupRegisterCount() is 0 on this family (no RTC domain)")
+        pytest.skip("n/a: getBackupRegisterCount() is 0 on this family (no RTC domain)")
     dut.write("restart")
     dut.expect(rb"RESTARTING\r?\n", timeout=10)
     _, why = after_reset(dut)
@@ -361,7 +361,7 @@ def test_rtc_alarm(dut, ready, record_property):
         # The alarm and its callback are checked above; the sleep half is the family's sleep.
         record_property("asleep_skipped", "n/a: lightSleep() unsupported on this family (CH32RVSleepResult::Unsupported)")
         return
-    assert r == SLEEP_OK and cause == WAKEUP_ALARM, f"lightSleep() {r}, wakeupCause() {cause}"
+    assert r == SLEEP_OK and cause == WAKEUP_ALARM, f"lightSleep() {r}, getWakeupCause() {cause}"
     assert 900 <= slept <= 3200, f"millis() moved {slept} ms across a sleep to an alarm 2 s on"
 
 
@@ -407,6 +407,6 @@ def test_light_sleep(dut, ready, record_property):
     host = time.monotonic() - t0
     record_property("sleep", json.dumps(dict(result=r, cause=cause, millis=took, host_s=round(host, 3),
                                              first=dict(result=first, cause=first_cause, millis=first_took))))
-    assert first == SLEEP_OK and first_cause == WAKEUP_TIMER, f"first lightSleep() {first}, wakeupCause() {first_cause}"
-    assert r == SLEEP_OK and cause == WAKEUP_TIMER, f"lightSleep() {r}, wakeupCause() {cause}"
+    assert first == SLEEP_OK and first_cause == WAKEUP_TIMER, f"first lightSleep() {first}, getWakeupCause() {first_cause}"
+    assert r == SLEEP_OK and cause == WAKEUP_TIMER, f"lightSleep() {r}, getWakeupCause() {cause}"
     assert 150 <= took <= 400, f"millis() moved {took} ms across a 200 ms sleep"

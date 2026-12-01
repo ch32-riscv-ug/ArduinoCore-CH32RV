@@ -9,7 +9,7 @@ CH32_TEST_OPTIONS (run_hardware.py) the same at another CPU Clock entry.
 selfcheck.clocks: the bus clocks the build assumes (CH32RV_PCLK2_HZ, internal/ch32rv_bus_clock.h) are the ones
 RCC_CFGR0 is set to, where the family has the STM32F1-shaped PPRE2 field.
 
-selfcheck.clock_source: the oscillator the Clock Source menu asked for is the one the part runs (CH32RV.clockSource(),
+selfcheck.clock_source: the oscillator the Clock Source menu asked for is the one the part runs (CH32RV.getClockSource(),
 RCC_CTLR's HSERDY): with clocksrc=crystal the crystal started - run it on a board that carries its EVT's (8 MHz on V20x / V30x /
 L103 / V103 / M030, 24 on V00x, 20 on X3x5, 25 on V4x7 / H41x, 32 on V208) - and HSI otherwise; RCC_CFGR0's SWS is the
 PLL where the setting has one, else that oscillator. With CH32_TEST_OPTIONS=clocksrc=crystal (and clock=...) per entry.
@@ -138,9 +138,9 @@ def test_clock_source(dut, ready, record_property):
     if asked:
         # A board with the EVT's crystal: HSI here is the fallback of a crystal that did not start.
         assert on_hse, "Clock Source = HSE, but the crystal did not start: the part runs the same entry on HSI"
-        assert hserdy, "on HSE by CH32RV.clockSource(), but RCC_CTLR's HSERDY is 0"
+        assert hserdy, "on HSE by CH32RV.getClockSource(), but RCC_CTLR's HSERDY is 0"
     else:
-        assert not on_hse, "Clock Source = HSI (or no menu), but CH32RV.clockSource() says HSE"
+        assert not on_hse, "Clock Source = HSI (or no menu), but CH32RV.getClockSource() says HSE"
     # SWS: 0 HSI, 1 HSE, 2 PLL - the PLL's own source is family-specific and left to time_rate's frequency.
     want = 2 if use_pll else 1 if on_hse else 0
     assert sws == want, f"RCC_CFGR0's SWS is {sws}, the setting wants {want} (0 HSI, 1 HSE, 2 PLL)"

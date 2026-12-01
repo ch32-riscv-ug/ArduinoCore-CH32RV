@@ -81,7 +81,7 @@ CH32RVSleepResult CH32RVSystem::deepSleep()
     restart();
 }
 
-CH32RVWakeupCause CH32RVSystem::wakeupCause()
+CH32RVWakeupCause CH32RVSystem::getWakeupCause()
 {
     /* The same numbers on both sides: a cause is passed as it is. */
     static_assert((int)CH32RVWakeupCause::Timer == (int)CH32RV_POWER_WOKE_TIMER &&
@@ -92,7 +92,7 @@ CH32RVWakeupCause CH32RVSystem::wakeupCause()
     return cause <= CH32RV_POWER_WOKE_EXTI ? (CH32RVWakeupCause)cause : CH32RVWakeupCause::Undefined;
 }
 
-uint32_t CH32RVSystem::timeDomain()
+uint32_t CH32RVSystem::getTimeDomain()
 {
     return ch32rv_time_domain;
 }

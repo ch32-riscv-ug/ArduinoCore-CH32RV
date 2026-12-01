@@ -102,8 +102,16 @@ not follow, so `Serial.println()` still goes where it always did.
   that attaches later (taking it is how the probe is noticed - it shows as one
   empty line), and the rest of a line cut by a drop is skipped, so what the
   host reads starts at a line. `alive()` says which it is.
+- **Right after `begin()` and after the target itself was away** (a sleep, a
+  halt), a host is not known either way until it answers or
+  `CH32RV_SDI_GRACE_MS` (1 s) passes with a frame waiting: writes are queued, never waited
+  for, and dropped once it runs out. A probe answers some ms after a reset, and
+  an OEP probe took 150-200 ms after a stop-mode sleep; without this the first
+  lines were lost. `alive()` is false meanwhile.
 - **While a probe takes frames, a full queue waits** for room at its pace, as
   `Serial` waits for the wire; if it goes away meanwhile, the rest is dropped.
+  While a host is not known yet, a full queue does not wait: the rest is
+  dropped, and so is the part of that line still queued.
 - A debug module that is not active (a WCH-LinkE lets it go between sessions)
   keeps nothing and reads 0, which looks like a frame taken; the library reads
   its frame back right after leaving it and takes a 0 there as "no host".

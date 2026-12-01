@@ -21,7 +21,7 @@ uint32_t ch32rv_power_wake_lines;
  * volatile: to the compiler the record starts as zero like any static, and
  * clang evaluates a constructor at compile time when it can - it read magic
  * as 0, dropped ch32rv_power_boot() and with it every store to the record
- * (V003, 2026-11-12: wakeupCause() was 0 after a timer deepSleep). A volatile
+ * (V003, 2026-11-12: getWakeupCause() was 0 after a timer deepSleep). A volatile
  * read it cannot evaluate. */
 static volatile struct {
     uint32_t magic;
@@ -481,7 +481,7 @@ int ch32rv_power_light_sleep(uint32_t timer_ms, uint32_t pin_lines, uint32_t wdt
     }
 #elif POWER_RTC
     /* The RTC times everything, a pin wake included, so millis() is always
-     * advanced by what really passed and timeDomain() never moves. Whole
+     * advanced by what really passed and getTimeDomain() never moves. Whole
      * seconds are slept in stop until the alarm; what is left under a second
      * in a plain WFI, where SysTick runs and millis() counts by itself. */
     (void)carry_us;
@@ -655,7 +655,7 @@ int ch32rv_power_sleep(uint32_t wdt_slice_us)
     int alarm_first = 0;
 #if POWER_RTC
     /* enableAlarmWakeup(): the sketch's alarm ends the sleep as a timer to
-     * it would, and wakeupCause() says which came first. */
+     * it would, and getWakeupCause() says which came first. */
     if (w->alarm && ch32rv_rtc_user_alarm_at()) {
         const uint32_t to = alarm_ms();
         if (!to) {
@@ -696,7 +696,7 @@ int ch32rv_power_sleep(uint32_t wdt_slice_us)
     return 0;
 }
 
-/* This boot is the wake from standby (CH32RV.resetReason(): DEEPSLEEP). */
+/* This boot is the wake from standby (CH32RV.getResetReason(): DEEPSLEEP). */
 volatile uint8_t ch32rv_power_standby_woke;
 
 void ch32rv_power_keep_cause(void)
@@ -724,7 +724,7 @@ __attribute__((constructor)) void ch32rv_power_boot(void)
     const uint32_t flags = CH32RV_RCC_RSTSCKR & 0xFE000000u;
     /* SBF on V307; a V203 wakes with only WUF (2026-11-13), which is also
      * what its EVT's Standby_Mode checks. A real power-on clears both. */
-    /* V103 wakes with no reset flag at all (2026-11-15: resetReason() 0 after
+    /* V103 wakes with no reset flag at all (2026-11-15: getResetReason() 0 after
      * an alarm's standby); nothing else leaves none. */
     if ((PWR_CSR & (PWR_CSR_SBF | PWR_CSR_WUF)) && (flags == CH32RV_RST_POR || flags == 0u)) {
         ch32rv_wake_cause = ch32rv_rtc_take_alarm_standby() ? CH32RV_POWER_WOKE_ALARM : CH32RV_POWER_WOKE_TIMER;

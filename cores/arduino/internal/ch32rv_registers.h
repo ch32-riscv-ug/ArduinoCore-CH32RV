@@ -488,7 +488,7 @@ static inline void ch32rv_irq_clear_pending(uint32_t irqn)
  * everything except a write of RMVF, so they describe the *oldest* unread
  * reset, not necessarily the latest. */
 /* 0x24 on every family but CH32H417 (0x28; device-data registers.csv, via
- * boards.txt): reading 0x24 there gave resetReason() "unknown" after a
+ * boards.txt): reading 0x24 there gave getResetReason() "unknown" after a
  * restart() and a watchdog reset alike, and LSION missed (2026-11-12). */
 #ifndef CH32RV_RCC_RSTSCKR_OFFSET
 #define CH32RV_RCC_RSTSCKR_OFFSET 0x24u

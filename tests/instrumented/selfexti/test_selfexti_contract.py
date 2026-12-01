@@ -100,7 +100,7 @@ def test_wake(dut, ready, record_property):
     record_property("wake", json.dumps(dict(result=r, cause=cause, millis=slept, calls=calls)))
     if r == SLEEP_UNSUPPORTED:
         pytest.skip("n/a: lightSleep() unsupported on this family (CH32RVSleepResult::Unsupported)")
-    assert r == SLEEP_OK and cause == WAKEUP_EXTI_LINE, f"lightSleep() {r}, wakeupCause() {cause}"
+    assert r == SLEEP_OK and cause == WAKEUP_EXTI_LINE, f"lightSleep() {r}, getWakeupCause() {cause}"
     assert 900 <= slept <= 3200, f"millis() moved {slept} ms across a sleep to a line 2 s on"
     assert calls == 1, f"the line's callback ran {calls} times across the sleep"
 

@@ -85,7 +85,7 @@ bool CH32RVSystem::debugPinsReleased()
  * wake from standby; weak, so a sketch that never sleeps links none of it. */
 extern "C" volatile uint8_t ch32rv_power_standby_woke __attribute__((weak));
 
-CH32RVResetReason CH32RVSystem::resetReason()
+CH32RVResetReason CH32RVSystem::getResetReason()
 {
     if (!_read) {
         _latched = CH32RV_RCC_RSTSCKR;
@@ -127,9 +127,9 @@ CH32RVResetReason CH32RVSystem::resetReason()
     return CH32RVResetReason::Unknown;
 }
 
-const char *CH32RVSystem::resetReasonName()
+const char *CH32RVSystem::getResetReasonName()
 {
-    switch (resetReason()) {
+    switch (getResetReason()) {
     case CH32RVResetReason::PowerOn:         return "poweron";
     case CH32RVResetReason::External:        return "external";
     case CH32RVResetReason::Software:        return "software";
@@ -196,7 +196,7 @@ void CH32RVSystem::wdtFeed()
 #endif
 }
 
-CH32RVRtcClock CH32RVSystem::rtcClock()
+CH32RVRtcClock CH32RVSystem::getRtcClock()
 {
     if (!ch32rv_rtc_begin()) {
         return CH32RVRtcClock::None;
@@ -210,7 +210,7 @@ CH32RVRtcClock CH32RVSystem::rtcClock()
 #define HSITRIM_SHIFT 3u
 #define HSITRIM_MASK  (0x1Fu << HSITRIM_SHIFT)
 
-uint8_t CH32RVSystem::hsiTrim()
+uint8_t CH32RVSystem::getHsiTrim()
 {
 #ifdef CH32RV_NO_HSITRIM
     return 0;
@@ -263,13 +263,13 @@ bool CH32RVSystem::calibrateHsi(int32_t *errorPpm)
     (void)errorPpm;
     return false;
 #else
-    if (clockSource() != CH32RVClockSource::Hsi || rtcClock() != CH32RVRtcClock::Lse) {
+    if (getClockSource() != CH32RVClockSource::Hsi || getRtcClock() != CH32RVRtcClock::Lse) {
         return false;
     }
     /* Walk the trim toward zero error a step at a time on short windows (a
      * step is far larger than their resolution), then keep the best of the
      * last two and measure it longer. */
-    uint8_t trim = hsiTrim();
+    uint8_t trim = getHsiTrim();
     int32_t err = hsi_error_ppm(100);
     for (uint8_t i = 0; i < 32u; i++) {
         const int dir = err > 0 ? -1 : 1;
@@ -337,7 +337,7 @@ bool CH32RVSystem::setClockOutput(uint8_t source)
 #endif
 }
 
-CH32RVClockSource CH32RVSystem::clockSource()
+CH32RVClockSource CH32RVSystem::getClockSource()
 {
 #ifdef CH32RV_CLOCK_HSE_HZ
     return ch32rv_clock_on_hse ? CH32RVClockSource::Hse : CH32RVClockSource::Hsi;

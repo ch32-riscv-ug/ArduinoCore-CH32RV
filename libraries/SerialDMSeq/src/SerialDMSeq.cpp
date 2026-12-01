@@ -106,6 +106,16 @@ void CH32RVSerialDMSeq::repost(void)
 void CH32RVSerialDMSeq::pump(void)
 {
     const uint32_t now = millis();
+    /* Looked at less often than the presence window: the target itself was away
+     * (a sleep, a halt, interrupts masked) and a host could not answer meanwhile;
+     * after a stop-mode sleep an OEP probe needed 150-200 ms to answer again
+     * (V203, 2026-12-01). Not known either way until it does, or the grace runs
+     * out. */
+    if ((uint32_t)(now - _seen_ms) > CH32RV_DMSEQ_PRESENT_MS && _state == HOST_PRESENT) {
+        _state = HOST_UNSURE;
+        _unsure_until = now + CH32RV_DMSEQ_GRACE_MS;
+    }
+    _seen_ms = now;
     const uint32_t w = *CH32RV_DM_DATA0;
     bool answered = false;
     if (w & ST_TARGET) {
@@ -146,12 +156,15 @@ void CH32RVSerialDMSeq::pump(void)
         _syn = false;
         _s ^= 1u;
         _answer_ms = now;
-        _present = true;
-    } else if (_present && (uint32_t)(now - _answer_ms) > CH32RV_DMSEQ_PRESENT_MS) {
-        _present = false;              /* the host is gone: drop what waits */
+        _state = HOST_PRESENT;
+    } else if ((_state == HOST_PRESENT && (uint32_t)(now - _answer_ms) > CH32RV_DMSEQ_PRESENT_MS) ||
+               (_state == HOST_UNSURE && (int32_t)(now - _unsure_until) >= 0)) {
+        _state = HOST_ABSENT;          /* no host: drop what waits */
         if (_tx_tail != _tx_head) {
-            _tx_tail = _tx_head;
-            _dropped_w++;
+            const uint8_t hd = _tx_head;
+            _tx_tail = hd;
+            _gap = hd;
+            _gap_pending = true;
         }
     }
     if (_posted) {
@@ -162,17 +175,39 @@ void CH32RVSerialDMSeq::pump(void)
     uint8_t n = 0;
     uint8_t t = _tx_tail;
     const uint8_t hd = _tx_head;
+    /* A gap: what was queued before it goes first, in frames that end there; the
+     * first frame after it carries D. */
+    const bool gap = _gap_pending;
+    const bool d = gap && t == _gap && t != hd;
     while (n < FRAME_MAX && t != hd) {
         p[n++] = _tx[t];
         t = (uint8_t)(t + 1u >= sizeof(_tx) ? 0u : t + 1u);
+        if (gap && !d && t == _gap) {
+            break;
+        }
     }
     _tx_tail = t;
-    const uint8_t dropped = _dropped_w;
-    const bool d = n != 0 && dropped != _dropped_seen;
     if (d) {
-        _dropped_seen = dropped;
+        _gap_pending = false;
     }
     post(p, n, d);
+}
+
+/* write() dropped bytes: the gap is where the queue ends now. A second gap
+ * before the first was told cuts what came between them too - a fragment with
+ * a break on both sides - so one D covers both. The interrupt keeps off. */
+void CH32RVSerialDMSeq::drop(void)
+{
+    _busy = true;
+    __asm__ volatile ("" ::: "memory");
+    if (_gap_pending) {
+        _tx_head = _gap;
+    } else {
+        _gap = _tx_head;
+        _gap_pending = true;
+    }
+    __asm__ volatile ("" ::: "memory");
+    _busy = false;
 }
 
 void CH32RVSerialDMSeq::pump_call(void)
@@ -199,9 +234,14 @@ void CH32RVSerialDMSeq::begin(unsigned long baudrate, uint16_t config)
     _s = 0;
     _last_h = 1;
     _syn = true;
-    _present = false;
-    _dropped_w = _dropped_seen = 0;
-    _answer_ms = millis();
+    /* Not known yet: what is written right after begin() is queued, not dropped,
+     * until a host answers or CH32RV_DMSEQ_GRACE_MS passes. Without this,
+     * setup()'s first line was always lost - a host answers the first frame only
+     * some ms after begin() (the bench's boot line after a reset, 2026-12-01). */
+    _state = HOST_UNSURE;
+    _unsure_until = millis() + CH32RV_DMSEQ_GRACE_MS;
+    _gap_pending = false;
+    _answer_ms = _seen_ms = millis();
     /* Claim the mailbox with an empty SYN frame: what a host answers first. A
      * zero word is never a valid answer (the CRC starts at 0xFF), so nothing an
      * earlier session left can be taken for one. */
@@ -216,7 +256,7 @@ void CH32RVSerialDMSeq::end()
     ch32rv_log_withdraw(this);
     ch32rv_tick_hook = nullptr;
     _started = false;
-    _present = false;
+    _state = HOST_ABSENT;
 }
 
 int CH32RVSerialDMSeq::available(void)
@@ -257,7 +297,7 @@ void CH32RVSerialDMSeq::flush(void)
 
 int CH32RVSerialDMSeq::availableForWrite(void)
 {
-    if (!_started || !_present) {
+    if (!_started || _state == HOST_ABSENT) {
         return 0;
     }
     return (int)(sizeof(_tx) - 1u - tx_used());
@@ -284,8 +324,8 @@ size_t CH32RVSerialDMSeq::write(const uint8_t *buffer, size_t size)
         return 0;
     }
     pump_call();                       /* an answer may have come: present again */
-    if (!_present) {
-        _dropped_w++;
+    if (_state == HOST_ABSENT) {
+        drop();
         return size;
     }
     /* Polls for CH32RV_DMSEQ_PRESENT_MS with millis() standing still: one poll
@@ -310,16 +350,18 @@ size_t CH32RVSerialDMSeq::write(const uint8_t *buffer, size_t size)
         if (i == size) {
             break;
         }
-        /* Full with a host present: wait for its pace, never past its going. */
+        /* Full. With a host present, wait for its pace, never past its going.
+         * Not known yet (after begin() or the target's own absence): no wait
+         * for a host that may not be there - the rest is dropped. */
         uint32_t spins = 0;
-        while (_present && tx_used() >= sizeof(_tx) - 1u) {
+        while (_state == HOST_PRESENT && tx_used() >= sizeof(_tx) - 1u) {
             pump_call();
             if (++spins >= limit) {
-                _present = false;      /* gone, though millis() did not say so */
+                _state = HOST_ABSENT;  /* gone, though millis() did not say so */
             }
         }
-        if (!_present) {
-            _dropped_w++;
+        if (_state != HOST_PRESENT) {
+            drop();
             break;
         }
     }

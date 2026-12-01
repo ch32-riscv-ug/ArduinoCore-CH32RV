@@ -74,20 +74,30 @@ void CH32RVSerialDMDATA::leave(uint32_t w0, uint32_t w1)
 void CH32RVSerialDMDATA::pump(void)
 {
     const uint32_t now = millis();
+    /* Looked at less often than the presence window: the target itself was away
+     * (a sleep, a halt, interrupts masked) and the host could not answer
+     * meanwhile; after a stop-mode sleep an OEP probe needed 150-200 ms to
+     * answer again (V203, 2026-12-01). Not known either way until it does, or
+     * the grace runs out. */
+    if ((uint32_t)(now - _seen_ms) > CH32RV_DMDATA_PRESENT_MS && _state == HOST_PRESENT) {
+        unsure(now);
+    }
+    _seen_ms = now;
     const uint32_t word = *CH32RV_DM_DATA0;
     if (word & ST_PENDING) {
         if (word != _w0) {
             if (now != _repost_ms) {
                 leave(_w0, _w1);
             }
-        } else if (_present && (uint32_t)(now - _taken_ms) > CH32RV_DMDATA_PRESENT_MS) {
+        } else if (overdue(now)) {
             gone();                    /* the host is gone: drop what waits */
         }
         return;
     }
     if (word == 0u && !_dm_live) {
-        /* Not an answer: the debug module keeps nothing. No host. */
-        if (_present) {
+        /* Not an answer: the debug module keeps nothing, so no host now; one
+         * not known yet may still come (it activates the module). */
+        if (_state == HOST_PRESENT || overdue(now)) {
             gone();
         }
         if (now != _repost_ms) {
@@ -112,7 +122,7 @@ void CH32RVSerialDMDATA::pump(void)
         _rx_tail = t;
     }
     _taken_ms = now;
-    _present = true;
+    _state = HOST_PRESENT;
     uint8_t p[7] = {0, 0, 0, 0, 0, 0, 0};
     uint8_t m = 0;
     uint8_t t = _tx_tail;
@@ -132,12 +142,43 @@ void CH32RVSerialDMDATA::pump(void)
  * not finished later: writes skip to its end. */
 void CH32RVSerialDMDATA::gone(void)
 {
-    _present = false;
+    _state = HOST_ABSENT;
     const uint8_t h = _tx_head;
     if (_tx_tail != h) {
         _resync = _tx[h == 0u ? sizeof(_tx) - 1u : h - 1u] != '\n';
         _tx_tail = h;
     }
+}
+
+/* Past the presence window (present) or the grace (not known yet). */
+/* Bytes of the line being written were dropped while the queue stays: the
+ * part of that line still queued goes too, back to the last newline, so the
+ * host does not get a line's head glued to the next one. A head already sent
+ * stays as it is. The interrupt keeps off. */
+void CH32RVSerialDMDATA::trim(void)
+{
+    const uint8_t t = _tx_tail;
+    uint8_t h = _tx_head;
+    while (h != t) {
+        const uint8_t prev = (uint8_t)(h == 0u ? sizeof(_tx) - 1u : h - 1u);
+        if (_tx[prev] == '\n') {
+            break;
+        }
+        h = prev;
+    }
+    _tx_head = h;
+}
+
+bool CH32RVSerialDMDATA::overdue(uint32_t now) const
+{
+    return (_state == HOST_PRESENT && (uint32_t)(now - _taken_ms) > CH32RV_DMDATA_PRESENT_MS) ||
+           (_state == HOST_UNSURE && (int32_t)(now - _unsure_until) >= 0);
+}
+
+void CH32RVSerialDMDATA::unsure(uint32_t now)
+{
+    _state = HOST_UNSURE;
+    _unsure_until = now + CH32RV_DMDATA_GRACE_MS;
 }
 
 void CH32RVSerialDMDATA::pump_call(void)
@@ -161,8 +202,14 @@ void CH32RVSerialDMDATA::begin(unsigned long baudrate, uint16_t config)
     ch32rv_tick_hook = nullptr;
     _rx_head = _rx_tail = 0;
     _tx_head = _tx_tail = 0;
-    _present = false;
-    _taken_ms = millis();
+    /* Not known yet: what is written right after begin() is queued, not
+     * dropped, until a host takes a frame or CH32RV_DMDATA_GRACE_MS passes.
+     * Without this, setup()'s first line was always lost - a host answers the
+     * first frame only some ms after begin() (the bench's boot line after a
+     * watchdog reset, 2026-12-01). */
+    _resync = false;
+    _taken_ms = _seen_ms = millis();
+    unsure(_seen_ms);
     /* Claim the mailbox with the empty invitation: what a host takes first, and
      * how it tells this framing from the others. Whatever an earlier session
      * left is overwritten. */
@@ -177,7 +224,7 @@ void CH32RVSerialDMDATA::end()
     ch32rv_log_withdraw(this);
     ch32rv_tick_hook = nullptr;
     _started = false;
-    _present = false;
+    _state = HOST_ABSENT;
 }
 
 int CH32RVSerialDMDATA::available(void)
@@ -214,7 +261,7 @@ void CH32RVSerialDMDATA::flush(void)
 
 int CH32RVSerialDMDATA::availableForWrite(void)
 {
-    if (!_started || !_present) {
+    if (!_started || _state == HOST_ABSENT) {
         return 0;
     }
     return (int)(sizeof(_tx) - 1u - tx_used());
@@ -229,15 +276,16 @@ size_t CH32RVSerialDMDATA::write(uint8_t c)
  * is present and the queue is full, it waits for room at the host's pace; if
  * the host goes away meanwhile, the wait ends when it is found gone
  * (CH32RV_DMDATA_PRESENT_MS, counted in polls where interrupts are masked and
- * millis() stands still) and the rest is dropped. Returns the bytes taken,
- * dropped ones too. */
+ * millis() stands still) and the rest is dropped. While a host is not known
+ * yet, a full queue does not wait: the rest is dropped. Returns the bytes
+ * taken, dropped ones too. */
 size_t CH32RVSerialDMDATA::write(const uint8_t *buffer, size_t size)
 {
     if (!_started || size == 0) {
         return 0;
     }
     pump_call();
-    if (!_present) {
+    if (_state == HOST_ABSENT) {
         _resync = buffer[size - 1] != '\n';
         return size;
     }
@@ -272,7 +320,7 @@ size_t CH32RVSerialDMDATA::write(const uint8_t *buffer, size_t size)
             break;
         }
         uint32_t spins = 0;
-        while (_present && tx_used() >= sizeof(_tx) - 1u) {
+        while (_state == HOST_PRESENT && tx_used() >= sizeof(_tx) - 1u) {
             pump_call();
             if (++spins >= limit) {
                 _busy = true;
@@ -280,7 +328,12 @@ size_t CH32RVSerialDMDATA::write(const uint8_t *buffer, size_t size)
                 _busy = false;
             }
         }
-        if (!_present) {
+        if (_state != HOST_PRESENT) {
+            _busy = true;
+            if (_state == HOST_UNSURE) {
+                trim();                /* the queue stays: no half line in it */
+            }
+            _busy = false;
             _resync = buffer[size - 1] != '\n';
             break;
         }

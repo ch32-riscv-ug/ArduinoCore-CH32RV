@@ -123,7 +123,7 @@
  *                             <ms>: LPTTIMER <ok> <clockHz()> <periods> <us from start to the count>
  *   lptwake <timer> <ms>      a period of <ms> on LSI, its wake line enabled (and the timer
  *                             wake-up at 3 x <ms> as a backstop), lightSleep():
- *                             LPTWAKE <ok> <wakeupCause()> <ms slept by millis()> <periods> */
+ *                             LPTWAKE <ok> <getWakeupCause()> <ms slept by millis()> <periods> */
 #include <Arduino.h>
 #include <CH32RV.h>
 #include "bench_console.h"
@@ -884,7 +884,7 @@ static void reply(char *command)
             const uint32_t n = lptPeriods;
             lpt.end();
             CH32RV.disableWakeup();
-            CONSOLE.printf("LPTWAKE %d %d %lu %lu\r\n", ok ? 1 : 0, (int)CH32RV.wakeupCause(), (unsigned long)slept,
+            CONSOLE.printf("LPTWAKE %d %d %lu %lu\r\n", ok ? 1 : 0, (int)CH32RV.getWakeupCause(), (unsigned long)slept,
                            (unsigned long)n);
         } else {
             CONSOLE.printf("LPT ?\r\n");
@@ -1067,7 +1067,7 @@ void setup()
 {
     CONSOLE_BEGIN(115200);
     CONSOLE.print("STARTUP ");  // a restart in the middle of a test shows (run_hardware.py)
-    CONSOLE.println(CH32RV.resetReasonName());
+    CONSOLE.println(CH32RV.getResetReasonName());
 }
 
 void loop()

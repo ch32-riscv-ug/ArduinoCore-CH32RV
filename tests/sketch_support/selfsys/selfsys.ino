@@ -14,7 +14,7 @@
  *   idle <ms>                 CH32RV.idle(ms) with a hardware timer interrupting every 1 ms (timerBegin /
  *                             timerAlarm): IDLE <alarms counted> <millis() moved> <0 / 1 the timer began>
  *   sleep <ms>                lightSleep() with a timer wake after ms:
- *                             SLEEP <CH32RVSleepResult> <wakeupCause()> <millis() across it>
+ *                             SLEEP <CH32RVSleepResult> <getWakeupCause()> <millis() across it>
  *   adcpins                   ADCPINS <pin> ...: every bonded pad with an ADC channel
  *   adc <pin>                 the pad driven 1 then 0, each converted after another channel:
  *                             ADC <pin> <channel> <at 1> <at 0> <full scale>, ADC <pin> HELD / NONE
@@ -39,10 +39,10 @@
  *   alarm <s>                 setAlarm(time() + s) with a callback: ALARM <1 / 0> <ms from the call to
  *                             the callback, 0 if none in s + 3 s> <getAlarm() after it>
  *   asleep <s>                setAlarm(time() + s), enableAlarmWakeup(), a 10 s timer as a backstop,
- *                             lightSleep(): ASLEEP <result> <wakeupCause()> <millis() across it>,
+ *                             lightSleep(): ASLEEP <result> <getWakeupCause()> <millis() across it>,
  *                             or ASLEEP REFUSED without an RTC
  *
- * STARTUP <resetReasonName()> <wakeupCause()> comes first after every boot;
+ * STARTUP <getResetReasonName()> <getWakeupCause()> comes first after every boot;
  * `why` asks for the same again (WHY ... <RCC_RSTSCKR at boot, hex>): the probe's console may miss the
  * first bytes after a reset. */
 #include <Arduino.h>
@@ -94,7 +94,7 @@ static void wwdg_wait(uint32_t start, uint32_t due, bool watch)
         }
     }
 }
-/* RCC_RSTSCKR as it was at boot, before resetReason() reads and clears its flags: the WHY line's last field, so a
+/* RCC_RSTSCKR as it was at boot, before getResetReason() reads and clears its flags: the WHY line's last field, so a
  * reason of "unknown" shows which flags (none?) the reset left. */
 static uint32_t boot_rstsckr;
 
@@ -304,7 +304,7 @@ static void reply(char *command)
         CONSOLE.printf("TEMP %d -\r\n", isnan(t) ? -9999 : (int)lroundf(t * 10.0f));
 #endif
     } else if (!strcmp(argv[0], "why")) {
-        CONSOLE.printf("WHY %s %d %08lx\r\n", CH32RV.resetReasonName(), (int)CH32RV.wakeupCause(),
+        CONSOLE.printf("WHY %s %d %08lx\r\n", CH32RV.getResetReasonName(), (int)CH32RV.getWakeupCause(),
                            (unsigned long)boot_rstsckr);
     } else if (!strcmp(argv[0], "restart")) {
         CONSOLE.printf("RESTARTING\r\n");
@@ -367,7 +367,7 @@ static void reply(char *command)
         const uint32_t t0 = millis();
         const CH32RVSleepResult r = CH32RV.lightSleep();
         const uint32_t took = millis() - t0;
-        const CH32RVWakeupCause cause = CH32RV.wakeupCause();
+        const CH32RVWakeupCause cause = CH32RV.getWakeupCause();
         CH32RV.disableWakeup();
         CONSOLE.printf("SLEEP %d %d %lu\r\n", (int)r, (int)cause, (unsigned long)took);
     } else if (!strcmp(argv[0], "adcpins")) {
@@ -469,14 +469,14 @@ static void reply(char *command)
 #ifdef CH32RV_HAS_RTC
     } else if (!strcmp(argv[0], "bkpw") && argc == 2) {
         const uint16_t seed = (uint16_t)(uint32_t)atol(argv[1]);
-        const uint8_t n = CH32RV.backupRegisterCount();
+        const uint8_t n = CH32RV.getBackupRegisterCount();
         for (uint8_t i = 0; i < n; i++) {
             CH32RV.setBackupRegister(i, (uint16_t)(seed + 257u * i));
         }
         CONSOLE.printf("BKPW %d %d\r\n", n, CH32RV.backupRegistersKeepPower() ? 1 : 0);
     } else if (!strcmp(argv[0], "bkpr") && argc == 2) {
         const uint16_t seed = (uint16_t)(uint32_t)atol(argv[1]);
-        const uint8_t n = CH32RV.backupRegisterCount();
+        const uint8_t n = CH32RV.getBackupRegisterCount();
         int same = 0;
         for (uint8_t i = 0; i < n; i++) {
             same += CH32RV.getBackupRegister(i) == (uint16_t)(seed + 257u * i);
@@ -505,7 +505,7 @@ static void reply(char *command)
         const uint32_t t0 = millis();
         const CH32RVSleepResult r = CH32RV.lightSleep();
         const uint32_t took = millis() - t0;
-        const CH32RVWakeupCause cause = CH32RV.wakeupCause();
+        const CH32RVWakeupCause cause = CH32RV.getWakeupCause();
         CH32RV.disableWakeup();
         CONSOLE.printf("ASLEEP %d %d %lu\r\n", (int)r, (int)cause, (unsigned long)took);
 #else
@@ -533,7 +533,7 @@ void setup()
     }
     ewi_record.magic = 0;
     CONSOLE_BEGIN(115200);
-    CONSOLE.printf("STARTUP %s %d\r\n", CH32RV.resetReasonName(), (int)CH32RV.wakeupCause());
+    CONSOLE.printf("STARTUP %s %d\r\n", CH32RV.getResetReasonName(), (int)CH32RV.getWakeupCause());
 }
 
 void loop()

@@ -493,7 +493,7 @@ void reply(char *command) {
 void setup() {
   CONSOLE_BEGIN(115200);
   CONSOLE.print("STARTUP ");
-  CONSOLE.println(CH32RV.resetReasonName());
+  CONSOLE.println(CH32RV.getResetReasonName());
 }
 
 void loop() {

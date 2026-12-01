@@ -15,13 +15,13 @@
  *                             without an RTC
  *   wake <s>                  (RTC series) the RTC alarm's line as a wake source (enableExtiLineWakeup()), not the
  *                             alarm itself (no enableAlarmWakeup()), setAlarm(time() + s), a 10 s timer as a
- *                             backstop, lightSleep(): WAKE <result> <wakeupCause()> <millis() across it> <line
+ *                             backstop, lightSleep(): WAKE <result> <getWakeupCause()> <millis() across it> <line
  *                             callbacks>; WAKE NONE without an RTC
  *   pvd <mV>                  setLowVoltageDetect(mV) with a callback, 50 ms, clearLowVoltageDetect():
  *                             PVD <threshold mV, 0 without a PVD> <getVddMillivolts()> <callbacks>
  *                             <isLowVoltage() before the clear>
  *
- * STARTUP <resetReasonName()> comes first after every boot. */
+ * STARTUP <getResetReasonName()> comes first after every boot. */
 #include <Arduino.h>
 #include <CH32RV.h>
 #include "bench_console.h"
@@ -122,7 +122,7 @@ static void wake(uint32_t s)
     }                                         /* CH32RVSleepResult::Unsupported where the family has no sleep */
     const CH32RVSleepResult r = CH32RV.lightSleep();
     const uint32_t took = millis() - t0;
-    const CH32RVWakeupCause cause = CH32RV.wakeupCause();
+    const CH32RVWakeupCause cause = CH32RV.getWakeupCause();
     CH32RV.disableWakeup();
     CH32RV.detachExtiLine(CH32RV_EXTI_RTC_ALARM);
     CH32RV.clearAlarm();
@@ -196,7 +196,7 @@ void setup()
 {
     CONSOLE_BEGIN(115200);
     CONSOLE.print("STARTUP ");  // a restart in the middle of a test shows (run_hardware.py)
-    CONSOLE.println(CH32RV.resetReasonName());
+    CONSOLE.println(CH32RV.getResetReasonName());
 }
 
 void loop()

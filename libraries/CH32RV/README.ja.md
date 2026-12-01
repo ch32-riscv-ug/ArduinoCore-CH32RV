@@ -10,8 +10,8 @@ ESP core の `ESP.*` と同じ役割で、Arduino 標準 API がない chip 全�
 #include <CH32RV.h>
 
 CH32RV.restart();                        // ソフトウェアリセット(戻らない)
-CH32RV.resetReason();                    // CH32RVResetReason::Software / _WATCHDOG / _PANIC（Stack Check がスタックのあふれでリセットした）/ _DEEPSLEEP（deepSleep() のスタンバイから起きた）...
-CH32RV.resetReasonName();                // "software" など、印字用
+CH32RV.getResetReason();                    // CH32RVResetReason::Software / _WATCHDOG / _PANIC（Stack Check がスタックのあふれでリセットした）/ _DEEPSLEEP（deepSleep() のスタンバイから起きた）...
+CH32RV.getResetReasonName();                // "software" など、印字用
 CH32RV.releaseDebugPins();               // デバッグの端子（X035 の PC18 / PC19、V003 の PD1 など）をリセットまで普通の端子にする
 CH32RV.wdtEnable(2000);                  // 2秒ごとに餌をやらないとリセット
 CH32RV.wdtFeed();                        // loop()で呼ぶ
@@ -20,9 +20,9 @@ CH32RV.wwdgFeed();
 CH32RV.setBackupRegister(0, 42);         // リセットをまたいで残る16ビットの語（RTCの系列）
 CH32RV.getBackupRegister(0);
 CH32RV.setAlarm(time(nullptr) + 60, onAlarm);  // RTCのアラーム。time()の秒かstruct tmで
-CH32RV.clockSource();                    // CH32RVClockSource::Hse / _HSI（Clock Source メニュー）
-CH32RV.rtcClock();                       // CH32RVRtcClock::Lse / _LSI / _NONE（RTC Clock メニュー）
-CH32RV.calibrateHsi(&ppm);               // HSI を LSE と比べて HSITRIM を合わせる（hsiTrim() / setHsiTrim() も）
+CH32RV.getClockSource();                    // CH32RVClockSource::Hse / _HSI（Clock Source メニュー）
+CH32RV.getRtcClock();                       // CH32RVRtcClock::Lse / _LSI / _NONE（RTC Clock メニュー）
+CH32RV.calibrateHsi(&ppm);               // HSI を LSE と比べて HSITRIM を合わせる（getHsiTrim() / setHsiTrim() も）
 CH32RV.setClockOutput(CH32RV_MCO_HSI);    // MCO の端子（CH32RV_MCO_PIN）に HSI を出す。0 で止める
 CH32RV.setRtcCalibration(20);            // LSE の RTC を 20 ppm 遅く（負なら速く）。setRtcOutput() で 512 Hz を TAMPER に
 CH32RV.getVddMillivolts();               // 電源電圧(mV)、ADCの内部基準から
@@ -62,10 +62,10 @@ analogReadVref();                        // 内部基準をanalogRead()と同じ
   PCLK1 / 4096 / 1〜8 を 63 カウントまで数えるので、最長は短く（`wwdgMaxTimeoutUs()`。48 MHz で約 43 ms、8 MHz で
   258 ms）、それを越えると `wwdgEnable()` は何も始めずに false を返します。両端とも 1 カウントの精度で、リセットが
   タイムアウトより遅れることはなく、`windowUs` 以降の餌は必ず通ります。`earlyWarning` はリセットの 1 カウント前に
-  割込みの中で呼ばれます（そこで餌をやるか、理由を残す）。IWDG と同じく止められません。`resetReason()` は
+  割込みの中で呼ばれます（そこで餌をやるか、理由を残す）。IWDG と同じく止められません。`getResetReason()` は
   `CH32RVResetReason::WindowWatchdog`（IWDG は `CH32RVResetReason::Watchdog`）で区別できます。休止は餌をやりません。ストップと
   スタンバイではクロックが止まって待ちますが、休止の中の普通の WFI（RTC の系列で 1 秒未満、M030 で 150 ms 未満）は数えます
-- **バックアップの語**は、リセットとスタンバイをまたいで残る 16 ビットの語です。`backupRegisterCount()`、
+- **バックアップの語**は、リセットとスタンバイをまたいで残る 16 ビットの語です。`getBackupRegisterCount()`、
   `getBackupRegister(i)`、`setBackupRegister(i, v)`（STM32duino の名前、0 から）。BKP の DR5 以降で（DR1〜DR4 は
   RTC の設定）、V103・V205・L103/M103 は 6 語、V20x・V30x・V4x7 は 6 か 38 語（DR42 があるかを石に聞く）。VBAT の電池が
   あれば電源を切っても残ります。H41x と X305/X315 には BKP のデータレジスタが無く、起動で消さない RAM の 16 語
@@ -79,7 +79,7 @@ analogReadVref();                        // 内部基準をanalogRead()と同じ
   無く（暦は POSIX の時刻）、RTCZero の項目ごとの設定と一致のマスクは暦を持つ RTC 向けで、ここの RTC（32 ビットの秒の
   カウンタと比較レジスタ 1 つ）には合いません。`time()` と同じ単位の絶対時刻は、そのレジスタそのままです。繰り返しは
   コールバックの中で `setAlarm()` を 1 回呼びます
-- **`clockSource()`** が HSE を返すのは、Clock Source メニューで水晶を選び、その水晶が立ったときだけです。
+- **`getClockSource()`** が HSE を返すのは、Clock Source メニューで水晶を選び、その水晶が立ったときだけです。
   立たなければ同じ CPU Clock を HSI で作ります(`F_CPU` は同じで、精度は HSI のもの)
 - **`calibrateHsi()`** は、RTC の LSE（水晶）を基準に HSI を測り、HSITRIM（0〜31）を一番近い段に合わせます（約 2 秒）。
   1 段は 0.2〜0.4 % ほどで、残る誤差は段の半分以内です（V203: 12 段目で +551 ppm、V103: 16 段目で +1654 ppm、2026-11-18）。
@@ -92,7 +92,7 @@ analogReadVref();                        // 内部基準をanalogRead()と同じ
   `setRtcOutput(CH32RVRtcOutput::Clock)` は、RTC のクロック ÷64（LSE で 512 Hz）を TAMPER 端子（PC13）に出します
   （ALARM・SECOND はアラームか秒のパルス）。ずれを測って `setRtcCalibration()` に渡すのに使います。H41x にはありません。
   V203（CAL と分周）・V103・H417（分周）で、水晶の HSE を基準に頼んだとおり動くことを確かめました
-- **`rtcClock()`** が LSE を返すのは、RTC Clock メニューで 32.768 kHz の水晶（LSE）を選び、その水晶が立ったときだけです。
+- **`getRtcClock()`** が LSE を返すのは、RTC Clock メニューで 32.768 kHz の水晶（LSE）を選び、その水晶が立ったときだけです。
   立たなければ（2 秒待つ）、RTC は今までどおり測った LSI で数えます。LSE は 1 日に数秒以内、LSI は 1 日に数分ずれえます。
   WCH の EVT 板の多く（V103・V20x・V205・V30x・L103・H417）と nanoCH32H417 は、PC14 / PC15 に水晶が載っています
   （V103 の EVT・V203 の台・nanoCH32H417 で立つことを確かめた、2026-11-18）。メニューを変えると、RTC の時刻と
@@ -113,16 +113,16 @@ CH32RV.lightSleep();                       // 起きたら戻る。RAMと端子�
 CH32RV.deepSleep();                        // 起きたら setup() から（ソフトで再起動）
 CH32RV.enableAlarmWakeup();                // または setAlarm() の時刻に（RTC の系列）
 CH32RV.enableExtiLineWakeup(CH32RV_EXTI_PVD); // またはピンでない EXTI の線で（下）
-CH32RV.wakeupCause();                      // CH32RVWakeupCause::Timer / _PIN / _ALARM / _EXTI_LINE / _UNDEFINED
-CH32RV.timeDomain();                       // 測れない時間を飛ばすたびに増える
+CH32RV.getWakeupCause();                      // CH32RVWakeupCause::Timer / _PIN / _ALARM / _EXTI_LINE / _UNDEFINED
+CH32RV.getTimeDomain();                       // 測れない時間を飛ばすたびに増える
 ```
 
 - **全系列で眠ります**（V103 は 2026-11-18 から。最初の `lightSleep(200 ms)` が戻らなかった。V103（QingKe V3A）は SysTick で WFI が終わらないので、1 秒未満の端数は起きたまま待ちます）。 V003・V00x・M030・X033/X035 は AWU で起こし、V20x・V205・V30x・V4x7・L103/M103・X305/X315・H41x は RTC のアラームで起こします（ストップで眠る。H41x のストップは両方のコアが入ったときだけ効くので、V5F がスケッチを動かす間 V3F はストップで待つ。`loop1()` などで V3F が動いている間は、ストップに入らず、V5F は普通の WFI で待つのと同じになる（クロックは止まらず電流は下がらない。起きる時刻と `millis()` は正しい。2026-11-22 に測った）。眠らせたいときは V3F の関数を戻してから眠る。V3F のビルドでは V5F を起こさない。H41x と X305/X315 のレギュレータは通常のまま。H41x の端子での起床はまだ実機で確かめていない）。M030 の AWU は LSI / 51000 で 1 カウント約 150 ms（分周の選択が無い）なので、それ未満の端数は普通の WFI で待ち、起動後最初の休止は LSI を測る分だけ最大 300 ms 長くなります。V4x7・X305/X315・M030 はビルドのみです（2026-11-15）。V103 は以前、最初の休止から起きなかったので外していました。原因は 1 秒未満の端数を待つ普通の WFI が SysTick で終わらないことでした（2026-11-18、試しのスケッチで 200 ms を 4 回・1.5 s を 1 回。試験はプローブの書き込みの速さの件が直ってから）。`CH32RVSleepResult::Unsupported` は、休止の無いまま後から足した系列のために残しています。
 - **RTC の系列では `time()` が RTC になります。** LSI を測って（RTC Clock メニューで LSE を選ぶと水晶で）1 Hz にし、リセットとスタンバイをまたいで時刻が残ります（電源が切れると 1970 から）。`settimeofday()`（SNTP の `configTime()` も）が RTC を合わせます。BKP の DR1〜DR4 はコアが使います（H41x・X305/X315 には BKP のデータレジスタが無いので RAM に置く。リセットでは残るが、VBAT の電池で電源を切ったときは RTC も始めからになる。X305/X315 にはバックアップ領域そのものが無く、RTC のクロックの設定は RTC の中にある）。
 - **自動では眠りません。** 呼んだときだけ。眠る前に `Serial` は送り終えます。
-- **`millis()` は休止の間も進んだことになります**（AWU で測った分を足す）。AWU の系列で端子で途中で起きたときは測れないので、足さずに `timeDomain()` を進めます（RTC の系列は RTC で測れる）。休止の長さの正確さ（2026-10-28、ベンチの1個ずつ）: V003 は PC の時計と0.1%以内、X035 は3%長く、V006 は10%短く眠った（起きている間に測った AWU の速さと、眠っている間の速さが違う）。
+- **`millis()` は休止の間も進んだことになります**（AWU で測った分を足す）。AWU の系列で端子で途中で起きたときは測れないので、足さずに `getTimeDomain()` を進めます（RTC の系列は RTC で測れる）。休止の長さの正確さ（2026-10-28、ベンチの1個ずつ）: V003 は PC の時計と0.1%以内、X035 は3%長く、V006 は10%短く眠った（起きている間に測った AWU の速さと、眠っている間の速さが違う）。
 - **WDT は休止の間は止まって見えます。** IWDG は止められないので、休止の直前に最長に延ばし、その半分ごとにコアが起きて餌をやります（ほかの処理は動かない）。起きたら `wdtEnable()` の設定に戻ります。
-- **`deepSleep()`** は、RTC の系列（スタンバイの無い H41x・X305/X315 を除く）でタイマーかアラームだけで起こし WDT が無効なら本物のスタンバイ（RAM は消え、リセットから戻る）。アラームが先に来たときは `wakeupCause()` が `CH32RVWakeupCause::Alarm` を返し（バックアップ領域で渡す）、コールバックは呼ばれません（RAM が消えたため）。それ以外は `lightSleep()` と同じ休止のあとで再起動します。起床の理由は再起動をまたいで `wakeupCause()` で読めます。
+- **`deepSleep()`** は、RTC の系列（スタンバイの無い H41x・X305/X315 を除く）でタイマーかアラームだけで起こし WDT が無効なら本物のスタンバイ（RAM は消え、リセットから戻る）。アラームが先に来たときは `getWakeupCause()` が `CH32RVWakeupCause::Alarm` を返し（バックアップ領域で渡す）、コールバックは呼ばれません（RAM が消えたため）。それ以外は `lightSleep()` と同じ休止のあとで再起動します。起床の理由は再起動をまたいで `getWakeupCause()` で読めます。
 - 使わなければ0 B。タイマーの休止で約1.4 KB、端子での起床を足すと約0.65 KB増えます（V003）。
 
 設計と実測は [A の機能の全体設計](../../docs/peripheral-a-design.ja.md) の 4.3 と 5.1 にあります。
@@ -199,7 +199,7 @@ CH32RV.isLowVoltage();                                     // 今その下にあ
   `deepSleep()` は、端子と同じく休止のあとの再起動です。
 - **PVD**（`setLowVoltageDetect(mv, cb)`）: `mv` 以上で最も低い閾値（`mv` がすべてより上なら最も高いもの）を選び、
   その mV を返します。VDD がそれを下回るたびにコールバックが呼ばれ、すでに下にあればすぐに 1 回呼ばれます。
-  段はデータシートの下がるときの代表値（`lowVoltageLevel(i)`。ch32-device-data から生成）: V003 2.7〜4.2 V、
+  段はデータシートの下がるときの代表値（`getLowVoltageLevel(i)`。ch32-device-data から生成）: V003 2.7〜4.2 V、
   V103 2.5〜4.18 V、V20x / V30x 2.31〜3.21 V、V205 1.68〜2.97 V、V00x 1.85〜2.59 V、V4x7 2.81〜3.1 V、
   L103 1.7〜2.46 V、X035 2.1〜4.0 V、X305 / X315 2.77〜3.07 V。ESP32 のブラウンアウトのリセットではなく知らせで、
   チップは動き続けます。H41x（PVD の割込みが無い）、M030（PVD が無い）、V004 / V007 / M007（データに段が無い）では 0。

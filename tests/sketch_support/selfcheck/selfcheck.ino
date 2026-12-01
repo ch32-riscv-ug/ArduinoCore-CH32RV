@@ -472,9 +472,9 @@ static void reply(char *command)
                            (unsigned long)pclk2_from_register(cfgr0),
                            (unsigned long)pclk1_from_register(cfgr0));
     } else if (!strcmp(argv[0], "source")) {
-        /* CH32RV.clockSource() says HSE only when SystemInit() switched to
+        /* CH32RV.getClockSource() says HSE only when SystemInit() switched to
          * the crystal; the PLL flag is the setting it then ran. */
-        const int on_hse = CH32RV.clockSource() == CH32RVClockSource::Hse;
+        const int on_hse = CH32RV.getClockSource() == CH32RVClockSource::Hse;
 #ifdef CH32RV_CLOCK_HSE_HZ
         const int asked = 1;
         const int use_pll = on_hse ? CH32RV_CLOCK_HSE_USE_PLL : CH32RV_CLOCK_USE_PLL;
@@ -491,17 +491,17 @@ static void reply(char *command)
 #else
         const int asked = 0;
 #endif
-        CONSOLE.printf("RTCSRC %d %d\r\n", asked, (int)CH32RV.rtcClock());
+        CONSOLE.printf("RTCSRC %d %d\r\n", asked, (int)CH32RV.getRtcClock());
 #if defined(CH32RV_HAS_RTC)
     } else if (!strcmp(argv[0], "hsical")) {
         /* From three steps off, calibrateHsi(); then the error of the trim it
          * chose and of its two neighbours, measured the same way. */
-        const uint8_t start = CH32RV.hsiTrim();
+        const uint8_t start = CH32RV.getHsiTrim();
         CH32RV.setHsiTrim(start + 3u <= 31u ? (uint8_t)(start + 3u) : (uint8_t)(start - 3u));
         delay(2);
         int32_t err = 0;
         const bool ok = CH32RV.calibrateHsi(&err);
-        const uint8_t trim = CH32RV.hsiTrim();
+        const uint8_t trim = CH32RV.getHsiTrim();
         int32_t side[2] = {0, 0};
         for (int k = 0; k < 2 && ok; k++) {
             const int other = (int)trim + (k ? 1 : -1);
@@ -627,7 +627,7 @@ void setup()
 {
     CONSOLE_BEGIN(115200);
     CONSOLE.print("STARTUP ");  // a restart in the middle of a test shows (run_hardware.py)
-    CONSOLE.println(CH32RV.resetReasonName());
+    CONSOLE.println(CH32RV.getResetReasonName());
 }
 
 void loop()

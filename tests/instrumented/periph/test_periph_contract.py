@@ -844,7 +844,7 @@ def test_lptim(dut, oep_host, ws_run, record_property):
     - beginCounter() sampled: the probe's 1 kHz and 10 kHz edges in the 0.2 s the DUT timed (micros(), from
       beginCounter()'s return to count()) within 2 + 0.2 %; asynchronous (the pin as the timer's clock) the same less the 5 edges RM 17.3.9 says are lost
       (within 3);
-    - a period of 200 ms on LSI ending lightSleep() through the timer's wake line (wakeupCause() the EXTI line, before
+    - a period of 200 ms on LSI ending lightSleep() through the timer's wake line (getWakeupCause() the EXTI line, before
       the RTC's backstop at 600 ms), the time slept (millis() kept over the sleep by the RTC) within 10 % + 5 ms of
       200 ms at the LSI rate measured above.
     One capture of the line beside it, judged by WireSkein (becomes: the probe's frequency)."""

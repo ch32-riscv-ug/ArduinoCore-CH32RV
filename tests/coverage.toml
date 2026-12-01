@@ -845,7 +845,7 @@ test = "periph::test_serial_routes"
 scope = "series"
 
 [[item]]
-id = "reset-reasons"        # resetReason() after CH32RV.restart() and after NRST
+id = "reset-reasons"        # getResetReason() after CH32RV.restart() and after NRST
 test = "system::test_reset_reasons"
 scope = "series"
 

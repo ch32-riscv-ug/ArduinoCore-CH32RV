@@ -14,7 +14,7 @@ The RTC as a calendar, its alarm, sleeping until the alarm, and a backup registe
 
 The calendar is POSIX time, as on arduino-esp32: `time()`, `localtime_r()`, `strftime()`, `mktime()` and `settimeofday()` (SNTP's `configTime()` sets it too). `CH32RV.setAlarm(when, callback)` takes `time()`'s seconds or a `struct tm` in local time. The callback runs once, in an interrupt, within a second after the time (the RTC counts whole seconds), so it only sets a flag here; set the next alarm from `loop()`. There is one alarm: a new `setAlarm()` replaces it.
 
-The RTC runs from the internal LSI oscillator, which the core measures at the first start: expect seconds per day of drift. The backup registers are 16-bit words (`backupRegisterCount()` of them); on H41x and X305/X315 they are RAM that only a reset keeps. `deepSleep()` with `enableAlarmWakeup()` sleeps in standby where there is one and starts again from `setup()`; the callback does not run then, and `wakeupCause()` says the alarm woke it.
+The RTC runs from the internal LSI oscillator, which the core measures at the first start: expect seconds per day of drift. The backup registers are 16-bit words (`getBackupRegisterCount()` of them); on H41x and X305/X315 they are RAM that only a reset keeps. `deepSleep()` with `enableAlarmWakeup()` sleeps in standby where there is one and starts again from `setup()`; the callback does not run then, and `getWakeupCause()` says the alarm woke it.
 
 ## Before running
 

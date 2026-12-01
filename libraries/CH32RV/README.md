@@ -12,8 +12,8 @@ standard Arduino API.
 #include <CH32RV.h>
 
 CH32RV.restart();                        // software reset (does not return)
-CH32RV.resetReason();                    // CH32RVResetReason::Software / _WATCHDOG / _PANIC (Stack Check reset on a stack overflow) / _DEEPSLEEP (woke from deepSleep()'s standby) ...
-CH32RV.resetReasonName();                // "software" and so on, for printing
+CH32RV.getResetReason();                    // CH32RVResetReason::Software / _WATCHDOG / _PANIC (Stack Check reset on a stack overflow) / _DEEPSLEEP (woke from deepSleep()'s standby) ...
+CH32RV.getResetReasonName();                // "software" and so on, for printing
 CH32RV.releaseDebugPins();               // the debug pads (X035 PC18 / PC19, V003 PD1, ...) as ordinary pads until reset
 CH32RV.wdtEnable(2000);                  // reset unless fed every 2 s
 CH32RV.wdtFeed();                        // call it in loop()
@@ -22,9 +22,9 @@ CH32RV.wwdgFeed();
 CH32RV.setBackupRegister(0, 42);         // 16-bit words that survive a reset (RTC families)
 CH32RV.getBackupRegister(0);
 CH32RV.setAlarm(time(nullptr) + 60, onAlarm);  // the RTC alarm, in time()'s seconds or a struct tm
-CH32RV.clockSource();                    // CH32RVClockSource::Hse / _HSI (Clock Source menu)
-CH32RV.rtcClock();                       // CH32RVRtcClock::Lse / _LSI / _NONE (RTC Clock menu)
-CH32RV.calibrateHsi(&ppm);               // HSI against the LSE, HSITRIM set (also hsiTrim() / setHsiTrim())
+CH32RV.getClockSource();                    // CH32RVClockSource::Hse / _HSI (Clock Source menu)
+CH32RV.getRtcClock();                       // CH32RVRtcClock::Lse / _LSI / _NONE (RTC Clock menu)
+CH32RV.calibrateHsi(&ppm);               // HSI against the LSE, HSITRIM set (also getHsiTrim() / setHsiTrim())
 CH32RV.setClockOutput(CH32RV_MCO_HSI);    // HSI on the MCO pad (CH32RV_MCO_PIN); 0 stops it
 CH32RV.setRtcCalibration(20);            // the LSE RTC 20 ppm slower (faster when negative); setRtcOutput(): 512 Hz on TAMPER
 CH32RV.getVddMillivolts();               // supply voltage (mV), from the ADC's internal reference
@@ -64,10 +64,10 @@ analogReadVref();                        // the internal reference, on analogRea
   `wwdgEnable()` returns false (starting nothing) beyond it. Both edges are exact to one count: the reset
   never comes after the timeout, and a feed is always allowed from `windowUs` on. `earlyWarning` runs in
   an interrupt one count before the reset: feed there, or record why. Like the IWDG it cannot be stopped.
-  `resetReason()` says `CH32RVResetReason::WindowWatchdog` for its reset, `CH32RVResetReason::Watchdog` for the
+  `getResetReason()` says `CH32RVResetReason::WindowWatchdog` for its reset, `CH32RVResetReason::Watchdog` for the
   IWDG's. Sleeps do not feed it: its clock stops in stop / standby, but the plain-WFI parts of a sleep
   (under a second on the RTC families, under 150 ms on M030) count.
-- **Backup registers** are 16-bit words that survive a reset and standby: `backupRegisterCount()`,
+- **Backup registers** are 16-bit words that survive a reset and standby: `getBackupRegisterCount()`,
   `getBackupRegister(i)`, `setBackupRegister(i, v)`, STM32duino's names, indexed from 0. They are BKP DR5
   and up (DR1-DR4 hold the RTC's settings): 6 words on V103, V205 and L103/M103, 6 or 38 on V20x, V30x
   and V4x7 (the part is asked whether DR42 exists), kept through a power cut by a VBAT battery. H41x and
@@ -83,7 +83,7 @@ analogReadVref();                        // the internal reference, on analogRea
   (its calendar is POSIX time), and RTCZero's per-field setters and match masks fit a calendar RTC, not
   this one - a 32-bit seconds counter with one compare register. An absolute time in the units `time()`
   already uses is that register as it is; a repeating alarm is one `setAlarm()` in the callback.
-- **`clockSource()`** says HSE only when the Clock Source menu chose the crystal
+- **`getClockSource()`** says HSE only when the Clock Source menu chose the crystal
   and it started. A crystal that does not start leaves the same CPU Clock on HSI
   (`F_CPU` unchanged, at HSI's accuracy).
 - **`calibrateHsi()`** measures HSI against the RTC's LSE crystal and sets
@@ -104,7 +104,7 @@ analogReadVref();                        // the internal reference, on analogRea
   pulse. Measure the error there and give it to `setRtcCalibration()`. H41x
   has none. Checked against an HSE crystal on V203 (CAL and prescaler), V103
   and H417 (prescaler).
-- **`rtcClock()`** says LSE only when the RTC Clock menu chose the 32.768 kHz
+- **`getRtcClock()`** says LSE only when the RTC Clock menu chose the 32.768 kHz
   crystal (LSE) and it started. One that does not start within 2 s leaves the
   RTC on the measured LSI as before. LSE drifts seconds a day at most, LSI can
   drift minutes. Most WCH EVT boards (V103, V20x, V205, V30x, L103, H417) and
@@ -135,8 +135,8 @@ CH32RV.lightSleep();                       // returns on waking; RAM and pin sta
 CH32RV.deepSleep();                        // starts again from setup() (a software restart)
 CH32RV.enableAlarmWakeup();                // or at setAlarm()'s time (RTC families)
 CH32RV.enableExtiLineWakeup(CH32RV_EXTI_PVD); // or on an EXTI line that is not a pin (below)
-CH32RV.wakeupCause();                      // CH32RVWakeupCause::Timer / _PIN / _ALARM / _EXTI_LINE / _UNDEFINED
-CH32RV.timeDomain();                       // moves on whenever unmeasured time was skipped
+CH32RV.getWakeupCause();                      // CH32RVWakeupCause::Timer / _PIN / _ALARM / _EXTI_LINE / _UNDEFINED
+CH32RV.getTimeDomain();                       // moves on whenever unmeasured time was skipped
 ```
 
 - **Supported families.**
@@ -150,13 +150,13 @@ CH32RV.timeDomain();                       // moves on whenever unmeasured time 
   - BKP DR1-DR4 are the core's. H41x and X305/X315 have no BKP data registers: the core keeps them in RAM, which a reset keeps, so after a power cut with a VBAT battery their RTC starts again too. X305/X315 has no backup domain at all (its RTC's clock bits are in the RTC itself).
 - **Nothing sleeps by itself.** Only these calls do. `Serial` finishes sending first.
 - **`millis()` counts the sleep.** The AWU measures the time asleep, and the core adds it.
-  - On the AWU families a pin wake part-way through cannot be measured. It adds nothing and moves `timeDomain()` on instead. The RTC families measure it with the RTC.
+  - On the AWU families a pin wake part-way through cannot be measured. It adds nothing and moves `getTimeDomain()` on instead. The RTC families measure it with the RTC.
   - Accuracy (2026-10-28, one chip of each): V003 matched the wall clock within 0.1 %, X035 slept 3 % long, and V006 slept 10 % short. On those two the AWU runs at a different rate asleep than when it is measured awake.
 - **The watchdog looks paused while asleep.** The IWDG cannot be stopped, so the core works around it:
   - just before sleeping it stretches the IWDG to its longest;
   - it wakes every half of that to feed it, and nothing else runs;
   - on waking it puts back the `wdtEnable()` setting.
-- **`deepSleep()`** enters real standby (RAM lost, wakes through a reset) on the RTC families but H41x and X305/X315 (which have no standby) when only the timer or the alarm wakes it and the watchdog is off; `wakeupCause()` then says `CH32RVWakeupCause::Alarm` when the alarm came first (the backup domain carries that), and the alarm's callback does not run (RAM was lost). Otherwise it sleeps like `lightSleep()` and then restarts. `wakeupCause()` reads the cause across the restart.
+- **`deepSleep()`** enters real standby (RAM lost, wakes through a reset) on the RTC families but H41x and X305/X315 (which have no standby) when only the timer or the alarm wakes it and the watchdog is off; `getWakeupCause()` then says `CH32RVWakeupCause::Alarm` when the alarm came first (the backup domain carries that), and the alarm's callback does not run (RAM was lost). Otherwise it sleeps like `lightSleep()` and then restarts. `getWakeupCause()` reads the cause across the restart.
 - **Size.** 0 B unless used. On V003, timer sleep adds about 1.4 KB, and pin wakeups about 0.65 KB more.
 
 The design and the measurements are in sections 4.3 and 5.1 of
@@ -240,7 +240,7 @@ CH32RV.isLowVoltage();                                     // below it now
 - **The PVD** (`setLowVoltageDetect(mv, cb)`): the lowest threshold at or above `mv`, the highest when `mv`
   is above them all; it returns the threshold in mV. The callback runs on each fall below it - once at
   once when VDD already is. The levels are the datasheet's typical falling-edge values
-  (`lowVoltageLevel(i)`, generated from ch32-device-data): V003 2.7-4.2 V, V103 2.5-4.18 V, V20x / V30x
+  (`getLowVoltageLevel(i)`, generated from ch32-device-data): V003 2.7-4.2 V, V103 2.5-4.18 V, V20x / V30x
   2.31-3.21 V, V205 1.68-2.97 V, V00x 1.85-2.59 V, V4x7 2.81-3.1 V, L103 1.7-2.46 V, X035 2.1-4.0 V,
   X305 / X315 2.77-3.07 V. A warning, not ESP32's brownout reset: the chip keeps running. 0 (no PVD) on
   H41x (no PVD interrupt), M030 (no PVD) and V004 / V007 / M007 (no levels in the data).

@@ -12,7 +12,7 @@ void setup()
 {
     Serial.begin(115200, SERIAL_8N1, RX, TX);
     Serial.print("Reset reason: ");
-    Serial.println(CH32RV.resetReasonName());
+    Serial.println(CH32RV.getResetReasonName());
     // en: Every boot starts unarmed, so the demonstration cannot create a reset loop.
     // ja: 起動時には毎回開始前へ戻し、リセットを繰り返すデモにしない。
     Serial.println("e: enable watchdog, x: stop feeding after enable");

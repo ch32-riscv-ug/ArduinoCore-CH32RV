@@ -448,9 +448,9 @@ static void reply(char *command)
                            (unsigned long)pclk2_from_register(cfgr0),
                            (unsigned long)pclk1_from_register(cfgr0));
     } else if (!strcmp(argv[0], "source")) {
-        /* CH32RV.clockSource() says HSE only when SystemInit() switched to
+        /* CH32RV.getClockSource() says HSE only when SystemInit() switched to
          * the crystal; the PLL flag is the setting it then ran. */
-        const int on_hse = CH32RV.clockSource() == CH32RVClockSource::Hse;
+        const int on_hse = CH32RV.getClockSource() == CH32RVClockSource::Hse;
 #ifdef CH32RV_CLOCK_HSE_HZ
         const int asked = 1;
         const int use_pll = on_hse ? CH32RV_CLOCK_HSE_USE_PLL : CH32RV_CLOCK_USE_PLL;
@@ -529,7 +529,7 @@ void setup()
 {
     SerialDMSeq.begin(115200);
     SerialDMSeq.print("STARTUP ");  // a restart in the middle of a test shows (run_hardware.py)
-    SerialDMSeq.println(CH32RV.resetReasonName());
+    SerialDMSeq.println(CH32RV.getResetReasonName());
 }
 
 void loop()

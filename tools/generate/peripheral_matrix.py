@@ -250,7 +250,7 @@ STATUS = {
         "X033/X035はLSIが無くHSI/1024で動く(X035・L103・V103・V307で実機確認)。M030はIWDGが無い"),
     "WWDG": ("実装済", "`CH32RV.wwdgEnable/wwdgFeed`",
         "PCLK1/4096/1〜8で数える7ビットのカウンタ。タイムアウト(最大`wwdgMaxTimeoutUs()`、48 MHzで約43 ms)・窓(早すぎる餌でリセット)・早期警告の割込み(コールバック)"
-        "。`resetReason()`はCH32RVResetReason::WindowWatchdogでIWDGと区別する。止められない。全12 familyでビルドのみ(2026-11-15、実機未確認)"),
+        "。`getResetReason()`はCH32RVResetReason::WindowWatchdogでIWDGと区別する。止められない。全12 familyでビルドのみ(2026-11-15、実機未確認)"),
     "RTC": ("一部実装", "time() / settimeofday() / `CH32RV.setAlarm`",
         "V103・V20x・V205・V30x・V4x7・L103/M103・X305/X315・H41x: time()とsettimeofday()がRTC(LSIを測って1 Hz、カウンタはUNIX秒)"
         "を読み書きし、リセットとスタンバイをまたいで時刻が残る。暦はPOSIX(localtime_r/mktime)。アラームは`CH32RV.setAlarm(time_t か struct tm, callback)"
@@ -353,9 +353,9 @@ STATUS = {
     "MCO (クロック出力)": ("未実装", "-", "クロックを端子に出す。ベンチでクロックを測るのにも使える"),
     "HSE (外部水晶)": ("一部実装", "Clock Sourceメニュー",
         "`clocksrc=crystal`でCPU Clockの同じ周波数をEVTの前提の水晶(V00x 24 MHz、V103/V20x/V205/V30x/L103/M030 8 MHz、X305/X315 20 MHz、"
-        "V407/V467 25 MHz、V208 32 MHz。EVTの回路図のY1も同じ)から作る。V208は`crystal`が既定。水晶が立たなければHSIで同じ周波数。`CH32RV.clockSource()"
+        "V407/V467 25 MHz、V208 32 MHz。EVTの回路図のY1も同じ)から作る。V208は`crystal`が既定。水晶が立たなければHSIで同じ周波数。`CH32RV.getClockSource()"
         "`。V003/V006/V103/V203/V205/V307/L103で実機確認(2026-10-28)。V208(2026-11-03、runtime・uart・synckit・flash・logic)"
-        "でも実機確認。H41x は 25 MHz で `crystal` が既定(UHSIF・HSADC の速さが HSI の約 1% のずれから正確になる。H417 で実機確認、2026-11-14: `clockSource()"
+        "でも実機確認。H41x は 25 MHz で `crystal` が既定(UHSIF・HSADC の速さが HSI の約 1% のずれから正確になる。H417 で実機確認、2026-11-14: `getClockSource()"
         "` が HSE、10 kHz の PWM が UHSIF で 312.5 サンプル/半周期、HSI では 315)。M030・X305/X315・V407/V467は2026-11-17に入れた(ビルドのみ、"
         "実機で未確認)。X3x5とV4x7はEVTのHSEの設定の手順をそのまま書く(X3x5のPLLはUSBHSのPLL、V4x7の60/120 MHzは水晶からのUSBHSのPLL。HSIのときはメインのPLL)"
         "。V4x7の20 MHzは水晶(25 MHz)と周波数が違うのでHSIのまま。H41xの25 MHzの項目はHSEをそのままSYSCLKにする。M030はUSBのPLL(×18)も水晶が立っていれば水晶から作る。"

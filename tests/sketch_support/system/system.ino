@@ -3,7 +3,7 @@
  * Pins are the sketch's pin numbers. Console on CONSOLE (bench_console.h):
  *
  *   ready <nonce>                READY <nonce> <build id> <reset reason> <wakeup cause>
- *                                (resetReason() and wakeupCause() of this boot, as numbers)
+ *                                (getResetReason() and getWakeupCause() of this boot, as numbers)
  *   restart                      CH32RV.restart()
  *   wdt <ms> <every> <for> <pin> the pin low (output), wdtEnable(ms), then fed every <every>
  *                                ms for <for> ms: WDT <1 / 0> at once, FED when the feeding
@@ -186,7 +186,7 @@ static void reply(char *command)
         const int result = (int)CH32RV.lightSleep();
         const uint32_t slept = millis() - before;
         digitalWrite(pin, LOW);
-        CONSOLE.printf("TSLEEP %d %d %lu\r\n", result, (int)CH32RV.wakeupCause(), (unsigned long)slept);
+        CONSOLE.printf("TSLEEP %d %d %lu\r\n", result, (int)CH32RV.getWakeupCause(), (unsigned long)slept);
     } else if (!strcmp(argv[0], "psleep") && argc == 3) {
         const int wake = atoi(argv[1]);
         const pin_size_t pin = (pin_size_t)atoi(argv[2]);
@@ -201,7 +201,7 @@ static void reply(char *command)
         const int result = (int)CH32RV.lightSleep();
         const uint32_t slept = millis() - before;
         digitalWrite(pin, LOW);
-        CONSOLE.printf("PSLEEP %d %d %lu\r\n", result, (int)CH32RV.wakeupCause(), (unsigned long)slept);
+        CONSOLE.printf("PSLEEP %d %d %lu\r\n", result, (int)CH32RV.getWakeupCause(), (unsigned long)slept);
     } else if (!strcmp(argv[0], "dsleep") && argc == 3) {
         const pin_size_t pin = (pin_size_t)atoi(argv[2]);
         digitalWrite(pin, HIGH);
@@ -218,14 +218,14 @@ static void reply(char *command)
         CONSOLE.printf("EWI %lu %lu %lu\r\n", (unsigned long)ewi_seen, (unsigned long)ewi_span, (unsigned long)ewi_steps);
     } else if (!strcmp(argv[0], "bkpw") && argc == 2) {
         const uint16_t seed = (uint16_t)strtoul(argv[1], nullptr, 0);
-        const uint8_t n = CH32RV.backupRegisterCount();
+        const uint8_t n = CH32RV.getBackupRegisterCount();
         for (uint8_t i = 0; i < n; i++) {
             CH32RV.setBackupRegister(i, (uint16_t)(seed + 257u * i));
         }
         CONSOLE.printf("BKPW %d %d\r\n", n, CH32RV.backupRegistersKeepPower() ? 1 : 0);
     } else if (!strcmp(argv[0], "bkpr") && argc == 2) {
         const uint16_t seed = (uint16_t)strtoul(argv[1], nullptr, 0);
-        const uint8_t n = CH32RV.backupRegisterCount();
+        const uint8_t n = CH32RV.getBackupRegisterCount();
         int same = 0;
         for (uint8_t i = 0; i < n; i++) {
             same += CH32RV.getBackupRegister(i) == (uint16_t)(seed + 257u * i);
@@ -274,7 +274,7 @@ static void reply(char *command)
         const uint32_t slept = millis() - before;
         digitalWrite(pin, LOW);
         CH32RV.disableWakeup();
-        CONSOLE.printf("ASLEEP %d %d %lu\r\n", result, (int)CH32RV.wakeupCause(), (unsigned long)slept);
+        CONSOLE.printf("ASLEEP %d %d %lu\r\n", result, (int)CH32RV.getWakeupCause(), (unsigned long)slept);
     } else if (!strcmp(argv[0], "mcohz") && argc == 1) {
 #if defined(CH32RV_MCO_PIN)
         CONSOLE.printf("MCOHZ %u", (unsigned)CH32RV_MCO_PIN);
@@ -297,8 +297,8 @@ static void reply(char *command)
 
 void setup()
 {
-    reason = (int)CH32RV.resetReason();
-    cause = (int)CH32RV.wakeupCause();
+    reason = (int)CH32RV.getResetReason();
+    cause = (int)CH32RV.getWakeupCause();
     if (ewi_record.magic == EWI_MAGIC) {
         ewi_seen = ewi_record.count;
         ewi_span = ewi_record.span_us;
@@ -307,7 +307,7 @@ void setup()
     ewi_record.magic = 0;
     CONSOLE_BEGIN(115200);
     CONSOLE.print("STARTUP ");  // a restart in the middle of a test shows (run_hardware.py)
-    CONSOLE.println(CH32RV.resetReasonName());
+    CONSOLE.println(CH32RV.getResetReasonName());
 }
 
 void loop()

@@ -20,9 +20,9 @@ void setup()
     // en: The levels are the datasheet's typical falling-edge thresholds; 0 past the last.
     // ja: 段はデータシートの下がるときの代表値。最後の次は0。
     Serial.print("PVD levels (mV):");
-    for (uint8_t i = 0; CH32RV.lowVoltageLevel(i) != 0; i++) {
+    for (uint8_t i = 0; CH32RV.getLowVoltageLevel(i) != 0; i++) {
         Serial.print(' ');
-        Serial.print(CH32RV.lowVoltageLevel(i));
+        Serial.print(CH32RV.getLowVoltageLevel(i));
     }
     Serial.println();
     // en: The lowest threshold at or above 3000 mV (the highest if none is): 0 where the chip has no PVD interrupt.

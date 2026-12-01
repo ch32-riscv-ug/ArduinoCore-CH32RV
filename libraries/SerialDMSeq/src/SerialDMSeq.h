@@ -50,6 +50,14 @@
 #define CH32RV_DMSEQ_PRESENT_MS 100u
 #endif
 
+/* After begin() and after the target itself was away (a sleep, a halt), a host
+ * is not known either way until it answers or this passes: writes are queued,
+ * never waited for, and dropped once it runs out. An OEP probe needed 150-200 ms
+ * to answer again after a stop-mode sleep (V203, 2026-12-01). */
+#ifndef CH32RV_DMSEQ_GRACE_MS
+#define CH32RV_DMSEQ_GRACE_MS 1000u
+#endif
+
 /* The send queue: what write() leaves for the next frames. Full while a host is
  * present, write() waits for room at its pace; with no host, nothing waits. */
 #ifndef CH32RV_DMSEQ_TX_BUFFER_SIZE
@@ -99,7 +107,7 @@ public:
 
     /* True while a host answers (its last answer within
      * CH32RV_DMSEQ_PRESENT_MS). Re-read it; it changes by itself. */
-    bool alive(void) { return _present; }
+    bool alive(void) { return _state == HOST_PRESENT; }
 
     /* The SysTick hook's entry: one look at the mailbox. Public for the hook. */
     void tick(void) { if (!_busy) { pump(); } }
@@ -117,10 +125,13 @@ private:
     bool _posted = false;            /* a frame is in data0, not answered yet */
     bool _syn = true;                /* no valid answer since begin() */
     bool _long = false;              /* the posted frame reaches data1 */
-    volatile bool _present = false;  /* a host answered within CH32RV_DMSEQ_PRESENT_MS */
+    enum : uint8_t { HOST_ABSENT, HOST_PRESENT, HOST_UNSURE };
+    volatile uint8_t _state = HOST_ABSENT; /* present: answered within CH32RV_DMSEQ_PRESENT_MS */
+    uint32_t _unsure_until = 0;      /* HOST_UNSURE until then */
     volatile bool _busy = false;     /* a call is pumping: the interrupt keeps off */
-    volatile uint8_t _dropped_w = 0; /* bumped by write() for every drop */
-    uint8_t _dropped_seen = 0;       /* ... as far as a D frame has told the host */
+    uint32_t _seen_ms = 0;           /* when the mailbox was last looked at */
+    uint8_t _gap = 0;                /* queue index where bytes were dropped ... */
+    volatile bool _gap_pending = false; /* ... not told yet: D on the frame from there */
     uint32_t _w0 = 0, _w1 = 0;       /* the posted frame, to post again */
     uint32_t _answer_ms = 0;         /* when the last valid answer came */
     uint32_t _repost_ms = 0;         /* when the frame last went up again */
@@ -131,6 +142,7 @@ private:
     void repost(void);
     void pump(void);
     void pump_call(void);
+    void drop(void);
 };
 
 }  // namespace arduino

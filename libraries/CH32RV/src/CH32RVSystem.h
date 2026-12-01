@@ -3,8 +3,8 @@
  *     #include <CH32RV.h>
  *
  *     CH32RV.restart();                       // clean software reset
- *     if (CH32RV.resetReason() == CH32RVResetReason::Watchdog) { ... }
- *     Serial.println(CH32RV.resetReasonName());
+ *     if (CH32RV.getResetReason() == CH32RVResetReason::Watchdog) { ... }
+ *     Serial.println(CH32RV.getResetReasonName());
  *     CH32RV.wdtEnable(2000);                 // reset unless fed every 2 s
  *     CH32RV.wdtFeed();                       // in loop()
  *
@@ -20,7 +20,7 @@
  *    ch32-device-data's F_LSI; X033/X035 have no LSI and clock the IWDG from
  *    HSI / 1024 instead). The rounding is toward a *shorter* real timeout,
  *    never a longer one.
- *  - resetReason() latches on first read and clears the hardware flags, so
+ *  - getResetReason() latches on first read and clears the hardware flags, so
  *    the answer stays stable for the sketch's lifetime and the *next* boot
  *    reads its own cause instead of an accumulation of history.
  *
@@ -30,7 +30,7 @@
  *     CH32RV.enablePinWakeup(PA1, LOW);           // or when PA1 reads LOW
  *     CH32RV.lightSleep();                        // returns after waking
  *     CH32RV.deepSleep();                         // starts again from setup()
- *     if (CH32RV.wakeupCause() == CH32RVWakeupCause::Timer) { ... }
+ *     if (CH32RV.getWakeupCause() == CH32RVWakeupCause::Timer) { ... }
  *
  *  - lightSleep() keeps RAM and the pins' states and returns. deepSleep()
  *    starts again from setup(): in standby on the RTC families when only the
@@ -49,7 +49,7 @@
  *  - On the AWU families the first sleep of a boot measures the AWU's clock
  *    first: about 40 ms more than asked (four 8 ms periods and a phase).
  *  - millis() keeps counting through a timer wake: the sleep is measured and
- *    added. A pin wake part-way cannot be measured, and timeDomain() moves on.
+ *    added. A pin wake part-way cannot be measured, and getTimeDomain() moves on.
  *  - The watchdog looks paused while asleep: it cannot be stopped, so it is
  *    stretched to its longest and fed between sleep periods - nothing else
  *    runs - and put back as wdtEnable() set it on waking.
@@ -73,7 +73,7 @@
  *  - Like the IWDG it cannot be stopped once started, and its early-warning
  *    interrupt cannot be turned off. The callback runs in that interrupt one
  *    count before the reset: feed there, or record why (the reset follows).
- *  - resetReason() tells its reset (CH32RVResetReason::WindowWatchdog) from the
+ *  - getResetReason() tells its reset (CH32RVResetReason::WindowWatchdog) from the
  *    IWDG's (CH32RVResetReason::Watchdog).
  *  - Sleeps do not feed it. Its clock stops in stop / standby, so it waits
  *    there; the parts of a sleep spent in a plain WFI (under a second on the
@@ -92,10 +92,10 @@
  *    next. An alarm already due runs at once. settimeofday() keeps it at its
  *    wall time.
  *  - enableAlarmWakeup(): lightSleep() / deepSleep() end at the alarm, and
- *    wakeupCause() says CH32RVWakeupCause::Alarm when it came before the timer.
+ *    getWakeupCause() says CH32RVWakeupCause::Alarm when it came before the timer.
  *    deepSleep() woken by the alarm alone is a real standby (not on X305 /
  *    X315 and H41x, which have none); the callback does not run after a
- *    standby (RAM is lost) - wakeupCause() says why it started.
+ *    standby (RAM is lost) - getWakeupCause() says why it started.
  *
  * The EXTI lines that are not pins - the PVD, the RTC alarm, the USB / ETH /
  * LPTIM / comparator wake-ups - by name (no arduino-esp32 counterpart):
@@ -170,7 +170,7 @@ enum class CH32RVPinSpeed : uint8_t {
     VeryHigh,
 };
 
-/* resetReason(): the meaning (not the numbers) of esp_reset_reason_t. */
+/* getResetReason(): the meaning (not the numbers) of esp_reset_reason_t. */
 enum class CH32RVResetReason : uint8_t {
     Unknown = 0,
     PowerOn,                     /* power came up                        */
@@ -191,7 +191,7 @@ enum class CH32RVSleepResult : uint8_t {
     Unsupported,                 /* not on this family                  */
 };
 
-/* wakeupCause(): ESP32's esp_sleep_wakeup_cause_t, for the sources this core has. */
+/* getWakeupCause(): ESP32's esp_sleep_wakeup_cause_t, for the sources this core has. */
 enum class CH32RVWakeupCause : uint8_t {
     Undefined = 0,               /* not woken from sleep (a reset)      */
     Timer,
@@ -200,7 +200,7 @@ enum class CH32RVWakeupCause : uint8_t {
     ExtiLine,                    /* an EXTI line (enableExtiLineWakeup()) */
 };
 
-/* rtcClock(): what the RTC counts. */
+/* getRtcClock(): what the RTC counts. */
 enum class CH32RVRtcClock : uint8_t {
     None = 0,                    /* no RTC on this series                  */
     Lsi,                         /* the internal oscillator, measured      */
@@ -215,7 +215,7 @@ enum class CH32RVRtcOutput : uint8_t {
     Second,                      /* a pulse each second                     */
 };
 
-/* clockSource(): where SYSCLK comes from. */
+/* getClockSource(): where SYSCLK comes from. */
 enum class CH32RVClockSource : uint8_t {
     Hsi = 0,                     /* the internal oscillator               */
     Hse,                         /* the crystal (Clock Source menu)        */
@@ -243,8 +243,8 @@ public:
     /* Why this boot happened. POWERON wins over the pin flag (a power-up
      * sets both), and the watchdog and software flags win over both, since
      * they describe the most recent, most specific cause. */
-    CH32RVResetReason resetReason();
-    const char *resetReasonName();
+    CH32RVResetReason getResetReason();
+    const char *getResetReasonName();
 
     /* Start the independent watchdog: reset unless wdtFeed() is called at
      * least every `ms` (approximately - see the header comment). Clamped to
@@ -268,7 +268,7 @@ public:
 
     /* The sketch's backup words (above): how many, and read / write by index
      * from 0. False / 0 past the count and where there are none. */
-    uint8_t backupRegisterCount();
+    uint8_t getBackupRegisterCount();
     uint16_t getBackupRegister(uint8_t index);
     bool setBackupRegister(uint8_t index, uint16_t value);
     /* True where they are BKP registers (VBAT keeps them); false where they
@@ -298,27 +298,27 @@ public:
     /* VDD is below setLowVoltageDetect()'s threshold now. */
     bool isLowVoltage();
     /* The threshold of each PVD level from 0, lowest first; 0 past the last. */
-    uint32_t lowVoltageLevel(uint8_t index);
+    uint32_t getLowVoltageLevel(uint8_t index);
 
     /* HSE when the Clock Source menu chose the crystal and it started; HSI
      * otherwise - also when the crystal was chosen and did not start, in
      * which case the same CPU Clock runs off HSI (F_CPU is unchanged, its
      * accuracy is HSI's). */
-    CH32RVClockSource clockSource();
+    CH32RVClockSource getClockSource();
     /* LSE when the RTC Clock menu chose the crystal and it started; LSI
      * otherwise (the RTC started here if it was not yet: up to 2 s for the
      * crystal); NONE where the series has no RTC. */
-    CH32RVRtcClock rtcClock();
+    CH32RVRtcClock getRtcClock();
 
     /* HSI's trim (RCC_CTLR HSITRIM, 0 - 31, 16 the factory's middle; each
      * step moves HSI by a few tenths of a percent). False on X305 / X315,
      * which have no trim, and for a value over 31. */
-    uint8_t hsiTrim();
+    uint8_t getHsiTrim();
     bool setHsiTrim(uint8_t trim);
     /* HSI measured against the RTC's LSE crystal and its trim set to the
      * step nearest the right frequency (about 2 s); `errorPpm` (if given) is
      * what is left, + fast / - slow. False when the system clock is not HSI
-     * (clockSource()) or the RTC does not count LSE (rtcClock(): the RTC
+     * (getClockSource()) or the RTC does not count LSE (getRtcClock(): the RTC
      * Clock menu's LSE, started) - there is nothing to measure against - and
      * on X305 / X315. */
     bool calibrateHsi(int32_t *errorPpm = nullptr);
@@ -370,11 +370,11 @@ public:
     /* Returns only when it cannot sleep: otherwise the chip restarts. */
     CH32RVSleepResult deepSleep();
     /* What ended the last sleep - also across deepSleep()'s restart. */
-    CH32RVWakeupCause wakeupCause();
+    CH32RVWakeupCause getWakeupCause();
     /* Moves on whenever millis() missed time it could not measure (a pin
      * woke part-way through a sleep). Compare it before and after to know
      * whether a deadline across the sleep can be trusted. */
-    uint32_t timeDomain();
+    uint32_t getTimeDomain();
 
     /* arduino-esp32's ESP.* names for the same facts. */
     /* The heap: the RAM between the end of .bss and the reserved stack. */

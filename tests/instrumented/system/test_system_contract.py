@@ -2,7 +2,7 @@
 (tests/sketch_support/system/system.ino).
 
 - system.reset-reasons: CH32RV.restart() boots with CH32RVResetReason::Software, the probe pulling NRST low with
-  CH32RVResetReason::External (resetReason(), as the sketch's READY reports it).
+  CH32RVResetReason::External (getResetReason(), as the sketch's READY reports it).
 - system.watchdog and system.sleep (test_watchdog, test_sleep: a capture each) use two `<port>@<pad>` lines the probe labels (bench_lines.py gpio_lines): the
   first is the sketch's timing line, held low by the probe's input pull-down when the DUT lets it go, the second
   the wake line, which the probe drives. One capture of both, a WireSkein section per condition. The timing line is
@@ -27,7 +27,7 @@
   the IWDG's), the early-warning callback ran once before the late reset and never before the early one, and the
   high time is T to one count (a count is at most wwdgMaxTimeoutUs() / 63; the reset never comes after T) or T/8.
 - system.backup-registers (test_backup_registers, no lines): every backup word written with a pattern, then
-  CH32RV.restart(): the next boot reads all of them back. n/a where backupRegisterCount() is 0 (no RTC domain).
+  CH32RV.restart(): the next boot reads all of them back. n/a where getBackupRegisterCount() is 0 (no RTC domain).
 - system.rtc-alarm (test_rtc_alarm, the same two lines and capture): setAlarm(time() + 2 s) with a callback that lets
   the timing line low (high 1-3 s: the alarm is the RTC's whole second at or after the time asked, getAlarm() 0
   after it); lightSleep() with enableAlarmWakeup() (CH32RVWakeupCause::Alarm, the same high time, millis() across it
@@ -114,10 +114,10 @@ def test_reset_reasons(dut, oep_host, record_property):
         time.sleep(0.3)
         external = boot(dut, case)[0]
     record_property("reasons", json.dumps({"restart": software, "nrst": external}))
-    assert software == RESET_SOFTWARE, f"after CH32RV.restart() resetReason() is {software}"
+    assert software == RESET_SOFTWARE, f"after CH32RV.restart() getResetReason() is {software}"
     if nrst is None:
         pytest.skip("the probe labels no <port>.nrst")
-    assert external == RESET_EXTERNAL, f"after NRST resetReason() is {external}"
+    assert external == RESET_EXTERNAL, f"after NRST getResetReason() is {external}"
 
 
 def test_watchdog(dut, oep_host, ws_run, record_property):
@@ -136,7 +136,7 @@ def test_backup_registers(dut, record_property):
     m = expect(dut, time.sleep, rb"BKPW (\d+) (\d)")
     count, keeps = int(m.group(1)), m.group(2) == b"1"
     if count == 0:
-        pytest.skip("n/a: backupRegisterCount() is 0 on this family (no RTC domain)")
+        pytest.skip("n/a: getBackupRegisterCount() is 0 on this family (no RTC domain)")
     dut.write("restart")
     time.sleep(0.3)
     reason = boot(dut, case)[0]
@@ -144,7 +144,7 @@ def test_backup_registers(dut, record_property):
     m = expect(dut, time.sleep, rb"BKPR (\d+) (\d+)")
     same = int(m.group(2))
     record_property("backup", json.dumps(dict(count=count, keeps_power=keeps, same=same, reason=reason)))
-    assert reason == RESET_SOFTWARE, f"after CH32RV.restart() resetReason() is {reason}"
+    assert reason == RESET_SOFTWARE, f"after CH32RV.restart() getResetReason() is {reason}"
     assert same == count, f"{same} of {count} backup words survived CH32RV.restart()"
 
 
@@ -211,7 +211,7 @@ def timed(dut, oep_host, ws_run, record_property, part):
                 ws_run.reply(f"reset reason {reason}")
                 facts[name] = reason
                 if reason != RESET_WATCHDOG:
-                    wrong.append(f"{name}: the next boot's resetReason() is {reason}")
+                    wrong.append(f"{name}: the next boot's getResetReason() is {reason}")
                 lo, hi = (0.93, 1.03) if tight else (0.4, 1.7)
                 expect_high(name, ms / 1000 * lo, ms / 1000 * hi)
 
@@ -243,7 +243,7 @@ def timed(dut, oep_host, ws_run, record_property, part):
                 if not steps or abs(span / steps / want_step - 1) > 0.15:
                     wrong.append(f"{name}: the counter stepped {steps} times in {span} us, {want_step:.1f} us a step computed")
                 if reason != RESET_WINDOW_WATCHDOG:
-                    wrong.append(f"{name}: the next boot's resetReason() is {reason}")
+                    wrong.append(f"{name}: the next boot's getResetReason() is {reason}")
                 if ewi != (1 if mode == "late" else 0):
                     wrong.append(f"{name}: the early-warning callback ran {ewi} times")
                 tick = max_us / 63 / 1e6          # a count at the slowest prescaler: the coarsest it can be
@@ -281,7 +281,7 @@ def timed(dut, oep_host, ws_run, record_property, part):
             result, cause, slept = (int(x) for x in m.groups())
             facts[name] = [result, cause, slept]
             if (result, cause) != (SLEEP_OK, WAKEUP_ALARM):
-                wrong.append(f"{name}: lightSleep() {result}, wakeupCause() {cause}")
+                wrong.append(f"{name}: lightSleep() {result}, getWakeupCause() {cause}")
             expect_high(name, 0.95, 3.1)
             wait(0.05)
         name = "deepSleep alarm 2 s"
@@ -294,7 +294,7 @@ def timed(dut, oep_host, ws_run, record_property, part):
             ws_run.reply(f"reset reason {reason} wakeup cause {cause}")
             facts[name] = [reason, cause]
             if cause != WAKEUP_ALARM:
-                wrong.append(f"{name}: the next boot's wakeupCause() is {cause}")
+                wrong.append(f"{name}: the next boot's getWakeupCause() is {cause}")
             if reason != RESET_DEEPSLEEP:
                 expect_high(name, 0.95, 3.1)
             wait(0.05)
@@ -313,7 +313,7 @@ def timed(dut, oep_host, ws_run, record_property, part):
                 facts["sleep"] = "unsupported"
                 return
             if (result, cause) != (SLEEP_OK, WAKEUP_TIMER):
-                wrong.append(f"{name}: lightSleep() {result}, wakeupCause() {cause}")
+                wrong.append(f"{name}: lightSleep() {result}, getWakeupCause() {cause}")
             expect_high(name, 0.1, 0.3)
             wait(0.05)
         name = "lightSleep pin"
@@ -330,7 +330,7 @@ def timed(dut, oep_host, ws_run, record_property, part):
             result, cause, slept = (int(x) for x in m.groups())
             facts[name] = [result, cause, slept]
             if (result, cause) != (SLEEP_OK, WAKEUP_PIN):
-                wrong.append(f"{name}: lightSleep() {result}, wakeupCause() {cause}")
+                wrong.append(f"{name}: lightSleep() {result}, getWakeupCause() {cause}")
             expect_high(name, 0.15, 2.0)
             wait(0.05)
         name = "deepSleep timer 200 ms"
@@ -343,10 +343,10 @@ def timed(dut, oep_host, ws_run, record_property, part):
             ws_run.reply(f"reset reason {reason} wakeup cause {cause}")
             facts[name] = [reason, cause]
             if cause != WAKEUP_TIMER:
-                wrong.append(f"{name}: the next boot's wakeupCause() is {cause}")
+                wrong.append(f"{name}: the next boot's getWakeupCause() is {cause}")
             if reason != RESET_DEEPSLEEP:
                 expect_high(name, 0.1, 0.3)
-            # else real standby (the RTC families; resetReason() says DEEPSLEEP): the pads are let go as it starts,
+            # else real standby (the RTC families; getResetReason() says DEEPSLEEP): the pads are let go as it starts,
             # so the pin is high only until then, and the RTC alarm counts whole seconds - no width to judge (V205
             # 2026-11-13: 0.4 ms). The reset flags it leaves differ (V307 power-on, V203 wake-up only, V103 none):
             # the core tells them apart, not this test.

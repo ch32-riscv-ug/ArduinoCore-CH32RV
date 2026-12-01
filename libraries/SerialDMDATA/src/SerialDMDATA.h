@@ -46,6 +46,14 @@
 #define CH32RV_DMDATA_PRESENT_MS 100u
 #endif
 
+/* After begin() and after the target itself was away (a sleep, a halt), a host
+ * is not known either way until it takes a frame or this passes: writes are
+ * queued, never waited for, and dropped once it runs out. An OEP probe needed
+ * 150-200 ms to answer again after a stop-mode sleep (V203, 2026-12-01). */
+#ifndef CH32RV_DMDATA_GRACE_MS
+#define CH32RV_DMDATA_GRACE_MS 1000u
+#endif
+
 /* The send queue. Full while a host is present, write() waits for room at its
  * pace; with no host, nothing waits. */
 #ifndef CH32RV_DMDATA_TX_BUFFER_SIZE
@@ -98,7 +106,7 @@ public:
 
     /* True while a host takes what is left (the last within
      * CH32RV_DMDATA_PRESENT_MS). Re-read it; it changes by itself. */
-    bool alive(void) { return _present; }
+    bool alive(void) { return _state == HOST_PRESENT; }
 
     /* The SysTick hook's entry: one look at the mailbox. */
     void tick(void) { if (!_busy) { pump(); } }
@@ -111,8 +119,11 @@ private:
     volatile uint8_t _tx_head = 0;   /* write() puts here */
     volatile uint8_t _tx_tail = 0;   /* the pump takes from here */
     bool _started = false;
-    volatile bool _present = false;  /* a host took what was left within CH32RV_DMDATA_PRESENT_MS */
+    enum : uint8_t { HOST_ABSENT, HOST_PRESENT, HOST_UNSURE };
+    volatile uint8_t _state = HOST_ABSENT; /* present: took what was left within CH32RV_DMDATA_PRESENT_MS */
+    uint32_t _unsure_until = 0;      /* HOST_UNSURE until then */
     volatile bool _busy = false;     /* a call is pumping: the interrupt keeps off */
+    uint32_t _seen_ms = 0;           /* when the mailbox was last looked at */
     uint32_t _w0 = 0, _w1 = 0;       /* the word left in data0 (bit 7 set), to put back */
     uint32_t _taken_ms = 0;          /* when the host last took what was left */
     uint32_t _repost_ms = 0;
@@ -123,6 +134,9 @@ private:
     uint8_t tx_used(void) const;
     void leave(uint32_t w0, uint32_t w1);
     void gone(void);
+    void trim(void);
+    bool overdue(uint32_t now) const;
+    void unsure(uint32_t now);
     void pump(void);
     void pump_call(void);
 };

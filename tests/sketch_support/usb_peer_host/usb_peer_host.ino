@@ -1180,7 +1180,7 @@ void setup()
 {
     CONSOLE_BEGIN(115200);
     CONSOLE.print("STARTUP ");  // a restart in the middle of a test shows (run_hardware.py)
-    CONSOLE.println(CH32RV.resetReasonName());
+    CONSOLE.println(CH32RV.getResetReasonName());
     usb.onRemoteWakeup([] {
         CONSOLE.print("H WAKEUP ");
         CONSOLE.println(++wakeups);

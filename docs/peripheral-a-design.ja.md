@@ -60,7 +60,7 @@
 案:
 - ボードメニューで HSE を選ぶ(英語の表示。例: `Clock Source: Internal (HSI)` / `External crystal 8 MHz` / `External crystal 25 MHz`)。選ぶと `CH32RV_HSE_HZ` が決まり、CPU のクロックも HSE から作る。
 - **HSE の周波数の正本を、このメニューの 1 か所にする。** ライブラリの `hseHz` / `setHseFrequency()` は、このメニューの値を既定値として使うか、廃止する。
-- HSE が立ち上がらないときは、止まらずに HSI で同じ周波数を作れれば作る。作れなければ HSI のまま動く。どちらの場合も、`CH32RV` から分かるようにする(例: `clockSource()`)。HSE で決まった周波数が要るライブラリ(Ethernet など)は `begin()` で false を返す。
+- HSE が立ち上がらないときは、止まらずに HSI で同じ周波数を作れれば作る。作れなければ HSI のまま動く。どちらの場合も、`CH32RV` から分かるようにする(例: `getClockSource()`)。HSE で決まった周波数が要るライブラリ(Ethernet など)は `begin()` で false を返す。
 - 動作中のクロックの切り替えの API は作らない(決定のとおり)。
 
 ほかの項目との接点:
@@ -85,7 +85,7 @@
 
 案:
 - **経過が分かる場合は、`millis()` をその分だけ進める。** `Deadline` / `Period` はそのまま正しく動く。精度は、測ったクロック(LSI なら数 %)に従う。
-- **経過が分からない場合は、`millis()` を進めずに、時刻の世代の番号(time domain)を 1 つ進める。** 利用者とライブラリは、`CH32RV.timeDomain()` の変化で「期限の判断ができない」と知る(決定 G2 の「未知の経過を推定で埋めない」)。`Deadline` に世代を持たせるかは、相談事項にする(1 バイトずつ増える)。
+- **経過が分からない場合は、`millis()` を進めずに、時刻の世代の番号(time domain)を 1 つ進める。** 利用者とライブラリは、`CH32RV.getTimeDomain()` の変化で「期限の判断ができない」と知る(決定 G2 の「未知の経過を推定で埋めない」)。`Deadline` に世代を持たせるかは、相談事項にする(1 バイトずつ増える)。
 - **RTC がある系列では、`time()` を RTC から読む。** `settimeofday()` は RTC に書く。リセットやスタンバイをまたいで時刻が残る(電源か VBAT がある間)。RTC の無い系列は今のまま。
 
 ### 4.3 休止の調停
@@ -99,7 +99,7 @@
 | 深い休止 | スタンバイ | 消える(V30x と L103 は一部を残せる。BKP は残る) | リセットから | deep sleep |
 
 案(名前は仮):
-- `CH32RV.enableTimerWakeup(us)`、`CH32RV.enablePinWakeup(pin, level)`、`CH32RV.lightSleep()`(結果を返す)、`CH32RV.deepSleep()`(戻らない)、`CH32RV.wakeupCause()`。
+- `CH32RV.enableTimerWakeup(us)`、`CH32RV.enablePinWakeup(pin, level)`、`CH32RV.lightSleep()`(結果を返す)、`CH32RV.deepSleep()`(戻らない)、`CH32RV.getWakeupCause()`。
 - **自動では休止しない。** `loop()` が空いたことを、休止してよいことと同じにしない(決定 G5)。利用者が明示的に呼ぶ。
 - **`delay()` の中で WFI を使うかは別に決める。** クロックは止まらないので、仕組みの上の意味は変わらない。ただし、裏の仕事の実行は、次の割り込み(1 ms 以内)まで遅れる。
 - **休止の参加者。** 状態を持つドライバ(Serial、USB、Network、AdcStream、入力捕捉など)は、`begin()` で休止の参加者を登録する(service と同じく、表を持たない連結リストにする)。`lightSleep()` は参加者に順に準備を求める。誰かが Busy なら、休止せずに理由を返す。例: 送信中の UART は、送り終わるまで Busy を返す。進行中の I/O を勝手に捨てない(EXP-06 の模型の結論)。
@@ -173,7 +173,7 @@ E1・E3 の結果(2026-10-28。V003 と X035 は AWU、V307 は RTC のアラー
 - **IWDG は止められない**(2026-10-28、V307 と V003)。止めるキーが無く、LSI を切っても(LSION=0)、キーに 0 を書いても、600 ms でリセットした。止まるのはリセットのときだけ。できるのは時間を延ばすことで、分周と再読み込みを最大にすると V307 は 28.8 秒、V003 は 9.2 秒になった。オプションバイトにも、STM32 の新しい系列にある「休止中は止める」ビット(IWDG_STOP / IWDG_STDBY)は無い(IWDG_SW と STOPRST だけ)。コアの中で IWDG を始めるのは `CH32RV.wdtEnable()` だけ。
 - RTC の扱いの癖: BDCTLR は、RTCSEL と RTCEN を 1 回で書くと RTCEN が残らない(RTCSEL を書いてから、RTCEN を別に立てる)。起床の理由(PWR_CSR)は、PWR のクロックを入れてから読む。
 
-実装(2026-10-28、AWU の系列): コアの `ch32rv_power.c`(休止の本体、AWU、起床の理由)と `ch32rv_power_pin.c`(端子の起床)、CH32RV ライブラリの `enableTimerWakeup()` / `enablePinWakeup()` / `disableWakeup()` / `lightSleep()` / `deepSleep()` / `wakeupCause()` / `timeDomain()`。V003、V006、X035 で、タイマーの起床、WDT(1 秒)を有効にした 10 秒の休止、端子がすでにその値のとき、起床の手段が無いとき、`deepSleep()` の再起動と起床の理由を確かめた。
+実装(2026-10-28、AWU の系列): コアの `ch32rv_power.c`(休止の本体、AWU、起床の理由)と `ch32rv_power_pin.c`(端子の起床)、CH32RV ライブラリの `enableTimerWakeup()` / `enablePinWakeup()` / `disableWakeup()` / `lightSleep()` / `deepSleep()` / `getWakeupCause()` / `getTimeDomain()`。V003、V006、X035 で、タイマーの起床、WDT(1 秒)を有効にした 10 秒の休止、端子がすでにその値のとき、起床の手段が無いとき、`deepSleep()` の再起動と起床の理由を確かめた。
 - AWU の速さは、起動後最初の休止の前に測る(起きている間、約 40 ms)。休止の長さの正確さは系列で違った: V003 は PC の時計と 0.1 % 以内、X035 は 3 % 長く、V006 は 10 % 短く眠った。起きている間と休止の間で、AWU の時計の速さが違うと見ている(休止の間に動く時計が無いので、休止の間の速さは測れない)。
 - 使わなければ 0 B(ライブラリをアーカイブにし、休止と端子の起床を別のファイルに分けた。`deepSleep()` の記録はコンストラクタで読む)。計算は 32 ビット(V003 で 64 ビットの割り算が 2.4 KB を引き込んだ)。タイマーの休止で約 1.4 KB、端子の起床で約 0.65 KB(V003)。
 - `.noinit` のセクションをリンカーのスクリプトに足した(`deepSleep()` の起床の理由を再起動の向こうへ渡す)。
@@ -201,7 +201,7 @@ E1・E3 の結果(2026-10-28。V003 と X035 は AWU、V307 は RTC のアラー
 - `time()` / `settimeofday()` の裏に入れる(4.2)。独自の RTC クラスは作らない(ESP32 と同じく POSIX の時刻関数で扱う)。
 - アラームは、休止からの起床(`enableTimerWakeup()`)の手段として使う。利用者に「何時に起こす」を出すかは後で決める。
   - 2026-11-15: 出した。`CH32RV.setAlarm(time_t | struct tm, callback)`・`clearAlarm()`・`getAlarm()`・`enableAlarmWakeup()`。暦は POSIX のまま(独自の RTC クラスは作らない)。RTCZero の項目ごとの設定と一致のマスクは、暦を持つ RTC 向けで、ここの RTC(32 ビットの秒のカウンタと比較レジスタ 1 つ)には合わない。`time()` と同じ秒の絶対時刻が、そのレジスタそのまま。コールバックは割込みの中で 1 回(1 秒の単位なので、時刻のあと 1 秒以内)。
-- BKP: DR1〜DR4 はコア、DR5 以降をスケッチに出した(`CH32RV.getBackupRegister()` / `setBackupRegister()` / `backupRegisterCount()`、STM32duino の名前)。V103・V205・L103/M103 は RM のとおり 10 本、V20x・V30x・V4x7 は RM が「最大 42」としか書かないので DR42 に模様を書いて読み戻して決める(元の値は戻す)。H41x・X3x5 は .noinit の 16 語(チェック語つき、電源断で 0)。RTC の初めての起動は、RTCSEL が LSI 以外を選んでいるときだけバックアップ領域をリセットするようにした(電源投入後は 0 なのでリセットしない)。それまでは毎回リセットしていて、`time()` より前に書いた BKP が消えた。
+- BKP: DR1〜DR4 はコア、DR5 以降をスケッチに出した(`CH32RV.getBackupRegister()` / `setBackupRegister()` / `getBackupRegisterCount()`、STM32duino の名前)。V103・V205・L103/M103 は RM のとおり 10 本、V20x・V30x・V4x7 は RM が「最大 42」としか書かないので DR42 に模様を書いて読み戻して決める(元の値は戻す)。H41x・X3x5 は .noinit の 16 語(チェック語つき、電源断で 0)。RTC の初めての起動は、RTCSEL が LSI 以外を選んでいるときだけバックアップ領域をリセットするようにした(電源投入後は 0 なのでリセットしない)。それまでは毎回リセットしていて、`time()` より前に書いた BKP が消えた。
 - RTC のクロック源は、基板しだい(32.768 kHz の水晶 LSE があるか)。メニューで `RTC Clock: LSI / LSE` を選ぶ案。LSI は数 % ずれるので、時刻を保つ用途には LSE を勧める。
 
 ### 5.3 永続化
@@ -256,9 +256,9 @@ E5 の結果(2026-10-28、ベンチの基板。HSEON から HSERDY までと、S
 - 立ち上がりは 1〜2.5 ms。ストップからの起床に、この時間が加わる。
 - 基板によって 8 / 24 / 25 MHz と違う。メニューで周波数を選ぶ形が要る。
 - **コアの SysTick は、クロックが自分の構成と違うとすぐに `SystemInit()` で戻す**(デバッガ対策、`ch32rv_clock_is_ours()`)。HSE の構成も「自分の構成」として認める生成が要る。`SystemInit()` は HSE を切る(Ethernet の注記)ので、HSE を選んだときは切らないようにする。
-- 周波数を間違えて選ぶと、UART も `millis()` もずれるだけで気づきにくい。**起動時に HSE を HSI と比べて、メニューの値から大きく外れていたら HSI に戻り、`clockSource()` で知らせる**案を足す(比べる方法は、タイマーの入力捕捉か、決まった数のループの時間)。
+- 周波数を間違えて選ぶと、UART も `millis()` もずれるだけで気づきにくい。**起動時に HSE を HSI と比べて、メニューの値から大きく外れていたら HSI に戻り、`getClockSource()` で知らせる**案を足す(比べる方法は、タイマーの入力捕捉か、決まった数のループの時間)。
 
-実装(2026-10-28): Clock Source メニュー(`clocksrc`、`internal` / `crystal`。2026-11-25 までは `hsi` / `hse`)。CPU Clock の各項目に HSE の行(clock_configs.csv の `_HSE`)の PLL の値を出し、`SystemInit()` が水晶の立ち上がりを約 10 ms 待って選ぶ。立たなければ同じ項目の HSI の値で動く(`CH32RV.clockSource()` で分かる)。クロックの見張りは、選んだほうと比べる。USB HS の `hseHz` と `ETH` の HSE の既定もメニューの値にした。V003(24 / 48 MHz)、V006、V103、V203、V205(160 MHz)、V307(96 / 8 MHz)、L103(96 MHz)で、HSE で動き、`millis()` が PC の時計と合うことを確かめた。V103 と V205 の水晶もこれで 8 MHz と分かった。まだのもの: 水晶が立たないときの切り替え(ベンチに水晶の無い基板が無い)、起動時の HSE と HSI の比較、EVT 以外の周波数、V208・M030・X315・V407・H41x。
+実装(2026-10-28): Clock Source メニュー(`clocksrc`、`internal` / `crystal`。2026-11-25 までは `hsi` / `hse`)。CPU Clock の各項目に HSE の行(clock_configs.csv の `_HSE`)の PLL の値を出し、`SystemInit()` が水晶の立ち上がりを約 10 ms 待って選ぶ。立たなければ同じ項目の HSI の値で動く(`CH32RV.getClockSource()` で分かる)。クロックの見張りは、選んだほうと比べる。USB HS の `hseHz` と `ETH` の HSE の既定もメニューの値にした。V003(24 / 48 MHz)、V006、V103、V203、V205(160 MHz)、V307(96 / 8 MHz)、L103(96 MHz)で、HSE で動き、`millis()` が PC の時計と合うことを確かめた。V103 と V205 の水晶もこれで 8 MHz と分かった。まだのもの: 水晶が立たないときの切り替え(ベンチに水晶の無い基板が無い)、起動時の HSE と HSI の比較、EVT 以外の周波数、V208・M030・X315・V407・H41x。
 
 ### 5.6 TouchKey
 
@@ -277,7 +277,7 @@ E5 の結果(2026-10-28、ベンチの基板。HSEON から HSERDY までと、S
 
 ## 6. 依存と順番(案)
 
-1. **共通の土台。** TIM の SMCFGR の後始末、ADC のリース、`timeDomain()`、休止の参加者の連結リスト、`CH32RV_HSE_HZ`。どれも小さく、使わなければ 0 B。
+1. **共通の土台。** TIM の SMCFGR の後始末、ADC のリース、`getTimeDomain()`、休止の参加者の連結リスト、`CH32RV_HSE_HZ`。どれも小さく、使わなければ 0 B。
 2. **入力捕捉・エンコーダ。** 共通の土台のうち TIM の後始末だけに依存する。
 3. **HSE。** 休止からの復帰が、クロックの構成に依存するため、休止より先に作る。
 4. **休止と時計。** 一緒に作る。

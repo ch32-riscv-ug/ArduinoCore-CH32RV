@@ -9,7 +9,7 @@ void setup()
 {
     Serial.begin(115200, SERIAL_8N1, RX, TX);
     Serial.print("Reset reason: ");
-    Serial.println(CH32RV.resetReasonName());
+    Serial.println(CH32RV.getResetReasonName());
     Serial.println("Send r to restart");
 }
 

@@ -6,7 +6,7 @@
  * on (CH32RV_STACK_CHECK), main() fills the reservation below its own frame
  * with a pattern before setup(), and the SysTick interrupt looks at the
  * reservation's bottom 64 bytes every millisecond: once the stack has reached
- * them, the part resets and CH32RV.resetReason() says panic (ESP32's
+ * them, the part resets and CH32RV.getResetReason() says panic (ESP32's
  * ESP_RST_PANIC). The fill also gives CH32RV.getMinFreeStack(). Where the core
  * has PMP, those 64 bytes are a locked no-access region as well (from crt0,
  * before main(): ch32rv_stack_guard()), and the first access to them resets
@@ -42,7 +42,7 @@ void ch32rv_stack_overflow(void) __attribute__((noreturn));
 
 /* ch32rv_stack_overflow() leaves {MAGIC, ~MAGIC} in .noinit before its
  * reset; the next boot's ch32rv_stack_fill() takes it into
- * ch32rv_stack_panicked and clears it, so CH32RV.resetReason() says panic for
+ * ch32rv_stack_panicked and clears it, so CH32RV.getResetReason() says panic for
  * that boot only (two words: .noinit holds whatever was there before, the
  * last sketch's data included). */
 #define CH32RV_PANIC_MAGIC 0x50414E43u   /* "PANC" */

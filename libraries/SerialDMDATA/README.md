@@ -74,12 +74,19 @@ Only **stdio** follows. The name `Serial` is fixed at compile time, so
   while it keeps taking what is left (the last within `CH32RV_DMDATA_PRESENT_MS`,
   100 ms - measured, not waited for). With no host, writes and the queue are
   dropped at once; `alive()` says which it is.
+- **Right after `begin()` and after the target itself was away** (a sleep, a
+  halt), a host is not known either way until it answers or
+  `CH32RV_DMDATA_GRACE_MS` (1 s) passes: writes are queued, never waited
+  for, and dropped once it runs out. A probe answers some ms after a reset, and
+  an OEP probe took 150-200 ms after a stop-mode sleep; without this the first
+  lines were lost. `alive()` is false meanwhile.
 - **While a host is present, a full queue waits** for room at the host's pace,
   as `Serial` waits for the wire. If the host goes away meanwhile, the wait ends
-  when it is found gone and the rest is dropped.
+  when it is found gone and the rest is dropped. While a host is not known yet,
+  a full queue does not wait: the rest is dropped.
 - **Drops are not marked.** The framing has no sequence number, so the rest of
-  a line cut by a drop is skipped instead: what the host reads starts at a
-  line. SerialDMSeq marks drops.
+  a line cut by a drop is skipped instead, and the part of it still queued goes
+  too: what the host reads starts at a line. SerialDMSeq marks drops.
 - A debug module that is not active (a WCH-LinkE lets it go between sessions)
   keeps nothing and reads 0; the library reads its word back right after
   leaving it and takes a 0 there as "no host", not as the host's answer.

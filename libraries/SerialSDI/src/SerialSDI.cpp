@@ -34,32 +34,45 @@ uint8_t CH32RVSerialSDI::tx_used(void) const
  * which would otherwise look like a host taking every frame. A host takes a
  * frame microseconds later at the earliest, so ours is still there when one
  * is. */
-void CH32RVSerialSDI::leave(uint32_t w0, uint32_t w1)
+bool CH32RVSerialSDI::leave(uint32_t w0, uint32_t w1)
 {
     _w0 = w0;
     _w1 = w1;
     *CH32RV_DM_DATA1 = w1;
     *CH32RV_DM_DATA0 = w0;
-    _left = true;
     _left_ms = millis();
-    if (*CH32RV_DM_DATA0 == 0u) {
-        _left = false;
-        if (_present) {
-            gone();
-        }
-    }
+    _left = *CH32RV_DM_DATA0 != 0u;
+    return _left;
 }
 
 /* What waits is dropped. The host gets no mark of it (the framing has none),
  * so the line it cut is not finished later: writes skip to its end. */
 void CH32RVSerialSDI::gone(void)
 {
-    _present = false;
+    _state = HOST_ABSENT;
     const uint8_t h = _tx_head;
     if (_tx_tail != h) {
         _resync = _tx[h == 0u ? sizeof(_tx) - 1u : h - 1u] != '\n';
         _tx_tail = h;
     }
+}
+
+/* Bytes of the line being written were dropped while the queue stays: the
+ * part of that line still queued goes too, back to the last newline, so the
+ * host does not get a line's head glued to the next one. A head already sent
+ * stays as it is. The interrupt keeps off. */
+void CH32RVSerialSDI::trim(void)
+{
+    const uint8_t t = _tx_tail;
+    uint8_t h = _tx_head;
+    while (h != t) {
+        const uint8_t prev = (uint8_t)(h == 0u ? sizeof(_tx) - 1u : h - 1u);
+        if (_tx[prev] == '\n') {
+            break;
+        }
+        h = prev;
+    }
+    _tx_head = h;
 }
 
 /* The next frame from the queue, up to seven bytes. */
@@ -76,39 +89,64 @@ void CH32RVSerialSDI::post(void)
     if (n == 0) {
         return;
     }
+    const uint8_t t0 = _tx_tail;
     _tx_tail = t;
-    leave((uint32_t)n | ((uint32_t)p[0] << 8) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 24),
-          (uint32_t)p[3] | ((uint32_t)p[4] << 8) | ((uint32_t)p[5] << 16) | ((uint32_t)p[6] << 24));
+    if (!leave((uint32_t)n | ((uint32_t)p[0] << 8) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 24),
+               (uint32_t)p[3] | ((uint32_t)p[4] << 8) | ((uint32_t)p[5] << 16) |
+                   ((uint32_t)p[6] << 24))) {
+        /* Not kept: the debug module is not active, so no host now. One not
+         * known yet may still come (it activates the module): the bytes stay. */
+        if (_state == HOST_PRESENT) {
+            gone();
+        } else {
+            _tx_tail = t0;
+        }
+    }
 }
 
 /* One look at data0; never waits. Zero: the host took what was left (it is
  * present) - the next frame goes up. Ours: not taken yet; past
- * CH32RV_SDI_PRESENT_MS the host is gone and the queue is dropped, the frame
- * staying for a host to come. Something else (what a probe attach left): ours
- * goes back. */
+ * CH32RV_SDI_PRESENT_MS (CH32RV_SDI_GRACE_MS while a host is not known yet)
+ * the host is gone and the queue is dropped, the frame staying for a host to
+ * come. Something else (what a probe attach left): ours goes back. */
 void CH32RVSerialSDI::pump(void)
 {
+    const uint32_t now = millis();
+    /* Looked at less often than the presence window: the target itself was away
+     * (a sleep, a halt, interrupts masked) and the host could not answer
+     * meanwhile; after a stop-mode sleep an OEP probe needed 150-200 ms to
+     * answer again (V203, 2026-12-01). Not known either way until it does, or
+     * the grace runs out. */
+    if ((uint32_t)(now - _seen_ms) > CH32RV_SDI_PRESENT_MS && _state == HOST_PRESENT) {
+        _state = HOST_UNSURE;
+        _unsure_ms = now;
+    }
+    _seen_ms = now;
     const uint32_t w = *CH32RV_DM_DATA0;
     if (w == 0u) {
         if (_left) {
             _left = false;
-            _present = true;
+            _state = HOST_PRESENT;
         }
-        if (_present) {
+        if (_state != HOST_ABSENT) {
             post();
         }
-        return;
-    }
-    if (!_left) {
-        return;                        /* not ours and nothing of ours to restore */
-    }
-    if (w != _w0) {
+    } else if (!_left) {
+        /* not ours and nothing of ours to restore */
+    } else if (w != _w0) {
         *CH32RV_DM_DATA1 = _w1;
         *CH32RV_DM_DATA0 = _w0;
-        return;
-    }
-    if (_present && (uint32_t)(millis() - _left_ms) > CH32RV_SDI_PRESENT_MS) {
+    } else if (_state == HOST_PRESENT && (uint32_t)(now - _left_ms) > CH32RV_SDI_PRESENT_MS) {
         gone();
+    }
+    /* Not known yet: the grace runs only while something waits to go - with
+     * nothing to send there is nothing to tell a host by. */
+    if (_state == HOST_UNSURE) {
+        if (!_left && _tx_tail == _tx_head) {
+            _unsure_ms = now;
+        } else if ((uint32_t)(now - _unsure_ms) > CH32RV_SDI_GRACE_MS) {
+            gone();
+        }
     }
 }
 
@@ -136,7 +174,14 @@ void CH32RVSerialSDI::begin(unsigned long baudrate, uint16_t config)
     *CH32RV_DM_DATA0 = 0;
     _tx_head = _tx_tail = 0;
     _left = false;
-    _present = false;
+    _resync = false;
+    /* Not known yet: what is written right after begin() is queued, not
+     * dropped, until a host takes a frame or CH32RV_SDI_GRACE_MS passes with
+     * one waiting. Without this, setup()'s first line was always lost - a host
+     * answers the first frame only some ms after begin() (the bench's boot line
+     * after a watchdog reset, 2026-12-01). */
+    _state = HOST_UNSURE;
+    _left_ms = _seen_ms = _unsure_ms = millis();
     _started = true;
     ch32rv_tick_hook = sdi_tick;
     ch32rv_log_offer(this);     /* the newest port takes the log (ch32rv_log.h) */
@@ -147,6 +192,7 @@ void CH32RVSerialSDI::end()
     ch32rv_log_withdraw(this);
     ch32rv_tick_hook = nullptr;
     _started = false;
+    _state = HOST_ABSENT;
 }
 
 void CH32RVSerialSDI::flush(void)
@@ -158,7 +204,7 @@ void CH32RVSerialSDI::flush(void)
 
 int CH32RVSerialSDI::availableForWrite(void)
 {
-    if (!_started) {
+    if (!_started || _state == HOST_ABSENT) {
         return 0;
     }
     return (int)(sizeof(_tx) - 1u - tx_used());
@@ -176,14 +222,15 @@ size_t CH32RVSerialSDI::write(uint8_t c)
  * While a host is present and the queue is full, it waits for room at the
  * host's pace; if the host goes away meanwhile, the wait ends when it is found
  * gone (CH32RV_SDI_PRESENT_MS, counted in polls where interrupts are masked)
- * and the rest is dropped. Returns the bytes taken, dropped ones too. */
+ * and the rest is dropped. While a host is not known yet, a full queue does
+ * not wait: the rest is dropped. Returns the bytes taken, dropped ones too. */
 size_t CH32RVSerialSDI::write(const uint8_t *buffer, size_t size)
 {
     if (!_started || size == 0) {
         return 0;
     }
     pump_call();
-    if (!_present) {
+    if (_state == HOST_ABSENT) {
         _resync = buffer[size - 1] != '\n';
         if (!_left) {
             _busy = true;
@@ -222,7 +269,7 @@ size_t CH32RVSerialSDI::write(const uint8_t *buffer, size_t size)
             break;
         }
         uint32_t spins = 0;
-        while (_present && tx_used() >= sizeof(_tx) - 1u) {
+        while (_state == HOST_PRESENT && tx_used() >= sizeof(_tx) - 1u) {
             pump_call();
             if (++spins >= limit) {
                 _busy = true;
@@ -230,7 +277,12 @@ size_t CH32RVSerialSDI::write(const uint8_t *buffer, size_t size)
                 _busy = false;
             }
         }
-        if (!_present) {
+        if (_state != HOST_PRESENT) {
+            _busy = true;
+            if (_state == HOST_UNSURE) {
+                trim();                /* the queue stays: no half line in it */
+            }
+            _busy = false;
             _resync = buffer[size - 1] != '\n';
             break;
         }

@@ -31,15 +31,15 @@ void setup()
 {
     Serial.begin(115200, SERIAL_8N1, RX, TX);
     Serial.print("Reset reason: ");
-    Serial.print(CH32RV.resetReasonName());
+    Serial.print(CH32RV.getResetReasonName());
     Serial.print(", wakeup cause: ");
-    Serial.println((int)CH32RV.wakeupCause());
+    Serial.println((int)CH32RV.getWakeupCause());
 
     // en: Backup word 0 counts the boots; it survives resets and standby (and a power cut with a VBAT battery,
     //     where the words are BKP registers - backupRegistersKeepPower()).
     // ja: バックアップの語0で起動を数える。リセットとスタンバイをまたいで残る（BKPのレジスタならVBATの電池で
     //     電源断も。backupRegistersKeepPower()）。
-    if (CH32RV.backupRegisterCount() > 0) {
+    if (CH32RV.getBackupRegisterCount() > 0) {
         const uint16_t boots = CH32RV.getBackupRegister(0) + 1u;
         CH32RV.setBackupRegister(0, boots);
         Serial.print("Boot number ");
@@ -84,6 +84,6 @@ void loop()
         Serial.print("Woke: result ");
         Serial.print((int)result);
         Serial.print(", cause ");
-        Serial.println((int)CH32RV.wakeupCause());
+        Serial.println((int)CH32RV.getWakeupCause());
     }
 }

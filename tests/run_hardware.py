@@ -370,7 +370,7 @@ def capture_lost(logs, test):
 
 def restarts(logs):
     """The DUT's restarts in the middle of a test: (test, reset reason) for each STARTUP line (every sketch prints
-    `STARTUP <resetReasonName()>` at boot) that comes after another line of the same test's dut.log. A STARTUP as
+    `STARTUP <getResetReasonName()>` at boot) that comes after another line of the same test's dut.log. A STARTUP as
     the log's first line is the boot the console caught opening, not a restart."""
     found = []
     for log in sorted(pathlib.Path(logs).glob("**/dut.log")):
@@ -571,7 +571,7 @@ def enter_hid(target):
         gpio = core.find(host, "oep.fixture.gpio")
         core.plan_apply(host, [(gpio, 1, target["nrst_channel"])])
         # PREPARE_BOOT right after the NRST pulse (oep-client-python 0.0.60): with the 0.3 s it waited before, a sketch
-        # of this core that reads resetReason() in setup() had cleared PINRSTF first and the bootloader left at once.
+        # of this core that reads getResetReason() in setup() had cleared PINRSTF first and the bootloader left at once.
         uiapduino.enter_bootloader(host, swio_wire(host), gpio, target["nrst_channel"])
     finally:
         try:

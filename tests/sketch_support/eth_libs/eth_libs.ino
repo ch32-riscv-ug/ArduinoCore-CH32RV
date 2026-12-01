@@ -219,7 +219,7 @@ void setup()
 {
     CONSOLE_BEGIN(115200);
     CONSOLE.print("STARTUP ");
-    CONSOLE.println(CH32RV.resetReasonName());
+    CONSOLE.println(CH32RV.getResetReasonName());
     begun = ETH.begin();
     app.get("/hello", &hello);
     app.post("/echo", &echo);

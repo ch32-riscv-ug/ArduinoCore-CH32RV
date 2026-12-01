@@ -69,13 +69,20 @@ the host sends it again - nothing is lost.
   while its answers keep coming (the last within `CH32RV_DMSEQ_PRESENT_MS`,
   100 ms - measured, not waited for). With no host, writes and what is queued
   are dropped at once; `alive()` says which it is.
+- **Right after `begin()` and after the target itself was away** (a sleep, a
+  halt), a host is not known either way until it answers or
+  `CH32RV_DMSEQ_GRACE_MS` (1 s) passes: writes are queued, never waited
+  for, and dropped once it runs out. A probe answers some ms after a reset, and
+  an OEP probe took 150-200 ms after a stop-mode sleep; without this the first
+  lines were lost. `alive()` is false meanwhile.
 - **While a host is present, a full queue waits** for room at the host's pace,
   as `Serial` waits for the wire - a host taking a frame every 2 ms drains 64
   bytes in about 20 ms. If the host goes away meanwhile, the wait ends when it
-  is found gone and the rest is dropped.
+  is found gone and the rest is dropped. While a host is not known yet, a full
+  queue does not wait: the rest is dropped (and marked).
 - **A cut line is marked.** The first data frame after bytes were dropped
-  carries D (bit 6), so the host can break the line there instead of gluing a
-  fragment to the next one.
+  carries D (bit 6), and frames end where the bytes went, so the host can break
+  the line exactly there instead of gluing a fragment to the next one.
 - `flush()` does not wait; it only lets the queue start moving.
 - The look once a millisecond costs about 4 us of interrupt time; with
   interrupts masked it does not run, and the calls themselves move things on.

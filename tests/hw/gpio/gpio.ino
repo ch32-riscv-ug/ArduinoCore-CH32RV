@@ -192,7 +192,7 @@ void setup() {
   Serial.begin(115200);
   SerialDMSeq.begin(115200);
   SerialDMSeq.print("STARTUP ");  // a restart in the middle of a test shows (run_hardware.py)
-  SerialDMSeq.println(CH32RV.resetReasonName());
+  SerialDMSeq.println(CH32RV.getResetReasonName());
 }
 
 void loop() {

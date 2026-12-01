@@ -1,6 +1,6 @@
 /* getFreeHeap() on its own: mallinfo() links newlib's mstats.o, which brings
  * malloc_stats() and with it stdio (fiprintf, __sf: 312 B of RAM on a V003).
- * In CH32RVSystem.cpp it came with any CH32RV call - resetReason(), restart() -
+ * In CH32RVSystem.cpp it came with any CH32RV call - getResetReason(), restart() -
  * since the library is linked from an archive one object at a time. */
 #include "CH32RVSystem.h"
 

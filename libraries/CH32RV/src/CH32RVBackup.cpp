@@ -8,7 +8,7 @@
 
 namespace arduino {
 
-uint8_t CH32RVSystem::backupRegisterCount()
+uint8_t CH32RVSystem::getBackupRegisterCount()
 {
 #ifdef CH32RV_HAS_RTC
     return ch32rv_backup_count();

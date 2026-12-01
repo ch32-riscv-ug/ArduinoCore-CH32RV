@@ -12,7 +12,7 @@
 
 ## APIと改造時の注意
 
-`CH32RV.setLowVoltageDetect(mv, callback)`は、`mv`以上で最も低い閾値（`mv`がすべてより上なら最も高いもの）を選び、そのmVを返します。コールバックはVDDが閾値を下回るたびにPVDの割込みの中で呼ばれ、設定したときにすでに下にあれば、すぐに1回呼ばれます。リセットではなく知らせです。ESP32のブラウンアウト検出と違ってチップは動き続け、スケッチは状態を保存できます。`isLowVoltage()`は今のPVDの出力を読みます。閾値の近くでは何度か下回ることがあります。段はデータシートの代表値で、系列ごとに数段です（`lowVoltageLevel(i)`）。
+`CH32RV.setLowVoltageDetect(mv, callback)`は、`mv`以上で最も低い閾値（`mv`がすべてより上なら最も高いもの）を選び、そのmVを返します。コールバックはVDDが閾値を下回るたびにPVDの割込みの中で呼ばれ、設定したときにすでに下にあれば、すぐに1回呼ばれます。リセットではなく知らせです。ESP32のブラウンアウト検出と違ってチップは動き続け、スケッチは状態を保存できます。`isLowVoltage()`は今のPVDの出力を読みます。閾値の近くでは何度か下回ることがあります。段はデータシートの代表値で、系列ごとに数段です（`getLowVoltageLevel(i)`）。
 
 ピンでないほかのEXTIの線も同じ道で受けられます: `CH32RV.attachExtiLine(CH32RV_EXTI_USBFS_WAKEUP, callback)`など。`enableExtiLineWakeup()`で、その線で休止から起きます。名前は系列にその線があるときだけ定義されます（`#ifdef CH32RV_EXTI_PVD`）。
 

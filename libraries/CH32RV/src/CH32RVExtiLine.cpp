@@ -66,7 +66,7 @@ bool CH32RVSystem::isLowVoltage()
 #endif
 }
 
-uint32_t CH32RVSystem::lowVoltageLevel(uint8_t index)
+uint32_t CH32RVSystem::getLowVoltageLevel(uint8_t index)
 {
 #if CH32RV_HAS_PVD
     return ch32rv_pvd_level_mv(index);

@@ -663,7 +663,7 @@ def stack_menu(board: str, ram: int, loadcode: bool) -> list[str]:
 def stackcheck_menu(board: str) -> list[str]:
     """Stack Check (internal/ch32rv_stack.h): off by default (docs: its cost);
     on, the reservation is filled before setup() and SysTick resets the part
-    with resetReason() panic once the stack reaches its bottom."""
+    with getResetReason() panic once the stack reaches its bottom."""
     return [f"{board}.menu.stackcheck.off=Off (default)",
             f"{board}.menu.stackcheck.off.build.stackcheck_defines=",
             f"{board}.menu.stackcheck.on=Reset on overflow",

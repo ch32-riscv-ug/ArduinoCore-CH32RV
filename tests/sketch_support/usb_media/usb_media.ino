@@ -85,7 +85,7 @@ void setup()
 {
     CONSOLE_BEGIN(115200);
     CONSOLE.print("STARTUP ");  // a restart in the middle of a test shows (run_hardware.py)
-    CONSOLE.println(CH32RV.resetReasonName());
+    CONSOLE.println(CH32RV.getResetReasonName());
     speaker.addFormat({RATE, 1, 2, 16});
     speaker.addFormat({RATE / 2, 1, 2, 16});
     mic.addFormat({RATE, 1, 2, 16});

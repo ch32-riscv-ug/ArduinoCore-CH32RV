@@ -14,7 +14,7 @@
 
 暦はarduino-esp32と同じPOSIXの時刻です: `time()`、`localtime_r()`、`strftime()`、`mktime()`、`settimeofday()`（SNTPの`configTime()`でも合う）。`CH32RV.setAlarm(when, callback)`は`time()`の秒か、地方時の`struct tm`を取ります。コールバックは割込みの中で1回、時刻のあと1秒以内に呼ばれます（RTCは秒で数える）。ここでは印を付けるだけにし、次のアラームは`loop()`で設定します。アラームは1つで、`setAlarm()`を呼び直すと置き換わります。
 
-RTCは内蔵のLSIで動き、最初の起動でコアがその速さを測ります。1日に数秒〜のずれを見込んでください。バックアップレジスタは16ビットの語（`backupRegisterCount()`個）で、H41xとX305/X315ではリセットでだけ残るRAMです。`enableAlarmWakeup()`と`deepSleep()`は、スタンバイのある系列ではスタンバイで眠り、`setup()`から始まります。そのときコールバックは呼ばれず、`wakeupCause()`がアラームで起きたことを返します。
+RTCは内蔵のLSIで動き、最初の起動でコアがその速さを測ります。1日に数秒〜のずれを見込んでください。バックアップレジスタは16ビットの語（`getBackupRegisterCount()`個）で、H41xとX305/X315ではリセットでだけ残るRAMです。`enableAlarmWakeup()`と`deepSleep()`は、スタンバイのある系列ではスタンバイで眠り、`setup()`から始まります。そのときコールバックは呼ばれず、`getWakeupCause()`がアラームで起きたことを返します。
 
 ## 実行前の準備
 
