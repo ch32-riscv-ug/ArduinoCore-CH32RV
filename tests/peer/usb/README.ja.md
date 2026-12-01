@@ -71,7 +71,8 @@ DUT と同じ OEP プローブに Pico をつなぎ、記録に `usb: {to: rp204
   - arduino-pico は 6.3.2 に止めています。6.4.0（2026-11-17）の core の main.cpp は、`USE_TINYUSB` のとき
     `tud_cdc_write_flush()` を無条件に呼びます。Pico がホストの構成（`usbstack=tinyusb_host`）では、そのデバイス側の関数が無いので
     libpico.a のデバイス側の TinyUSB が丸ごと引き込まれ、同じ「multiple definition」でリンクできません（Pico がデバイスの
-    構成は 6.4.0 でも通った）。上流で直ったら上げる。
+    構成は 6.4.0 でも通った）。上流では直っている（#3639、2026-11-18 に master へ。2026-12-01 の時点で、6.4.0 より新しいリリースは無い）。
+    次のリリースが出たら上げる。
 
 ### TinyUSB（Pico）側の挙動
 
