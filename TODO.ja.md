@@ -14,11 +14,12 @@
 
 ### 1. 名前と既定値を固める（後から変えにくい。最初にする）
 - [ ] boards.txt のメニューの id・値・表示名・並び順と、ボードの id・表示名を見直す（表示は英語）。一覧と気になった所の印は
-  [docs/menu-review.ja.md](docs/menu-review.ja.md)（2026-12-01 に作った）。ユーザーが決める。
+  [docs/release-names-review.ja.md](docs/release-names-review.ja.md)（2026-12-01 に作った）。ユーザーが決める。
 - [ ] 公開 API の一覧を作り、見直す（`CH32RV.*`、`setPins()`、`releaseDebugPins()`、`digitalPinToName()`、同梱ライブラリのクラスと
   メソッド。ESP32 にそろえたものは向きが正しいか）。
 - [ ] 利用者が使う `CH32RV_*` のマクロ（`CH32RV_FLASH_STORE`、`CH32RV_BOOT_HOLD_MS` など）、ヘッダー、ライブラリの名前の一覧を作り、
   見直す。内部用のものは internal/ にあるかも確かめる。
+  マクロの一覧と印は docs/release-names-review.ja.md（2026-12-01）。ヘッダーとライブラリの名前はまだ。
 - [ ] 配布の名前: packager（`ch32-riscv-ug`）、tool（`ch32rv`、`ch32rv-toolchain`）、index の URL、リポジトリの名前。
 - [ ] 既定値の見直し: Optimize・Floating Point・Stack などのメニューの既定、USB の製品名の既定。
   - 既定の端子は品ごとになっていた（2026-12-01 に確認）。品を選ぶと、その品に出ていない USART は外れ（ABSENT）、Serial は次の
