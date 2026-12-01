@@ -57,6 +57,9 @@
   流す」と同じ）。WireSkein の NG と unchecked を全部見る。
 - [ ] 残っている揺れを、直すか既知の問題として文書に書くかを決める: V006 の timerPulseIn（-49）、V006 の SoftSPI の先頭のビット、
   DHCP の試験、ユニット試験の流し直すと通る失敗、P4X の I2C の相手が 1 ビット早い件（[oep] 待ち）、X035 の S3 の host-media。
+  - ユニット試験の例: `unit/network/test_network_host.py::test_lossy_link[4]`（パケットの欠けと入れ替わりを模した線で TCP）。
+    2026-12-01 の全体の実行で 1 回落ち、その後の 11 回は通った。1 回の時間が 1〜7 分とばらつき、ほかのセッションのビルドで
+    PC が重いときの時間切れとみる。落ちたときの詳しい出力は残っていない（次に落ちたら -x と全出力で取る）。
 - [ ] 依存の版を確かめる（`arduino-sketch-tool check`、ch32rv、ch32rv-toolchain、wireskein、oep-client-python、pytest-embedded-*）。
 - [ ] CI の例のビルドが全系列で警告なしに通る（`--fail-on-warning`）ことを、リリース候補のコミットで確かめる。
 
