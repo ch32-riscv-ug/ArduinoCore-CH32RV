@@ -108,5 +108,6 @@ frame) then GET_REPORT (the device's). Both ways the same layout:
 - rv003usb's demo_hidapi on the same port (255-byte reports, all handled in its interrupt): SET 5.0 ms, GET 4.5 ms, no
   failures. A transaction still takes about twice rv003usb's: the NAKs at a GET's start (until the SETUP is handled
   and the first 8 bytes are built) remain.
-- The receive and send queues are 32 bytes each (`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`, powers of
-  two). RAM is short: larger ones take from the stack (Stack Size's 512 B).
+- The receive and send queues are 64 bytes each (`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`, powers of
+  two); a frame carries up to one less. 32 bytes gave 5.1-5.3 KB/s each way, 64 bytes 8.5-9.0 KB/s (2026-12-02, an
+  8000-byte echo). On a V003 that and the 512 B stack come to about 1890 of the 2048 B of RAM.

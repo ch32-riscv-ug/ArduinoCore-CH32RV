@@ -103,5 +103,6 @@ HID の 64 バイトの Feature 報告 1 つ（report ID なし）。usage page 
 - 同じ口の rv003usb の demo_hidapi（255 バイトの報告、全部を割り込みの中で処理）は、SET 5.0 ms・GET 4.5 ms・失敗 0。
   1 回の取引に要する時間はまだ rv003usb の約 2 倍で、GET の初めの NAK（SETUP を処理して最初の 8 バイトを組み立てるまで）が
   残っています。
-- 受けと送りの置き場は 32 バイトずつ（`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`、2 の累乗）。RAM の余りが
-  少ないので、大きくするとスタック（Stack Size の 512 B）と取り合います。
+- 受けと送りの置き場は 64 バイトずつ（`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`、2 の累乗）。1 つのフレームはその
+  1 つ少ない数まで運びます。32 バイトでは片方向 5.1〜5.3 KB/s、64 バイトで 8.5〜9.0 KB/s（2026-12-02、8000 バイトの echo）。
+  V003 ではスタック 512 B と合わせて RAM 2048 B のうち約 1890 B です。
