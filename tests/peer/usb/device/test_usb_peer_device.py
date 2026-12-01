@@ -11,7 +11,8 @@ import secrets
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from device_peer import Peer, DEVICE_VID_PID, ISP_ID_PATTERN, command, dut_ready, link_speed, settings, wait_enumerated
+from device_peer import (Peer, DEVICE_VID_PID, ISP_ID_PATTERN, command, command_both, dut_ready, link_speed, settings,
+                         wait_enumerated)
 
 
 def test_usb_peer_device(dut, peers, record_property):
@@ -54,8 +55,7 @@ def test_usb_peer_device(dut, peers, record_property):
     assert command(peer, "cdc " + payload.hex(), rb"CDC (\w*)").group(1).decode() == payload.hex()
 
     # Vendor HID: report 6 out, back in with its first byte incremented.
-    command(peer, "hidv 0641" + b"vendor".hex(), rb"HIDV_SENT 1")
-    peer.expect(rb"HIDVIN 42" + b"vendor".hex().encode(), timeout=5)
+    command_both(peer, "hidv 0641" + b"vendor".hex(), rb"HIDV_SENT 1", rb"HIDVIN 42" + b"vendor".hex().encode())
 
     # Keyboard: the DUT types "ab".
     dut.write("keys")
@@ -72,8 +72,7 @@ def test_usb_peer_device(dut, peers, record_property):
     assert m.group(1) == b"1" and int(m.group(2)) <= 1
 
     # MIDI: note 64 comes back as note 76.
-    command(peer, "midi 0 64 127", rb"MIDI_SENT 1")
-    peer.expect(rb"MIDI 9 90 76 127", timeout=5)
+    command_both(peer, "midi 0 64 127", rb"MIDI_SENT 1", rb"MIDI 9 90 76 127")
 
     # Reconnect: end() + begin() is an unplug and a plug to the S3.
     dut.write("mounts")

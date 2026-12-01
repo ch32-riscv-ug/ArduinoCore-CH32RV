@@ -462,6 +462,10 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   1 ms にした直後の回。EspUsbHost の切断の扱いか DUT か切り分ける。2026-11-18 に 3 回流して 3 回とも通った
   （core-20261117T230649Z-d1480d04、…231209Z-c23c13b9、…232050Z-0ad7806c）。再現しないので、次に出たら P4 と DUT の両方の
   ログを取る。
+  2026-12-02 に 3 回中 1 回、別の形で落ちた（test_usb_peer_device の MIDI）: S3 は返ってきた音を「MIDI_SENT 1」より先に出す
+  ことがあり、試験は MIDI_SENT を待つ間にその行を読み捨てて、次の待ちが時間切れになっていた（試験の誤り）。順を問わず両方を
+  待つ形（device_peer.command_both・host_peer.host_both）にし、HIDV と、ホストの試験の MIDI も同じにした。直した後、V407 の
+  usb-peer 3 回と usb-peer-host-classes 1 回が合格。切断の件はこの 6 回では出ていない。
 - [ ] suspend・resume・リモートウェイクアップの試験をピアで作る（2026-11-17、ユーザー: 実転送以外の試験はすべてピア）。
   PC 相手の usb-power はやめた（power/control に root が要り、udev のルールが要った）。ホストの側は済んだ（2026-11-18）:
   CH32RVUsbHost に `suspend()` / `resume()` / `suspended()` / `onRemoteWakeup()`、HCD の portSuspend を USBFS（3 つの

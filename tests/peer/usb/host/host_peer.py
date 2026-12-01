@@ -72,6 +72,14 @@ def host(dut, line, reply, timeout=10):
     return dut.expect(rb"H " + reply + rb"\r?\n", timeout=timeout)
 
 
+def host_both(dut, line, sent, reply, timeout=10):
+    """Send `line` to the DUT and wait for both `H <sent>` and `H <reply>`, in either order (what came back can be
+    printed before the DUT says it sent; waiting for `sent` alone reads past it). Regexes (bytes) without groups."""
+    dut.write(line)
+    gap = rb"\r?\n(?:[^\n]*\n)*?H "
+    return dut.expect(rb"H (?:" + sent + gap + reply + rb"|" + reply + gap + sent + rb")", timeout=timeout)
+
+
 def device(peer, line, reply, timeout=10):
     """Send `line` to the peer, return the match of `<tag><reply>`."""
     peer.write(line)

@@ -53,6 +53,15 @@ def command(peer, line, reply, timeout=10):
     return peer.expect(reply + rb"\r?\n", timeout=timeout)
 
 
+def command_both(peer, line, sent, reply, timeout=10):
+    """Send `line` and wait for both `<tag><sent>` (the peer saying it sent) and `<tag><reply>` (what came back), in
+    either order: the reply can come out first (the MIDI echo did, 2026-12-02), and waiting for `sent` alone reads
+    past it. `sent` and `reply` are regexes (bytes) without groups of their own."""
+    peer.write(line)
+    gap = rb"\r?\n(?:[^\n]*\n)*?" + re.escape(peer.tag)
+    return peer.expect(rb"(?:" + sent + gap + reply + rb"|" + reply + gap + sent + rb")", timeout=timeout)
+
+
 def dut_ready(dut, build_id):
     nonce = secrets.token_hex(4)
     m = bench_ready.ready(dut, rb" (\S+) (\d) (\S+)", nonce=nonce)

@@ -7,7 +7,7 @@ import secrets
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from host_peer import Peer, check_path, device, dut_ready, host, settings, wait_device
+from host_peer import Peer, check_path, device, dut_ready, host, host_both, settings, wait_device
 
 
 def test_usb_peer_host_classes(dut, peers):
@@ -20,8 +20,7 @@ def test_usb_peer_host_classes(dut, peers):
     device(peer, "?", rb"READY 1")
 
     # MIDI: note 64 comes back as 76, and the device's own note arrives.
-    assert host(dut, "midi 0 64 100", rb"MIDI_SENT (\d)").group(1) == b"1"
-    dut.expect(rb"H MIDI 9 90 76 100", timeout=5)
+    host_both(dut, "midi 0 64 100", rb"MIDI_SENT 1", rb"MIDI 9 90 76 100")
     device(peer, "midisend 2 60 33", rb"MIDISENT 1")
     dut.expect(rb"H MIDI 9 92 60 33", timeout=5)
 
