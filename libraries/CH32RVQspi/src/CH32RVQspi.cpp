@@ -228,16 +228,24 @@ bool CH32RVQspi::idle()
 
 bool CH32RVQspi::start(const CH32RVQspiCommand &c, uint32_t fmode, size_t n)
 {
-    if (_index < 0 || !idle()) {
+    if (_index < 0) {
+        log_e("CH32RVQspi: a command before begin()");
+        return false;
+    }
+    if (!idle()) {
+        log_d("CH32RVQspi: busy (a transfer or the memory-mapped mode)");
         return false;
     }
     const uint8_t widest = c.instructionLines > c.addressLines ? c.instructionLines : c.addressLines;
     const uint8_t w = widest > c.alternateLines ? widest : c.alternateLines;
     const uint8_t data = (n || fmode == FMODE_MAPPED) ? c.dataLines : 0u;
     if ((w == 4 || data == 4) && !_quad) {
+        log_e("CH32RVQspi: a 4-line phase, but begin() had no IO2 / IO3");
         return false;   /* no IO2 / IO3 */
     }
     if (c.addressBytes < 1 || c.addressBytes > 4 || c.alternateBytes < 1 || c.alternateBytes > 4 || c.dummyCycles > 31) {
+        log_e("CH32RVQspi: address / alternate bytes 1 to 4 and dummy cycles up to 31 (%u, %u, %u)", (unsigned)c.addressBytes,
+              (unsigned)c.alternateBytes, (unsigned)c.dummyCycles);
         return false;
     }
     const uint32_t b = instances[_index].base;

@@ -68,7 +68,12 @@ bool CH32RVAdcStream::beginTimer(const pin_size_t *pins, uint8_t count, uint32_t
 {
     /* begin() sets up the pins and the ADC; asked for the highest rate it
      * measures the first step only. */
-    if (!begin(pins, count, 0xFFFFFFFFu) || !ch32rv_adc_timer_trigger_begin(&stream_timer, rate, 1)) {
+    if (!begin(pins, count, 0xFFFFFFFFu)) {
+        end();
+        return false;
+    }
+    if (!ch32rv_adc_timer_trigger_begin(&stream_timer, rate, 1)) {
+        log_e("CH32RVAdcStream: no free timer triggers the ADC at %lu Hz", (unsigned long)rate);
         end();
         return false;
     }
@@ -88,11 +93,15 @@ bool CH32RVAdcStream::beginExternal(pin_size_t pin, pin_size_t triggerPin, PinSt
 bool CH32RVAdcStream::beginExternal(const pin_size_t *pins, uint8_t count, pin_size_t triggerPin,
                                     PinStatus edge, uint32_t maxRate)
 {
-    if (!isExternalTriggerPin(triggerPin, edge) ||
-        !begin(pins, count, 0xFFFFFFFFu)) {
+    if (!isExternalTriggerPin(triggerPin, edge)) {
+        log_e("CH32RVAdcStream: %s is not an ADC trigger pin for that edge", digitalPinToName(triggerPin));
+        return false;
+    }
+    if (!begin(pins, count, 0xFFFFFFFFu)) {
         return false;
     }
     if (!ch32rv_adc_pin_trigger_begin(triggerPin, (uint8_t)edge, &stream_extsel)) {
+        log_e("CH32RVAdcStream: the trigger on %s could not be set up", digitalPinToName(triggerPin));
         end();
         return false;
     }

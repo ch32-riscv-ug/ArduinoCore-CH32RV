@@ -217,6 +217,7 @@ bool CH32RVAdcInjected::startTimer(uint32_t hz)
 {
 #if defined(INJECTED_READY) && defined(CH32RV_ADC_JTRIGGERS)
     if (!_begun || hz == 0u) {
+        log_e("CH32RVAdcInjected: startTimer() needs begin() and a rate above 0");
         return false;
     }
     stop();
@@ -264,8 +265,10 @@ bool CH32RVAdcInjected::startTimer(uint32_t hz)
         ch32rv_timer_start(&_lease);
         return true;
     }
+    log_e("CH32RVAdcInjected: no free timer of the injected triggers makes %lu Hz", (unsigned long)hz);
 #else
     (void)hz;
+    log_e("CH32RVAdcInjected: no timer trigger for injected conversions on this series");
 #endif
     return false;
 }

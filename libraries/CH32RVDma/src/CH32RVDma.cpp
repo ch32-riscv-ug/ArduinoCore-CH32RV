@@ -88,7 +88,12 @@ void CH32RVDma::onDone(Callback cb)
 
 bool CH32RVDma::start(void *dst, const void *src, size_t bytes, bool fill, uint8_t value)
 {
-    if (!isAttached() || busy() || bytes == 0u) {
+    if (!isAttached() || bytes == 0u) {
+        log_e("CH32RVDma: %s", isAttached() ? "a transfer of 0 bytes" : "a transfer before begin()");
+        return false;
+    }
+    if (busy()) {
+        log_d("CH32RVDma: the channel is still busy");
         return false;
     }
     _pattern = 0x01010101u * value;

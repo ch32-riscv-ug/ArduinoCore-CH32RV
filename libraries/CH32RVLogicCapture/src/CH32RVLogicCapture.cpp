@@ -180,6 +180,8 @@ bool CH32RVLogicCapture::startContinuous(uint16_t *buffer, uint32_t samples)
         return _backend->start(*this, buffer, samples);
     }
     if (!_begun || !buffer || samples < 2u || samples > 65534u || (samples & 1u)) {
+        log_e("CH32RVLogicCapture: startContinuous() needs begin() and an even sample count of 2 to 65534 (%lu)",
+              (unsigned long)samples);
         return false;
     }
     stop();

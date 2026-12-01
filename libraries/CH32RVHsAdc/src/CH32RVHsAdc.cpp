@@ -147,6 +147,7 @@ uint16_t CH32RVHsAdc::read()
 bool CH32RVHsAdc::startContinuous(uint16_t *buf0, uint16_t *buf1, uint16_t samples)
 {
     if (!_begun || !buf0 || !buf1 || samples <= HSADC_DMA_EXTRA) {
+        log_e("CH32RVHsAdc: startContinuous() needs begin(), two buffers and more than %u samples", (unsigned)HSADC_DMA_EXTRA);
         return false;
     }
     stop();

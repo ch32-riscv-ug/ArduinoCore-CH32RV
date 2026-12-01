@@ -40,6 +40,7 @@ void SoftSPI::controller_pads(void)
 bool SoftSPI::setPins(int sck, int miso, int mosi)
 {
     if (sck < 0 || mosi < 0) {
+        log_e("SoftSPI: setPins() needs SCK and MOSI");
         return false;
     }
     /* Pads from here on: every bit toggled later skips the board-number lookup. */
@@ -50,6 +51,7 @@ bool SoftSPI::setPins(int sck, int miso, int mosi)
     }
     if (!ch32rv_pad_is_valid(sck) || !ch32rv_pad_is_valid(mosi) ||
         (miso >= 0 && !ch32rv_pad_is_valid(miso))) {
+        log_e("SoftSPI: a pin that this part does not have");
         return false;
     }
     const bool was_started = _started;

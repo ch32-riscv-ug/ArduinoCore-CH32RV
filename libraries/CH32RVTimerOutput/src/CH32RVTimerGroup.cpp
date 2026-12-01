@@ -216,10 +216,12 @@ void CH32RVPwmTimer::restartCounter()
 bool CH32RVPwmTimer::startWith(CH32RVPwmTimer &master)
 {
     if (!isAttached() || !master.isAttached() || &master == this) {
+        log_e("CH32RVPwmTimer: startWith() needs both timers begun, and another timer as the master");
         return false;
     }
     const int itr = ch32rv_timer_trigger_from(_timer, master._timer);
     if (itr < 0) {
+        log_e("CH32RVPwmTimer: TIM%u has no trigger input from TIM%u", (unsigned)_timer, (unsigned)master._timer);
         return false;
     }
     master.restartCounter();
@@ -233,6 +235,7 @@ bool CH32RVPwmTimer::startWith(CH32RVPwmTimer &master)
 bool CH32RVPwmTimer::startOn(int pin, int edge)
 {
     if (!isAttached() || find(pin)) {
+        log_e("CH32RVPwmTimer: startOn() needs a begun timer and a pad that is not one of its outputs");
         return false;
     }
     CH32RVTimerPad t;
@@ -252,6 +255,7 @@ bool CH32RVPwmTimer::startOn(int pin, int edge)
         CH32RV_TIM_SMCFGR(_base) = (uint16_t)((t.channel == 1 ? TS_TI1FP1 : TS_TI2FP2) | SMS_TRIGGER);
         return true;                                           /* the edge sets CEN */
     }
+    log_e("CH32RVPwmTimer: %s is not a free CH1 / CH2 input of TIM%u on its route", digitalPinToName((pin_size_t)pin), (unsigned)_timer);
     return false;
 }
 
@@ -279,6 +283,7 @@ bool CH32RVPhaseShift::begin(int pin, uint32_t frequency, uint16_t degrees)
 {
     end();
     if (frequency == 0u) {
+        log_e("CH32RVPhaseShift: a frequency of 0");
         return false;
     }
     CH32RVTimerPad p;
@@ -287,6 +292,8 @@ bool CH32RVPhaseShift::begin(int pin, uint32_t frequency, uint16_t degrees)
             return true;
         }
     }
+    log_e("CH32RVPhaseShift: no free timer has %s as a channel, or it cannot make %lu Hz", digitalPinToName((pin_size_t)pin),
+          (unsigned long)frequency);
     return false;
 }
 
@@ -320,6 +327,7 @@ bool CH32RVPhaseShift::begin(const CH32RVTimerPad &pad, uint32_t frequency, uint
 bool CH32RVPhaseShift::attach(int pin, uint16_t degrees)
 {
     if (!isAttached()) {
+        log_e("CH32RVPhaseShift: attach() before begin()");
         return false;
     }
     const uint8_t want = (uint8_t)CH32RV_PIN_RESOLVE(pin);
@@ -343,6 +351,7 @@ bool CH32RVPhaseShift::attach(int pin, uint16_t degrees)
             return true;
         }
     }
+    log_e("CH32RVPhaseShift: %s is not a free channel of the begun timer on its route (4 at most)", digitalPinToName((pin_size_t)pin));
     return false;
 }
 
@@ -428,6 +437,7 @@ bool CH32RVSixStep::begin(int uHigh, int uLow, int vHigh, int vLow, int wHigh, i
 {
     end();
     if (frequency == 0u || resolution < 1u || resolution > 16u) {
+        log_e("CH32RVSixStep: frequency %lu, resolution %u (1 to 16 bits)", (unsigned long)frequency, (unsigned)resolution);
         return false;
     }
     const int high[3] = {uHigh, vHigh, wHigh}, low[3] = {uLow, vLow, wLow};
@@ -481,6 +491,8 @@ bool CH32RVSixStep::begin(int uHigh, int uLow, int vHigh, int vLow, int wHigh, i
         ch32rv_timer_start(&_lease);
         return true;
     }
+    log_e("CH32RVSixStep: no free advanced timer has the six pads as CH1-CH3 / CH1N-CH3N on one route, or it cannot make %lu Hz",
+          (unsigned long)frequency);
     return false;
 }
 

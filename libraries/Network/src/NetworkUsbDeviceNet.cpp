@@ -89,6 +89,7 @@ bool CH32RVUsbDeviceNet::defaultRoute(bool enable)
 bool CH32RVUsbDeviceNet::beginNetwork()
 {
     if (_networkBegun) {
+        log_w("CH32RVUsbDeviceNet: the network is already begun");
         return false;
     }
     NetworkUsbNcm &ifc = ch32rv_net::usbNcmInterface(*this, _network);

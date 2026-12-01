@@ -23,6 +23,7 @@ bool CH32RVComplementaryPwm::begin(int pin, int pinN, uint32_t frequency, uint8_
 {
     end();
     if (frequency == 0u || resolution < 1u || resolution > 16u) {
+        log_e("CH32RVComplementaryPwm: frequency %lu, resolution %u (1 to 16 bits)", (unsigned long)frequency, (unsigned)resolution);
         return false;
     }
     CH32RVTimerPad p, n;
@@ -201,6 +202,7 @@ bool CH32RVComplementaryPwm::setDeadTime(uint32_t risingNs, uint32_t fallingNs)
 bool CH32RVComplementaryPwm::attachBreak(int pin, int activeLevel, uint8_t mode)
 {
     if (!isAttached()) {
+        log_e("CH32RVComplementaryPwm: attachBreak() before begin()");
         return false;
     }
     CH32RVTimerPad b;
@@ -214,6 +216,7 @@ bool CH32RVComplementaryPwm::attachBreak(int pin, int activeLevel, uint8_t mode)
             return true;
         }
     }
+    log_e("CH32RVComplementaryPwm: %s is not the break input (BKIN) of the timer's route", digitalPinToName((pin_size_t)pin));
     return false;
 }
 

@@ -28,6 +28,7 @@ bool NetworkUsbNcm::begin(bool makeDefault)
     if (!_queue) {
         _queue = static_cast<uint8_t *>(malloc(QUEUE_BYTES));
         if (!_queue) {
+            log_e("NetworkUsbNcm: no memory for the %u-byte receive queue", (unsigned)QUEUE_BYTES);
             return false;
         }
     }

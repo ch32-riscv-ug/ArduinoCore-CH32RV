@@ -29,7 +29,11 @@ bool UsartSPI::begin(int sck, int miso, int mosi, int ss)
     (void)ss;
     end();
     if (!(sck < 0 && miso < 0 && mosi < 0)) {
-        if (miso < 0 || mosi < 0 || !_port.setPins(miso, mosi)) {
+        if (miso < 0 || mosi < 0) {
+            log_e("UsartSPI: begin() with pins needs MISO (the USART's RX) and MOSI (its TX)");
+            return false;
+        }
+        if (!_port.setPins(miso, mosi)) {
             return false;
         }
     }
@@ -38,6 +42,8 @@ bool UsartSPI::begin(int sck, int miso, int mosi, int ss)
     }
     /* SCK is whatever CK the route has: a different pad named is refused. */
     if (sck >= 0 && _port.synchronousClockPin() != (int)CH32RV_PIN_RESOLVE(sck)) {
+        log_e("UsartSPI: %s is not the CK of the USART's route (%s)", digitalPinToName((pin_size_t)sck),
+              digitalPinToName((pin_size_t)_port.synchronousClockPin()));
         end();
         return false;
     }

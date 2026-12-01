@@ -29,6 +29,7 @@ bool SoftSPISlave::begin(int sck, int miso, int mosi, int cs, uint8_t mode, BitO
 {
     end();
     if (sck < 0 || cs < 0 || sck > 0xFE || cs > 0xFE || miso > 0xFE || mosi > 0xFE) {
+        log_e("SoftSPISlave: begin() needs SCK and CS");
         return false;
     }
     const int pins[4] = {sck, miso, mosi, cs};
@@ -36,11 +37,13 @@ bool SoftSPISlave::begin(int sck, int miso, int mosi, int cs, uint8_t mode, BitO
     for (int i = 0; i < 4; i++) {
         pads[i] = pins[i] < 0 ? -1 : (int)CH32RV_PIN_RESOLVE(pins[i]);
         if (pads[i] >= 0 && !ch32rv_pad_is_valid(pads[i])) {
+            log_e("SoftSPISlave: a pin that this part does not have");
             return false;
         }
     }
     /* SCK and CS raise interrupts: one EXTI line each, which is the pin's bit. */
     if (CH32RV_PIN_BIT(pads[0]) == CH32RV_PIN_BIT(pads[3])) {
+        log_e("SoftSPISlave: SCK and CS share an EXTI line (the same pin number on two ports); pick another CS");
         return false;
     }
     _sck = (uint8_t)pads[0];

@@ -175,6 +175,7 @@ namespace arduino {
 bool CH32RVHardwareSerial::beginSynchronous(uint32_t clockHz, uint8_t mode)
 {
     if (!clockHz || mode > 3u) {
+        log_e("Serial%s: beginSynchronous() needs a clock above 0 and mode 0 to 3", ch32rv_log_suffix(_number));
         return false;
     }
     /* Already synchronous: the clock and mode change in place, CK stays
@@ -186,6 +187,7 @@ bool CH32RVHardwareSerial::beginSynchronous(uint32_t clockHz, uint8_t mode)
         uint8_t index;
         const ch32rv_route_t *route = plannedRoute(index);
         if (!route || !ck_pad(ck_sets[index], *route, ck, af)) {
+            log_e("Serial%s: the route has no CK pin for synchronous mode", ch32rv_log_suffix(_number));
             return false;              /* no CK on this route */
         }
         begin(clockHz, SERIAL_8N1);

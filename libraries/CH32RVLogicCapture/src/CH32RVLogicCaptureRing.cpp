@@ -15,6 +15,8 @@ bool CH32RVLogicCapture::startRing(uint16_t *buffer, uint32_t samples, uint8_t b
 {
     if (_backend || blocks < 2u || blocks > 16u || samples == 0u || samples > 65534u ||
         samples % (2u * blocks) != 0u) {
+        log_e("CH32RVLogicCapture: startRing() needs 2 to 16 blocks of an even size, 65534 samples at most%s",
+              _backend ? " (and not the UHSIF backend)" : "");
         return false;
     }
     if (!startContinuous(buffer, samples)) {

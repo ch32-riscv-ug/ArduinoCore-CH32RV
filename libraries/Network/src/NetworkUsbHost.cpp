@@ -17,16 +17,19 @@ NetworkUsbHost::~NetworkUsbHost()
 bool NetworkUsbHost::begin()
 {
     if (!_host.networkReady(_address) && !_host.networkOpen(_address)) {
+        log_e("NetworkUsbHost: no network device (CDC-ECM / NCM) at address %u to open", (unsigned)_address);
         return false;
     }
     CH32RVUsbHostNetworkInterfaceInfo info;
     if (!_host.getNetworkInterface(info)) {
+        log_e("NetworkUsbHost: the network device's interface could not be read");
         return false;
     }
     _address = info.address;
     if (!_frame) {
         _frame = static_cast<uint8_t *>(malloc(CH32RV_USB_HOST_NETWORK_MAX_FRAME));
         if (!_frame) {
+            log_e("NetworkUsbHost: no memory for a %u-byte frame", (unsigned)CH32RV_USB_HOST_NETWORK_MAX_FRAME);
             return false;
         }
     }

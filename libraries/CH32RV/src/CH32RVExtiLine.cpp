@@ -12,11 +12,16 @@ namespace arduino {
 bool CH32RVSystem::attachExtiLine(uint8_t line, void (*callback)(), PinStatus mode)
 {
 #ifdef CH32RV_EXTI_LINE_MASK
-    return ch32rv_exti_line_attach(line, callback, mode) != 0;
+    if (!ch32rv_exti_line_attach(line, callback, mode)) {
+        log_e("CH32RV: EXTI line %u is not one of this series' CH32RV_EXTI_<name>, or the mode is not RISING, FALLING or CHANGE", (unsigned)line);
+        return false;
+    }
+    return true;
 #else
     (void)line;
     (void)callback;
     (void)mode;
+    log_e("CH32RV: no EXTI line outside the pins on this series");
     return false;
 #endif
 }

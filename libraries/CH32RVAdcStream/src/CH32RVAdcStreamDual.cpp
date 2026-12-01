@@ -65,11 +65,17 @@ bool CH32RVAdcStream::beginInterleaved(pin_size_t pin)
 {
 #ifdef CH32RV_PIN_TO_ADC_INSTANCE
     (void)pin;
+    log_e("CH32RVAdcStream: no interleaved mode on this series (no pad reaches both ADCs)");
     return false;                            /* X305 / X315: no pad reaches both ADCs */
 #else
     /* The shortest sample time: the manual asks for less than the 7 ADC
      * clocks between the two starts. */
-    if (!begin(pin, 0xFFFFFFFFu) || _step != 0) {
+    if (!begin(pin, 0xFFFFFFFFu)) {
+        end();
+        return false;
+    }
+    if (_step != 0) {
+        log_e("CH32RVAdcStream: beginInterleaved() needs the shortest sample time");
         end();
         return false;
     }
