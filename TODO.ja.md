@@ -59,24 +59,9 @@
 
 ## 要望（2026-11-30 ユーザー）
 
-- [ ] **monitor の出力が、接続の直後に少し出たあと 5 秒ほど止まり、遅れてまとめて出る。** 2026-11-30 に測った（毎秒
-  `tick <millis>` を出すスケッチ、PC 側で行の到着時刻を記録。ch32rv 0.43.0）。monitor の Auto が dmseq / sdi / dmdata / rtt を
-  探す数秒の間だけ起き、source を uart / fixture-uart に固定すると起きない。
-  - V307 + WCH-LinkE: 開くとリセットが掛かり（tick 0 から）、約 5 秒の間にスケッチ自身が 3 回止まる（685 / 200 / 215 ms）。
-  - V203 + OEP: 開いてから 3.2 秒何も出ず、3 行がまとめて届く。スケッチも 191 / 99 ms 止まる。
-  - [ch32rv] に報告した（UART は探す間も流す、hart を止めずに探す、開いただけでリセットしない）。直した build はベンチで確かめる。
-    再現のスケッチと道具は scratchpad の monlat/。
 - [ ] 残りのライブラリにログを入れる（黙って false / 0 を返して戻る所）: USB Device の begin() 以外 / Host、Network、
   CH32RV* の各ライブラリ（済: HardwareSerial、Wire、SPI、analogRead / analogWrite、pinMode、attachInterrupt、tone、Servo、
   SoftwareSerial、SD、CAN、USBDevice.begin()、SD_MMC、FS、I2S）。失敗の理由が分かる文にし、スキャンのように普通に起きる失敗は Verbose にする。
-- [ ] **SerialDMSeq の最初の行のかけら（[ch32rv] の依頼、2026-12-01）。** monitor がリセットせずに開くと、WCH-Link の attach が
-  DATA0 / DATA1 を上書きし（e339e339 / 1ffff7f0）、最初の行の前に出しかけのかけらが付く（`tick tick 5027`）。SerialDMSeq が
-  上書きされたフレームをどう扱うかを調べ、かけらを残さないようにできるか見る。ch32rv は手当てとして、リセットしないときは
-  郵便受けの経路の最初の行を捨てる案。
-  → 2026-12-01: ユーザーの指示で DMSeq の仕様ごと改訂する（[ch32rv] の案、文面は [oep]）。target は host あり / なしの 2 状態、
-  なしの間は書き込みをすぐ捨てて待たず、空フレーム（N=0）を置いて write / available のたびに DATA0 を 1 回読む。ありの間の
-  答えの待ちは短く（案 100 ms）、切れたらなし。bit6 は TO から D（前に捨てた byte がある）へ。今の 20 ms / 1 s の 2 段は無くなる。
-  仕様が確定したら SerialDMSeq を対応させる（monitor を閉じると 1 秒以上止まる件と、最初の行のかけらが消える見込み）。
 - [ ] **V003 などでソフトウェア USB をアプリでも使う（独自実装、2026-11-30 ユーザー）。** UIAPduino のように USB を GPIO で
   ビットバングする板で、スケッチの実行中も USB を動かす。rv003usb は使わず、コアの独自実装にする。ch32rv と連携して
   次の 2 つをする:
