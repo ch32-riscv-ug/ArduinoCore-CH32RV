@@ -30,13 +30,25 @@
 
 #include <stdint.h>
 
-/* How long write() waits for the probe to take the previous frame, as a spin
- * count. The vendor's implementation waits forever, which turns "I unplugged
- * the debugger" into "my sketch hangs"; this one gives up and drops the bytes,
- * the way a UART with nobody listening does. */
-#ifndef CH32RV_SDI_SPIN
-#define CH32RV_SDI_SPIN 200000u
+/* Never waiting for a host (2026-12-01, as SerialDMSeq): nothing waits
+ * for a host that is not there. write() queues; data0 is looked at once per
+ * call and once a millisecond from the SysTick interrupt
+ * (internal/ch32rv_tick_hook.h), and the next frame goes up when the host has
+ * taken the last (data0 back to zero). The host never answers, so it counts as
+ * present while what was left is taken within CH32RV_SDI_PRESENT_MS; with none
+ * the queue and writes are dropped, but one frame stays up so a host that
+ * comes takes it and printing resumes. While one is present, a full queue waits
+ * for room at its pace. */
+#ifndef CH32RV_SDI_PRESENT_MS
+#define CH32RV_SDI_PRESENT_MS 100u
 #endif
+
+/* The send queue: small, to keep SerialSDI the lightest console. */
+#ifndef CH32RV_SDI_TX_SIZE
+#define CH32RV_SDI_TX_SIZE 32u
+#endif
+static_assert(CH32RV_SDI_TX_SIZE >= 8u && CH32RV_SDI_TX_SIZE <= 255u,
+              "CH32RV_SDI_TX_SIZE must be between 8 and 255");
 
 namespace arduino {
 
@@ -54,18 +66,38 @@ public:
     int available(void) override { return 0; }
     int peek(void) override { return -1; }
     int read(void) override { return -1; }
-    void flush(void) override {}
+    void flush(void) override;
+    int availableForWrite(void) override;
     size_t write(uint8_t c) override;
     size_t write(const uint8_t *buffer, size_t size) override;
     using Print::write;
     CH32RV_PRINTF_MEMBER   /* arduino-esp32's Print::printf */
 
-    /* True once begin() has claimed the mailbox. It says nothing about whether
-     * a host is listening: the target cannot tell. */
+    /* True once begin() has claimed the mailbox. */
     operator bool() override { return _started; }
 
+    /* True while the host takes what is left (within CH32RV_SDI_PRESENT_MS). */
+    bool alive(void) { return _present; }
+
+    /* The SysTick hook's entry: one look at data0. */
+    void tick(void) { if (!_busy) { pump(); } }
+
 private:
+    uint8_t _tx[CH32RV_SDI_TX_SIZE];
+    volatile uint8_t _tx_head = 0;
+    volatile uint8_t _tx_tail = 0;
     bool _started = false;
+    bool _left = false;              /* a frame is in data0, not taken yet */
+    volatile bool _present = false;
+    volatile bool _busy = false;
+    uint32_t _w0 = 0;                /* the frame left, to put back after an attach */
+    uint32_t _w1 = 0;
+    uint32_t _left_ms = 0;           /* when it was left */
+
+    uint8_t tx_used(void) const;
+    void post(void);
+    void pump(void);
+    void pump_call(void);
 };
 
 }  // namespace arduino

@@ -20,9 +20,16 @@
  * core does not ship - see the README. The protocol is implemented from its
  * documented framing; no ch32fun code is used.
  *
- * Like SerialSDI, this never halts the core and uses no pin. Unlike it, a
- * write that finds no host gives up once and then stays cheap: the timeout is
- * latched into the status word, and a host that attaches later clears it.
+ * Like SerialSDI, this never halts the core and uses no pin.
+ *
+ * Never waiting for a host (2026-12-01, as SerialDMSeq): nothing waits
+ * for a host that is not there. write() queues; the mailbox is looked at once
+ * per call and once a millisecond from the SysTick interrupt
+ * (internal/ch32rv_tick_hook.h). A host is present while it keeps taking what
+ * is left (the last within CH32RV_DMDATA_PRESENT_MS); while none is, writes and
+ * the queue are dropped at once. While one is, a full queue waits for room at
+ * its pace, as Serial waits for the wire. The framing has no sequence number,
+ * so a drop cannot be marked; bit 6 is no longer set.
  */
 #pragma once
 
@@ -33,30 +40,16 @@
 
 #include <stdint.h>
 
-/* How long write() waits for the probe to take the previous frame, in
- * milliseconds. On timeout the frame is dropped and the channel is marked dead
- * until a host clears it, so an unplugged debugger costs this once rather than
- * on every line.
- *
- * Two waits, because "no host" and "a slow host" look the same from here: a
- * short one until a host has taken something, and a long one after, so a host
- * that is merely late - a probe polling over USB/IP next to six others - does
- * not have lines dropped under it. Dropping is silent on the host side (a RUN
- * that never answers, a line with a hole in it), which is why it should only
- * happen when nobody is there. After a timeout the short wait applies again. */
-#ifndef CH32RV_DMDATA_WAIT_MS
-#define CH32RV_DMDATA_WAIT_MS 20u
-#endif
-#ifndef CH32RV_DMDATA_HOST_WAIT_MS
-#define CH32RV_DMDATA_HOST_WAIT_MS 1000u
+/* A host is present while the last frame it took is at most this old. Measured,
+ * not waited for. */
+#ifndef CH32RV_DMDATA_PRESENT_MS
+#define CH32RV_DMDATA_PRESENT_MS 100u
 #endif
 
-/* The waits are counted in polls of the register, not read off a clock: they
- * must still end with interrupts masked, where millis() stands still. One poll
- * measured about 10 cycles on CH32V003; 8 is assumed, so a wait lasts at least
- * as long as asked. */
-#ifndef CH32RV_DMDATA_CYCLES_PER_POLL
-#define CH32RV_DMDATA_CYCLES_PER_POLL 8u
+/* The send queue. Full while a host is present, write() waits for room at its
+ * pace; with no host, nothing waits. */
+#ifndef CH32RV_DMDATA_TX_SIZE
+#define CH32RV_DMDATA_TX_SIZE 64u
 #endif
 
 /* Room to park what the host has sent. The register holds one three-byte frame
@@ -71,6 +64,8 @@
  * full from empty. */
 static_assert(CH32RV_DMDATA_RX_SIZE >= 4u && CH32RV_DMDATA_RX_SIZE <= 255u,
               "CH32RV_DMDATA_RX_SIZE must be between 4 and 255");
+static_assert(CH32RV_DMDATA_TX_SIZE >= 8u && CH32RV_DMDATA_TX_SIZE <= 255u,
+              "CH32RV_DMDATA_TX_SIZE must be between 8 and 255");
 
 namespace arduino {
 
@@ -98,26 +93,36 @@ public:
      * a host is listening; alive() does, once something has been sent. */
     operator bool() override { return _started; }
 
-    /* False once a write has timed out with nobody collecting. It goes back to
-     * true by itself when a host attaches and clears the word, so it is worth
-     * re-reading rather than latching in the sketch. */
-    bool alive(void);
+    /* Room in the send queue (0 while no host: writes would be dropped). */
+    int availableForWrite(void) override;
+
+    /* True while a host takes what is left (the last within
+     * CH32RV_DMDATA_PRESENT_MS). Re-read it; it changes by itself. */
+    bool alive(void) { return _present; }
+
+    /* The SysTick hook's entry: one look at the mailbox. */
+    void tick(void) { if (!_busy) { pump(); } }
 
 private:
-    /* What the host has sent and the sketch has not read yet. The register
-     * itself holds one three-byte frame, and our own next write overwrites it,
-     * so anything not taken out of it by then is gone. */
     uint8_t _rx[CH32RV_DMDATA_RX_SIZE];
-    uint8_t _head = 0;            /* next byte to hand to read() */
-    uint8_t _tail = 0;            /* next free slot */
+    uint8_t _tx[CH32RV_DMDATA_TX_SIZE];
+    volatile uint8_t _rx_head = 0;   /* read() takes from here */
+    volatile uint8_t _rx_tail = 0;   /* the pump puts here */
+    volatile uint8_t _tx_head = 0;   /* write() puts here */
+    volatile uint8_t _tx_tail = 0;   /* the pump takes from here */
     bool _started = false;
-    bool _left = false;           /* we left a word with bit 7 set (a frame or the invitation) */
-    bool _host = false;           /* a host has taken something since the last timeout */
+    volatile bool _present = false;  /* a host took what was left within CH32RV_DMDATA_PRESENT_MS */
+    volatile bool _busy = false;     /* a call is pumping: the interrupt keeps off */
+    uint32_t _w0 = 0, _w1 = 0;       /* the word left in data0 (bit 7 set), to put back */
+    uint32_t _taken_ms = 0;          /* when the host last took what was left */
+    uint32_t _repost_ms = 0;
+    bool _dm_live = false;           /* data0 kept what we wrote (the debug module is active) */
 
-    uint32_t waitPolls(void) const;
-
-    void poll(void);
-    uint8_t buffered(void) const;
+    uint8_t rx_used(void) const;
+    uint8_t tx_used(void) const;
+    void leave(uint32_t w0, uint32_t w1);
+    void pump(void);
+    void pump_call(void);
 };
 
 }  // namespace arduino

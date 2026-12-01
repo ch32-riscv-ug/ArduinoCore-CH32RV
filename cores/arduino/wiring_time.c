@@ -39,6 +39,7 @@
 /* What SysTick counts. Every family but CH32V103 can be told to count HCLK;
  * V103 has no such bit and is fixed at HCLK/8. */
 #include "internal/ch32rv_ticks.h"   /* CH32RV_SYSTICK_HZ */
+#include "internal/ch32rv_tick_hook.h"
 #if CH32RV_SYSTICK_V103
 #if (F_CPU / 8u) < 1000000u
 #error "F_CPU below 8 MHz leaves CH32V103's SysTick under 1 MHz, which micros() \
@@ -50,6 +51,7 @@ cannot divide by."
 #define CH32RV_TICKS_PER_US ((uint32_t)(CH32RV_SYSTICK_HZ / 1000000u))
 
 static volatile uint32_t ch32rv_millis_counter;
+volatile ch32rv_tick_hook_fn ch32rv_tick_hook;
 
 /* Where the current millisecond began on the counter. SysTick runs free and
  * the handler moves the compare on by a millisecond: rewinding the counter
@@ -513,6 +515,11 @@ CH32RV_INTERRUPT void CH32RV_SYSTICK_HANDLER(void)
     }
     ch32rv_systick_base = base;
     ch32rv_millis_counter = ms;
+    /* The mailbox consoles' look, once a millisecond (internal/ch32rv_tick_hook.h). */
+    const ch32rv_tick_hook_fn hook = ch32rv_tick_hook;
+    if (hook) {
+        hook();
+    }
 }
 
 unsigned long millis(void)

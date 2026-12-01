@@ -52,30 +52,34 @@ others as noise.
 | `SerialDMDATA` | minichlink, `ch32rv --source dmdata` | two-way | none |
 | **`SerialDMSeq`** | **`ch32rv --source dmseq`, OEP** | **two-way** | **sequence + CRC** |
 
-## Receiving needs the sketch to poll
+## Receiving and the host's turn
 
-Input arrives only in the host's answers to frames the sketch posts. While the
-sketch is printing, its data frames carry that; when it is idle, `available()`
-posts an empty frame to invite the next two bytes. Call `available()` in
-`loop()`. It does not post one right after a write, so a loop that alternates
-`available()` and `print()` does not pay an extra round trip per print.
-
-What arrives is parked in a 16-byte buffer (`CH32RV_DMSEQ_RX_SIZE`). With no room
-for another frame the sketch does not take it, and the host sends it again -
-nothing is lost.
+Input arrives only in the host's answers to frames the sketch posts. The
+library keeps a frame posted all the time - a data frame while there is output,
+an empty one otherwise - and looks at the mailbox once a millisecond from the
+SysTick interrupt as well as in every call, so input comes in even while the
+sketch calls nothing. `available()` / `read()` take it from a 16-byte buffer
+(`CH32RV_DMSEQ_RX_SIZE`). With no room for the next frame it is not taken, and
+the host sends it again - nothing is lost.
 
 ## Worth knowing
 
-- **Nothing hangs when no host is attached.** A write waits 20 ms
-  (`CH32RV_DMSEQ_WAIT_MS`) until a host has answered once, 1 s
-  (`CH32RV_DMSEQ_HOST_WAIT_MS`) after. On a timeout the frame stays posted with
-  its TO bit set and later writes are dropped until a host answers it;
-  `alive()` reports that and clears itself. A host that polls at least once a
-  second loses nothing. The waits count register polls, not `millis()`, so they
-  end with interrupts masked too.
-- **It keeps more state than SerialDMDATA.** The CRC uses a small table, and
-  the receive-buffer size is configurable with `CH32RV_DMSEQ_RX_SIZE`.
-- Each frame requires a probe round trip. It is a console, not a data link.
+- **It never waits for a host that is not there.** `write()` queues into a
+  64-byte buffer (`CH32RV_DMSEQ_TX_SIZE`) and returns. A host counts as present
+  while its answers keep coming (the last within `CH32RV_DMSEQ_PRESENT_MS`,
+  100 ms - measured, not waited for). With no host, writes and what is queued
+  are dropped at once; `alive()` says which it is.
+- **While a host is present, a full queue waits** for room at the host's pace,
+  as `Serial` waits for the wire - a host taking a frame every 2 ms drains 64
+  bytes in about 20 ms. If the host goes away meanwhile, the wait ends when it
+  is found gone and the rest is dropped.
+- **A cut line is marked.** The first data frame after bytes were dropped
+  carries D (bit 6), so the host can break the line there instead of gluing a
+  fragment to the next one.
+- `flush()` does not wait; it only lets the queue start moving.
+- The look once a millisecond costs about 4 us of interrupt time; with
+  interrupts masked it does not run, and the calls themselves move things on.
+- **It keeps more state than SerialDMDATA.** The CRC uses a small table.
 - **The address differs per family**; the board states it from
   `ch32-device-data`, so there is nothing to configure.
 

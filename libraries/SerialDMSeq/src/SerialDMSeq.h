@@ -21,8 +21,18 @@
  *   SerialDMSeq    ch32rv --source dmseq, OEP      two-way, checked
  *
  * Up to six bytes out and two in per frame; frames of up to two bytes use data0
- * alone. It never halts the core and uses no pin. A write that finds no host
- * gives up once and then stays cheap until a host answers.
+ * alone. It never halts the core and uses no pin.
+ *
+ * Never waiting for a host (2026-12-01): nothing here waits for one. write()
+ * only queues; the mailbox is looked at once per call (write / available /
+ * read / peek / flush) and once a millisecond from the SysTick interrupt
+ * (internal/ch32rv_tick_hook.h), which takes the host's answer, hands over the
+ * next frame and brings input in. A host is present while answers keep coming
+ * (the last within CH32RV_DMSEQ_PRESENT_MS); while none is, writes and the
+ * queue are dropped at once. While one is, a full queue waits for room at the
+ * host's pace, as Serial waits for the wire (the user's choice, 2026-12-01).
+ * Bytes dropped set D (bit 6) on the next data frame, so the host can tell a
+ * line was cut.
  */
 #pragma once
 
@@ -33,17 +43,17 @@
 
 #include <stdint.h>
 
-/* How long write() waits for the host to answer the previous frame, in
- * milliseconds: short until a host has answered once, long after, so a host
- * that polls late - over USB/IP, next to other probes - is waited for rather
- * than having output dropped. On a timeout the frame stays posted with TO set
- * and later writes are dropped until a host answers it. A synced host that
- * polls at least once a second loses nothing. */
-#ifndef CH32RV_DMSEQ_WAIT_MS
-#define CH32RV_DMSEQ_WAIT_MS 20u
+/* A host is present while its last answer is at most this old. Measured, not
+ * waited for: past it the queue and later writes are dropped until a host
+ * answers again. The host has to answer well within it while it reads. */
+#ifndef CH32RV_DMSEQ_PRESENT_MS
+#define CH32RV_DMSEQ_PRESENT_MS 100u
 #endif
-#ifndef CH32RV_DMSEQ_HOST_WAIT_MS
-#define CH32RV_DMSEQ_HOST_WAIT_MS 1000u
+
+/* The send queue: what write() leaves for the next frames. Full while a host is
+ * present, write() waits for room at its pace; with no host, nothing waits. */
+#ifndef CH32RV_DMSEQ_TX_SIZE
+#define CH32RV_DMSEQ_TX_SIZE 64u
 #endif
 
 /* Room to park what the host has sent. A frame carries two bytes; the host is
@@ -55,6 +65,8 @@
 
 static_assert(CH32RV_DMSEQ_RX_SIZE >= 4u && CH32RV_DMSEQ_RX_SIZE <= 255u,
               "CH32RV_DMSEQ_RX_SIZE must be between 4 and 255");
+static_assert(CH32RV_DMSEQ_TX_SIZE >= 8u && CH32RV_DMSEQ_TX_SIZE <= 255u,
+              "CH32RV_DMSEQ_TX_SIZE must be between 8 and 255");
 
 namespace arduino {
 
@@ -82,36 +94,43 @@ public:
      * a host is listening; alive() does. */
     operator bool() override { return _started; }
 
-    /* False while writes are being dropped because nobody answered in time. It
-     * goes back to true by itself when a host answers, so re-read it rather
-     * than latching it in the sketch. */
-    bool alive(void) { return !_latched; }
+    /* Room in the send queue (0 while no host: writes would be dropped). */
+    int availableForWrite(void) override;
+
+    /* True while a host answers (its last answer within
+     * CH32RV_DMSEQ_PRESENT_MS). Re-read it; it changes by itself. */
+    bool alive(void) { return _present; }
+
+    /* The SysTick hook's entry: one look at the mailbox. Public for the hook. */
+    void tick(void) { if (!_busy) { pump(); } }
 
 private:
     uint8_t _rx[CH32RV_DMSEQ_RX_SIZE];
-    uint8_t _head = 0;            /* next byte to hand to read() */
-    uint8_t _tail = 0;            /* next free slot */
-    uint8_t _s = 0;               /* sequence bit of the frame posted (or next) */
-    uint8_t _last_h = 1;          /* sequence bit of the last host payload taken */
+    uint8_t _tx[CH32RV_DMSEQ_TX_SIZE];
+    volatile uint8_t _rx_head = 0;   /* read() takes from here */
+    volatile uint8_t _rx_tail = 0;   /* the pump puts here */
+    volatile uint8_t _tx_head = 0;   /* write() puts here */
+    volatile uint8_t _tx_tail = 0;   /* the pump takes from here */
+    uint8_t _s = 0;                  /* sequence bit of the frame posted */
+    uint8_t _last_h = 1;             /* sequence bit of the last host payload taken */
     bool _started = false;
-    bool _posted = false;         /* a frame is in data0, waiting for an answer */
-    bool _syn = true;             /* no valid answer since begin() */
-    bool _host = false;           /* a host has answered since begin() or the last timeout */
-    bool _latched = false;        /* timed out; writes are dropped until an answer */
-    bool _long = false;           /* the posted frame reaches data1 */
-    bool _wrote = false;          /* the sketch wrote since available() last looked */
-    uint32_t _w0 = 0, _w1 = 0;    /* the posted frame, to post again */
-    uint32_t _stale_ms = 0;       /* while latched or reading zero: when the frame last went up */
-    uint32_t _stale_calls = 0;    /* ... and calls since, for when millis() stands still */
-    uint32_t _stale_limit = 1;
+    bool _posted = false;            /* a frame is in data0, not answered yet */
+    bool _syn = true;                /* no valid answer since begin() */
+    bool _long = false;              /* the posted frame reaches data1 */
+    volatile bool _present = false;  /* a host answered within CH32RV_DMSEQ_PRESENT_MS */
+    volatile bool _busy = false;     /* a call is pumping: the interrupt keeps off */
+    volatile uint8_t _dropped_w = 0; /* bumped by write() for every drop */
+    uint8_t _dropped_seen = 0;       /* ... as far as a D frame has told the host */
+    uint32_t _w0 = 0, _w1 = 0;       /* the posted frame, to post again */
+    uint32_t _answer_ms = 0;         /* when the last valid answer came */
+    uint32_t _repost_ms = 0;         /* when the frame last went up again */
 
-    uint8_t buffered(void) const;
-    uint32_t waitPolls(void) const;
-    void post(const uint8_t *p, uint8_t n);
+    uint8_t rx_used(void) const;
+    uint8_t tx_used(void) const;
+    void post(const uint8_t *p, uint8_t n, bool dropped);
     void repost(void);
-    bool service(void);
-    void stale(bool zero = false);
-    bool waitAnswered(void);
+    void pump(void);
+    void pump_call(void);
 };
 
 }  // namespace arduino

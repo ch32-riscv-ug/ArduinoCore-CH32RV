@@ -92,15 +92,23 @@ not follow, so `Serial.println()` still goes where it always did.
 
 ## Things worth knowing
 
-- **Nothing hangs when no host is listening.** The vendor's implementation
-  waits forever for the probe to take a frame; this one gives up after a
-  bounded spin and drops the bytes, the way a UART with nobody attached does.
-  Unplugging the debugger cannot wedge a sketch.
+- **It never waits for a host that is not there.** The vendor's implementation
+  waits forever for the probe to take a frame. This one queues into a 32-byte
+  buffer (`CH32RV_SDI_TX_SIZE`) and returns; the next frame goes up when the
+  probe has taken the last, looked at in every call and once a millisecond from
+  the SysTick interrupt. The host never answers, so it counts as present while
+  it takes what is left within `CH32RV_SDI_PRESENT_MS` (100 ms); with none,
+  writes are dropped at once, one frame staying up for a probe that attaches
+  later. `alive()` says which it is.
+- **While a probe takes frames, a full queue waits** for room at its pace, as
+  `Serial` waits for the wire; if it goes away meanwhile, the rest is dropped.
+- A debug module that is not active (a WCH-LinkE lets it go between sessions)
+  keeps nothing and reads 0, which looks like a frame taken; the library reads
+  its frame back right after leaving it and takes a 0 there as "no host".
 - **Transmit only.** The protocol has a host-to-target direction, but nothing
   here has been verified for it, so `read()` always returns -1.
-- Seven bytes go per frame, and the probe has to take each one before the next
-  is written - it is not fast, and it is not meant to replace a UART for bulk
-  output.
+- Seven bytes go per frame - it is not fast, and it is not meant to replace a
+  UART for bulk output. Drops are not marked.
 - The instance costs nothing unless a sketch mentions it.
 
 ## Examples

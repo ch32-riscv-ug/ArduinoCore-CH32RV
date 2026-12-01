@@ -115,14 +115,14 @@
 - 決めたこと: DMSeq・DMDATA・SDI は待たない（送りの置き場＋呼び出しのたびと SysTick 1 ms ごとの見回り）。host がいない間は捨てる。
   いる間に置き場があふれたら、空くまで待つ（UART と同じ。案 B）。RTT は外した（済）。SerialUSB の待ちは 250 ms（済）。DMDATA は
   コアに残し、ch32rv の Auto にも入れる（読むだけで形式を見分ける）。
-- [ ] 試作（scratchpad の dmseq2/tree、未コミット）: core の tick hook、待たない SerialDMSeq / SerialDMDATA / SerialSDI。ベンチで
+- [x] 試作（scratchpad の dmseq2/tree）を本流に入れた（2026-12-01）: core の tick hook、待たない SerialDMSeq / SerialDMDATA / SerialSDI。ベンチで
   console-dmdata・console-sdi・selfcheck・runtime・selfbus が V203（OEP）・V307（LinkE）・V003（OEP）で通った。止まり 1〜4 µs、
   1 行 12〜21 µs、閉じて開き直しても止まり無し、最初の行のかけら無し。
-- [ ] [ch32rv] の host 側の試作と組み合わせた測定で残った 2 件: (1) V307 + LinkE の DMDATA / SDI で、閉じている間に hart が止まって
+- [x] [ch32rv] の host 側の試作と組み合わせた測定で残った 2 件（(1) は debug module が無効の間 0 に読める件を読み返しで直し、18.7 秒は SysTick のやり直しの不具合で直した。(2) は LinkE が溜めた UART の古い行で [ch32rv] が直した）: (1) V307 + LinkE の DMDATA / SDI で、閉じている間に hart が止まって
   いたような gap（18.7 秒）。0.43.0 と UART での測定では再現せず。LinkE のファームが ch32rv のいない間も郵便受けを取っている
   （SDI・DMDATA の alive() が 1 のまま、CDC には出ない）ことが分かった。(2) DMSeq の書き込み直後の最初の行のごみ。0.43.0 では
   再現せず。どちらも [ch32rv] の build と比べてもらっている。
-- [ ] 片付いたら: 試作を本流に入れる、README（3 つ）・debug-output・CHANGELOG を書き直す、[oep] に DMSeq の仕様の文面
+- [ ] 残り（本流と README・debug-output・CHANGELOG は済）: [oep] に DMSeq の仕様の文面
   （D、host の要件: 閉じたらすぐ答えをやめる・答えの間隔を判定の 100 ms より十分短く）を頼む、ch32rv の版はリリース前に確かめる。
 
 ## 未実装の機能（一番先にやる。2026-11-14 ユーザー）

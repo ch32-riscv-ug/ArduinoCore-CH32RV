@@ -1,6 +1,7 @@
 #include "SerialSDI.h"
 
 #include "Arduino.h"
+#include "internal/ch32rv_tick_hook.h"
 
 using namespace arduino;
 
@@ -21,43 +22,125 @@ static volatile uint32_t *const CH32RV_DM_DATA0 =
 static volatile uint32_t *const CH32RV_DM_DATA1 =
     (volatile uint32_t *)(CH32RV_DM_DATA0_ADDR + 4u);
 
-/* One frame: wait for DATA0 to read back zero - the probe saying it took the
- * last one - then write the payload high and the length low. Seven bytes is
- * what the two words hold once the length has taken a byte. */
-static bool sdi_frame(const uint8_t *b, size_t n)
+uint8_t CH32RVSerialSDI::tx_used(void) const
 {
-    uint32_t spin = CH32RV_SDI_SPIN;
-    while (*CH32RV_DM_DATA0 != 0u) {
-        if (--spin == 0u) {
-            return false;
-        }
-    }
+    const uint8_t h = _tx_head, t = _tx_tail;
+    return (uint8_t)(h >= t ? h - t : sizeof(_tx) - t + h);
+}
+
+/* The next frame from the queue: payload high, the length low (1..7 bytes). */
+void CH32RVSerialSDI::post(void)
+{
     uint8_t p[7] = {0, 0, 0, 0, 0, 0, 0};
-    for (size_t k = 0; k < n; k++) {
-        p[k] = b[k];
+    uint8_t n = 0;
+    uint8_t t = _tx_tail;
+    const uint8_t hd = _tx_head;
+    while (n < 7u && t != hd) {
+        p[n++] = _tx[t];
+        t = (uint8_t)(t + 1u >= sizeof(_tx) ? 0u : t + 1u);
     }
-    *CH32RV_DM_DATA1 = (uint32_t)p[3] | ((uint32_t)p[4] << 8) |
-                     ((uint32_t)p[5] << 16) | ((uint32_t)p[6] << 24);
-    *CH32RV_DM_DATA0 = (uint32_t)n | ((uint32_t)p[0] << 8) |
-                     ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 24);
-    return true;
+    if (n == 0) {
+        return;
+    }
+    _tx_tail = t;
+    _w1 = (uint32_t)p[3] | ((uint32_t)p[4] << 8) | ((uint32_t)p[5] << 16) | ((uint32_t)p[6] << 24);
+    _w0 = (uint32_t)n | ((uint32_t)p[0] << 8) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 24);
+    *CH32RV_DM_DATA1 = _w1;
+    *CH32RV_DM_DATA0 = _w0;
+    _left = true;
+    _left_ms = millis();
+    /* Read back at once: a debug module that is not active (a WCH-LinkE lets it
+     * go between sessions; a V4 with nothing attached) keeps nothing and reads
+     * 0 - which would otherwise look like a host taking every frame. A host
+     * takes a frame microseconds later at the earliest, so ours is still there
+     * when one is. */
+    if (*CH32RV_DM_DATA0 == 0u) {
+        _left = false;
+        _present = false;
+        _tx_tail = _tx_head;           /* nobody: drop what waits */
+    }
+}
+
+/* One look at data0; never waits. Zero: the host took what was left (it is
+ * present) - the next frame goes up. Ours: not taken yet; past
+ * CH32RV_SDI_PRESENT_MS the host is gone and the queue is dropped, the frame
+ * staying for a host to come. Something else (what a probe attach left): ours
+ * goes back. */
+void CH32RVSerialSDI::pump(void)
+{
+    const uint32_t w = *CH32RV_DM_DATA0;
+    if (w == 0u) {
+        if (_left) {
+            _left = false;
+            _present = true;
+        }
+        post();
+        return;
+    }
+    if (!_left) {
+        return;                        /* not ours and nothing of ours to restore */
+    }
+    if (w != _w0) {
+        *CH32RV_DM_DATA1 = _w1;
+        *CH32RV_DM_DATA0 = _w0;
+        return;
+    }
+    if (_present && (uint32_t)(millis() - _left_ms) > CH32RV_SDI_PRESENT_MS) {
+        _present = false;
+        _tx_tail = _tx_head;
+    }
+}
+
+void CH32RVSerialSDI::pump_call(void)
+{
+    _busy = true;
+    __asm__ volatile ("" ::: "memory");
+    pump();
+    __asm__ volatile ("" ::: "memory");
+    _busy = false;
+}
+
+static void sdi_tick(void)
+{
+    SerialSDI.tick();
 }
 
 void CH32RVSerialSDI::begin(unsigned long baudrate, uint16_t config)
 {
     (void)baudrate;
     (void)config;
+    ch32rv_tick_hook = nullptr;
     /* Claim the mailbox. Whatever an earlier session left in it would
-     * otherwise be read as a frame. */
+     * otherwise read as a frame. */
     *CH32RV_DM_DATA0 = 0;
+    _tx_head = _tx_tail = 0;
+    _left = false;
+    _present = false;
     _started = true;
+    ch32rv_tick_hook = sdi_tick;
     ch32rv_log_offer(this);     /* the newest port takes the log (ch32rv_log.h) */
 }
 
 void CH32RVSerialSDI::end()
 {
     ch32rv_log_withdraw(this);
+    ch32rv_tick_hook = nullptr;
     _started = false;
+}
+
+void CH32RVSerialSDI::flush(void)
+{
+    if (_started) {
+        pump_call();
+    }
+}
+
+int CH32RVSerialSDI::availableForWrite(void)
+{
+    if (!_started) {
+        return 0;
+    }
+    return (int)(sizeof(_tx) - 1u - tx_used());
 }
 
 size_t CH32RVSerialSDI::write(uint8_t c)
@@ -65,26 +148,58 @@ size_t CH32RVSerialSDI::write(uint8_t c)
     return write(&c, 1);
 }
 
+/* Queues what fits. With no host only what fills one frame is kept (it waits
+ * in data0 for a host to come); the rest is dropped at once. While a host is
+ * present and the queue is full, it waits for room at the host's pace; if the
+ * host goes away meanwhile, the wait ends when it is found gone
+ * (CH32RV_SDI_PRESENT_MS, counted in polls where interrupts are masked) and
+ * the rest is dropped. Returns the bytes taken, dropped ones too. */
 size_t CH32RVSerialSDI::write(const uint8_t *buffer, size_t size)
 {
-    if (!_started) {
+    if (!_started || size == 0) {
         return 0;
     }
-    size_t sent = 0;
-    while (sent < size) {
-        size_t chunk = size - sent;
-        if (chunk > 7u) {
-            chunk = 7u;
+    pump_call();
+    const uint32_t limit = (uint32_t)((uint64_t)F_CPU / 1000u / 8u * CH32RV_SDI_PRESENT_MS);
+    size_t i = 0;
+    while (i < size) {
+        if (!_present && _left) {
+            break;                     /* no host, and a frame already waits for one */
         }
-        if (!sdi_frame(buffer + sent, chunk)) {
-            return sent;          /* nobody is collecting; drop the rest */
+        uint8_t h = _tx_head;
+        const uint8_t t = _tx_tail;
+        for (; i < size; i++) {
+            const uint8_t next = (uint8_t)(h + 1u >= sizeof(_tx) ? 0u : h + 1u);
+            if (next == t) {
+                break;
+            }
+            _tx[h] = buffer[i];
+            h = next;
         }
-        sent += chunk;
+        __asm__ volatile ("" ::: "memory");
+        _tx_head = h;
+        pump_call();
+        if (i == size || !_present) {
+            if (!_present) {
+                _tx_tail = _tx_head;   /* no host: only the frame left in data0 stays */
+            }
+            break;
+        }
+        uint32_t spins = 0;
+        while (_present && tx_used() >= sizeof(_tx) - 1u) {
+            pump_call();
+            if (++spins >= limit) {
+                _present = false;
+            }
+        }
+        if (!_present) {
+            _tx_tail = _tx_head;
+            break;
+        }
     }
-    return sent;
+    return size;
 }
 
 /* Its own translation unit, and one a sketch only reaches by including the
- * header - which is where the cost is: the global object's vtable keeps every
- * virtual alive whether or not the sketch calls one. */
+ * header. */
 arduino::CH32RVSerialSDI SerialSDI;

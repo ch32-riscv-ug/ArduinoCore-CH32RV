@@ -11,6 +11,12 @@ CH32RV では UART と debug interface を使う複数の `Print` / `Stream` を
 
 API の buffer size、`printf()`、同時使用制約は各 library の README を正本とします。
 
+**郵便受けの経路は host を待ちません**（2026-12-01 から）。`SerialSDI`・`SerialDMDATA`・`SerialDMSeq` は、書いたものを送りの
+バッファに積んですぐ戻り、郵便受けは呼び出しのたびと SysTick の割り込みで 1 ms ごとに見ます。host（monitor を開いた
+ch32rv・OEP の probe）がいない間は、書いたものをすぐ捨てます（いるかどうかは、最後に答えてから 100 ms 以内かで決めます）。
+host がいる間にバッファがあふれたときだけ、`Serial` が線の速さで待つのと同じように、host が取るのを待ちます。monitor を
+閉じても、スケッチは止まりません。`SerialDMSeq` は、捨てた後の最初のフレームに印（D）を付けるので、切れた行が分かります。
+
 **どれを使うか:**
 
 1. **UART が使えるなら `Serial`。** debug interface に attach しないので、target に何も起きません。

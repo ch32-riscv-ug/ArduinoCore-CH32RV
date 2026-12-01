@@ -1,6 +1,7 @@
 #include "SerialDMDATA.h"
 
 #include "Arduino.h"
+#include "internal/ch32rv_tick_hook.h"
 
 using namespace arduino;
 
@@ -20,7 +21,6 @@ static volatile uint32_t *const CH32RV_DM_DATA1 =
 
 /* The status word is the low byte of data0. */
 #define ST_PENDING 0x80u          /* we left a frame; the host has not taken it */
-#define ST_TIMEOUT 0x40u          /* we gave up waiting for a host */
 #define ST_COUNT   0x3fu          /* byte count, biased by 4 */
 #define ST_BIAS    4u
 
@@ -32,34 +32,68 @@ static volatile uint32_t *const CH32RV_DM_DATA1 =
 /* The most a host frame can carry, which is what "room to take one" means. */
 #define RX_FRAME 3u
 
-uint8_t CH32RVSerialDMDATA::buffered(void) const
+uint8_t CH32RVSerialDMDATA::rx_used(void) const
 {
-    return (uint8_t)(_tail >= _head ? _tail - _head
-                                    : sizeof(_rx) - _head + _tail);
+    const uint8_t h = _rx_head, t = _rx_tail;
+    return (uint8_t)(t >= h ? t - h : sizeof(_rx) - h + t);
 }
 
-/* Take the host's bytes out of data0, and invite the next three.
- *
- * The invitation is the point: the host only writes the word after it has
- * taken something out of it, so a target that never leaves anything there
- * never hears anything either. Leaving the empty frame is what a sketch that
- * only reads still does, once per poll.
- *
- * With no room to put a frame we leave it in the register and say nothing,
- * which stops the host: it cannot write again until we answer. That is the
- * flow control. It only goes wrong if write() overwrites the word first, which
- * is why the buffer exists at all. */
-void CH32RVSerialDMDATA::poll(void)
+uint8_t CH32RVSerialDMDATA::tx_used(void) const
 {
-    if (sizeof(_rx) - 1u - buffered() < RX_FRAME) {
-        return;                   /* no room for a whole frame */
-    }
-    uint32_t word = *CH32RV_DM_DATA0;
+    const uint8_t h = _tx_head, t = _tx_tail;
+    return (uint8_t)(h >= t ? h - t : sizeof(_tx) - t + h);
+}
+
+/* Leave a word for the host: data1 first, then data0, whose bit 7 hands it over. */
+void CH32RVSerialDMDATA::leave(uint32_t w0, uint32_t w1)
+{
+    _w0 = w0;
+    _w1 = w1;
+    *CH32RV_DM_DATA1 = w1;
+    *CH32RV_DM_DATA0 = w0;
+    _repost_ms = millis();
+    /* Read back at once: a debug module that is not active (a WCH-LinkE lets it
+     * go between sessions; a V4 with nothing attached) keeps nothing and reads
+     * 0, which the next look would take for the host's answer. */
+    _dm_live = *CH32RV_DM_DATA0 != 0u;
+}
+
+/* One look at the mailbox; never waits. From the SysTick hook (once a
+ * millisecond) and from the calls; a call sets _busy and the interrupt keeps
+ * off meanwhile.
+ *
+ * - Bit 7 clear: the host took what we left (and may have written up to three
+ *   bytes back, its count biased by 4). The host is present. Its bytes go to
+ *   the receive queue - when there is no room for them the word is left as it
+ *   is, which stops the host until read() makes room (the flow control) - and
+ *   the next word goes up: up to seven queued bytes, or the empty invitation.
+ * - Bit 7 set and ours: not taken yet. Past CH32RV_DMDATA_PRESENT_MS the host
+ *   is gone and the queue is dropped; the word stays, for a host to come.
+ * - Bit 7 set and not ours: what a probe attach left (0xffffffff): ours goes
+ *   back, at most once a millisecond. */
+void CH32RVSerialDMDATA::pump(void)
+{
+    const uint32_t now = millis();
+    const uint32_t word = *CH32RV_DM_DATA0;
     if (word & ST_PENDING) {
-        return;                   /* our own frame, still waiting to be taken */
+        if (word != _w0) {
+            if (now != _repost_ms) {
+                leave(_w0, _w1);
+            }
+        } else if (_present && (uint32_t)(now - _taken_ms) > CH32RV_DMDATA_PRESENT_MS) {
+            _present = false;          /* the host is gone: drop what waits */
+            _tx_tail = _tx_head;
+        }
+        return;
     }
-    if (_left) {
-        _host = true;             /* it cleared the word we left: a host is here */
+    if (word == 0u && !_dm_live) {
+        /* Not an answer: the debug module keeps nothing. No host. */
+        _present = false;
+        _tx_tail = _tx_head;
+        if (now != _repost_ms) {
+            leave(_w0, _w1);           /* try again: a probe may attach */
+        }
+        return;
     }
     uint32_t n = word & ST_COUNT;
     if (n > ST_BIAS) {
@@ -67,47 +101,71 @@ void CH32RVSerialDMDATA::poll(void)
         if (n > RX_FRAME) {
             n = RX_FRAME;
         }
-        for (uint32_t k = 0; k < n; k++) {
-            _rx[_tail] = (uint8_t)(word >> (8u * (k + 1u)));
-            _tail = (uint8_t)(_tail + 1u >= sizeof(_rx) ? 0u : _tail + 1u);
+        if (sizeof(_rx) - 1u - rx_used() < n) {
+            return;                    /* no room: hold the host off */
         }
+        uint8_t t = _rx_tail;
+        for (uint32_t k = 0; k < n; k++) {
+            _rx[t] = (uint8_t)(word >> (8u * (k + 1u)));
+            t = (uint8_t)(t + 1u >= sizeof(_rx) ? 0u : t + 1u);
+        }
+        _rx_tail = t;
     }
-    *CH32RV_DM_DATA0 = ST_EMPTY;
-    _left = true;
+    _taken_ms = now;
+    _present = true;
+    uint8_t p[7] = {0, 0, 0, 0, 0, 0, 0};
+    uint8_t m = 0;
+    uint8_t t = _tx_tail;
+    const uint8_t hd = _tx_head;
+    while (m < 7u && t != hd) {
+        p[m++] = _tx[t];
+        t = (uint8_t)(t + 1u >= sizeof(_tx) ? 0u : t + 1u);
+    }
+    _tx_tail = t;
+    leave((ST_PENDING | (uint32_t)(m + ST_BIAS)) | ((uint32_t)p[0] << 8) |
+              ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 24),
+          (uint32_t)p[3] | ((uint32_t)p[4] << 8) | ((uint32_t)p[5] << 16) |
+              ((uint32_t)p[6] << 24));
 }
 
-uint32_t CH32RVSerialDMDATA::waitPolls(void) const
+void CH32RVSerialDMDATA::pump_call(void)
 {
-    const uint64_t per_ms = (uint64_t)F_CPU / 1000u / CH32RV_DMDATA_CYCLES_PER_POLL;
-    const uint64_t polls =
-        per_ms * (_host ? CH32RV_DMDATA_HOST_WAIT_MS : CH32RV_DMDATA_WAIT_MS);
-    return polls > 0xffffffffu ? 0xffffffffu : (polls ? (uint32_t)polls : 1u);
+    _busy = true;
+    __asm__ volatile ("" ::: "memory");
+    pump();
+    __asm__ volatile ("" ::: "memory");
+    _busy = false;
 }
 
-bool CH32RVSerialDMDATA::alive(void)
+static void dmdata_tick(void)
 {
-    return (*CH32RV_DM_DATA0 & (ST_PENDING | ST_TIMEOUT)) != (ST_PENDING | ST_TIMEOUT);
+    SerialDMDATA.tick();
 }
 
 void CH32RVSerialDMDATA::begin(unsigned long baudrate, uint16_t config)
 {
     (void)baudrate;
     (void)config;
-    /* Claim the mailbox. Whatever an earlier session left in it would
-     * otherwise be read as a frame - including a latched timeout. */
-    *CH32RV_DM_DATA0 = 0;
-    _head = 0;
-    _tail = 0;
-    _left = false;
-    _host = false;
+    ch32rv_tick_hook = nullptr;
+    _rx_head = _rx_tail = 0;
+    _tx_head = _tx_tail = 0;
+    _present = false;
+    _taken_ms = millis();
+    /* Claim the mailbox with the empty invitation: what a host takes first, and
+     * how it tells this framing from the others. Whatever an earlier session
+     * left is overwritten. */
+    leave(ST_EMPTY, 0);
     _started = true;
+    ch32rv_tick_hook = dmdata_tick;
     ch32rv_log_offer(this);     /* the newest port takes the log (ch32rv_log.h) */
 }
 
 void CH32RVSerialDMDATA::end()
 {
     ch32rv_log_withdraw(this);
+    ch32rv_tick_hook = nullptr;
     _started = false;
+    _present = false;
 }
 
 int CH32RVSerialDMDATA::available(void)
@@ -115,36 +173,39 @@ int CH32RVSerialDMDATA::available(void)
     if (!_started) {
         return 0;
     }
-    poll();
-    return buffered();
+    pump_call();
+    return rx_used();
 }
 
 int CH32RVSerialDMDATA::peek(void)
 {
-    return available() > 0 ? _rx[_head] : -1;
+    return available() > 0 ? _rx[_rx_head] : -1;
 }
 
 int CH32RVSerialDMDATA::read(void)
 {
-    int c = peek();
+    const int c = peek();
     if (c >= 0) {
-        _head = (uint8_t)(_head + 1u >= sizeof(_rx) ? 0u : _head + 1u);
+        const uint8_t h = _rx_head;
+        _rx_head = (uint8_t)(h + 1u >= sizeof(_rx) ? 0u : h + 1u);
     }
     return c;
 }
 
+/* Never waits: one look, so what is queued starts moving. */
 void CH32RVSerialDMDATA::flush(void)
 {
-    if (!_started) {
-        return;
+    if (_started) {
+        pump_call();
     }
-    /* Bounded: with no host attached the frame is never taken, and waiting for
-     * that would never end. */
-    for (uint32_t spin = waitPolls(); spin != 0u; spin--) {
-        if ((*CH32RV_DM_DATA0 & ST_PENDING) == 0u) {
-            return;
-        }
+}
+
+int CH32RVSerialDMDATA::availableForWrite(void)
+{
+    if (!_started || !_present) {
+        return 0;
     }
+    return (int)(sizeof(_tx) - 1u - tx_used());
 }
 
 size_t CH32RVSerialDMDATA::write(uint8_t c)
@@ -152,55 +213,55 @@ size_t CH32RVSerialDMDATA::write(uint8_t c)
     return write(&c, 1);
 }
 
-/* One frame: wait for the host to clear bit 7 - it saying it took the last one
- * - then write the payload. data1 holds bytes four to seven, data0 the first
- * three above the status byte, which is why seven is the limit. */
+/* Queues what fits. With no host the bytes are dropped at once. While a host
+ * is present and the queue is full, it waits for room at the host's pace; if
+ * the host goes away meanwhile, the wait ends when it is found gone
+ * (CH32RV_DMDATA_PRESENT_MS, counted in polls where interrupts are masked and
+ * millis() stands still) and the rest is dropped. Returns the bytes taken,
+ * dropped ones too. */
 size_t CH32RVSerialDMDATA::write(const uint8_t *buffer, size_t size)
 {
-    if (!_started || !alive()) {
+    if (!_started || size == 0) {
         return 0;
     }
-    size_t sent = 0;
-    while (sent < size) {
-        uint32_t word;
-        uint32_t spin = waitPolls();
-        while ((word = *CH32RV_DM_DATA0) & ST_PENDING) {
-            if (--spin == 0u) {
-                /* Nobody is collecting. Mark it so the next write is free
-                 * instead of spinning again; a host that attaches later
-                 * clears the word and printing resumes. */
-                *CH32RV_DM_DATA0 = word | ST_TIMEOUT;
-                _host = false;
-                return sent;
+    pump_call();
+    if (!_present) {
+        return size;
+    }
+    /* One poll measured about 10 cycles on CH32V003; 8 is assumed. */
+    const uint32_t limit = (uint32_t)((uint64_t)F_CPU / 1000u / 8u * CH32RV_DMDATA_PRESENT_MS);
+    size_t i = 0;
+    while (i < size) {
+        uint8_t h = _tx_head;
+        const uint8_t t = _tx_tail;
+        for (; i < size; i++) {
+            const uint8_t next = (uint8_t)(h + 1u >= sizeof(_tx) ? 0u : h + 1u);
+            if (next == t) {
+                break;
+            }
+            _tx[h] = buffer[i];
+            h = next;
+        }
+        __asm__ volatile ("" ::: "memory");
+        _tx_head = h;
+        pump_call();
+        if (i == size) {
+            break;
+        }
+        uint32_t spins = 0;
+        while (_present && tx_used() >= sizeof(_tx) - 1u) {
+            pump_call();
+            if (++spins >= limit) {
+                _present = false;
             }
         }
-        if (_left) {
-            _host = true;         /* the frame we left was taken */
+        if (!_present) {
+            break;
         }
-        /* The wait is also where incoming bytes turn up. Taking them here is
-         * what keeps a printing sketch from writing over them. */
-        poll();
-
-        size_t chunk = size - sent;
-        if (chunk > 7u) {
-            chunk = 7u;
-        }
-        uint8_t p[7] = {0, 0, 0, 0, 0, 0, 0};
-        for (size_t k = 0; k < chunk; k++) {
-            p[k] = buffer[sent + k];
-        }
-        *CH32RV_DM_DATA1 = (uint32_t)p[3] | ((uint32_t)p[4] << 8) |
-                         ((uint32_t)p[5] << 16) | ((uint32_t)p[6] << 24);
-        *CH32RV_DM_DATA0 = (ST_PENDING | (uint32_t)(chunk + ST_BIAS)) |
-                         ((uint32_t)p[0] << 8) | ((uint32_t)p[1] << 16) |
-                         ((uint32_t)p[2] << 24);
-        _left = true;
-        sent += chunk;
     }
-    return sent;
+    return size;
 }
 
 /* Its own translation unit, and one a sketch only reaches by including the
- * header - which is where the cost is: the global object's vtable keeps every
- * virtual alive whether or not the sketch calls one. */
+ * header. */
 arduino::CH32RVSerialDMDATA SerialDMDATA;

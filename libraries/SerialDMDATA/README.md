@@ -46,20 +46,15 @@ other as noise. Pick by the tool you have:
 | **`SerialDMDATA`** | **ch32rv monitor --source dmdata, minichlink** | **two-way** | **none** |
 
 
-## Receiving needs the sketch to poll
+## Receiving and the host's turn
 
-The host only writes the register **after it has taken something out of it**,
-so a sketch that never leaves anything there never hears anything either.
-`available()` handles that: it takes what arrived and leaves an empty frame
-behind as the invitation for the next three bytes. Calling it in `loop()` is
-what makes the channel two-way.
-
-What arrives is parked in a 16-byte buffer (`CH32RV_DMDATA_RX_SIZE`), and the
-host is held off once there is no room for another frame. The buffer is what
-makes an echo loop work at all: the register holds one frame, and the sketch's
-own next `print()` overwrites it, so a receive buffer is required to retain
-input. A sketch that prints far more than it reads can
-still overrun it - `available()` often enough is the cure.
+The host only writes the register **after it has taken something out of it**.
+The library keeps the mailbox busy for it - the next queued bytes, or the empty
+invitation for three more - and looks at it once a millisecond from the SysTick
+interrupt as well as in every call, so input comes in even while the sketch
+calls nothing. What arrives is parked in a 16-byte buffer
+(`CH32RV_DMDATA_RX_SIZE`), and the host is held off while there is no room for
+another frame; `read()` makes room.
 
 ## Changing where printf() goes
 
@@ -74,25 +69,27 @@ Only **stdio** follows. The name `Serial` is fixed at compile time, so
 
 ## Worth knowing
 
-- **Nothing hangs when no host is attached.** A write waits a bounded time for
-  the probe to take the previous frame, then gives up - and *latches* that in
-  the status word, so every write after it is free instead of spinning again.
-  `alive()` reports that state, and it clears itself when a host attaches.
-- **A slow host does not lose lines.** The wait is short (`CH32RV_DMDATA_WAIT_MS`,
-  20 ms) until a host has taken something, and long (`CH32RV_DMDATA_HOST_WAIT_MS`,
-  1 s) after, so a probe that polls late - several probes over USB/IP at once -
-  is waited for instead of having frames dropped. Both are counted in register
-  polls, not by `millis()`, so they still end with interrupts masked.
+- **It never waits for a host that is not there.** `write()` queues into a
+  64-byte buffer (`CH32RV_DMDATA_TX_SIZE`) and returns. A host counts as present
+  while it keeps taking what is left (the last within `CH32RV_DMDATA_PRESENT_MS`,
+  100 ms - measured, not waited for). With no host, writes and the queue are
+  dropped at once; `alive()` says which it is.
+- **While a host is present, a full queue waits** for room at the host's pace,
+  as `Serial` waits for the wire. If the host goes away meanwhile, the wait ends
+  when it is found gone and the rest is dropped.
+- **Drops are not marked.** The framing has no sequence number, so a cut line
+  cannot be told from a whole one - SerialDMSeq can.
+- A debug module that is not active (a WCH-LinkE lets it go between sessions)
+  keeps nothing and reads 0; the library reads its word back right after
+  leaving it and takes a 0 there as "no host", not as the host's answer.
+- `flush()` does not wait. The look once a millisecond costs a few microseconds
+  of interrupt time.
 - **The address differs per family** (`0xE00000F4` on V2, `0xE0000340` on most
   V3, `0xE0000380` on V4 and V103). The board states it, from
   `ch32-device-data`'s `evidence/debug_data.csv`, so there is nothing to
   configure.
-- RAM is used by the instance, its vtable and the receive buffer. Configure the
-  receive-buffer size with `CH32RV_DMDATA_RX_SIZE`.
 - Seven bytes per handshake is not fast. It is a tracing channel, not a
   replacement for a UART carrying real data.
-- Including it links the instance and its vtable even if the sketch never calls
-  a method.
 
 ## examples
 
