@@ -24,9 +24,10 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
   from a pin: `setPins(dp, dm, dpu)` drives dpu high to attach). A board with its own USB pins (the variant's
   `PIN_USB_DP` / `PIN_USB_DM`; the UIAPduino's PD3 / PD4) needs no `setPins()`.
 - Talking to a host is checked on the UIAPduino (V003, PD3 / PD4). On a V006 (v006k8u6) and a plain V003 (v003f4p6),
-  with no host, the sending side alone (2026-12-02): the send routine put out a NAK and a DATA1 with stuffed bits, an OEP
-  probe captured them at 80 MHz, WireSkein's USB decoding read every one right, and the cells' edges moved 9-25 ns peak
-  to peak on the V006 and 11-17 ns on the V003 (the capture's step: 12.5 ns). Receiving is not checked there. M007,
+  with no host, the sending side alone (2026-12-02): the send routine put out 8-byte DATA of all 0s, all 0xFF and mixed
+  bytes, an OEP probe captured them at 80 MHz, WireSkein's USB decoding read every one right, and the cells' edges moved
+  17-26 ns peak to peak on the V006 and 13-20 ns on the V003 (the capture's step: 12.5 ns; a cycle is 20.8 ns).
+  Receiving is not checked there. M007,
   V002, V004, V005 and V007 are built only.
 - SerialSoftUSB owns the EXTI 7..0 vector. `attachInterrupt()` on another pin of it still works: the USB interrupt hands
   those lines to the core's dispatch when it ends (late by the USB work).
@@ -59,26 +60,33 @@ a full queue waits until there is room (as SerialDMSeq does).
 - Decide (in the interrupt, in packet order): it checks the token's address, follows the data toggle (DATA0 / DATA1)
   and numbers each SETUP. OUT DATA goes into a ring of four slots (a toggle seen before gets its ACK and is dropped);
   an IN takes the ready one of three slots, and the ACK moves to the next. NAK only when the slots are full or empty.
-- Work (the software interrupt, a level lower): unstuffing, CRCs, requests and building the next 8-byte replies ahead,
-  as soon as a slot frees. Byte tables take 8 bits at once where no six ones can run (the V003 has no divide
-  instruction; dividing per bit cost 15000 cycles a packet).
-- Send: a reply starts 118 cycles after the host packet's EOP was seen, a cell every 32 cycles by SysTick. Each cell
-  is written on the same cycle every time: the wait's overshoot (0..7 cycles) takes that many nops off. With the wait
-  loop's 0..4 cycles of wobble left in, a hub's transaction translator lost about 3 % of packets, and two cycles more
-  of it stopped enumeration (2026-12-02). On a V006 the three instructions loading the next word (every 31 cells)
-  ran past a cell's budget and that cell came about 8 cycles late; the wait now holds its time less 8 and the sled's
-  address is loaded before the loop, fewer instructions a cell. The EOP's SE0 and J are written the same way: after a plain wait the last
-  cell came out 1..5 cycles short and hosts behind a hub refused most packets. After DATA it stays in the interrupt
-  for the host's ACK.
+- Work (the software interrupt, a level lower): CRCs, requests and putting the next 8-byte replies in the slots ahead,
+  as soon as a slot frees. The CRC goes by a byte table (512 B of flash); a frame's 8 bytes take one pass that makes
+  the frame's CRC and the USB one and packs 4 words (about 900 cycles a chunk). RV32EC has no multiply either, and
+  the compiler turned a slot's address (x20, x5) back into calls to `__mulsi3`: a shift behind an optimisation
+  barrier now.
+- Send: a slot holds the 12 bytes from the SYNC to the CRC; the NRZI and the bit stuffing are made as the cells go out
+  (as rv003usb does; the work used to build 8 bytes into cells, about 2000 cycles a chunk, too late for the host's
+  next IN, and NAKs went on). A cell's work is 7 instructions for a 0 and a 1 alike; after a sixth 1 a 0 is put into
+  the bits and goes out next as any 0. A reply starts 118 cycles after the host packet's EOP was seen, a cell every
+  32 cycles by SysTick. Each cell is written on the same cycle every time: the wait's overshoot (0..7 cycles) takes
+  that many nops off. With the wait loop's 0..4 cycles of wobble left in, a hub's transaction translator lost about
+  3 % of packets, and two cycles more of it stopped enumeration (2026-12-02). A trial with 10 instructions a cell made
+  cells 1.9 % long through a run of 0s. The EOP's SE0 and J are written the same way: after a plain wait the last cell
+  came out 1..5 cycles short and hosts behind a hub refused most packets. After DATA it stays in the interrupt for
+  the host's ACK.
+- At the interrupt's exit this vector's pending bit is cleared: the edges that went by while it ran (the packet's
+  own, the EOP's, those of our reply) left it pending, and an empty interrupt of about 460 cycles followed every
+  packet, eating the work's time. An edge after the clear makes it pending again.
 - HSI: the keep-alive (an SE0 each millisecond) is timed; away from 48000 cycles, HSITRIM moves one step.
 - Interrupt priorities: USB (EXTI 7..0) the most urgent, SysTick, USART1 and the software interrupt one level below
   (`ch32rv_priority.h`). Adding long work at the top level breaks USB.
 - Bit stuffing is undone inside the receive loop too (the bit after six 1s is not stored): the bits arrive as bytes
   and the work's unstuffing (about 1170 cycles) is gone. SET 1.8 ms (2.0-2.5 before), the bench's softusb 10917 B/s
   (2026-12-02, UIAPduino). Whether this loop fits a bit's budget on V00x and others is not checked (receiving is not).
-- RAM: about 670 bytes of time-critical code (receive, send, the wait for an ACK) run from RAM; deciding, the
-  keep-alive and the bus reset from flash. The echo's deepest stack was 336 bytes (Stack Size's default 512 B is
-  enough; 320 B and less overflowed).
+- RAM: about 900 bytes of time-critical code (receive, send, the wait for an ACK) run from RAM; deciding, the
+  keep-alive and the bus reset from flash. With Stack Size's default 512 B that is 1988 of a V003's 2048 B
+  (2026-12-02); with counters added the echo ran on a 320 B stack.
 
 ## The convention (frames)
 
@@ -103,14 +111,18 @@ frame) then GET_REPORT (the device's). Both ways the same layout:
 
 ## Checked (UIAPduino behind a USB 2.0 hub's transaction translator)
 
-- 2026-12-02: the bench's softusb case (an 8000-byte echo through pyusb) runs at 3826 B/s with no transfer failing;
-  experiments (4000-byte echoes, three runs) had no failed SET or GET, a 64-byte SET in 2.1-2.4 ms and a GET in
-  2.8-3.1 ms. Against the earlier build (1105-1288 B/s, SET 6.2 ms, GET 9.1 ms, a few percent of control transfers
-  failing with Pipe) the changes are the steady cells, building without division, how the toggle is followed and the
-  number of slots. CMD `B` into the bootloader (0.37-0.59 s) passed three times out of three.
-- rv003usb's demo_hidapi on the same port (255-byte reports, all handled in its interrupt): SET 5.0 ms, GET 4.5 ms, no
-  failures. A transaction still takes about twice rv003usb's: the NAKs at a GET's start (until the SETUP is handled
-  and the first 8 bytes are built) remain.
+- 2026-12-02: echoes (pyusb, 20000 bytes three times, 100000 once) at 13.7-15.7 KB/s each way, no transfer failing; a
+  64-byte SET in 1.6 ms and a GET in 1.7 ms (medians). The bench's softusb case passes. CMD `B` into the bootloader
+  (0.37-0.59 s) passed three times out of three (before the transmitter was rebuilt).
+- rv003usb's demo_hidapi on the same port (all handled in its interrupt), made to SET and GET the same 64-byte
+  reports: SET 1.5-1.6 ms, GET 1.3-1.4 ms, 18.7-20.7 KB/s each way (63 bytes of payload); with 255-byte reports
+  25.3 KB/s. A SET (10 transactions) is as fast, about 155 us a transaction (rv003usb about 147 us). The difference
+  is a GET's start: the host's first IN comes about 20 us after its SETUP, before the first 8 bytes - the room among
+  them - can be ready, and gets one NAK (about 65 us to the next IN). Making them ahead tells an old room (tried: the
+  host could send 4-6 bytes a frame, 9.3-9.7 KB/s); doing better means moving the length and the room to the frame's
+  end, in the convention.
+- Before the NRZI and stuffing were made as the cells go out (the morning of 2026-12-02): 8.5-11 KB/s each way, about
+  nine NAKs a GET. Against the build before that (1105-1288 B/s, a few percent of control transfers failing with
+  Pipe) the changes are the steady cells, how the toggle is followed and the number of slots.
 - The receive and send queues are 64 bytes each (`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`, powers of
-  two); a frame carries up to one less. 32 bytes gave 5.1-5.3 KB/s each way, 64 bytes 8.5-9.0 KB/s (2026-12-02, an
-  8000-byte echo). On a V003 that and the 512 B stack come to about 1890 of the 2048 B of RAM.
+  two); a frame carries up to one less.

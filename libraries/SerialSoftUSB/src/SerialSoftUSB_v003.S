@@ -10,18 +10,20 @@
  * Receive by sampling, as a USB receiver does: on D-'s falling edge (J -> K,
  * the SYNC) follow the SYNC's changes, take the time of its last one (to K),
  * and sample every 32 cycles from the middle of PID bit 0, one NRZI bit a
- * sample (1 = no change), packed into words; an SE0 sample ends the packet.
- * The bit clock is HSI, kept on the host's clock by the keep-alive: its SE0
- * comes once a millisecond, 48000 cycles apart when HSI is right, and the
- * HSI trim is stepped toward that. Bit unstuffing and CRC are left to the task
- * (the SW interrupt); the decision a packet needs at once is made from its PID
- * (the first 8 bits, which hold no stuffed bit): IN -> the prepared DATA, a
- * STALL or a NAK; SETUP / OUT -> expect the DATA; DATA -> ACK and hand the
- * words to the task; ACK -> the DATA we sent is done. */
+ * sample (1 = no change), the stuffed bits dropped, packed into words (the
+ * packet's bytes); an SE0 sample ends the packet. The bit clock is HSI, kept
+ * on the host's clock by the keep-alive: its SE0 comes once a millisecond,
+ * 48000 cycles apart when HSI is right, and the HSI trim is stepped toward
+ * that. CRCs are left to the task (the SW interrupt); the decision a packet
+ * needs at once is made from its PID: IN -> the prepared DATA, a STALL or a
+ * NAK; SETUP / OUT -> expect the DATA; DATA -> ACK and hand the bytes to the
+ * task; ACK -> the DATA we sent is done. Send from the packet's bytes, the
+ * NRZI and the stuffed bits made as the cells go out (ch32rv_su_tx). */
     .equ STK,    0xE000F008
     .equ INTFR,  0x40010414         /* EXTI_INTFR: the same on CH32V003 and CH32V00x */
     .equ RCC_CTLR, 0x40021000
     .equ IPSR,   0xE000E200
+    .equ IPRR,   0xE000E280
 #ifndef SY0
 #define SY0 58
 #endif
@@ -235,7 +237,19 @@ exit2:
     andi    a0, t1, 0xff
     beqz    a0, 1f
     call    ch32rv_exti_dispatch
-1:  lw      s0, 0(sp)
+    /* The edges this handler saw go by - the packet's own after its SYNC, the EOP's, those of our reply - left the
+     * vector pending, and it was taken again for nothing (about 460 cycles a packet, 2026-12-02): drop that. An
+     * edge since (a new packet, another line) makes it pending again. */
+1:  li      t0, IPRR
+    lui     t1, %hi(1 << 20)        /* EXTI7_0: 20 on CH32V003 and CH32V00x */
+    sw      t1, 0(t0)
+    li      t0, INTFR
+    lw      t2, 0(t0)
+    andi    t2, t2, 0xff
+    beqz    t2, 2f
+    li      t0, IPSR
+    sw      t1, 0(t0)
+2:  lw      s0, 0(sp)
     lw      s1, 4(sp)
     lw      tp, 8(sp)
     addi    sp, sp, 12
@@ -243,7 +257,7 @@ exit2:
 
 /* ch32rv_su_decide: the packet's PID is the low byte of the first word. Everything the next packet depends on is
  * settled here, in the order the packets came: the data toggle, the SETUP's number, the ring of OUT DATA, the IN slot.
- * The task (SW_Handler) only unstuffs, checks CRCs and fills slots. */
+ * The task (SW_Handler) only checks CRCs, answers the requests and fills slots. */
     .section .text.ch32rv_su_decide,"ax",@progbits
     .global ch32rv_su_decide
     .align 2
@@ -313,8 +327,6 @@ isin:
     slli    t2, t2, 2
     add     a0, a5, t2
     lw      a0, ST_IN_BUFS(a0)
-    lw      a1, 0(a0)
-    addi    a0, a0, 4
     call    ch32rv_su_tx
     /* the host's ACK comes 2 to 7.5 cells after: wait for it here, as an
      * interrupt taken again could come too late for its SYNC */
@@ -326,8 +338,6 @@ innak:
 nak:
     la      a0, ch32rv_su_c_nak
 txc:
-    lw      a1, 0(a0)
-    addi    a0, a0, 4
     call    ch32rv_su_tx
     j       ret0
 isack:                              /* the host has the chunk: the other slot is next */
@@ -371,8 +381,6 @@ isdata:
     bne     t2, a3, 2f
     j       nak                     /* the ring is full: the host sends it again */
 2:  la      a0, ch32rv_su_c_ack     /* the handshake first: it has a deadline */
-    lw      a1, 0(a0)
-    addi    a0, a0, 4
     call    ch32rv_su_tx
     la      a5, ch32rv_su_st
     lbu     t1, ST_OH(a5)
@@ -408,8 +416,6 @@ dsetup:                             /* a SETUP's DATA0: a new request, whatever 
     li      t2, 0xc3
     bne     t0, t2, ret0
     la      a0, ch32rv_su_c_ack
-    lw      a1, 0(a0)
-    addi    a0, a0, 4
     call    ch32rv_su_tx
     la      a5, ch32rv_su_st
     lw      t0, ST_RAW(a5)
@@ -462,9 +468,11 @@ su_inwait:
     bltz    t1, 1b
     j       exit
 
-/* ch32rv_su_tx(levels, cells): drive the cells (0 = J, 1 = K), then SE0 for two cells
- * and J for one, then let go. 32 cycles a cell (measured). Waits for the
- * host's EOP to end (J) and three cells more first: the turnaround. */
+/* ch32rv_su_tx(words): send a packet from its bytes - SYNC, PID, data, CRC - doing the NRZI and the bit stuffing as
+ * the cells go out (a 0 flips the line, a 1 keeps it, one more 0 after six 1s), then SE0 for two cells and J for one,
+ * and let go. A word holds 3 bytes, LSB first, with a 1 above its last bit (bit 24, lower in a packet's last word); a
+ * 0 word ends. Nothing is prepared per packet but its bytes. Every cell is timed by SysTick, 32 cycles apart (WAITC).
+ * Waits for the host's EOP to end (J) and the turnaround first. */
     .global ch32rv_su_tx
     .align 2
 ch32rv_su_tx:
@@ -474,7 +482,7 @@ ch32rv_su_tx:
     sw      ra, 8(sp)
     /* start 2.5 cells after the host's EOP ended (its SE0 seen at TEOP, about
      * half a cell in: the EOP's J begins 1.5 cells later): within the 2 to 6.5
-     * the reply must keep. Every cell is timed by SysTick, 32 cycles apart. */
+     * the reply must keep. */
     la      t1, ch32rv_su_st
     lw      t2, ST_TEOP(t1)
     addi    t2, t2, TA
@@ -497,29 +505,40 @@ ch32rv_su_tx:
     lw      s0, ST_CFGIN(t2)
     or      t1, t1, s0            /* inputs, floating: for the end */
     sw      t1, ST_TEOP(t2)       /* kept here till the end */
-    /* the cells: 31 a word from bit 0 (1 = K), bit 31 set above them */
     lw      a5, 0(a0)
     addi    a0, a0, 4
+    mv      a1, a3                /* J, for the EOP */
+    srli    a5, a5, 1             /* the SYNC's first bit, a 0: the first cell is K */
+    xor     t1, a3, a4
+    li      tp, -6                /* the run of 1s, less 6 */
+    li      a3, 1                 /* a word's end */
     lw      t2, 0(t0)
     addi    t2, t2, 8             /* the first cell 16 cycles on; t2 is each write's time less 8 */
     la      s1, wc_sled
+    j       cell
+    /* A cell is 32 cycles: the work between two writes is kept to 7 instructions, a 0 and a 1 alike (9 after a sixth
+     * 1). */
+flip:
+    xor     t1, t1, a4            /* a 0: the line flips */
+    li      tp, -6
 cell:
-    andi    t1, a5, 1
-    neg     t1, t1
-    and     t1, t1, a4
-    xor     t1, t1, a3              /* the cell's BSHR word, ready before the wait */
     WAITC   wc, 1
     sw      t1, 0(a2)
-    srli    a5, a5, 1
     addi    t2, t2, 32
-    addi    a1, a1, -1
-    beqz    a1, 5f
-    li      t1, 1
-    bne     a5, t1, cell
+    beq     a5, a3, nextw
+nbit:
+    andi    ra, a5, 1
+    srli    a5, a5, 1
+    beqz    ra, flip
+    addi    tp, tp, 1             /* a 1: the line stays */
+    bnez    tp, cell
+    slli    a5, a5, 1             /* the sixth 1: a 0 into the bits, sent next (the word's 1 above them moves up) */
+    j       cell
+nextw:
     lw      a5, 0(a0)
     addi    a0, a0, 4
-    j       cell
-5:  la      t1, ch32rv_su_st
+    bnez    a5, nbit
+    la      t1, ch32rv_su_st
     lw      t1, ST_BSE0(t1)
     /* the EOP on the cells' cycle too: written after a plain wait, the last cell came out 1..5 cycles short and
      * hosts behind a hub refused most packets (2026-12-02) */
@@ -529,7 +548,7 @@ cell:
     addi    t2, t2, 64
     la      s1, we2_sled
     WAITC   we2, 1
-    sw      a3, 0(a2)             /* J, one cell */
+    sw      a1, 0(a2)             /* J, one cell */
     addi    t2, t2, 40            /* + the 8 t2 runs early by */
 4:  lw      t1, 0(t0)
     sub     t1, t1, t2
