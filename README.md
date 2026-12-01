@@ -115,6 +115,7 @@ Board Manager archives use an allowlist. `PLATFORM_ENTRIES` in
 ## Documentation
 
 - [Documentation index](docs/README.ja.md) (Japanese)
+- [Troubleshooting](docs/troubleshooting.ja.md) (Japanese; read protection, BOOT and WAIT_FOR_BOOT, Linux permissions, debug pins released, UIAPduino)
 - [Example sketch guide](docs/examples.md): choose examples by purpose, with wiring, API use and adaptation notes
 - [How a sketch is put together](docs/sketch-guide.ja.md) (Japanese; interrupts, not waiting, callbacks - the next read after Blink)
 - [Series and hardware support](docs/support-status.ja.md) (Japanese)

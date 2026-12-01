@@ -73,7 +73,7 @@
 - [ ] Windows・macOS・Linux で、公開の index から IDE 2 に入れて、例を書き込むまでを手で一度通す（CI の install-test に加えて）。
   Linux の udev（post_install と `ch32rv doctor --emit-udev`）の案内も通す。
 - [ ] README の入口（インストール → 最初の書き込み → 困ったとき）を、初めての人の目で読み直す。
-- [ ] 困ったときの節を作る: 読み出し保護（Remove Read Protection Before Sketch Upload）、BOOT キーと WAIT_FOR_BOOT、BOOT の間は
+- [x] 困ったときの節を作る（2026-12-02、docs/troubleshooting.ja.md。README と docs の一覧から）: 読み出し保護（Remove Read Protection Before Sketch Upload）、BOOT キーと WAIT_FOR_BOOT、BOOT の間は
   ch32rv-app の口が無いこと、Linux の権限（udev）、デバッグの端子を手放したあとの戻し方、出荷時に保護された板（PPVision CH32X035）。
 - [ ] 英訳の対のずれを確かめる（`python3 tools/docs/pairdiff.py .`）。
 - [ ] ライセンス: 同梱しているベンダーのコード（EVT 由来のヘッダーなど）と外部のコードの表記と、LICENSE / NOTICE を確かめる。

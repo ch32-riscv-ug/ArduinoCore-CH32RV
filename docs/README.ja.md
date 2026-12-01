@@ -13,6 +13,7 @@
 | [sketch-guide.ja.md](sketch-guide.ja.md) | スケッチの組み立て方。割り込みは合図だけ、待たない書き方、割り込み禁止、callback と `deliverEvents()`、学ぶ順番の例 |
 | [support-status.ja.md](support-status.ja.md) | 系列ごとのビルド、書き込みの実装範囲 |
 | [upload-routes.ja.md](upload-routes.ja.md) | 書き込み経路、デバッグ線、書き込みモードへの入り方 |
+| [troubleshooting.ja.md](troubleshooting.ja.md) | 困ったとき: 読み出し保護、BOOT と WAIT_FOR_BOOT、Linux の権限、デバッグの端子を手放した後、UIAPduino |
 | [peripheral-support.ja.md](peripheral-support.ja.md) | ペリフェラル別の実装範囲と制約 |
 | [chip-caveats.ja.md](chip-caveats.ja.md) | 系列ごとの注意点。エラッタには無いが、知らないとつまずく振る舞いと、コアの対応、自分で書くときに要ること |
 | [usb.ja.md](usb.ja.md) | USB Device・Host・PD、サンプルの入口、配線・操作と USB 書き込み |
