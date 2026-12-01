@@ -259,7 +259,13 @@ SPI.endTransaction();                                              // 最後のb
   [CH32RVSPISlave](../CH32RVSPISlave/README.ja.md)(ハードウェアのSPI)か`SoftSPISlave`(任意のpad)を使います。
   peripheralのコードは`SPI_PERIPHERAL`の`SPISettings`を作るスケッチだけにリンクされます(ArduinoCore-APIの
   `SPISettings`への変更。`tools/vendor/check_api_sync.py`)。バスに残るのはフラグの判定だけです。
-  実機ではまだ測っていません(2026-11-15)。
+  `SoftSPI`をmode 0 / 2(CPHA 0)で1バイトずつ`transfer()`すると、次のバイトの最初のビットはcontrollerの
+  半周期のうち、関数から戻って次の`transfer()`が始まるまでの残りで出すことになります(V006の48 MHzで約6.5 µs、
+  50 kHzの半周期10 µsの残り約3.5 µs)。そこに割り込みが入ると1ビット違います(2026-11-25のベンチ、
+  コンソールの割り込み1回で約14 µs遅れた)。`transfer(buf, n)`(`transferBytes`も)は、前のバイトの最後の
+  後縁の直後に次の最初のビットを出すので、境目もバイトの中と同じ余裕です。続くバイトは1回で渡してください。
+  ベンチ: V006のspi / softspiで、1バイトずつと`transfer(buf, n)`の両方を4つのmode・2つのビット順で確かめた
+  (2026-12-02、WireSkeinの判定48件すべてok)。
 - **名前は`SPI`、`SPI1`、`SPI2`の順**で、ボードで有効なSPIの数だけあります。
   無い名前を使うとコンパイルエラーになります。
 - 旧APIの`setBitOrder()` / `setDataMode()` / `setClockDivider()`も用意しています。

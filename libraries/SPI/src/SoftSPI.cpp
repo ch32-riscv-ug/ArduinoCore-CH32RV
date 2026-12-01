@@ -190,6 +190,70 @@ uint8_t SoftSPI::follow(uint8_t data)
     return in;
 }
 
+void SoftSPI::follow_block(const uint8_t *tx, uint8_t *rx, size_t count)
+{
+    const bool msb = (_order == MSBFIRST);
+    const uint8_t first = msb ? 0x80u : 0x01u;
+    const bool drive = _miso != NOT_A_PIN, cpha0 = !cpha();
+    const pin_size_t miso = drive ? CH32RV_PIN_RESOLVE(_miso) : 0;
+    const uint8_t miso_port = (uint8_t)CH32RV_PIN_PORT(miso), miso_bit = (uint8_t)CH32RV_PIN_BIT(miso);
+    const pin_size_t sck = CH32RV_PIN_RESOLVE(_sck), mosi = CH32RV_PIN_RESOLVE(_mosi);
+    const uint8_t sck_port = (uint8_t)CH32RV_PIN_PORT(sck), sck_bit = (uint8_t)CH32RV_PIN_BIT(sck);
+    const uint8_t mosi_port = (uint8_t)CH32RV_PIN_PORT(mosi), mosi_bit = (uint8_t)CH32RV_PIN_BIT(mosi);
+    const uint8_t idle = cpol() ? 1u : 0u;
+    auto put = [&](bool high) {
+        if (high) {
+            ch32rv_gpio_set(miso_port, miso_bit);
+        } else {
+            ch32rv_gpio_clear(miso_port, miso_bit);
+        }
+    };
+    if (drive && cpha0 && count) {
+        put(((tx ? tx[0] : 0xFFu) & first) != 0);  /* CPHA 0: the first bit up before anything else */
+    }
+    for (size_t k = 0; k < count; k++) {
+        const uint8_t data = tx ? tx[k] : 0xFFu;
+        uint8_t mask = first, in = 0;
+        for (uint8_t i = 0; i < 8; i++) {
+            if (!cpha0) {
+                while (ch32rv_gpio_read(sck_port, sck_bit) == idle) {
+                }
+            }
+            if (drive && (!cpha0 || i)) {
+                put((data & mask) != 0);
+            }
+            if (cpha0) {
+                while (ch32rv_gpio_read(sck_port, sck_bit) == idle) {
+                }
+                if (ch32rv_gpio_read(mosi_port, mosi_bit)) {
+                    in |= mask;
+                }
+            }
+            while (ch32rv_gpio_read(sck_port, sck_bit) != idle) {
+            }
+            if (!cpha0 && ch32rv_gpio_read(mosi_port, mosi_bit)) {
+                in |= mask;
+            }
+            mask = msb ? (uint8_t)(mask >> 1) : (uint8_t)(mask << 1);
+        }
+        if (drive && cpha0 && k + 1 < count) {
+            put(((tx ? tx[k + 1] : 0xFFu) & first) != 0);   /* the next byte's first bit, before anything else */
+        }
+        if (rx) {
+            rx[k] = in;
+        }
+    }
+}
+
+void SoftSPI::transfer_block(const uint8_t *tx, uint8_t *rx, size_t count)
+{
+    if (_periph && ch32rv_spi_peripheral) {
+        ch32rv_spi_peripheral->soft_block(*this, tx, rx, count);
+        return;
+    }
+    ::SPIClass::transfer_block(tx, rx, count);
+}
+
 uint8_t SoftSPI::transfer(uint8_t data)
 {
     if (_periph) {

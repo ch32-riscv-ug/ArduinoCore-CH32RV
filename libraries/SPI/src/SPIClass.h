@@ -90,5 +90,6 @@ struct CH32RVSPIPeripheralOps {
     uint8_t (*hw_transfer)(arduino::CH32RVSPIClass &bus, uint8_t data);
     void (*soft_mode)(arduino::SoftSPI &bus, bool on);
     uint8_t (*soft_transfer)(arduino::SoftSPI &bus, uint8_t data);
+    void (*soft_block)(arduino::SoftSPI &bus, const uint8_t *tx, uint8_t *rx, size_t count);
 };
 extern const CH32RVSPIPeripheralOps *ch32rv_spi_peripheral;

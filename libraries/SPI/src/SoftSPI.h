@@ -110,6 +110,13 @@ public:
      * (SPIClass.h); not part of the sketch-facing API. */
     void peripheral_mode(bool on);
     uint8_t follow(uint8_t data);
+    /* A peripheral's buffer: as follow() a byte at a time, but in CPHA 0 the next byte's first bit goes up right
+     * after the last trailing edge, so a byte's boundary has the slack of any other bit (byte by byte through
+     * transfer() the return and the next call come in between). */
+    void follow_block(const uint8_t *tx, uint8_t *rx, size_t count);
+
+protected:
+    void transfer_block(const uint8_t *tx, uint8_t *rx, size_t count) override;
 
 private:
     bool cpol(void) const { return (_mode & 2u) != 0; }

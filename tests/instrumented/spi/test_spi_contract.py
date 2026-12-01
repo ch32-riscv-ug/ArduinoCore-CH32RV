@@ -509,7 +509,8 @@ def test_spi_slave(dut, oep_host, ws_run, record_property):
 def test_spi_peripheral(dut, oep_host, ws_run, record_property):
     """spi.peripheral, softspi.peripheral: the bus itself as a peripheral, as ArduinoCore-API defines it
     (SPI_HAS_PERIPHERAL_MODE): beginTransaction(SPISettings(..., SPI_PERIPHERAL)), then transfer() of each byte as the
-    master clocks it, endTransaction() - the hardware SPI on its default pins, or SoftSPI on its four lines. There is
+    master clocks it - and once more as one transfer(buf, n), which SoftSPI follows without a gap at the bytes'
+    boundaries - endTransaction() - the hardware SPI on its default pins, or SoftSPI on its four lines. There is
     no chip select in that API: the probe's spi-controller drives CS (the DUT's CS pin an input) and the DUT does not
     look at it; the bytes are framed by the transfer() calls, which wait for the clock. The master runs at 100 kHz
     (SoftSPI, which polls SCK: 50 kHz) with 20 us from CS to the first clock, PERIPH_BYTES bytes, the DUT
@@ -535,37 +536,36 @@ def test_spi_peripheral(dut, oep_host, ws_run, record_property):
         idle = {cs: 1}
         cpol = None
         with ws_run.section(1, f"{'softspi' if soft else 'spi'} peripheral {sck} {miso} {mosi} {cs}, {hz // 1000} kHz"):
-            for mode in range(4):
-                for lsb in orders:
-                    name = f"mode {mode} {'LSB' if lsb else 'MSB'}FIRST"
-                    same_idle = cpol is not None and (mode >> 1) == cpol
-                    cpol = mode >> 1
-                    sent = secrets.token_bytes(PERIPH_BYTES)
-                    given = secrets.token_bytes(PERIPH_BYTES)
-                    want = [spi(sck, mosi=mosi, miso=miso, cs=cs, mode=mode, bit_order="lsb" if lsb else "msb",
-                                mosi_bytes=sent.hex(), miso_bytes=given.hex(), bits=8 * PERIPH_BYTES,
-                                notices={"sck_outside_cs": "ng" if same_idle else 1}, edge_sample=edge_sample),
-                            starts(idle), ends(idle)]
-                    # The probe set up outside the condition's section: reconfiguring its SPI moved SCK with CS
-                    # high (2 edges, 2026-11-15; fixed in the probe after 0.0.56+7bb1a76). Where CPOL changes, the
-                    # probe may still move SCK to the new idle level as the transfer starts: one edge allowed.
-                    ctrl.configure(mode=mode, bit_order=lsb, clock_hz=hz)
-                    wait(0.002)
-                    with ws_run.section(2, name, expect=want):
-                        command = f"periph {mode} {lsb} {PERIPH_BYTES} {given.hex()}"
-                        ws_run.command(command)
-                        dut.write(command)
-                        ws_run.reply(wait_reply(dut, wait, rb"PERIPH READY").group(0).decode())
-                        wait(0.01)
-                        got = ctrl.transfer([SpiItem(sent, 0, SLAVE_SETUP_NS, SLAVE_SETUP_NS)])[0].rx
-                        m = wait_reply(dut, wait, rb"PERIPH ([0-9a-f]+|-)")
-                        ws_run.reply(m.group(0).decode())
-                        read = m.group(1).decode()
-                        if read != sent.hex():
-                            wrong.append(f"{name}: the DUT read {read}, the probe sent {sent.hex()}")
-                        if got != given:
-                            wrong.append(f"{name}: the probe read {got.hex()}, the DUT was given {given.hex()}")
-                        wait(0.01)
+            for mode, lsb, block in [(m, o, b) for m in range(4) for o in orders for b in (False, True)]:
+                name = f"mode {mode} {'LSB' if lsb else 'MSB'}FIRST{', transfer(buf, n)' if block else ''}"
+                same_idle = cpol is not None and (mode >> 1) == cpol
+                cpol = mode >> 1
+                sent = secrets.token_bytes(PERIPH_BYTES)
+                given = secrets.token_bytes(PERIPH_BYTES)
+                want = [spi(sck, mosi=mosi, miso=miso, cs=cs, mode=mode, bit_order="lsb" if lsb else "msb",
+                            mosi_bytes=sent.hex(), miso_bytes=given.hex(), bits=8 * PERIPH_BYTES,
+                            notices={"sck_outside_cs": "ng" if same_idle else 1}, edge_sample=edge_sample),
+                        starts(idle), ends(idle)]
+                # The probe set up outside the condition's section: reconfiguring its SPI moved SCK with CS
+                # high (2 edges, 2026-11-15; fixed in the probe after 0.0.56+7bb1a76). Where CPOL changes, the
+                # probe may still move SCK to the new idle level as the transfer starts: one edge allowed.
+                ctrl.configure(mode=mode, bit_order=lsb, clock_hz=hz)
+                wait(0.002)
+                with ws_run.section(2, name, expect=want):
+                    command = f"periph {mode} {lsb} {PERIPH_BYTES} {given.hex()}" + (" b" if block else "")
+                    ws_run.command(command)
+                    dut.write(command)
+                    ws_run.reply(wait_reply(dut, wait, rb"PERIPH READY").group(0).decode())
+                    wait(0.01)
+                    got = ctrl.transfer([SpiItem(sent, 0, SLAVE_SETUP_NS, SLAVE_SETUP_NS)])[0].rx
+                    m = wait_reply(dut, wait, rb"PERIPH ([0-9a-f]+|-)")
+                    ws_run.reply(m.group(0).decode())
+                    read = m.group(1).decode()
+                    if read != sent.hex():
+                        wrong.append(f"{name}: the DUT read {read}, the probe sent {sent.hex()}")
+                    if got != given:
+                        wrong.append(f"{name}: the probe read {got.hex()}, the DUT was given {given.hex()}")
+                    wait(0.01)
 
     try:
         ws_capture.stream(ws_run, oep_host, [lines[p] for p in (cs, sck, mosi, miso)], rate=SLAVE_RATE, steps=steps)

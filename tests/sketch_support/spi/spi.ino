@@ -77,10 +77,11 @@
  * The bus itself as a peripheral (SPI_HAS_PERIPHERAL_MODE): SPI after `hw`, SoftSPI after
  * `pins`, CS left to the master (the DUT's CS pin an input):
  *
- *   periph <mode> <lsb> <n> <tx hex>   beginTransaction(SPISettings(1000000, order, mode,
+ *   periph <mode> <lsb> <n> <tx hex> [b]
+ *                                      beginTransaction(SPISettings(1000000, order, mode,
  *                                      SPI_PERIPHERAL)), PERIPH READY, then transfer() n bytes
- *                                      as the master clocks them, endTransaction():
- *                                      PERIPH <bytes read, hex> */
+ *                                      as the master clocks them (b: one transfer(buf, n)),
+ *                                      endTransaction(): PERIPH <bytes read, hex> */
 #include <Arduino.h>
 #include <CH32RV.h>
 #include "bench_console.h"
@@ -277,7 +278,7 @@ template <typename Slave> static void result(Slave &s)
 }
 };
 
-static void peripheral(uint8_t mode, bool lsb, size_t n, const char *bytes)
+static void peripheral(uint8_t mode, bool lsb, size_t n, const char *bytes, bool block)
 {
     uint8_t data[16];
     if (n > sizeof data) {
@@ -291,8 +292,12 @@ static void peripheral(uint8_t mode, bool lsb, size_t n, const char *bytes)
     bus->beginTransaction(SPISettings(1000000, lsb ? LSBFIRST : MSBFIRST, mode, SPI_PERIPHERAL));
     CONSOLE.println("PERIPH READY");
     CONSOLE.flush();
-    for (size_t i = 0; i < n; i++) {
-        data[i] = bus->transfer(data[i]);
+    if (block) {
+        bus->transfer(data, n);
+    } else {
+        for (size_t i = 0; i < n; i++) {
+            data[i] = bus->transfer(data[i]);
+        }
     }
     bus->endTransaction();
     CONSOLE.print("PERIPH ");
@@ -879,7 +884,13 @@ void loop()
             while (*p == ' ') {
                 p++;
             }
-            peripheral((uint8_t)mode, lsb != 0, n, p);
+            char *hexend = p;
+            while (*hexend && *hexend != ' ') {
+                hexend++;
+            }
+            const bool block = *hexend == ' ' && hexend[1] == 'b';
+            *hexend = 0;
+            peripheral((uint8_t)mode, lsb != 0, n, p, block);
         } else if (strncmp(line, "xfer ", 5) == 0) {
             p += 5;
             const unsigned long mode = strtoul(p, &p, 10);

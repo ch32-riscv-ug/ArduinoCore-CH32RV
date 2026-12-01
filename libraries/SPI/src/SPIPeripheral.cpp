@@ -12,6 +12,7 @@ const CH32RVSPIPeripheralOps ops = {
     [](arduino::CH32RVSPIClass &bus, uint8_t data) { return bus.peripheral_transfer(data); },
     [](arduino::SoftSPI &bus, bool on) { bus.peripheral_mode(on); },
     [](arduino::SoftSPI &bus, uint8_t data) { return bus.follow(data); },
+    [](arduino::SoftSPI &bus, const uint8_t *tx, uint8_t *rx, size_t count) { bus.follow_block(tx, rx, count); },
 };
 
 }  // namespace

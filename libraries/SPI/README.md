@@ -278,7 +278,16 @@ SPI.endTransaction();                                              // high once 
   `SoftSPISlave` (any pads). Only a sketch that builds an `SPI_PERIPHERAL`
   `SPISettings` links the peripheral code (a patch to ArduinoCore-API's
   `SPISettings`, `tools/vendor/check_api_sync.py`); the buses keep only the
-  test of a flag. Not measured on hardware yet (2026-11-15).
+  test of a flag. With `SoftSPI` in mode 0 / 2 (CPHA 0) a byte at a time,
+  the next byte's first bit goes up in what is left of the controller's half
+  period after returning and calling the next `transfer()` (about 6.5 us on a
+  V006 at 48 MHz: 3.5 us left of 10 us at 50 kHz); an interrupt there makes
+  that bit wrong (the bench, 2026-11-25: one console interrupt, about 14 us
+  late). `transfer(buf, n)` (and `transferBytes`) puts the next byte's first
+  bit up right after the last trailing edge, so a boundary has the slack of
+  any other bit: hand consecutive bytes over in one call. Bench: V006's spi
+  and softspi, byte by byte and `transfer(buf, n)`, four modes and both bit
+  orders (2026-12-02, WireSkein's 48 checks all ok).
 - **Names are `SPI`, `SPI1`, `SPI2`**, one per SPI the board enables. Using a
   name the board does not have fails to compile.
 - The legacy `setBitOrder()` / `setDataMode()` / `setClockDivider()` are
