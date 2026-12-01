@@ -26,9 +26,9 @@
     `FSConfig.h`・`FSImpl`、SD / SD_MMC のブロックデバイス）。直接の include を許すか、internal/ に移すか。
   - ライブラリをまたぐ部品（SPI の `ch32rv_spi_claim.h`、Wire の `softwire_*.h`・`TwoWire.h`、`CH32RVSPIPeripheralOps`）。
   - オブジェクトの具体的なクラス名（`CH32RVSerialDMSeq` / `DMDATA` / `SDI` / `SoftUSB`、`CH32RVTwoWire`、`UpdateClass`、
-    `CH32RVCan`）。README はオブジェクト名で書いている。
-  - 書き漏れらしいもの: CH32RV の `ch32rv_crc32_update()`（public-api の表にはある）・`ch32rv_hsem_take()`・`ch32rv_ipc_send()`、
-    UsbPd の `CH32RVUsbPdSource`（ヘッダーごと）、Network の `NetworkEthernet`・`NetworkManager`・`NetworkMdns`・`NetworkUsbHost`。
+    `CH32RVCan`、`CH32RVUsbPdSource`、Network の `NetworkEthernet` / `Manager` / `Mdns`）。README はオブジェクト名（`USBPDSource`、
+    `ETH`、`MDNS` …）や `usb.networkInterface()` の型として書いている。CH32RV の `ch32rv_hsem_take()` などは public-api の表の
+    `ch32rv_hsem_*()` に入る。中身の書き漏れは見つからなかった。
 - [x] 利用者が使う `CH32RV_*` のマクロを見直した（2026-12-01）: 公開の範囲は docs/public-api.ja.md の表で決まる（internal/ の
   ヘッダーにあっても表のものは公開）と書き直し、案内していた `CH32RV_INTERRUPT` と `CH32RV_EXTI_<名前>` を表に足した。レジスタの
   マクロは CH32RV の README の「逃げ道」（内部）のまま。ヘッダーとライブラリの名前の一覧はまだ。
