@@ -66,10 +66,10 @@
 
 ## 要望（2026-11-30 ユーザー）
 
-- [ ] 残りのライブラリにログを入れる（黙って false / 0 を返して戻る所）: CH32RV* の begin() 以外の失敗、USB Device の
-  クラスの残り（CDC・HID・MIDI・Vendor など、begin() と add 以外）。済: HardwareSerial、Wire、SPI、analogRead / analogWrite、pinMode、
+- [ ] 残りのライブラリにログを入れる（黙って false / 0 を返して戻る所）: CH32RV* の begin() 以外の失敗。USB Device は、制御要求に答えない
+  （STALL を返す）普通の流れのほかは入れた。済: HardwareSerial、Wire、SPI、analogRead / analogWrite、pinMode、
   attachInterrupt、tone、Servo、SoftwareSerial、SD、CAN、SD_MMC、FS、I2S、Network（ETH・NetworkClient・UDP・mDNS・インターフェース・
-  DNS）、USB Host、USB Device（begin、関数の追加、Audio、MSC の RAM ディスク・ファームウェアのディスク・SD カード）、USB PD、
+  DNS）、USB Host、USB Device（begin、関数の追加、Audio、MSC の RAM ディスク・ファームウェアのディスク・SD カード、USB ネットの configure、DFU の書き込み、CDC・Vendor の送り待ち）、USB PD、
   CH32RV（setAlarm・HSI の補正・wwdgEnable）と CH32RV* の 17 個の begin()、Gpha、Uhsif。失敗の理由が分かる文にし、スキャンのように普通に
   起きる失敗は Verbose にする。
 - [ ] **V003 などでソフトウェア USB をアプリでも使う（独自実装、2026-11-30 ユーザー）。** UIAPduino のように USB を GPIO で

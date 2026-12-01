@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) USB Device: the network function's configure(), DFU's flash erase / write, and the CDC / vendor write waits (buffer too small; the host not reading, at Verbose) log why they fail. None stays the same size.
+- (JA) USB Device: ネットの関数の configure()、DFU のフラッシュの消去・書き込み、CDC・Vendor の送り待ち（バッファより大きい、host が読まない: Verbose）が失敗の理由をログに出すようにした。None では大きさは変わらない。
 - (EN) CH32RVGpha (configuration error, timeout, palette, surfaces) and CH32RVUhsif (every failing call: not begun, clock, argument, functions, running) log why they fail (Core Debug Level). None stays the same size.
 - (JA) CH32RVGpha（設定の誤り・時間切れ・パレット・面）と CH32RVUhsif（失敗するすべての呼び出し: begin 前・クロック・引数・関数・動作中）が失敗の理由をログに出すようにした（Core Debug Level）。None では大きさは変わらない。
 - (EN) Network's UDP, mDNS, interface settings and DNS lookups, and USB Device's function attach, audio formats and the MSC disks (RAM, FAT RAM, firmware, SD card) log why they fail (Core Debug Level). None stays the same size.

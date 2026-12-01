@@ -122,6 +122,7 @@ int CH32RVUsbDeviceCdcSerial::availableForWrite()
 bool CH32RVUsbDeviceCdcSerial::waitWritable(size_t bytes, uint32_t timeoutMs)
 {
     if (bytes > writeCapacity()) {
+        log_e("USB serial: %u bytes is more than the write buffer holds", (unsigned)bytes);
         return false;
     }
     push();
@@ -131,6 +132,7 @@ bool CH32RVUsbDeviceCdcSerial::waitWritable(size_t bytes, uint32_t timeoutMs)
             return true;
         }
         if ((uint32_t)(millis() - t0) >= timeoutMs) {
+            log_v("USB serial: the host did not take the data in %lu ms", (unsigned long)timeoutMs);
             return false;
         }
         push();

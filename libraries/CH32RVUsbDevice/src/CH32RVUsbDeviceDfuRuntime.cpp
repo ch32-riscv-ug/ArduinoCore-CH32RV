@@ -147,11 +147,13 @@ bool CH32RVUsbDeviceDfuRuntime::writeBlock(uint16_t length)
     const uint32_t padded = (length + CH32RV_FLASH_WRITE_SIZE - 1u) & ~(CH32RV_FLASH_WRITE_SIZE - 1u);
     if (_offset + padded > ch32rv_flash_size()) {
         setState(DFU_ERROR, ST_ERR_ADDR);
+        log_e("DFU: the image is larger than the flash staging area");
         return false;
     }
     while (_erased < _offset + padded) {
         if (!ch32rv_flash_erase(_erased, unit)) {
             setState(DFU_ERROR, ST_ERR_ERASE);
+            log_e("DFU: erasing the flash failed at 0x%lx", (unsigned long)_erased);
             return false;
         }
         _erased += unit;
@@ -159,6 +161,7 @@ bool CH32RVUsbDeviceDfuRuntime::writeBlock(uint16_t length)
     memset(_block + length, 0xFF, padded - length);
     if (!ch32rv_flash_write(_offset, _block, padded)) {
         setState(DFU_ERROR, ST_ERR_WRITE);
+        log_e("DFU: writing the flash failed at 0x%lx", (unsigned long)_offset);
         return false;
     }
     _offset += padded;

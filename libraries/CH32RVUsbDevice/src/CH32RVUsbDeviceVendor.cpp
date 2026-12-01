@@ -89,6 +89,7 @@ size_t CH32RVUsbDeviceVendor::write(const uint8_t *buffer, size_t size)
 bool CH32RVUsbDeviceVendor::waitWritable(size_t bytes, uint32_t timeoutMs)
 {
     if (bytes > writeCapacity()) {
+        log_e("USB vendor: %u bytes is more than the write buffer holds", (unsigned)bytes);
         return false;
     }
     flush();
@@ -101,6 +102,7 @@ bool CH32RVUsbDeviceVendor::waitWritable(size_t bytes, uint32_t timeoutMs)
             return true;
         }
         if ((uint32_t)(millis() - t0) >= timeoutMs) {
+            log_v("USB vendor: the host did not take the data in %lu ms", (unsigned long)timeoutMs);
             return false;
         }
         ch32rv_usb_task();

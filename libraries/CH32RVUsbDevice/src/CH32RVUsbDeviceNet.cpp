@@ -163,14 +163,17 @@ bool CH32RVUsbDeviceNet::configure(const CH32RVUsbNetConfig &config)
     if (net != this || device().started() || in < NTB_MIN || in > 65535u || out < NTB_MIN || rx_stride > 65535u ||
         txs > NET_BUFFERS_MAX || rxs > NET_BUFFERS_MAX || datagrams > NET_DATAGRAMS_MAX || frame < 14 ||
         12u + ndp_room((uint8_t)datagrams) + frame > in || 28u + frame > out) {
+        log_e("USB net: configure() before USBDevice.begin(), with block sizes that hold a frame and counts within the limits");
         return false;
     }
     uint8_t *tx, *rx;
     if (!net_pool(config.txBuffer, config.txBufferBytes, txs, align4(in), ntb_in, tx) ||
         !net_pool(config.rxBuffer, config.rxBufferBytes, rxs, (uint16_t)rx_stride, ntb_out, rx)) {
+        log_e("USB net: no memory for the transfer blocks (or the buffers given are too small)");
         return false;
     }
     if (config.txBuffer && config.rxBuffer && tx < rx + rxs * rx_stride && rx < tx + txs * align4(in)) {
+        log_e("USB net: the transmit and receive buffers overlap");
         return false;                            /* the two rings overlap */
     }
     _config = config;
