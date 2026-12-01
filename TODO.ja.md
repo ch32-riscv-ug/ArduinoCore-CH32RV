@@ -21,8 +21,11 @@
 - [ ] 利用者が使う `CH32RV_*` のマクロ（`CH32RV_FLASH_STORE`、`CH32RV_BOOT_HOLD_MS` など）、ヘッダー、ライブラリの名前の一覧を作り、
   見直す。内部用のものは internal/ にあるかも確かめる。
 - [ ] 配布の名前: packager（`ch32-riscv-ug`）、tool（`ch32rv`、`ch32rv-toolchain`）、index の URL、リポジトリの名前。
-- [ ] 既定値の見直し: 既定の端子（X035 の Serial の既定の PB10 が F8U6 に無い件を含む）、Optimize・Floating Point・Stack などの
-  メニューの既定、USB の製品名の既定。
+- [ ] 既定値の見直し: Optimize・Floating Point・Stack などのメニューの既定、USB の製品名の既定。
+  - 既定の端子は品ごとになっていた（2026-12-01 に確認）。品を選ぶと、その品に出ていない USART は外れ（ABSENT）、Serial は次の
+    USART に移る（X035F8U6 は USART1 が外れ、Serial は USART2 の PA2/PA3）。系列の既定の経路が出ていない品は、同じ規則で自分の
+    既定を持つか、何も無い。何も無いのは、全二重の経路がデバッグの端子にしか無い品だけ（V002D4U6・V005D6U6・V006D8U7 の USART1
+    は SWIO の PD1 だけ、X035F8U6 の USART3 は SWD の PC18/PC19 だけ）。そこでは begin() に端子の指定が要り、無ければログに出る。
 
 ### 1b. デバッグを追加のインストールなしで（2026-11-30 調査）
 - [x] 同梱の ch32rv の GDB サーバーを、IDE 2 と `arduino-cli debug` から使えるようにする（2026-11-30 に済んだ: ch32rv 0.40.0〜0.43.0、`--optimize-for-debug`、SysTick の修正、family ごとの SVD。IDE 2 でユーザーが確認。docs/debugger.ja.md）（今は WCH 版の OpenOCD を利用者が入れて
