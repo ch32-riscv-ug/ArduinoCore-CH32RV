@@ -63,6 +63,10 @@
     2026-12-01 の全体の実行で 1 回落ち、その後の 11 回は通った。1 回の時間が 1〜7 分とばらつき、ほかのセッションのビルドで
     PC が重いときの時間切れとみる。落ちたときの詳しい出力は残っていない（次に落ちたら -x と全出力で取る）。
 - [ ] 依存の版を確かめる（`arduino-sketch-tool check`、ch32rv、ch32rv-toolchain、wireskein、oep-client-python、pytest-embedded-*）。
+  2026-12-02: pytest-embedded / -serial を 2.11.1 に上げた（151a5950）。ほかの Python の依存は最新。sketch.yaml のライブラリ（U8g2・
+  EspUsbDevice・EspUsbHost・RTT Stream・Adafruit の 3 つ）と esp32:esp32 4.0.0 は最新。**rp2040:rp2040 は 6.3.2 で、最新は 6.4.0**
+  （Pico のピアの 5 つ。TinyUSB へのパッチの当て直しが要るので個別に判断）。arduino-sketch-tool の check そのものは、npx が自動の
+  許可で止められて流していない（索引を直接比べた）。
 - [ ] CI の例のビルドが全系列で警告なしに通る（`--fail-on-warning`）ことを、リリース候補のコミットで確かめる。
 
 ### 4. インストールと文書
