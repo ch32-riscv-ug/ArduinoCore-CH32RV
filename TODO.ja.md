@@ -85,6 +85,9 @@
 - [ ] Windows・macOS・Linux で、公開の index から IDE 2 に入れて、例を書き込むまでを手で一度通す（CI の install-test に加えて）。
   Linux の udev（post_install と `ch32rv doctor --emit-udev`）の案内も通す。
 - [ ] README の入口（インストール → 最初の書き込み → 困ったとき）を、初めての人の目で読み直す。
+  2026-12-02: インストールの次に「最初の書き込み」の節が無かったので足した（ボード・プローブと線・Blink・モニター・困ったときへ）。
+  Generic のボードは LED_BUILTIN が無く Blink がそのままでは止まるので、`#define LED_BUILTIN PA1`（全 27 の variant にある端子。
+  V003 と X035 でビルドを確かめた）を書いた。ほかの人の目での読み直しは残す。
 - [x] 困ったときの節を作る（2026-12-02、docs/troubleshooting.ja.md。README と docs の一覧から）: 読み出し保護（Remove Read Protection Before Sketch Upload）、BOOT キーと WAIT_FOR_BOOT、BOOT の間は
   ch32rv-app の口が無いこと、Linux の権限（udev）、デバッグの端子を手放したあとの戻し方、出荷時に保護された板（PPVision CH32X035）。
 - [x] 英訳の対のずれを確かめる（`python3 tools/docs/pairdiff.py .`）。2026-12-02: 21 の対で差が出たが、全部がコードの中の訳した

@@ -46,6 +46,20 @@ Arduino IDE で使うときや、port を一覧から選ぶときは、ボード
 系列ごとのビルド、書き込みの実装範囲は
 [系列ごとの実装範囲](docs/support-status.ja.md) を参照してください。
 
+## 最初の書き込み
+
+1. **ボードを選ぶ。** ツール > ボード > CH32 RISC-V から、製品のボード（UIAPduino Pro Micro CH32V003 V1.4）か、石の系列の
+   Generic（`Generic CH32V003` など）を選びます。Part Number は `ANY` のままで、その系列のどの品にも載ります。
+2. **プローブをつなぐ。** WCH-LinkE と石の GND・3V3 と、デバッグの線（V002〜V004 は PD1 の 1 本、ほかは SWDIO / SWCLK。
+   系列ごとの端子は [書き込み経路](docs/upload-routes.ja.md) の「デバッグ線」）をつなぎ、ツール > ポートで `wchlink://…` を選びます
+   （OEP probe は `oep://…`）。プローブを使わない USB の書き込み（UIAPduino、X035 などの BOOT キー）も同じ文書にあります。
+3. **例を書き込む。** ファイル > スケッチ例 > CH32RV > 01.Basics > Blink を開いて書き込みます。Generic のボードは LED の端子を
+   知らないので、スケッチの先頭に `#define LED_BUILTIN PA1`（LED をつないだ端子）を足します。
+4. **出力を見る。** `Serial` の出力は、同じ `wchlink://…` のポートでシリアルモニタを開くと見えます（LinkE の UART。TX / RX の線が
+   要ります）。線を足さずに見る方法は [デバッグ出力](docs/debug-output.ja.md)。
+
+止まったときは [困ったとき](docs/troubleshooting.ja.md)（読み出し保護、BOOT キー、Linux の権限、デバッグの端子を手放したとき）。
+
 ## 設計上の前提
 
 - 対象は CH32 の RISC-V 系列です。Arm 系の CH32F と無線 SoC は扱いません。

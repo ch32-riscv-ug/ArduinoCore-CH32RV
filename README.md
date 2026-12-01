@@ -49,6 +49,22 @@ pick ports from a list, install through Boards Manager.
 The [implementation matrix](docs/support-status.ja.md) lists which series have
 build and upload support (Japanese).
 
+## First upload
+
+1. **Pick the board.** Tools > Board > CH32 RISC-V: the product board (UIAPduino Pro Micro CH32V003 V1.4) or the
+   series' Generic board (`Generic CH32V003` and so on). Part Number `ANY` fits every part of the series.
+2. **Connect the probe.** A WCH-LinkE to the chip's GND, 3V3 and debug lines (PD1 alone on V002-V004, SWDIO / SWCLK on
+   the others; the pads per series are under "デバッグ線" in [upload routes](docs/upload-routes.ja.md)), then pick
+   `wchlink://...` under Tools > Port (`oep://...` for an OEP probe). USB uploads without a probe (the UIAPduino, the
+   BOOT key of an X035 and others) are in the same document.
+3. **Upload an example.** File > Examples > CH32RV > 01.Basics > Blink, then Upload. A Generic board does not know
+   where an LED is: add `#define LED_BUILTIN PA1` (the pad your LED is on) at the top of the sketch.
+4. **See the output.** `Serial` shows in the Serial Monitor opened on the same `wchlink://...` port (the LinkE's UART,
+   with its TX / RX lines wired). Ways without extra lines: [debug output](docs/debug-output.ja.md) (Japanese).
+
+When something stops you: [troubleshooting](docs/troubleshooting.ja.md) (Japanese; read protection, the BOOT key,
+Linux permissions, debug pins released).
+
 ## Design constraints
 
 - The scope is RISC-V CH32 devices; Arm-based CH32F and wireless SoCs are excluded.
