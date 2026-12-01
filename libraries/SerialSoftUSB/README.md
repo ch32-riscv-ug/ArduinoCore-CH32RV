@@ -74,5 +74,8 @@ frame) then GET_REPORT (the device's). Both ways the same layout:
   about 14 ms.
 - Through the hub's TT, the PC sends SETUP and OUT data again about 30% of the time and 5-7% of the control transfers
   fail (Pipe and the like; the device sends no STALL; not yet explained). The frames' resending above absorbs them all.
+- The bench's softusb case (an 8000-byte echo through pyusb) passes three runs out of three at 970-1020 B/s, with 7-37
+  control transfers failed and resent. The ch32rv monitor's receiver read about 1000 B/s; the payload it saw replaced
+  at frame starts came from SET and GET sharing one buffer, now separate.
 - The receive and send queues are 32 bytes each (`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`, powers of
   two). RAM is short: larger ones take from the stack (Stack Size's 512 B).

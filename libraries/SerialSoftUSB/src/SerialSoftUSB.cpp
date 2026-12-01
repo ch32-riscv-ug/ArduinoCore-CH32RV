@@ -167,7 +167,8 @@ const uint8_t str2[] = {2 + 2 * 13, 3, 'S', 0, 'e', 0, 'r', 0, 'i', 0, 'a', 0, '
                         't', 0, 'U', 0, 'S', 0, 'B', 0};
 
 /* ---- the serial frames ---- */
-uint8_t frame[64];                 /* a SET's frame being collected, or the GET's being sent: never both */
+uint8_t frame[64];                 /* the device's frame a GET sends */
+uint8_t set_frame[64];             /* a SET's frame being collected: apart, as a GET's SETUP may be handled before a SET's last OUT */
 uint8_t frame_in = 0xff;           /* bytes of a SET collected; 0xff: none expected */
 uint8_t rxq[CH32RV_SOFTUSB_RX_BUFFER_SIZE], txq[CH32RV_SOFTUSB_TX_BUFFER_SIZE];
 volatile uint8_t rx_h, rx_t, tx_h, tx_t;
@@ -335,14 +336,14 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
         st.opend = 0;
         if (n >= 3 && crc16(b + 1, n - 3) == (uint16_t)(b[n - 2] | (b[n - 1] << 8)) && b[0] == out_pid) {
             out_pid = out_pid == PID_DATA1 ? PID_DATA0 : PID_DATA1;   /* another with the old one: sent again */
-            if (n == 11 && frame_in < sizeof frame) {
+            if (n == 11 && frame_in < sizeof set_frame) {
                 for (int i = 0; i < 8; i++) {
-                    frame[frame_in + i] = b[1 + i];
+                    set_frame[frame_in + i] = b[1 + i];
                 }
                 frame_in = (uint8_t)(frame_in + 8);
-                if (frame_in >= sizeof frame) {
+                if (frame_in >= sizeof set_frame) {
                     frame_in = 0xff;
-                    take_frame(frame);
+                    take_frame(set_frame);
                 }
             }
         }

@@ -298,7 +298,8 @@ HELPERS = {
 COMMON_HELPERS = [TESTS / "instrumented/bench_ready.py"]
 PLUGINS = ["pytest_embedded.plugin",
            "pytest_embedded_arduino_cli.plugin", "pytest_embedded_arduino_cli_ch32rv.plugin",
-           "pytest_embedded_wireskein.plugin", "oep_client.pytest_plugin"]
+           "pytest_embedded_wireskein.plugin", "oep_client.pytest_plugin",
+           "harness.uiapduino_upload"]   # ahead of arduino-cli upload for a UIAPduino on an OEP probe
 
 
 def invoke(command, log, *, env=None, timeout=180):
@@ -747,6 +748,10 @@ def main(argv=None):
                     module, build_id, staged = stage_case(work, name, case, target)
                     result["build_id"] = build_id
                     case_env = dict(env, CH32_TEST_BUILD_ID=build_id)
+                    # harness.uiapduino_upload is loaded by -p, before pytest adds pythonpath.
+                    case_env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(TESTS), env.get("PYTHONPATH")]))
+                    if target.get("record", {}).get("board") == places.UIAPDUINO_BOARD:
+                        case_env["CH32_TEST_UIAPDUINO"] = "1"   # harness/uiapduino_upload.py writes it
                     if args.execute and (case == "hid" or (case != "power" and target.get("upload_port", "").startswith("ch32rv-hid://"))):
                         enter_hid(staged)
                     command = [sys.executable, "-m", "pytest", "-c", str(TESTS / "pyproject.toml")]

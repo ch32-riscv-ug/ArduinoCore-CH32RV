@@ -73,5 +73,8 @@ HID の 64 バイトの Feature 報告 1 つ（report ID なし）。usage page 
 - echo（examples/SoftUsbEcho）で 20000 バイトが一致、片方向 約 940 B/s。1 回の問い合わせ（SET と GET）が約 14 ms。
 - ハブの TT 経由では、PC が SETUP と OUT のデータを約 30% 送り直し、制御転送の 5〜7% が Pipe などで失敗します（デバイスは
   STALL を返していない。原因は未解明）。上のフレームの送り直しで全部吸収できています。
+- ベンチの softusb の試験（pyusb で 8000 バイトの echo）は 3 回とも合格、970〜1020 B/s。失敗して送り直した制御転送は
+  7〜37 回。ch32rv の monitor の受け側では約 1000 B/s。そこで見えた「フレームの頭の中身が置き換わる」誤りは、SET と GET が
+  1 つの置き場を共有していたためで、分けて直しました。
 - 受けと送りの置き場は 32 バイトずつ（`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`、2 の累乗）。RAM の余りが
   少ないので、大きくするとスタック（Stack Size の 512 B）と取り合います。
