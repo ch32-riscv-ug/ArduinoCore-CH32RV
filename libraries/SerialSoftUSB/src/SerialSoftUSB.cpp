@@ -175,6 +175,27 @@ volatile uint8_t rx_h, rx_t, tx_h, tx_t;
 uint8_t posted_n, s_bit, last_h = 1, syn = 1, posted_d;
 volatile uint8_t dropped;
 volatile uint32_t set_ms, frames_in;
+uint8_t boot_request;
+
+/* A software reset into the BOOT area with 0xB007B007 left at 0x20000780: the bootloader built for the UIAPduino
+ * (rv003usb's, with that check; docs) stays on it, and clears it. The factory one, which stays only on a RESET-pin
+ * reset, starts this application again. D- is held low first, so the host sees a detach. */
+[[noreturn]] void reboot_to_bootloader()
+{
+    noInterrupts();
+    REG32(0x40010400) &= ~(1u << 4);               /* EXTI line 4 off */
+    REG32(0x40011400) = (REG32(0x40011400) & ~(0xfu << 16)) | (0x3u << 16);   /* PD4 push-pull */
+    REG32(0x40011410) = 1u << (4 + 16);            /* PD4 low */
+    for (volatile uint32_t n = F_CPU / 400u; n; n--) {
+    }                                              /* about 10 ms of SE0 */
+    REG32(0x20000780) = 0xB007B007u;               /* the request: above the RAM the bootloader clears */
+    REG32(0x40022028) = 0x45670123u;               /* FLASH_BOOT_MODEKEYR */
+    REG32(0x40022028) = 0xCDEF89ABu;
+    REG32(0x4002200C) = 1u << 14;                  /* STATR.BOOT_MODE: start in the BOOT area */
+    REG32(0xE000ED10) = 1u << 31;                  /* PFIC_SCTLR.SYSRESET */
+    for (;;) {
+    }
+}
 
 uint8_t rx_room() { return (uint8_t)(RX_MASK - ((rx_t - rx_h) & RX_MASK)); }
 
@@ -197,6 +218,10 @@ void take_frame(const uint8_t *f)
     }
     frames_in++;
     set_ms = millis();
+    if ((f[0] & 0x04u) && f[1] >= 1 && f[3] == 'B') {
+        boot_request = 1;                          /* CMD 'B': to the bootloader once this SET's status stage is done */
+        return;
+    }
     if (((f[0] >> 4) & 1u) == s_bit) {
         s_bit ^= 1u;
         syn = 0;
@@ -289,6 +314,9 @@ void handle_setup(const uint8_t *s)
 {
     const uint8_t type = s[0], req = s[1];
     const uint16_t value = (uint16_t)(s[2] | (s[3] << 8)), wlen = (uint16_t)(s[6] | (s[7] << 8));
+    if (boot_request) {
+        reboot_to_bootloader();                    /* the CMD 'B' SET's status ACK was lost: the host has moved on */
+    }
     pending_addr = 0;
     out_pid = PID_DATA1;                           /* a data stage begins with DATA1 */
     if (type == 0x80 && req == 6) {
@@ -375,6 +403,9 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
         if (ctl_status_only && pending_addr) {
             st.addr = pending_addr;
             pending_addr = 0;
+        }
+        if (ctl_status_only && boot_request) {
+            reboot_to_bootloader();
         }
         if (ctl_left || ctl_zlp_end) {
             if (!ctl_left) {

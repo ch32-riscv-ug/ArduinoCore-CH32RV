@@ -10,7 +10,8 @@
  *
  *   byte 0     status: bit 6 D (bytes were dropped before this payload), bit 5 S (this frame's sequence bit),
  *              bit 4 A (the sequence bit of the last frame taken from the other side), bit 3 SYN (the device
- *              started; until the host's first acknowledgement), bit 2 CMD (reserved)
+ *              started; until the host's first acknowledgement), bit 2 CMD (a command in the payload, not data:
+ *              'B' from the host restarts the board into its bootloader, see the README)
  *   byte 1     payload length, 0..59
  *   byte 2     the device's receive room (how many bytes its next frame from the host may carry); 0 from the host
  *   bytes 3-61 payload

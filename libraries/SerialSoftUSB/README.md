@@ -17,8 +17,11 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 - CH32V003 at CPU Clock 48 MHz with D+ on PD3 and D- on PD4 (the UIAPduino's wiring). Elsewhere `begin()` returns false.
 - The USB ids default to pid.codes' test pair (`1209:0001`). A product names its own with `begin(vid, pid)`.
-- Uploads go as before (the board's HID bootloader, or a debug probe on SWIO). This library cannot send the board into
-  its bootloader yet (the UIAPduino's factory bootloader stays only after a RESET-pin reset).
+- Uploads go as before (the board's HID bootloader, or a debug probe on SWIO). A host's CMD frame with the payload `B`
+  restarts the board into the BOOT area with 0xB007B007 left at 0x20000780 (after D- is held low about 10 ms): a
+  bootloader that stays on that request then takes the upload (the one being tried for the UIAPduino, a rv003usb
+  bootloader with that check, came up 1209:b803 in 0.3-0.6 s, 27 uploads out of 27, 2026-12-01). The UIAPduino's
+  factory bootloader stays only after a RESET-pin reset, so with it the sketch just starts again.
 
 ## API
 
@@ -53,7 +56,7 @@ frame) then GET_REPORT (the device's). Both ways the same layout:
 
 | Byte | What |
 |---|---|
-| 0 | bit 6 D (bytes were dropped before this payload), bit 5 S (this frame's sequence bit), bit 4 A (the sequence bit of the last frame taken from the other side), bit 3 SYN (the device started, until the host's first acknowledgement), bit 2 CMD (reserved) |
+| 0 | bit 6 D (bytes were dropped before this payload), bit 5 S (this frame's sequence bit), bit 4 A (the sequence bit of the last frame taken from the other side), bit 3 SYN (the device started, until the host's first acknowledgement), bit 2 CMD (the payload is a command, not data) |
 | 1 | payload length, 0..59 |
 | 2 | the device's receive room (how much the host's next frame may carry); 0 from the host |
 | 3-61 | payload |

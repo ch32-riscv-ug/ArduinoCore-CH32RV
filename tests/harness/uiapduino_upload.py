@@ -102,6 +102,10 @@ def pytest_arduino_cli_upload(config, role, port, profile, fqbn, sketch_dir, bui
         trap.write_bytes(bytes(64))
         for attempt in range(1, TRIES + 1):
             with ClaimedPorts(hub, soft_usb_ports(hub) if hub else []):
+                # RMVF first: a PINRSTF left from a RESET-pin entry (the hid case) keeps a bootloader that stays on
+                # it (the factory one, and the one in docs) there after every later reset, the probe's included.
+                run([tool, "write", "word:0x01000000", "--at", "0x40021024", "--chip", CHIP, "--non-interactive",
+                     "--probe", port], log)
                 run([tool, "flash", str(trap), "--format", "bin", "--at", "0x08000000", "--erase", "sector",
                      "--chip", CHIP, "--reset", "run", "--non-interactive", "--progress", "none", "--probe", port], log)
                 code = run([tool, "flash", str(elf), "--chip", CHIP, "--reset", "run", "--non-interactive",
