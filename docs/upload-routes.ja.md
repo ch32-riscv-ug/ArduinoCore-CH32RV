@@ -99,11 +99,11 @@ probe 側を SWIO だけにする必要があります。
 ## 読み出し保護を外して書くか（Remove Read Protection Before Sketch Upload）
 
 読み出し保護（RDPR）が掛かったチップには、そのままでは書けません。ch32rv 0.38.0 からは、書く前に保護を見つけて止まり、
-次のエラーを出します（exit 21）。経路で文言が少し違いますが、どれも `error[target-protected]` と `read-protected` を含みます。
+次のエラーを出します（exit 21）。経路で文言が少し違いますが、どれも `error[target-protected]` と `read-protected` を含み、型番（工場の ISP ではブートローダーの版も）を括弧で添えます（0.43.0 から）。
 
 ```
-ch32rv: error[target-protected]: the chip is read-protected: code flash cannot be written while it is
-ch32rv: error[target-protected]: the chip is read-protected: its bootloader does not write code flash while it is
+ch32rv: error[target-protected]: the chip (CH32X035G8U6) is read-protected: code flash cannot be written while it is
+ch32rv: error[target-protected]: the chip (CH32X035G8U6, bootloader 2.60) is read-protected: its bootloader does not write code flash while it is
 ```
 
 **このエラーが出たら、ツール → Remove Read Protection Before Sketch Upload を Enabled にして書き込み直します。** 出荷時に

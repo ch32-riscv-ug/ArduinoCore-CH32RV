@@ -35,7 +35,7 @@ Adafruit のライブラリはコアに同梱していません。ライブラ�
   `ch32rv-app://` の口かシリアルポートに書けます。ブートローダーが動いている間はスケッチの口は無いので、そのときは
   ブートローダーの口を選びます。3V3 / GND / DIO / DCK のパッド（SWDIO PC18、SWCLK PC19）に WCH-LinkE をつないでも書けます。
 - **読み出し保護:** この基板は出荷時に読み出し保護が掛かっていることがあります。最初の書き込みが
-  `error[target-protected]: the chip is read-protected` で止まったら、ツール → Remove Read Protection Before Sketch Upload を
+  `error[target-protected]: the chip (CH32X035G8U6, bootloader 2.60) is read-protected` で止まったら、ツール → Remove Read Protection Before Sketch Upload を
   Enabled にして書き込み直します。保護を外すと flash が全部消え、そのあとスケッチを書きます。書けたら Disabled に戻します。
   USB のブートローダーから書くときは BOOT キーを 2 回使います。保護の解除はリセットの後に効くので、ch32rv が
   「put the chip in its bootloader again now」と案内したら、もう一度 BOOT キーを押したままリセットします。ch32rv は最長

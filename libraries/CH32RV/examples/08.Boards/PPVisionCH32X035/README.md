@@ -36,7 +36,7 @@ profile installs those versions by itself).
   bootloader runs, the sketch's ports are gone: pick the bootloader's port then. A WCH-LinkE on the 3V3 / GND / DIO /
   DCK pads (SWDIO PC18, SWCLK PC19) works too.
 - **Read protection:** these boards can come read-protected from the factory. If the first upload stops with
-  `error[target-protected]: the chip is read-protected`, set Tools > Remove Read Protection Before Sketch Upload to
+  `error[target-protected]: the chip (CH32X035G8U6, bootloader 2.60) is read-protected`, set Tools > Remove Read Protection Before Sketch Upload to
   Enabled and upload again: the protection is turned off, which erases all of the flash, then the sketch is written.
   Set it back to Disabled afterwards. Over the USB bootloader this takes the BOOT key twice: the protection is off
   only after a reset, so when ch32rv says "put the chip in its bootloader again now", hold BOOT and reset the board

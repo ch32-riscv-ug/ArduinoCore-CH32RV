@@ -66,8 +66,8 @@
 - [ ] README の入口（インストール → 最初の書き込み → 困ったとき）を、初めての人の目で読み直す。
 - [ ] 困ったときの節を作る: 読み出し保護（Remove Read Protection Before Sketch Upload）、BOOT キーと WAIT_FOR_BOOT、BOOT の間は
   ch32rv-app の口が無いこと、Linux の権限（udev）、デバッグの端子を手放したあとの戻し方、出荷時に保護された板（PPVision CH32X035）。
-- [ ] ch32rv の次の版で変わるエラーの文言（`the chip (<型番>) is read-protected`、ISP は `(<型番>, bootloader <版>)`）に、
-  docs/upload-routes.ja.md と PPVisionCH32X035 の README の引用を合わせる（次のリリースのとき）。
+- [x] ch32rv のエラーの文言（`the chip (<型番>) is read-protected`、ISP は `(<型番>, bootloader <版>)`、0.43.0 から）に、
+  docs/upload-routes.ja.md と PPVisionCH32X035 の README の引用を合わせた（2026-12-01）。
 - [ ] 英訳の対のずれを確かめる（`python3 tools/docs/pairdiff.py .`）。
 - [ ] ライセンス: 同梱しているベンダーのコード（EVT 由来のヘッダーなど）と外部のコードの表記と、LICENSE / NOTICE を確かめる。
 - [ ] CHANGELOG の正式版の節（何を約束するか、前の版からの移行の注意）を書く。

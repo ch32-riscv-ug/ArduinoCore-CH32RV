@@ -21,12 +21,12 @@ hardware = [
 
 [package.metadata]
 requires-dist = [
-    { name = "oep-client-python", extras = ["pytest"], marker = "extra == 'hardware'", specifier = "==0.0.63" },
+    { name = "oep-client-python", extras = ["pytest"], marker = "extra == 'hardware'", specifier = "==0.0.66" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-embedded-arduino-cli", marker = "extra == 'hardware'", specifier = "==1.12.0" },
     { name = "pytest-embedded-arduino-cli-ch32rv", marker = "extra == 'hardware'", specifier = "==0.0.10" },
     { name = "pytest-embedded-wireskein", marker = "extra == 'hardware'", specifier = "==0.0.8" },
-    { name = "wireskein", marker = "extra == 'hardware'", specifier = "==0.1.0" },
+    { name = "wireskein", marker = "extra == 'hardware'", specifier = "==0.1.1" },
 ]
 provides-extras = ["hardware"]
 
@@ -170,7 +170,7 @@ wheels = [
 
 [[package]]
 name = "oep-client-python"
-version = "0.0.63"
+version = "0.0.66"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "hidapi" },
@@ -178,9 +178,9 @@ dependencies = [
     { name = "pyserial" },
     { name = "pyusb" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fb/21/40ab33c715a41247bb9f472e492c042b6c68d885acbde5f1cadb08051664/oep_client_python-0.0.63.tar.gz", hash = "sha256:60791e715b9e489ff37693f9539bac8a4baf4d0a32ca3b34f5de19e42b2d63a4", size = 2288823, upload-time = "2026-11-22T07:14:17.988Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/78/58/b620fd9364bc67d9c8b89a0acdcb5b8ed089b981b1997c728f9f6b2d1ff8/oep_client_python-0.0.66.tar.gz", hash = "sha256:f7cfb9f94619cfb6f1a487c136cbd12b1172e5481f6a93dbbe16cb9bd37717ca", size = 2298223, upload-time = "2026-11-25T09:09:22.929Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ba/be/1177d97fa151fadac8c0c1fee7f27b669587e9e3e16d9f17c420ce2ab90c/oep_client_python-0.0.63-py3-none-any.whl", hash = "sha256:84ad2dcf256c55b6969bf134de2ed0ae46029a625f2cae0dba41bab081b01607", size = 957947, upload-time = "2026-11-22T07:14:16.296Z" },
+    { url = "https://files.pythonhosted.org/packages/bf/ac/48fa9e336cb85f9247247535424b4245e1d76d1cd6741da3840fe2a8935f/oep_client_python-0.0.66-py3-none-any.whl", hash = "sha256:2f8732999328784e2f30e3c727275ec54478a02e642eec90415d1ea0530e2320", size = 961052, upload-time = "2026-11-25T09:09:21.242Z" },
 ]
 
 [package.optional-dependencies]
@@ -408,16 +408,16 @@ wheels = [
 
 [[package]]
 name = "wireskein"
-version = "0.1.0"
+version = "0.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/93/d6/497af94ab8fa032b2d57a8558ccd0652fdb31e74f97f6b9294b08d6ecf60/wireskein-0.1.0.tar.gz", hash = "sha256:5e779927c903ce40a059f7a3e4813054f5e68dff21ed2bb4db3a982442e50756", size = 1012997, upload-time = "2026-11-27T00:17:36.836Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/00/12/3631afe090b519cc064f05a7faf1af3c40f339a11196b57c884f37d8533d/wireskein-0.1.1.tar.gz", hash = "sha256:573ed6072e291d762e30162bad909a414692dd8ce86dbe73dbc2bba77325d6e4", size = 1021970, upload-time = "2026-11-27T02:53:18.645Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9b/ea/2aa80063e010eb92da3d2931af30b3f9c46def25a18af874499bbb542306/wireskein-0.1.0-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:c831f127b5d2f0da428a081880fdee75eacf3155a9b91623f224845ac6be55fe", size = 4477824, upload-time = "2026-11-27T00:17:28.298Z" },
-    { url = "https://files.pythonhosted.org/packages/97/5d/db6e0c32a044360ebd9218f7ed6020a31cb2adc5a38c56634578a83cbce1/wireskein-0.1.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:00ceb9342d4746cd8a789cdf3ef80e106772941cf7b3518167c90c9a85e442f2", size = 4143754, upload-time = "2026-11-27T00:17:30.217Z" },
-    { url = "https://files.pythonhosted.org/packages/c4/d4/b180b6e5610b04ac810eb57c1e9f1ab0821e2d144db61a07817002a0fc7a/wireskein-0.1.0-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:039bd6a385f9a646ed082bb29cf5f55a20a32da138cc4b5ac27ff8fab6587276", size = 4256000, upload-time = "2026-11-27T00:17:32.13Z" },
-    { url = "https://files.pythonhosted.org/packages/79/ad/9bd10a50115911de5a3a2f86feeab91e6ddb5707e73a9cdb4ed0b4bd5271/wireskein-0.1.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:a2059c7d6a1283a450a776c635d3a8851e2b1432900f3aa9990e83eec34407ff", size = 4615540, upload-time = "2026-11-27T00:17:33.771Z" },
-    { url = "https://files.pythonhosted.org/packages/b8/bc/e8140b5ec088b059f505c7e0366d1365f829a6de8c4d70fd082ef4559d16/wireskein-0.1.0-cp311-abi3-win_amd64.whl", hash = "sha256:f88d8bb24ea87b52a8af340183589e305fe3fd6ba296424199eed21ff3863e8e", size = 4747092, upload-time = "2026-11-27T00:17:35.223Z" },
+    { url = "https://files.pythonhosted.org/packages/b2/32/1d042c65e28220b8a05da6f01a8487f665f2506700a615a0f8d586decfbb/wireskein-0.1.1-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:0ab86ee0b484b49acd924cfc825f360e8e0d8d9fb2aa67e73182317e224a2b67", size = 4519865, upload-time = "2026-11-27T02:53:10.56Z" },
+    { url = "https://files.pythonhosted.org/packages/7c/63/af216a0467f7caf3b3d0d12391a3baf20ce80ca090d2caede2a246daf33e/wireskein-0.1.1-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:90741b32e9b1f8f76f795ee5ae26a8ef145baf8927642ee61a3b82942a87811a", size = 4183198, upload-time = "2026-11-27T02:53:12.363Z" },
+    { url = "https://files.pythonhosted.org/packages/47/f3/751083386423844fc766be3f86551bba3f7493ddc15e2c5237ef80a22dda/wireskein-0.1.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:91f829b252f9d2256fe3b722983ad4cd687a1984b549b843d7d2ea5f413d3c1c", size = 4292757, upload-time = "2026-11-27T02:53:13.888Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/b0/3171222b7af2267c2d802c4019d006c607f6d5fcc4470840daa5214de682/wireskein-0.1.1-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:f6a2223cfe6aaf542366d1fc3c480462786f0bf8ffa4d1565f55bb4b04df18c1", size = 4660315, upload-time = "2026-11-27T02:53:15.428Z" },
+    { url = "https://files.pythonhosted.org/packages/55/7d/f1cbf7a4cb4bdc635831597ab0cf325cb3a05c68a7289b635bb0596948f3/wireskein-0.1.1-cp311-abi3-win_amd64.whl", hash = "sha256:cff25ef74ba5cb0c9e61b3d385784f9d18917076f4cdcd7c5757bed3e8222b05", size = 4793144, upload-time = "2026-11-27T02:53:17.086Z" },
 ]
