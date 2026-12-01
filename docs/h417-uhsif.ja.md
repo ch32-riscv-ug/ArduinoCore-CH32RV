@@ -1,7 +1,7 @@
 # CH32H417 の UHSIF の解析
 
 CH32H417 の UHSIF（Universal High-Speed Interface、最大 125 MHz・8〜32 ビットの並列バス）を、ロジアナの取り込みに
-使えるかを調べた記録です。WCH はレジスタを公開せず、EVT の `libUHSIF.a`（ソースなし）だけを配っています
+使えるかを調べた結果と、レジスタの作りです。WCH はレジスタを公開せず、EVT の `libUHSIF.a`（ソースなし）だけを配っています
 （[wch-evt-binary-libraries.ja.md](wch-evt-binary-libraries.ja.md)）。2026-11-11 の時点の結果で、**ライブラリを使わずに、
 16 本のデータ線を内部クロックで、1 サンプルも抜けずに連続して取り込めました**（SYSCLK ÷ 2 = 200 MS/s、÷ 1 = 400 MS/s
 を SRAM へ。最初のコミットの形ではバッファーごとに 8 サンプル抜けていて、直した。下の「DMA の続け方」）。これを [CH32RVUhsif](../libraries/CH32RVUhsif/README.ja.md) にまとめ、[CH32RVLogicCapture](../libraries/CH32RVLogicCapture/README.ja.md)

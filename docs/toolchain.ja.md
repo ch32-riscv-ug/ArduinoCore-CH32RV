@@ -50,6 +50,20 @@ picolibc が program に任せるもの（`stdin` / `stdout` / `stderr`、`sbrk`
 詳細な理由は [ADR-0002](adr/0002-toolchain-distribution.ja.md) と
 [ADR-0004](adr/0004-runtime-and-cxx.ja.md) を参照してください。
 
+### 選んだときに測ったこと（2026-11-11〜12）
+
+- `-Oz` と LTO を既定にしたのは大きさから: CH32V003 で、GCC の `-Os` より 3〜22 % 小さい。`-Os` は速さを多く残す
+  （CH32L103 8 MHz の割り込みの道が `-Oz` の 55 µs に対して 40 µs、flash は 8 % 増える）。LTO は X035 で同じ速さのまま
+  flash が 9〜24 % 減る。
+- XW は QingKe のプロセッサマニュアルの表どおり、V3A（V103）と V4A だけが持たない。V103 に XW の命令を入れると起動の途中で
+  止まった（ほかの系列は同じ結果で動いた）。H417 は、`-march` に B（Zba・Zbb・Zbs）があると clang が XW の命令を出さない。
+- libc は picolibc: 全部の例が回避なしでリンクし、newlib-nano とほぼ同じか小さい（V307 の HttpsGet で 1 KB 小さい）。
+  malloc・strtol・strtod・ctype が小さい。LLVM libc は getenv などが足りず、C++ も libc++ ごと移る必要があった。
+- コアは自分の時刻の関数（picolibc より 1.3〜9.4 KB 小さい）、割り算、数の変換、clz / ctz を持ち続ける（どれも小さい）。
+  memcpy などは速さのため、`random()` は名前の衝突を避けるために、コアの版を使う。
+- arduino-cli はライブラリを探すとき .c も C++ のコマンドに通す。clang++ は lwIP の `"%"U16_F` をエラーにするので、C++ の
+  フラグに `-Wno-reserved-user-defined-literal` を入れている（platform.txt）。
+
 ## コアの外で使う
 
 ch32rv-toolchain は、Arduino コアに依存しないベアメタル用のツールチェーンです。単体での使い方

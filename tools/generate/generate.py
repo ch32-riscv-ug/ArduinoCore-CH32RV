@@ -754,7 +754,7 @@ def vio18_menu(board: str) -> list[str]:
 
 # Optimisation (platform.txt build.optimize_flags): the level and LTO. -Oz
 # with LTO by default: on CH32V003 3-22% smaller than GCC's -Os was
-# (docs/clang-evaluation.ja.md). -Os keeps more speed: an interrupt path on
+# (docs/toolchain.ja.md). -Os keeps more speed: an interrupt path on
 # CH32L103 at 8 MHz took 40 us against -Oz's 55 (2026-11-12), for 8% more
 # flash. -O2 and -O3 put speed first and take more flash than either.
 # LTO measured on CH32X035 2026-10-21: 9-24% less flash at the same

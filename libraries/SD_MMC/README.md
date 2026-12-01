@@ -71,6 +71,9 @@ card's 50 MHz. Both are within the specification; the difference is the dividers
 - Hardware flow control is on by default: the clock stops while the FIFO is full (reading) or empty (writing),
   so an interrupt or a DMA wait in between costs time and not data (WCH's RM asks for HWFC_EN with BYPASS).
 - SDSC, SDHC, SDXC, MMC / eMMC.
+- A card keeps the bus mode it answered in until its power goes. A card used over SPI (the SD library) does not answer
+  SDIO, and one used over SDIO does not answer CMD0 with CS low either (2026-11-14, on hardware). To use one card both
+  ways, cut its power in between.
 
 Size (the CardInfo example, clang, 2026-11-17): DMA, high speed and the MMC widths took text on V307 from 35664
 to 36928 bytes (+1264), on V407 35456 → 36776 (+1320), on H417 37072 → 38432 (+1360). A sketch without SD_MMC
