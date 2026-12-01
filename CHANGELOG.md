@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) Menu ids aligned before the release (FQBN options change): the pin menus are pin_usartN (pin_usart1 .. pin_usart10, no longer zero-padded, like pin_i2cN / pin_spiN), Core Debug Level is debuglevel (lower case like every other id). Labels: the chip's factory setting is marked "(factory)" everywhere (Flash / RAM Split said "(factory setting)"), and Core Debug Level's None is marked "(default)".
+- (JA) 正式リリースの前にメニューの id をそろえた（FQBN の option が変わる）: 端子のメニューは pin_usartN（pin_usart1〜pin_usart10。0 埋めをやめ、pin_i2cN / pin_spiN と同じ）、Core Debug Level は debuglevel（ほかの id と同じ小文字）。表示名: 石の出荷時の設定の印をどこも「(factory)」に（Flash / RAM Split は「(factory setting)」だった）、Core Debug Level の None に「(default)」を付けた。
 - (EN) USBDevice.begin() logs why it failed (already started, no USB device controller on the part or the one asked for missing, functions that do not fit the controller, the controller busy), next to the lastError() it sets (Core Debug Level).
 - (JA) USBDevice.begin() が失敗した理由をログに出す（もう始まっている、品に USB デバイスのコントローラーが無い・指定のものが無い、機能がコントローラーに収まらない、コントローラーが使用中）。lastError() の値はこれまでどおり（Core Debug Level）。
 - (EN) CAN logs why setPins() or begin() failed: a debug pad, no route for the pins, a bit rate that cannot be timed, no default pins, the controller not entering initialisation or not joining the bus (Core Debug Level).

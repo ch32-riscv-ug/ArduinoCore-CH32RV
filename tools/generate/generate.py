@@ -259,9 +259,9 @@ INTERRUPTS_CSV = pathlib.Path(__file__).parent / "interrupts" / "interrupts.csv"
 
 def pin_menu_id(kind: str, n: int) -> str:
     """The id of a pin-assignment menu (USARTn, I2Cn, SPIn) - the FQBN option's name. Arduino IDE 2 lists a board's
-    menus in the order of their ids, not boards.txt's: the common prefix keeps the pin menus together, and the
-    USART numbers take two digits so USART10 comes after USART9 (the user, 2026-11-24)."""
-    return f"pin_{kind}{n:02d}" if kind == "usart" else f"pin_{kind}{n}"
+    menus in the order of their ids, not boards.txt's: the common prefix keeps the pin menus together. The number is
+    not zero-padded, the same for every kind (the user, 2026-12-01; IDE 2 then lists USART10 after USART1)."""
+    return f"pin_{kind}{n}"
 
 
 MENU_HEADER = ("menu.part=Part Number\nmenu.clock=CPU Clock\nmenu.clocksrc=Clock Source\nmenu.rtcclock=RTC Clock\nmenu.opt=Optimize\nmenu.float=Floating Point\nmenu.parsefloat=parseFloat\n"
@@ -275,7 +275,7 @@ MENU_HEADER = ("menu.part=Part Number\nmenu.clock=CPU Clock\nmenu.clocksrc=Clock
                + "menu.wdtautostart=Watchdog Auto Start\n"
                + "menu.erase=Erase All Flash Before Sketch Upload\n"
                + "menu.unprotect=Remove Read Protection Before Sketch Upload\n"
-               + "menu.DebugLevel=Core Debug Level\n"
+               + "menu.debuglevel=Core Debug Level\n"
                + "menu.stack=Stack Size\n"
                + "menu.stackcheck=Stack Check\n")
 
@@ -465,7 +465,7 @@ VIO18_MENU = (
 # (the Network library sizes lwIP by it).
 # (id, label, flash KB, RAM KB, USER value, the USER bits that decide it)
 RAMSPLIT_MENU = (
-    ("256k_64k", "256 KB flash + 64 KB RAM (factory setting)", 256, 64, 0xA0, 0xC0),
+    ("256k_64k", "256 KB flash + 64 KB RAM (factory)", 256, 64, 0xA0, 0xC0),
     ("224k_96k", "224 KB flash + 96 KB RAM", 224, 96, 0x60, 0xC0),
     ("192k_128k", "192 KB flash + 128 KB RAM", 192, 128, 0x20, 0xC0),
     ("288k_32k", "288 KB flash + 32 KB RAM", 288, 32, 0xE0, 0xE0),
@@ -478,7 +478,7 @@ RAMSPLIT_PARTS = ("CH32V303RC", "CH32V303VC", "CH32V307RC", "CH32V307WC", "CH32V
 # says (the EVT's bit 9 is not it: a V407WEU6 with USER 0xBF read OBR 0x03FFFEFC), so the
 # boot check reads it the way it reads V30x's. KEU6 (480 KB) has no such split.
 RAMSPLIT_MENU_V407 = (
-    ("512k_200k", "512 KB flash + 200 KB RAM (factory setting)", 512, 200, 0x00, 0x40),
+    ("512k_200k", "512 KB flash + 200 KB RAM (factory)", 512, 200, 0x00, 0x40),
     ("576k_136k", "576 KB flash + 136 KB RAM", 576, 136, 0x40, 0x40),
 )
 RAMSPLIT_PARTS_V407 = ("CH32V407RET6", "CH32V407VET6", "CH32V407WEU6",
@@ -601,14 +601,14 @@ def unprotect_menu(board: str) -> list[str]:
     return lines
 
 
-# Core Debug Level (platform.txt build.code_debug -> CORE_DEBUG_LEVEL,
+# Core Debug Level, id debuglevel - lower case like every menu id here (platform.txt build.code_debug -> CORE_DEBUG_LEVEL,
 # cores/arduino/ch32rv_log.h): which log_e() .. log_v() calls in the core and
 # libraries are compiled in. arduino-esp32's menu id, values and labels. None
 # first and the default: any level links the printf formatting (about 2.6-2.8
 # KB on V003 / V203, measured 2026-12-01) and about 50 bytes per log call,
 # too much to impose on a 16 KB part that never reads the log.
 DEBUG_LEVEL_MENU = (
-    ("none", "None", 0),
+    ("none", "None (default)", 0),
     ("error", "Error", 1),
     ("warn", "Warn", 2),
     ("info", "Info", 3),
@@ -620,8 +620,8 @@ DEBUG_LEVEL_MENU = (
 def debug_level_menu(board: str) -> list[str]:
     lines = []
     for key, label, level in DEBUG_LEVEL_MENU:
-        lines.append(f"{board}.menu.DebugLevel.{key}={label}")
-        lines.append(f"{board}.menu.DebugLevel.{key}.build.code_debug={level}")
+        lines.append(f"{board}.menu.debuglevel.{key}={label}")
+        lines.append(f"{board}.menu.debuglevel.{key}.build.code_debug={level}")
     return lines
 
 
