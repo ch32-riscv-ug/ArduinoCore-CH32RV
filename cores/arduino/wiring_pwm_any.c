@@ -124,6 +124,9 @@ void (analogWrite)(pin_size_t pin, int value)
     if (index < 0) {
         /* No PWM here, or 0 / full scale: a plain level, as the AVR core does.
          * A PWM running on the pad stops and its timer channel is given back. */
+        if (value > 0 && (uint32_t)value < full) {
+            log_w("analogWrite(%s, %d): no PWM on this pad; driven HIGH instead", digitalPinToName(pin), value);
+        }
         ch32rv_pwm_level(pin, value > 0);
         return;
     }
