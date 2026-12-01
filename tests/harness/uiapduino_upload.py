@@ -33,17 +33,23 @@ TRIES = 3
 
 
 def soft_usb_ports(hub):
-    """The ports of `hub` (sysfs name, as 3-2.4) where a low-speed 1209 device (this core's soft USB or the board's
-    bootloader) is now. The OEP probes on the same hub are 1209 too, at full or high speed."""
+    """The ports of `hub` (sysfs name, as 3-2.4) the board's own USB may be on: those with a low-speed 1209 device (this
+    core's soft USB or the board's bootloader) and those with none - a board whose enumeration keeps failing has no
+    device, and the hub's resets of its port broke the probe's writes (2026-12-02). Ports with any other device (the
+    OEP probes, 1209 too at full or high speed) are left alone."""
     out = []
-    for dev in SYSFS.glob(hub + ".*"):
-        if ":" in dev.name or "." in dev.name[len(hub) + 1:]:
-            continue
+    try:
+        count = int((SYSFS / hub / "maxchild").read_text())
+    except (OSError, ValueError):
+        return out
+    for port in range(1, count + 1):
+        dev = SYSFS / f"{hub}.{port}"
         try:
-            if (dev / "idVendor").read_text().strip() == "1209" and (dev / "speed").read_text().strip() == "1.5":
-                out.append(int(dev.name.rsplit(".", 1)[1]))
+            if not dev.exists() or ((dev / "idVendor").read_text().strip() == "1209" and
+                                    (dev / "speed").read_text().strip() == "1.5"):
+                out.append(port)
         except OSError:
-            pass
+            out.append(port)
     return out
 
 

@@ -271,11 +271,11 @@ uint8_t ctl_toggle, pending_addr, config, out_pid;
 /* The reply goes up unless a newer SETUP came while it was made: that one's reply is next. */
 void arm_in0()
 {
-    noInterrupts();
+    const uint32_t irq = ch32rv_irq_save();   /* the handler's own state back after, not MIE set */
     if (!ch32rv_su_st.dpend) {
         ch32rv_su_st.in_ready |= 1;
     }
-    interrupts();
+    ch32rv_irq_restore(irq);
 }
 
 void ep0_send_chunk()
@@ -352,11 +352,11 @@ void handle_setup(const uint8_t *s)
     } else if (type == 0x21 && (req == 0x0a || req == 0x09)) {
         return ep0_status_in();                    /* SET_IDLE, other SET_REPORTs */
     }
-    noInterrupts();
+    const uint32_t irq = ch32rv_irq_save();   /* the handler's own state back after, not MIE set */
     if (!ch32rv_su_st.dpend) {
         ch32rv_su_st.stall0 = 1;
     }
-    interrupts();
+    ch32rv_irq_restore(irq);
 }
 
 }  // namespace
@@ -367,13 +367,13 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
     while (st.dpend) {                             /* a SETUP's DATA (again if a newer one came meanwhile) */
         /* Taken with the USB interrupt held off: a newer SETUP overwrites one not yet taken. */
         uint32_t raw[4];
-        noInterrupts();
+        const uint32_t irq = ch32rv_irq_save();   /* the handler's own state back after, not MIE set */
         for (int i = 0; i < 4; i++) {
             raw[i] = st.draw[i];
         }
         const int bits = st.dbits;
         st.dpend = 0;
-        interrupts();
+        ch32rv_irq_restore(irq);
         uint8_t b[12];
         const int n = unstuff(raw, bits, b, sizeof b);
         if (n == 11 && crc16(b + 1, 8) == (uint16_t)(b[9] | (b[10] << 8))) {
