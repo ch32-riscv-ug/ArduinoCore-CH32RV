@@ -234,7 +234,11 @@ def test_servo(dut, oep_host, ws_run):
     line = first_line(oep_host, case)
     ready(dut, case)
     pad, pin = line["pad"], line["pin"]
-    width = lambda us, **k: [becomes(pad, period_s=0.02, high_s=us * 1e-6, high_abs_s=30e-6, **WAVE, **k)]   # noqa: E731
+    # The widths come from the DUT's clock, an internal oscillator on most boards: up to 3 % of them besides the 30 us
+    # (CH32V003's HSI is -1.2 / +1.6 % at 0-70 C and +-2.2 % over -40-85 C by its datasheet; v003f4p6 ran 1.3 % fast
+    # on 2026-12-02, 2367 us for 2400; X035 2.8 % on 2026-11-17).
+    width = lambda us, **k: [becomes(pad, period_s=0.02, high_s=us * 1e-6, high_abs_s=30e-6 + us * 1e-6 * 0.03,   # noqa: E731
+                                     **WAVE, **k)]
     conditions = [("rest", None, None, [level(pad, 0)], 0.05),
                   ("us=544", f"servo {pin} 544", rb"SERVO (\d)", width(544), 0.5)]                    # a start
     conditions += [(f"us={us}", f"servo {pin} {us}", rb"SERVO (\d)", width(us, irregular_max=0), 0.5)
@@ -296,6 +300,11 @@ def test_interrupt(dut, oep_host, record_property):
 
 
 def test_timer_input(dut, oep_host, record_property):
+    """CH32RVTimerInput's period and high time against the probe's PWM (1 kHz 25 %, 10 kHz 50 %). The DUT's timer
+    counts on its own clock (an internal oscillator: v003f4p6 ran 1.3 % fast on 2026-12-02, 0.3 % on 11-25), so the
+    counts are judged against the DUT's timebase, measured as test_timer_pulse_in does (its micros() against the
+    host's clock over at least 2 s): off by the rate's uncertainty times the period, plus 1 % of it for the probe's PWM
+    and the latching, plus a tick."""
     from oep_client import core
     from oep_client.fixture import Pwm
     case = settings(__file__)
@@ -307,7 +316,9 @@ def test_timer_input(dut, oep_host, record_property):
     host = oep_host.host
     pwm = Pwm(host)
     core.plan_apply(host, pwm.assignments(line["channel"]))
+    readings = []
     try:
+        h0, us0, rtt0 = dut_stamp(dut)
         assert ask(dut, f"cap {line['pin']}", rb"CAP (\d)").group(1) == b"1", f"begin() refused {line['pad']}"
         for hz, duty in ((1000, 0.25), (10000, 0.5)):
             made = pwm.start(0, hz, round(duty * Pwm.FULL))
@@ -322,15 +333,26 @@ def test_timer_input(dut, oep_host, record_property):
                     break
             assert got is not None, f"no period read in 1 s at {made.hz:.1f} Hz"
             period, high, tick = (int(g) for g in got.split())
-            want_period, want_high = tick / made.hz, tick / made.hz * made.duty / Pwm.FULL
             record_property(f"made_{hz}", f"{made.hz:.3f} Hz {made.duty / Pwm.FULL:.4f}")
             record_property(f"read_{hz}", f"{period} {high} @ {tick}")
-            assert abs(period - want_period) <= want_period * 0.01 + 1, f"period {period} ticks for {want_period:.0f}"
-            assert abs(high - want_high) <= want_period * 0.01 + 1, f"high {high} ticks for {want_high:.0f}"
+            readings.append((period, high, tick / made.hz, tick / made.hz * made.duty / Pwm.FULL))
+        time.sleep(max(0.0, 2.0 - (time.monotonic() - h0)))
+        h1, us1, rtt1 = dut_stamp(dut)
     finally:
         pwm.stop(0)
         ask(dut, "capoff", rb"CAPOFF")
         core.plan_release(host, [pwm.fn])
+    span = h1 - h0
+    rate = ((us1 - us0) & 0xFFFFFFFF) / 1e6 / span           # DUT seconds per host second
+    rate_unc = (rtt0 + rtt1) / 2 / span
+    record_property("dut_rate", f"{rate:.5f} +- {rate_unc:.5f} over {span:.2f} s")
+    for period, high, want_period, want_high in readings:
+        want_period, want_high = want_period * rate, want_high * rate
+        allowed = want_period * (rate_unc + 0.01) + 1
+        assert abs(period - want_period) <= allowed, \
+            f"period {period} ticks for {want_period:.0f} +- {allowed:.0f} (the DUT's clock at {rate:.5f})"
+        assert abs(high - want_high) <= allowed, \
+            f"high {high} ticks for {want_high:.0f} +- {allowed:.0f} (the DUT's clock at {rate:.5f})"
     record_property("line", line["pad"])
 
 
