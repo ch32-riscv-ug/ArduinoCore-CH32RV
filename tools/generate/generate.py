@@ -432,7 +432,7 @@ RTLIB_MENU = (
 # (key, label, parse_defines). On V003 a parseFloat sketch is 4836 B in float,
 # 5848 B in integers and 8012 B in double (2026-10-31).
 PARSEFLOAT_MENU = (
-    ("auto", "Auto (default)", ""),
+    ("auto", "Auto: as Floating Point (default)", ""),
     ("int", "Integers only", "-DCH32RV_PARSE_FLOAT=2"),
     ("float", "Float", "-DCH32RV_PARSE_FLOAT=3"),
     ("double", "Double", "-DCH32RV_PARSE_FLOAT=1"),
@@ -445,7 +445,7 @@ PARSEFLOAT_MENU = (
 # something says otherwise. The default leaves the strap alone: a board may
 # have 1.8 V parts on VIO18. CH32RV.setVio18Millivolts() changes it at run time.
 VIO18_MENU = (
-    ("strap", "XO strap (default)", ""),
+    ("strap", "Keep chip strap (default)", ""),
     ("3v3", "3.3 V", "-DCH32RV_VIO18_MV=3300"),
     ("2v5", "2.5 V", "-DCH32RV_VIO18_MV=2500"),
     ("1v8", "1.8 V", "-DCH32RV_VIO18_MV=1800"),

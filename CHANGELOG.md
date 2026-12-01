@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) Menu labels say what they do: parseFloat's default reads "Auto: as Floating Point", VIO18 Supply's default "Keep chip strap" (ids unchanged). docs/public-api: the table decides what is public (CH32RV_PIN_BIT() and the like stay public though defined under internal/); CH32RV_INTERRUPT and the CH32RV_EXTI_<name> lines are listed.
+- (JA) メニューの表示名をそのまま読める形にした: parseFloat の既定を「Auto: as Floating Point」、VIO18 Supply の既定を「Keep chip strap」（id は変えない）。docs/public-api: 公開の範囲は表で決まる（CH32RV_PIN_BIT() などは internal/ に定義があっても公開）とし、CH32RV_INTERRUPT と CH32RV_EXTI_<名前> を表に足した。
 - (EN) SerialSoftUSB (experimental): a serial port over low-speed USB done in software, for the UIAPduino Pro Micro CH32V003 V1.4 (CH32V003 at 48 MHz, D+ PD3, D- PD4). A HID with no driver, polled through one 64-byte feature report in frames carrying a sequence, an acknowledgement, the receive room and a CRC, so the host resends what a hub loses; example SoftUsbEcho. The ch32rv monitor's side is in progress.
 - (JA) SerialSoftUSB（実験的）: UIAPduino Pro Micro CH32V003 V1.4（CH32V003 の 48 MHz、D+ PD3、D- PD4）で、ソフトウェアの低速 USB のシリアルの口。ドライバーの要らない HID で、64 バイトの Feature 報告 1 つを、番号・受け取りの知らせ・受けの空き・CRC を持つフレームで問い合わせ、ハブが落とした分は host が送り直す。例 SoftUsbEcho。ch32rv の monitor の側は作業中。
 - (EN) The public entry points of CH32RVComplementaryPwm, CH32RVOnePulse, CH32RVOutputCompare, CH32RVPwmSequence, CH32RVInputCapture and CH32RVAdcInjected, CH32RV.setPinSpeed() and CH32RVDac's waves log why they fail (Core Debug Level). None stays the same size.

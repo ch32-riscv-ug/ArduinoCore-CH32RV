@@ -149,7 +149,7 @@ CH32V002.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V002.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB, tight on 16 KB)
 CH32V002.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V002.menu.parsefloat.auto=Auto (default)
+CH32V002.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V002.menu.parsefloat.auto.build.parse_defines=
 CH32V002.menu.parsefloat.int=Integers only
 CH32V002.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -351,7 +351,7 @@ CH32V003.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V003.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB, tight on 16 KB)
 CH32V003.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V003.menu.parsefloat.auto=Auto (default)
+CH32V003.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V003.menu.parsefloat.auto.build.parse_defines=
 CH32V003.menu.parsefloat.int=Integers only
 CH32V003.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -533,7 +533,7 @@ CH32V004.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V004.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V004.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V004.menu.parsefloat.auto=Auto (default)
+CH32V004.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V004.menu.parsefloat.auto.build.parse_defines=
 CH32V004.menu.parsefloat.int=Integers only
 CH32V004.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -735,7 +735,7 @@ CH32V005.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V005.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V005.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V005.menu.parsefloat.auto=Auto (default)
+CH32V005.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V005.menu.parsefloat.auto.build.parse_defines=
 CH32V005.menu.parsefloat.int=Integers only
 CH32V005.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -993,7 +993,7 @@ CH32V006.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V006.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB, tight on 16 KB)
 CH32V006.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V006.menu.parsefloat.auto=Auto (default)
+CH32V006.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V006.menu.parsefloat.auto.build.parse_defines=
 CH32V006.menu.parsefloat.int=Integers only
 CH32V006.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -1235,7 +1235,7 @@ CH32V007.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V007.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V007.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V007.menu.parsefloat.auto=Auto (default)
+CH32V007.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V007.menu.parsefloat.auto.build.parse_defines=
 CH32V007.menu.parsefloat.int=Integers only
 CH32V007.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -1483,7 +1483,7 @@ CH32V103.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V103.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V103.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V103.menu.parsefloat.auto=Auto (default)
+CH32V103.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V103.menu.parsefloat.auto.build.parse_defines=
 CH32V103.menu.parsefloat.int=Integers only
 CH32V103.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -1773,7 +1773,7 @@ CH32V203.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V203.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V203.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V203.menu.parsefloat.auto=Auto (default)
+CH32V203.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V203.menu.parsefloat.auto.build.parse_defines=
 CH32V203.menu.parsefloat.int=Integers only
 CH32V203.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -2013,7 +2013,7 @@ CH32V205.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V205.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V205.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V205.menu.parsefloat.auto=Auto (default)
+CH32V205.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V205.menu.parsefloat.auto.build.parse_defines=
 CH32V205.menu.parsefloat.int=Integers only
 CH32V205.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -2427,7 +2427,7 @@ CH32V208.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V208.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V208.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V208.menu.parsefloat.auto=Auto (default)
+CH32V208.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V208.menu.parsefloat.auto.build.parse_defines=
 CH32V208.menu.parsefloat.int=Integers only
 CH32V208.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -2677,7 +2677,7 @@ CH32V303.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V303.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V303.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V303.menu.parsefloat.auto=Auto (default)
+CH32V303.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V303.menu.parsefloat.auto.build.parse_defines=
 CH32V303.menu.parsefloat.int=Integers only
 CH32V303.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -3009,7 +3009,7 @@ CH32V305.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V305.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V305.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V305.menu.parsefloat.auto=Auto (default)
+CH32V305.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V305.menu.parsefloat.auto.build.parse_defines=
 CH32V305.menu.parsefloat.int=Integers only
 CH32V305.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -3290,7 +3290,7 @@ CH32V307.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V307.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V307.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V307.menu.parsefloat.auto=Auto (default)
+CH32V307.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V307.menu.parsefloat.auto.build.parse_defines=
 CH32V307.menu.parsefloat.int=Integers only
 CH32V307.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -3607,7 +3607,7 @@ CH32V317.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V317.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V317.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V317.menu.parsefloat.auto=Auto (default)
+CH32V317.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V317.menu.parsefloat.auto.build.parse_defines=
 CH32V317.menu.parsefloat.int=Integers only
 CH32V317.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -3924,7 +3924,7 @@ CH32V407.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V407.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V407.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V407.menu.parsefloat.auto=Auto (default)
+CH32V407.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V407.menu.parsefloat.auto.build.parse_defines=
 CH32V407.menu.parsefloat.int=Integers only
 CH32V407.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -4242,7 +4242,7 @@ CH32V467.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32V467.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32V467.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32V467.menu.parsefloat.auto=Auto (default)
+CH32V467.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32V467.menu.parsefloat.auto.build.parse_defines=
 CH32V467.menu.parsefloat.int=Integers only
 CH32V467.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -4536,7 +4536,7 @@ CH32X033.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32X033.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32X033.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32X033.menu.parsefloat.auto=Auto (default)
+CH32X033.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32X033.menu.parsefloat.auto.build.parse_defines=
 CH32X033.menu.parsefloat.int=Integers only
 CH32X033.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -4778,7 +4778,7 @@ CH32X035.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32X035.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32X035.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32X035.menu.parsefloat.auto=Auto (default)
+CH32X035.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32X035.menu.parsefloat.auto.build.parse_defines=
 CH32X035.menu.parsefloat.int=Integers only
 CH32X035.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -5005,7 +5005,7 @@ CH32X305.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32X305.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32X305.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32X305.menu.parsefloat.auto=Auto (default)
+CH32X305.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32X305.menu.parsefloat.auto.build.parse_defines=
 CH32X305.menu.parsefloat.int=Integers only
 CH32X305.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -5462,7 +5462,7 @@ CH32X315.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32X315.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32X315.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32X315.menu.parsefloat.auto=Auto (default)
+CH32X315.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32X315.menu.parsefloat.auto.build.parse_defines=
 CH32X315.menu.parsefloat.int=Integers only
 CH32X315.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -6075,7 +6075,7 @@ CH32L103.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32L103.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32L103.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32L103.menu.parsefloat.auto=Auto (default)
+CH32L103.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32L103.menu.parsefloat.auto.build.parse_defines=
 CH32L103.menu.parsefloat.int=Integers only
 CH32L103.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -6318,7 +6318,7 @@ CH32M007.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32M007.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32M007.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32M007.menu.parsefloat.auto=Auto (default)
+CH32M007.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32M007.menu.parsefloat.auto.build.parse_defines=
 CH32M007.menu.parsefloat.int=Integers only
 CH32M007.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -6543,7 +6543,7 @@ CH32M030.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32M030.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32M030.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32M030.menu.parsefloat.auto=Auto (default)
+CH32M030.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32M030.menu.parsefloat.auto.build.parse_defines=
 CH32M030.menu.parsefloat.int=Integers only
 CH32M030.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -6736,7 +6736,7 @@ CH32M103.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32M103.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32M103.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32M103.menu.parsefloat.auto=Auto (default)
+CH32M103.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32M103.menu.parsefloat.auto.build.parse_defines=
 CH32M103.menu.parsefloat.int=Integers only
 CH32M103.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -6941,7 +6941,7 @@ CH32H415.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32H415.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32H415.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32H415.menu.parsefloat.auto=Auto (default)
+CH32H415.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32H415.menu.parsefloat.auto.build.parse_defines=
 CH32H415.menu.parsefloat.int=Integers only
 CH32H415.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -6959,7 +6959,7 @@ CH32H415.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 CH32H415.menu.core.v3f.build.core_run_defines=
 CH32H415.menu.core.v3f.build.ld_layout_flags=
 
-CH32H415.menu.vio18.strap=XO strap (default)
+CH32H415.menu.vio18.strap=Keep chip strap (default)
 CH32H415.menu.vio18.strap.build.vio18_defines=
 CH32H415.menu.vio18.3v3=3.3 V
 CH32H415.menu.vio18.3v3.build.vio18_defines=-DCH32RV_VIO18_MV=3300
@@ -7332,7 +7332,7 @@ CH32H416.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32H416.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32H416.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32H416.menu.parsefloat.auto=Auto (default)
+CH32H416.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32H416.menu.parsefloat.auto.build.parse_defines=
 CH32H416.menu.parsefloat.int=Integers only
 CH32H416.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -7350,7 +7350,7 @@ CH32H416.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 CH32H416.menu.core.v3f.build.core_run_defines=
 CH32H416.menu.core.v3f.build.ld_layout_flags=
 
-CH32H416.menu.vio18.strap=XO strap (default)
+CH32H416.menu.vio18.strap=Keep chip strap (default)
 CH32H416.menu.vio18.strap.build.vio18_defines=
 CH32H416.menu.vio18.3v3=3.3 V
 CH32H416.menu.vio18.3v3.build.vio18_defines=-DCH32RV_VIO18_MV=3300
@@ -7661,7 +7661,7 @@ CH32H417.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-si
 CH32H417.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB)
 CH32H417.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-CH32H417.menu.parsefloat.auto=Auto (default)
+CH32H417.menu.parsefloat.auto=Auto: as Floating Point (default)
 CH32H417.menu.parsefloat.auto.build.parse_defines=
 CH32H417.menu.parsefloat.int=Integers only
 CH32H417.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
@@ -7679,7 +7679,7 @@ CH32H417.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 CH32H417.menu.core.v3f.build.core_run_defines=
 CH32H417.menu.core.v3f.build.ld_layout_flags=
 
-CH32H417.menu.vio18.strap=XO strap (default)
+CH32H417.menu.vio18.strap=Keep chip strap (default)
 CH32H417.menu.vio18.strap.build.vio18_defines=
 CH32H417.menu.vio18.3v3=3.3 V
 CH32H417.menu.vio18.3v3.build.vio18_defines=-DCH32RV_VIO18_MV=3300
@@ -8137,7 +8137,7 @@ UIAPDUINO_V003_V14.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOA
 UIAPDUINO_V003_V14.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB, tight on 16 KB)
 UIAPDUINO_V003_V14.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
 
-UIAPDUINO_V003_V14.menu.parsefloat.auto=Auto (default)
+UIAPDUINO_V003_V14.menu.parsefloat.auto=Auto: as Floating Point (default)
 UIAPDUINO_V003_V14.menu.parsefloat.auto.build.parse_defines=
 UIAPDUINO_V003_V14.menu.parsefloat.int=Integers only
 UIAPDUINO_V003_V14.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2

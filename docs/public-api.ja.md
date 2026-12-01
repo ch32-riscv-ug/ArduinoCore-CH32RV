@@ -1,6 +1,6 @@
 # 公開する API
 
-このコアが版をまたいで保つものの一覧です。内部のものは置き場所で分かります: コアの `cores/arduino/internal/` と、各ライブラリの `src/internal/` です。そこにあるもの（include できても）は、版で変わります。
+このコアが版をまたいで保つものの一覧です。**公開かどうかはこの表で決まります。** 表に無いものは内部で、版で変わります。内部のものの多くは置き場所でも分かります（コアの `cores/arduino/internal/` と、各ライブラリの `src/internal/`）。ただし、`Arduino.h` が読み込む internal/ のヘッダーにある名前でも、この表に載せたもの（`CH32RV_PIN_BIT()`、`CH32RV_HCLK_HZ`、`CH32RV_EXTI_<名前>` など）は公開です。
 
 ## スケッチとライブラリが使ってよいもの
 
@@ -16,6 +16,8 @@
 | コールバックの型 | `CH32RVCallback.h` の `CH32RVCallback<R(Args...)>`（下の「形の決まり」） |
 | 乱数 | `Arduino.h` の `ch32rv_random()` / `ch32rv_fill_random()`（arduino-esp32 の `esp_random()` / `esp_fill_random()`。回路の無い系列では暗号に使えないソフトの値）と、`ch32rv_rng.h` の `ch32rv_rng_read()`（ハードウェアの乱数のある系列。`CH32RV_RNG_BASE` で調べる。失敗を false で返す） |
 | CRC | `ch32rv_crc.h` の `ch32rv_crc32()` / `ch32rv_crc32_update()`、`CH32RV_CRC32_INIT`（CRC-32/MPEG-2。`CH32RV.crc32()` と同じ） |
+| 割り込みの処理 | `CH32RV_INTERRUPT`（Arduino.h から入る。自分で割り込みの処理を書くときに付ける属性。HPE の系列ではハードウェアの退避に合わせる） |
+| ピンでない EXTI の線 | `CH32RV_EXTI_<名前>`（Arduino.h から入る。`CH32RV.attachExtiLine()` / `enableExtiLineWakeup()` に渡す。系列に無い線は定義されない: `#ifdef` で調べる） |
 | 割り込みの優先度 | `ch32rv_priority.h` の `ch32rv_irq_set_priority()` / `ch32rv_irq_get_priority()`、`ch32rv_pin_irqn()`、`CH32RV_IRQ_PRIORITY()`、`CH32RV_IRQ_PREEMPT_BITS` / `_LEVELS`、`CH32RV_IRQ_PRIORITY_CORE`、`CH32RV_IRQN_CORE_SYSTICK`、割り込みの番号 `CH32RV_IRQN_<名前>`（EVT の名前。コアの割り込みとの約束は CH32RV の README） |
 | ピンの対応 | `pins_arduino.h`（Arduino.h から入る）の端子名（`PA0` など）、`CH32RV_PORT_COUNT`、`CH32RV_PIN_BIT()`、`CH32RV_PIN_RESOLVE()`、`CH32RV_PWM_PIN_TO_TIMER()`、`CH32RV_PWM_PIN_TO_CHANNEL()`、各インスタンスの既定の端子（`CH32RV_SPI1_SCK` など） |
 | lwIP | Network の README の「lwIP を直接呼ぶとき」に書いた呼び方だけ。lwIP の版と `lwipopts.h` は保たない |

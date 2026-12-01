@@ -13,13 +13,14 @@
 一覧を作って気になる所に印を付け、ユーザーが決める。
 
 ### 1. 名前と既定値を固める（後から変えにくい。最初にする）
-- [ ] boards.txt のメニューの id・値・表示名・並び順と、ボードの id・表示名を見直す（表示は英語）。一覧と気になった所の印は
-  [docs/release-names-review.ja.md](docs/release-names-review.ja.md)（2026-12-01 に作った）。ユーザーが決める。
+- [x] boards.txt のメニューとボードの id・表示名を見直した（2026-12-01）。直したのは parseFloat の Auto（「Auto: as Floating Point」）と
+  VIO18 の既定（「Keep chip strap」）。ほかは今の形が正しい: Erase / unprotect は arduino-esp32 と同じ id と表示、Floating Point は
+  リンクされる大きさの順、CPU Clock の「USB untested」は確かめていないことの表示、ボードの id は汎用が系列名・製品が板の名前と版。
 - [ ] 公開 API の一覧を作り、見直す（`CH32RV.*`、`setPins()`、`releaseDebugPins()`、`digitalPinToName()`、同梱ライブラリのクラスと
   メソッド。ESP32 にそろえたものは向きが正しいか）。
-- [ ] 利用者が使う `CH32RV_*` のマクロ（`CH32RV_FLASH_STORE`、`CH32RV_BOOT_HOLD_MS` など）、ヘッダー、ライブラリの名前の一覧を作り、
-  見直す。内部用のものは internal/ にあるかも確かめる。
-  マクロの一覧と印は docs/release-names-review.ja.md（2026-12-01）。ヘッダーとライブラリの名前はまだ。
+- [x] 利用者が使う `CH32RV_*` のマクロを見直した（2026-12-01）: 公開の範囲は docs/public-api.ja.md の表で決まる（internal/ の
+  ヘッダーにあっても表のものは公開）と書き直し、案内していた `CH32RV_INTERRUPT` と `CH32RV_EXTI_<名前>` を表に足した。レジスタの
+  マクロは CH32RV の README の「逃げ道」（内部）のまま。ヘッダーとライブラリの名前の一覧はまだ。
 - [ ] 配布の名前: packager（`ch32-riscv-ug`）、tool（`ch32rv`、`ch32rv-toolchain`）、index の URL、リポジトリの名前。
 - [ ] 既定値の見直し: Optimize・Floating Point・Stack などのメニューの既定、USB の製品名の既定。
   - 既定の端子は品ごとになっていた（2026-12-01 に確認）。品を選ぶと、その品に出ていない USART は外れ（ABSENT）、Serial は次の
