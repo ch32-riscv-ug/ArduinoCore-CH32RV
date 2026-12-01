@@ -123,8 +123,13 @@ bool CH32RVPwmTimer::connect(const CH32RVTimerPad &pad, bool pin)
         shared |= _pads[i].channel == pad.channel;
     }
     if (!shared) {
-        channelMode(_base, pad.channel, (uint8_t)(OCM_PWM1 << 4 | OCPE));
+        /* Compare 0 before the preload is on: with it on, a running timer
+         * (attach() after begin()) kept the channel's last compare - an earlier
+         * user's - to the next update, one stray pulse more (V006 center-aligned
+         * after an edge-aligned run, signals::test_pwm_timer, 2026-12-02). */
+        channelMode(_base, pad.channel, (uint8_t)(OCM_PWM1 << 4));
         setCompare(_base, pad.channel, 0, _wide);
+        channelMode(_base, pad.channel, (uint8_t)(OCM_PWM1 << 4 | OCPE));
     }
     ccerBit(_base, pad.channel, pad.role == CH32RV_TIMER_PAD_CHN ? 2u : 0u, true);
     if (pin) {
