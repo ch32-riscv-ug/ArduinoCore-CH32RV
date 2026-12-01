@@ -398,3 +398,19 @@ def test_a_product_board_runs_flashing_and_its_own_cases():
     running = sorted(c for c, s in cases.items() if s == "run")
     assert running == ["hid", "runtime", "softusb"], running
     assert cases["gpio"].startswith("skip: a product board")
+
+
+def test_a_second_port_of_a_kind_is_a_place_of_its_own():
+    """Two ports to the host (or to peers): the first is the place's, the rest run_hardware's <target>-<port>; a place
+    that chose a port opens that port's entry."""
+    items, caps = place.series_needs()
+    two = {"usb": {"full_speed": {"to": "host"}, "super_speed": {"to": "host", "ss_only": True},
+                   "high_speed": {"to": "esp32-p4", "serial": "0"}}}
+    assert place.usb_more_ports(two) == {"host": ["super_speed"], "peer": []}
+    assert place.usb_more_ports({"usb": {"to": "host"}}) == {"host": [], "peer": []}
+    h417 = dict(chip="CH32H417QEU6", kind="oep", lines={}, record=two)
+    first = place.choose_cases(dict(h417), items, caps)
+    assert not [c for c in first if c.startswith("usb@")]                 # no longer skipped as a second port
+    assert first["usb"] == "run"
+    second = place.choose_cases(dict(h417, usb_host_controller="super_speed"), items, caps)
+    assert second["usb"] == "run" and second["usb-ss-iso"] == "run"

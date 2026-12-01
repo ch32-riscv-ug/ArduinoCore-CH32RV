@@ -75,12 +75,16 @@ PEER_NAMES = {"host": "PC", "rp2040": "Pico", "esp32-s3": "S3", "esp32-p4": "P4"
 HOST_CASES = ("usb", "usb-classes", "usb-media", "usb-ss-iso")
 
 
-def usb_axis(record, case):
-    """"<controller> -> <peer>" of the port a USB case ran on (the target's record), None for other cases."""
+def usb_axis(record, case, place=None):
+    """"<controller> -> <peer>" of the port a USB case ran on (the target's place: the port it chose; else the record's
+    first of the kind), None for other cases."""
     if case not in HOST_CASES and not case.startswith("usb-peer"):
         return None
     ports = usb_ports((record or {}).get("usb"))
     want_host = case in HOST_CASES
+    chosen = (place or {}).get("usb_host_controller" if want_host else "usb_peer_controller")
+    if chosen in ports:
+        ports = {chosen: ports[chosen]}
     for port, entry in ports.items():
         to = entry.get("to")
         if (to == "host") == want_host and to in PEER_NAMES:
@@ -117,7 +121,7 @@ def collect(paths, names, axes=None):
             chip = (targets.get(target) or {}).get("chip", "")
             series = series_of(chip, names)
             if axes is not None:
-                axis = usb_axis((targets.get(target) or {}).get("record"), case)
+                axis = usb_axis((targets.get(target) or {}).get("record"), case, targets.get(target))
                 if axis:
                     axes[(run.name, target, case)] = axis
             tests = junit_outcomes(run / "cases" / target / case / "junit.xml")

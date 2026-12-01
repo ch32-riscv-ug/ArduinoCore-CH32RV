@@ -116,3 +116,7 @@ def test_usb_axis():
     assert coverage.usb_axis({"usb": {"to": "esp32-s3", "mac": "0"}}, "usb-peer") == "auto -> S3"
     assert coverage.usb_axis({"usb": {"to": "esp32-s3", "mac": "0"}}, "usb") == "? (no such port in the record)"
     assert coverage.usb_axis(per_port, "signals") is None
+    two = {"usb": {"full_speed": {"to": "host"}, "super_speed": {"to": "host", "ss_only": True}}}
+    assert coverage.usb_axis(two, "usb") == "full_speed -> PC"                    # the record's first
+    assert coverage.usb_axis(two, "usb", {"usb_host_controller": "super_speed"}) == \
+        "super_speed -> PC (SuperSpeed wires only)"                               # the place's own port

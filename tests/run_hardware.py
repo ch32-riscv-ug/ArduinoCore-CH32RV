@@ -724,112 +724,133 @@ def main(argv=None):
             if name in resolved:
                 parser.error(f"two addresses name the target {name}")
             resolved[name] = target
-            report["probes"][name] = target.get("snapshot")
-            for warning in target["warnings"]:
-                print(f"{name}: warning: {warning}", flush=True)
-            wanted = args.case or [c for c, why in target["cases"].items() if why == "run"]
-            for case in args.case or []:
-                if target["cases"].get(case, "run") != "run":
-                    report["cases"].append(dict(target=name, case=case, status="SKIP", reason=target["cases"][case][6:]))
-            skipped = [c for c, why in target["cases"].items() if why != "run" and c not in wanted]
-            report.setdefault("not_chosen", {})[name] = {c: target["cases"][c] for c in skipped}
-            save()
-            for case in wanted:
-                if target["cases"].get(case, "run") != "run":
-                    continue
-                result = dict(target=name, case=case, status="NOT_RUN")
-                module = None
-                report["cases"].append(result)
-                save()
-                try:
-                    if case == "power" and not args.execute:
-                        result.update(status="NOT_RUN", reason="power requires --execute")
-                        continue
-                    module, build_id, staged = stage_case(work, name, case, target)
-                    result["build_id"] = build_id
-                    case_env = dict(env, CH32_TEST_BUILD_ID=build_id)
-                    # harness.uiapduino_upload is loaded by -p, before pytest adds pythonpath.
-                    case_env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(TESTS), env.get("PYTHONPATH")]))
-                    if target.get("record", {}).get("board") == places.UIAPDUINO_BOARD:
-                        case_env["CH32_TEST_UIAPDUINO"] = "1"   # harness/uiapduino_upload.py writes it
-                    if args.execute and (case == "hid" or (case != "power" and target.get("upload_port", "").startswith("ch32rv-hid://"))):
-                        enter_hid(staged)
-                    command = [sys.executable, "-m", "pytest", "-c", str(TESTS / "pyproject.toml")]
-                    for plugin in PLUGINS:
-                        command += ["-p", plugin]
-                    command += [str(module), "--profile", name, "--port", staged["port"],
-                                "--run-mode", "all" if args.execute else "build",
-                                "--device-lock", "required", "--root-logdir", str(module.parent / "logs"),
-                                "--junitxml", str(module.parent / "junit.xml"), "-o", "junit_family=xunit1", "-s", "-q"]
-                    if case in PEER_CASES and staged.get("usb_peer") == "pico":
-                        case_env["TEST_SERIAL_PORT_PEER_PICO"] = staged["usb_peer_port"]
-                    elif case in PEER_CASES and staged.get("usb_peer") == "ch32rv":
-                        case_env["TEST_SERIAL_PORT_PEER_CH32RV"] = staged["usb_peer_port"]
-                    elif case in PEER_CASES:
-                        command += ["--peer-port", "s3:" + staged["usb_peer_port"]]
-                    if case == "hid":
-                        command += ["--flash-port", "ch32rv-hid://" + staged["soft_usb_topology"]]
-                    elif staged.get("upload_port"):
-                        command += ["--flash-port", staged["upload_port"]]
-                    # A peer case builds the ESP32 sketch inside pytest too; on a loaded
-                    # host that alone can take minutes. signals streams a capture per test (two dozen of them,
-                    # 204 s on X035 with the probe busy, 2026-11-19).
-                    timeout = 900 if case in PEER_CASES else 600 if case == "signals" else 300
+            # A second port of the record's usb to the host (or to a peer): a place of its own, <target>-<port>, running
+            # that kind's cases there (a part wired on several controllers alike).
+            variants = [(name, target, None)]
+            for kind, more in places.usb_more_ports(target.get("record")).items():
+                for port in more:
+                    vname = f"{name}-{port}"
                     try:
-                        invoke(command, module.parent / "pytest.log", env=case_env, timeout=timeout)
-                    except RuntimeError:
-                        failed = junit_failed(module.parent / "junit.xml") if args.execute else []
-                        if not failed or case in ("power", "hid") or not all(
-                                capture_lost(module.parent / "logs", t) for t in failed):
-                            raise
-                        # Only captures that lost data failed: those tests again, on the build already made.
-                        result["capture_loss_retries"] = []
-                        for attempt in range(1, CAPTURE_LOSS_RETRIES + 1):
-                            tag = f"retry{attempt}"
-                            at = command.index(str(module))
-                            again = command[:at] + [f"{module}::{t}" for t in failed] + command[at + 1:]
-                            again[again.index("--run-mode") + 1] = "test"
-                            again[again.index("--root-logdir") + 1] = str(module.parent / f"logs-{tag}")
-                            again[again.index("--junitxml") + 1] = str(module.parent / f"junit-{tag}.xml")
-                            result["capture_loss_retries"].append(dict(tests=failed, log=f"pytest-{tag}.log"))
-                            save()
-                            try:
-                                invoke(again, module.parent / f"pytest-{tag}.log", env=case_env, timeout=timeout)
-                                break
-                            except RuntimeError:
-                                left = junit_failed(module.parent / f"junit-{tag}.xml")
-                                if attempt == CAPTURE_LOSS_RETRIES or not left or not all(
-                                        capture_lost(module.parent / f"logs-{tag}", t) for t in left):
-                                    raise
-                                failed = left
-                    result["status"] = "PASS" if args.execute else "COMPILE_PASS"
-                    skips = junit_skips(module.parent / "junit.xml") if args.execute else None
-                    if skips:
-                        # Every test skipped (its lines are not labelled): not a pass.
-                        result.update(status="SKIP", reason="; ".join(skips))
-                    if args.execute and case == "power":
-                        # The probe came back: the same chip is still on the port.
-                        again = wait_for_probe(address, tool, env, module.parent / "after", chip)
-                        if again["target_name"] != target["target_name"]:
-                            raise RuntimeError(f"after the power cycle the port has {again['target_name']}")
-                except Exception as error:
-                    result.update(status="FAIL", error=str(error))
-                    if args.execute and module is not None:
-                        # A test that failed because the DUT restarted under it says so first.
-                        restarted = restarts(module.parent / "logs")
-                        if restarted:
-                            result["restarted"] = [f"{test}: {reason}" for test, reason in restarted]
-                            result["error"] = ("the DUT restarted (" + "; ".join(result["restarted"]) + "); "
-                                               + result["error"])
-                    if args.execute and case == "power":
-                        # Pass or fail, the next case must not start while the probe still boots.
-                        try:
-                            wait_for_probe(address, tool, env, module.parent / "after-fail", chip)
-                        except Exception as again:
-                            result["after"] = str(again)
-                finally:
+                        extra = places.resolve(address, tool, env, work / "preflight" / (address.replace("://", "-").replace("/", "-") + "-" + port),
+                                               chip=chip, record=link_records.get(places.canonical(address)), usb_port=(kind, port))
+                    except Exception as error:
+                        report["cases"].append(dict(target=vname, address=address, case="*", status="ENVIRONMENT_ERROR",
+                                                    error=str(error)))
+                        print(f"{vname}: PREFLIGHT ERROR: {error}", flush=True)
+                        continue
+                    extra["name"] = vname
+                    resolved[vname] = extra
+                    variants.append((vname, extra, kind))
+            for name, target, only in variants:
+                report["probes"][name] = target.get("snapshot")
+                for warning in target["warnings"]:
+                    print(f"{name}: warning: {warning}", flush=True)
+                def of_kind(c):
+                    return (only is None or (only == "host" and (c in places.USB_CASES or c == "usb-upload")) or
+                            (only == "peer" and c.startswith("usb-peer")))
+                wanted = [c for c in (args.case or [c for c, why in target["cases"].items() if why == "run"]) if of_kind(c)]
+                for case in [c for c in args.case or [] if of_kind(c)]:
+                    if target["cases"].get(case, "run") != "run":
+                        report["cases"].append(dict(target=name, case=case, status="SKIP", reason=target["cases"][case][6:]))
+                skipped = [c for c, why in target["cases"].items() if why != "run" and c not in wanted and of_kind(c)]
+                report.setdefault("not_chosen", {})[name] = {c: target["cases"][c] for c in skipped}
+                save()
+                for case in wanted:
+                    if target["cases"].get(case, "run") != "run":
+                        continue
+                    result = dict(target=name, case=case, status="NOT_RUN")
+                    module = None
+                    report["cases"].append(result)
                     save()
-                    print(f"{name}/{case}: {result['status']}", flush=True)
+                    try:
+                        if case == "power" and not args.execute:
+                            result.update(status="NOT_RUN", reason="power requires --execute")
+                            continue
+                        module, build_id, staged = stage_case(work, name, case, target)
+                        result["build_id"] = build_id
+                        case_env = dict(env, CH32_TEST_BUILD_ID=build_id)
+                        # harness.uiapduino_upload is loaded by -p, before pytest adds pythonpath.
+                        case_env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(TESTS), env.get("PYTHONPATH")]))
+                        if target.get("record", {}).get("board") == places.UIAPDUINO_BOARD:
+                            case_env["CH32_TEST_UIAPDUINO"] = "1"   # harness/uiapduino_upload.py writes it
+                        if args.execute and (case == "hid" or (case != "power" and target.get("upload_port", "").startswith("ch32rv-hid://"))):
+                            enter_hid(staged)
+                        command = [sys.executable, "-m", "pytest", "-c", str(TESTS / "pyproject.toml")]
+                        for plugin in PLUGINS:
+                            command += ["-p", plugin]
+                        command += [str(module), "--profile", name, "--port", staged["port"],
+                                    "--run-mode", "all" if args.execute else "build",
+                                    "--device-lock", "required", "--root-logdir", str(module.parent / "logs"),
+                                    "--junitxml", str(module.parent / "junit.xml"), "-o", "junit_family=xunit1", "-s", "-q"]
+                        if case in PEER_CASES and staged.get("usb_peer") == "pico":
+                            case_env["TEST_SERIAL_PORT_PEER_PICO"] = staged["usb_peer_port"]
+                        elif case in PEER_CASES and staged.get("usb_peer") == "ch32rv":
+                            case_env["TEST_SERIAL_PORT_PEER_CH32RV"] = staged["usb_peer_port"]
+                        elif case in PEER_CASES:
+                            command += ["--peer-port", "s3:" + staged["usb_peer_port"]]
+                        if case == "hid":
+                            command += ["--flash-port", "ch32rv-hid://" + staged["soft_usb_topology"]]
+                        elif staged.get("upload_port"):
+                            command += ["--flash-port", staged["upload_port"]]
+                        # A peer case builds the ESP32 sketch inside pytest too; on a loaded
+                        # host that alone can take minutes. signals streams a capture per test (two dozen of them,
+                        # 204 s on X035 with the probe busy, 2026-11-19).
+                        timeout = 900 if case in PEER_CASES else 600 if case == "signals" else 300
+                        try:
+                            invoke(command, module.parent / "pytest.log", env=case_env, timeout=timeout)
+                        except RuntimeError:
+                            failed = junit_failed(module.parent / "junit.xml") if args.execute else []
+                            if not failed or case in ("power", "hid") or not all(
+                                    capture_lost(module.parent / "logs", t) for t in failed):
+                                raise
+                            # Only captures that lost data failed: those tests again, on the build already made.
+                            result["capture_loss_retries"] = []
+                            for attempt in range(1, CAPTURE_LOSS_RETRIES + 1):
+                                tag = f"retry{attempt}"
+                                at = command.index(str(module))
+                                again = command[:at] + [f"{module}::{t}" for t in failed] + command[at + 1:]
+                                again[again.index("--run-mode") + 1] = "test"
+                                again[again.index("--root-logdir") + 1] = str(module.parent / f"logs-{tag}")
+                                again[again.index("--junitxml") + 1] = str(module.parent / f"junit-{tag}.xml")
+                                result["capture_loss_retries"].append(dict(tests=failed, log=f"pytest-{tag}.log"))
+                                save()
+                                try:
+                                    invoke(again, module.parent / f"pytest-{tag}.log", env=case_env, timeout=timeout)
+                                    break
+                                except RuntimeError:
+                                    left = junit_failed(module.parent / f"junit-{tag}.xml")
+                                    if attempt == CAPTURE_LOSS_RETRIES or not left or not all(
+                                            capture_lost(module.parent / f"logs-{tag}", t) for t in left):
+                                        raise
+                                    failed = left
+                        result["status"] = "PASS" if args.execute else "COMPILE_PASS"
+                        skips = junit_skips(module.parent / "junit.xml") if args.execute else None
+                        if skips:
+                            # Every test skipped (its lines are not labelled): not a pass.
+                            result.update(status="SKIP", reason="; ".join(skips))
+                        if args.execute and case == "power":
+                            # The probe came back: the same chip is still on the port.
+                            again = wait_for_probe(address, tool, env, module.parent / "after", chip)
+                            if again["target_name"] != target["target_name"]:
+                                raise RuntimeError(f"after the power cycle the port has {again['target_name']}")
+                    except Exception as error:
+                        result.update(status="FAIL", error=str(error))
+                        if args.execute and module is not None:
+                            # A test that failed because the DUT restarted under it says so first.
+                            restarted = restarts(module.parent / "logs")
+                            if restarted:
+                                result["restarted"] = [f"{test}: {reason}" for test, reason in restarted]
+                                result["error"] = ("the DUT restarted (" + "; ".join(result["restarted"]) + "); "
+                                                   + result["error"])
+                        if args.execute and case == "power":
+                            # Pass or fail, the next case must not start while the probe still boots.
+                            try:
+                                wait_for_probe(address, tool, env, module.parent / "after-fail", chip)
+                            except Exception as again:
+                                result["after"] = str(again)
+                    finally:
+                        save()
+                        print(f"{name}/{case}: {result['status']}", flush=True)
     finally:
         save()
     print(work / "result.json")

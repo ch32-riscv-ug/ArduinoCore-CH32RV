@@ -403,15 +403,11 @@ def choose_cases(place, items=None, caps=None):
                  else "skip: no pd in the record" if "pd" not in core else f"skip: {series} has no USB PD")
     # The record's usb, single or per controller: the port each kind of case runs on (records.usb_ports).
     ports = records.usb_ports(core.get("usb"))
-    usb = next((e for e in ports.values() if e.get("to") == "host"), {})
-    peer_usb = next((e for e in ports.values() if e.get("to") in PEER_KINDS), {})
-    # One port per kind of case: a second port to the host (or to a peer) is not run - said so, not left out silently.
-    for kind, chosen in (("host", usb), ("a peer", peer_usb)):
-        same = [p for p, e in ports.items() if (e.get("to") == "host") == (kind == "host") and e.get("to")
-                and (kind == "host" or e.get("to") in PEER_KINDS)]
-        for port in same[1:]:
-            out[f"usb@{port}"] = (f"skip: the record's usb has more than one port to {kind}; the cases run on "
-                                  f"{same[0]} only")
+    # The port this place runs each kind on: resolve()'s choice (a second port to the host or to a peer is a place of
+    # its own, run_hardware's <target>-<port>), else the record's first.
+    usb = ports.get(place.get("usb_host_controller")) or next((e for e in ports.values() if e.get("to") == "host"), {})
+    peer_usb = (ports.get(place.get("usb_peer_controller")) or
+                next((e for e in ports.values() if e.get("to") in PEER_KINDS), {}))
     device = series_has("usb", series, items, caps)
     host = series_has("usb-peer-host", series, items, caps) and part not in USB_HOST_NO_PARTS
     # usb-upload: the IDE's upload through the running sketch's USB (ch32rv-app:// and its serial port), on the series
@@ -539,11 +535,21 @@ def probe_capabilities(tool, address, part, log, env):
             for c in info.get("result", {}).get("capabilities", [])}
 
 
-def resolve(address, tool, env, logs, *, chip=None, record=None):
+def usb_more_ports(record):
+    """{"host": [port, ...], "peer": [...]}: a record's ports past the first of each kind - each runs that kind's cases
+    as a place of its own (resolve()'s usb_port)."""
+    ports = records.usb_ports((record or {}).get("usb"))
+    host = [p for p, e in ports.items() if e.get("to") == "host"]
+    peer = [p for p, e in ports.items() if e.get("to") in PEER_KINDS]
+    return {"host": host[1:], "peer": peer[1:]}
+
+
+def resolve(address, tool, env, logs, *, chip=None, record=None, usb_port=None):
     """The place of `address`: the facts above, as one dict (run_hardware.py stages it as case.json's target).
     chip: the part when the chip ID leaves several and no record names it (CH32RV_CHIP, ch32rv's own variable).
     record: the core record as oep-client's pytest plugin gives it (port_memo: OEP_PORT_MEMO_<id>[_<port>] in
-    tests/.env, else the probe's memo); None reads an OEP port's from its probe, and leaves a WCH-Link's empty."""
+    tests/.env, else the probe's memo); None reads an OEP port's from its probe, and leaves a WCH-Link's empty.
+    usb_port: ("host" | "peer", port) - that port of the record's usb instead of its first of the kind."""
     parsed = parse(address)
     place = dict(address=address, kind=parsed["kind"], warnings=[])
     if parsed["kind"] == "oep":
@@ -609,6 +615,13 @@ def resolve(address, tool, env, logs, *, chip=None, record=None):
     ports = records.usb_ports(core.get("usb"))
     host_port = next((p for p, e in ports.items() if e.get("to") == "host"), None)
     peer_port = next((p for p, e in ports.items() if e.get("to") in PEER_KINDS), None)
+    if usb_port:
+        kind, port = usb_port
+        if kind == "host":
+            host_port = port
+        else:
+            peer_port = port
+        place["usb_variant"] = port
     if host_port:
         place["usb_host_controller"] = host_port
         place["usb_ss_only"] = bool(ports[host_port].get("ss_only"))
