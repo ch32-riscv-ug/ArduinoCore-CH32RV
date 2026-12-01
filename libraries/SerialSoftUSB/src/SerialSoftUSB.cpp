@@ -549,6 +549,10 @@ void take_out(const volatile OutSlot &o)
     }
     uint8_t b[12];
     const int n = unstuff(raw, o.bits, b, sizeof b);
+    if (n == 11 && frame_in < 64) {               /* a frame's 8 bytes: its own CRC-16 covers them */
+        frame_chunk(b + 1);
+        return;
+    }
     if (n < 3 || crc16(b + 1, n - 3) != (uint16_t)(b[n - 2] | (b[n - 1] << 8))) {
         frame_in = 0xff;                           /* this SET's frame is lost: the host sends it again */
         return;
