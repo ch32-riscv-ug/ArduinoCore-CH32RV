@@ -170,10 +170,12 @@ int NetworkClient::connect(IPAddress ip, uint16_t port, int32_t timeout_ms)
     stop();
     struct tcp_pcb *pcb = tcp_new_ip_type(IPADDR_TYPE_V4);
     if (!pcb) {
+        log_e("NetworkClient: no TCP connection left (MEMP_NUM_TCP_PCB)");
         return 0;
     }
     NetworkTcpConnection *c = NetworkTcpConnection::attach(pcb);
     if (!c) {
+        log_e("NetworkClient: no memory for the connection");
         tcp_abort(pcb);
         return 0;
     }
@@ -182,6 +184,7 @@ int NetworkClient::connect(IPAddress ip, uint16_t port, int32_t timeout_ms)
     ip_addr_t addr;
     ip_addr_set_ip4_u32(&addr, (uint32_t)ip);
     if (tcp_connect(pcb, &addr, port, on_connected) != ERR_OK) {
+        log_w("NetworkClient: connect to %s:%u could not start (no route or no link?)", ip.toString().c_str(), port);
         c->connecting = false;
         stop();
         return 0;
@@ -189,6 +192,8 @@ int NetworkClient::connect(IPAddress ip, uint16_t port, int32_t timeout_ms)
     ch32rv_net::waitFor([](void *a) { return !static_cast<NetworkTcpConnection *>(a)->connecting; }, c,
                         timeout_ms > 0 ? (uint32_t)timeout_ms : 0);
     if (!c->established) {
+        log_w("NetworkClient: connect to %s:%u %s", ip.toString().c_str(), port,
+              c->connecting ? "timed out" : "was refused or reset");
         stop();
         return 0;
     }
@@ -204,6 +209,7 @@ int NetworkClient::connect(const char *host, uint16_t port, int32_t timeout_ms)
 {
     IPAddress ip;
     if (!Network.hostByName(host, ip)) {
+        log_w("NetworkClient: %s did not resolve", host);
         return 0;
     }
     return connect(ip, port, timeout_ms);

@@ -23,6 +23,7 @@ bool CH32RVAdcStream::begin(pin_size_t pin, uint32_t rate)
 bool CH32RVAdcStream::begin(const pin_size_t *pins, uint8_t count, uint32_t rate)
 {
     if (!pins || count == 0 || count > MAX_PINS || rate == 0) {
+        log_e("CH32RVAdcStream: begin() takes 1..%u pins and a rate above 0", (unsigned)MAX_PINS);
         return false;
     }
     end();
@@ -30,10 +31,12 @@ bool CH32RVAdcStream::begin(const pin_size_t *pins, uint8_t count, uint32_t rate
         const pin_size_t pad = CH32RV_PIN_RESOLVE(pins[i]);
         const unsigned channel = CH32RV_PIN_TO_ADC_CHANNEL(pad);
         if (channel == NOT_AN_ANALOG_PIN) {
+            log_e("CH32RVAdcStream: %s is no ADC input", digitalPinToName(pins[i]));
             return false;
         }
 #ifdef CH32RV_PIN_TO_ADC_INSTANCE
         if (CH32RV_PIN_TO_ADC_INSTANCE(pad) != 1) {
+            log_e("CH32RVAdcStream: %s is on ADC2; only ADC1 streams here", digitalPinToName(pins[i]));
             return false;                    /* X305 / X315: only ADC1 has this DMA request */
         }
 #endif
@@ -43,6 +46,7 @@ bool CH32RVAdcStream::begin(const pin_size_t *pins, uint8_t count, uint32_t rate
     }
     _count = count;
     if (!ch32rv_adc_dma_take()) {
+        log_e("CH32RVAdcStream: the ADC's DMA channel is used by something else");
         return false;
     }
 
@@ -61,6 +65,7 @@ bool CH32RVAdcStream::begin(const pin_size_t *pins, uint8_t count, uint32_t rate
         }
     }
     if (_rate == 0) {
+        log_e("CH32RVAdcStream: the ADC did not convert while measuring its rate");
         ch32rv_adc_dma_give();
         return false;
     }
@@ -129,6 +134,7 @@ void CH32RVAdcStream::end()
 bool CH32RVAdcStream::startContinuous(uint16_t *buf0, uint16_t *buf1, uint16_t samples)
 {
     if (buf1 != buf0 + samples) {
+        log_e("CH32RVAdcStream: the two halves must be one array (buf1 == buf0 + samples)");
         return false;
     }
     return startContinuous(buf0, samples);
@@ -139,6 +145,8 @@ bool CH32RVAdcStream::startContinuous(uint16_t *buffer, uint16_t samples)
     /* Dual: each DMA transfer is a word, ADC1's value and ADC2's. */
     const uint8_t per = valuesPerRound(), each = _dual ? 2u : 1u;
     if (!_begun || !buffer || samples < per || samples % per != 0 || samples % each != 0 || samples > 32767u) {
+        log_e("CH32RVAdcStream: %s", !_begun ? "startContinuous() before begin()"
+                                             : "the buffer must be a whole number of rounds of the pins, up to 32767 samples");
         return false;
     }
     stop();

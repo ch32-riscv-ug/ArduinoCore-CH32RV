@@ -56,6 +56,7 @@ uint32_t CH32RVSystem::wwdgMaxTimeoutUs()
 bool CH32RVSystem::wwdgEnable(uint32_t timeoutUs, uint32_t windowUs, void (*earlyWarning)())
 {
     if (timeoutUs > 4000000u || windowUs >= timeoutUs) {
+        log_e("CH32RV.wwdgEnable(): the window must be shorter than the timeout, and the timeout at most 4 s");
         return false;            /* far beyond any WDGTB at any clock this core runs */
     }
     /* The smallest prescaler whose 63 counts hold the timeout: the finest
@@ -71,6 +72,7 @@ bool CH32RVSystem::wwdgEnable(uint32_t timeoutUs, uint32_t windowUs, void (*earl
         }
     }
     if (b == 4u || ticks == 0u) {
+        log_e("CH32RV.wwdgEnable(): %lu us is out of the window watchdog's reach at this clock", (unsigned long)timeoutUs);
         return false;            /* longer than 63 counts at /8, or shorter than one at /1 */
     }
     /* The window: a feed before windowUs resets the chip. k counts must have
@@ -80,6 +82,7 @@ bool CH32RVSystem::wwdgEnable(uint32_t timeoutUs, uint32_t windowUs, void (*earl
     if (windowUs) {
         const uint32_t k = (windowUs * 1000u + tick_ns[b] - 1u) / tick_ns[b];
         if (k + 1u >= ticks) {
+            log_e("CH32RV.wwdgEnable(): no time left between the window and the timeout");
             return false;        /* nothing left between the window and the timeout */
         }
         window = 0x3Fu + ticks - k + 1u;

@@ -109,6 +109,7 @@ bool CH32RVPulseCapture::begin(int pin, uint32_t minHz, uint8_t mode)
             return true;
         }
     }
+    log_e("CH32RVPulseCapture: no free timer has %s on channel 1 or 2", digitalPinToName((pin_size_t)pin));
     return false;
 }
 
@@ -261,6 +262,8 @@ bool CH32RVEncoder::attach(int aPin, int bPin, uint8_t edges)
             }
         }
     }
+    log_e("CH32RVEncoder: no free timer has %s and %s on its channels 1 and 2 (on one route)",
+          digitalPinToName((pin_size_t)aPin), digitalPinToName((pin_size_t)bPin));
     return false;
 }
 
@@ -397,6 +400,7 @@ bool CH32RVPulseCounter::begin(int pin, int edge, uint8_t mode)
 {
     end();
     if (edge != RISING && edge != FALLING && edge != CHANGE) {
+        log_e("CH32RVPulseCounter: the edge is RISING, FALLING or CHANGE");
         return false;
     }
     CH32RVTimerPad pad;
@@ -412,6 +416,8 @@ bool CH32RVPulseCounter::begin(int pin, int edge, uint8_t mode)
             return true;
         }
     }
+    log_e("CH32RVPulseCounter: no free timer counts %s (channel 1 / 2%s)", digitalPinToName((pin_size_t)pin),
+          edge == CHANGE ? "; CHANGE needs channel 1" : ", or ETR");
     return false;
 }
 

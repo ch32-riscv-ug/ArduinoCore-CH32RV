@@ -1014,6 +1014,12 @@ public:
     bool fail(CH32RVUsbHostError error)
     {
         _error = error;
+        /* every failed call passes here: Debug names the error (NotConnected, the common one, at Verbose) */
+        if (error == CH32RVUsbHostError::NotConnected) {
+            log_v("USB host: NotConnected");
+        } else {
+            log_d("USB host: %s", lastErrorName());
+        }
         return false;
     }
     bool ok()

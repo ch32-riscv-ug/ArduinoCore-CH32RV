@@ -207,6 +207,7 @@ bool NetworkEthernet::clockOn(uint32_t waitMs)
     if (!(RCC_CTLR & CTLR_HSERDY)) {
         RCC_CTLR |= CTLR_HSEON;
         if (!waitSet(RCC_CTLR, CTLR_HSERDY, waitMs)) {
+            log_e("ETH: the HSE crystal did not start (the PHY's clock comes from it)");
             return false;
         }
     }
@@ -219,12 +220,15 @@ bool NetworkEthernet::clockOn(uint32_t waitMs)
         const uint32_t target = 100000000u;
 #endif
         if (!pll3Bits(_hseHz, target, bits) || (RCC_CTLR & CTLR_PLL2ON)) {
+            log_e("ETH: no PLL setting gives the PHY %lu Hz from a %lu Hz HSE%s", (unsigned long)target,
+                  (unsigned long)_hseHz, (RCC_CTLR & CTLR_PLL2ON) ? " (PLL2 holds PREDIV2)" : "");
             return false;                           /* no exact setting, or PREDIV2 is PLL2's too */
         }
         RCC_CTLR &= ~CTLR_PLLON;
         RCC_CFGR2 = (RCC_CFGR2 & ~0xF0F0u) | bits;
         RCC_CTLR |= CTLR_PLLON;
         if (!waitSet(RCC_CTLR, CTLR_PLLRDY, waitMs)) {
+            log_e("ETH: the PHY's PLL did not lock");
             return false;
         }
         delayMicroseconds(300);                     /* the EVT: let the PHY's clock settle */
@@ -233,6 +237,7 @@ bool NetworkEthernet::clockOn(uint32_t waitMs)
     if (!(RCC_CTLR & CTLR_PLLRDY)) {
         RCC_CTLR |= CTLR_PLLON;
         if (!waitSet(RCC_CTLR, CTLR_PLLRDY, waitMs)) {
+            log_e("ETH: the PHY's PLL did not lock");
             return false;
         }
     }
@@ -280,6 +285,7 @@ void NetworkEthernet::phyWrite(uint8_t reg, uint16_t value) const
 bool NetworkEthernet::setMacAddress(const uint8_t mac[6])
 {
     if (_running) {
+        log_e("ETH: setMacAddress() after begin()");
         return false;
     }
     memcpy(_mac, mac, 6);
@@ -290,6 +296,7 @@ bool NetworkEthernet::setMacAddress(const uint8_t mac[6])
 bool NetworkEthernet::setHseFrequency(uint32_t hz)
 {
     if (_running || !hz) {
+        log_e("ETH: setHseFrequency(%lu) %s", (unsigned long)hz, _running ? "after begin()" : "needs a frequency");
         return false;
     }
     _hseHz = hz;
@@ -364,6 +371,7 @@ bool NetworkEthernet::begin(bool makeDefault)
     DMABMR |= DMABMR_SR;
     for (uint32_t t0 = millis(); DMABMR & DMABMR_SR;) {
         if (millis() - t0 > 100u) {
+            log_e("ETH: the MAC's DMA did not come out of reset (no clock from the PHY?)");
             return false;
         }
     }
@@ -417,6 +425,7 @@ bool NetworkEthernet::begin(bool makeDefault)
     _running = true;
 
     if (!netifStart(_mac)) {
+        log_e("ETH: the network interface did not start (lwIP)");
         _running = false;
         return false;
     }

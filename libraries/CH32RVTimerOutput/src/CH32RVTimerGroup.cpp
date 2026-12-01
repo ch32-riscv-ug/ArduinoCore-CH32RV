@@ -43,13 +43,25 @@ bool CH32RVPwmTimer::begin(int pin, uint32_t frequency, uint8_t resolution, CH32
 {
     end();
     if (frequency == 0u || resolution < 1u || resolution > 16u) {
+        log_e("CH32RVPwmTimer: %lu Hz at %u bits: the frequency must be above 0 and the resolution 1..16",
+              (unsigned long)frequency, (unsigned)resolution);
         return false;
     }
     CH32RVTimerPad p;
+    bool reached = false;
     for (uint8_t i = 0; ch32rv_timer_pad_find((uint32_t)pin, ROLES, i, &p); i++) {
-        if ((timer == 0u || p.timer == timer) && begin(p, frequency, resolution, align)) {
-            return true;
+        if (timer == 0u || p.timer == timer) {
+            reached = true;
+            if (begin(p, frequency, resolution, align)) {
+                return true;
+            }
         }
+    }
+    if (!reached) {
+        log_e("CH32RVPwmTimer: no timer%s channel reaches %s", timer ? " (of the one named)" : "", digitalPinToName((pin_size_t)pin));
+    } else {
+        log_e("CH32RVPwmTimer: every timer reaching %s is in use or cannot make %lu Hz", digitalPinToName((pin_size_t)pin),
+              (unsigned long)frequency);
     }
     return false;
 }
@@ -69,11 +81,13 @@ bool CH32RVPwmTimer::begin(const CH32RVTimerPad &pad, uint32_t frequency, uint8_
     const uint64_t cycles = ch32rv_timer_clock_hz(pad.timer) / frequency / (align == CH32RVPwmTimerAlign::Center ? 2u : 1u);
     uint32_t prescale, steps;
     if (!split(cycles, _wide, prescale, steps)) {
+        log_d("CH32RVPwmTimer: TIM%u cannot make %lu Hz", (unsigned)pad.timer, (unsigned long)frequency);
         return false;
     }
     const uint32_t reload = align == CH32RVPwmTimerAlign::Center ? steps : steps - 1u;
     if (!acquire(pad, prescale, reload,
                  (uint16_t)(CH32RV_TIM_CTLR1_ARPE | (align == CH32RVPwmTimerAlign::Center ? CTLR1_CMS_CENTER1 : 0u)), &_owner, _lease)) {
+        log_d("CH32RVPwmTimer: TIM%u is in use", (unsigned)pad.timer);
         return false;
     }
     _timer = pad.timer;
@@ -132,6 +146,8 @@ bool CH32RVPwmTimer::attach(int pin)
             return connect(p);
         }
     }
+    log_e("CH32RVPwmTimer: %s is no channel of TIM%u on the route of the pins attached", digitalPinToName((pin_size_t)pin),
+          (unsigned)_timer);
     return false;
 }
 

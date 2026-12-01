@@ -614,6 +614,8 @@ bool CH32RVUsbPdSource::addFixed(uint16_t millivolts, uint16_t milliamps)
 {
     if (src.state != ST_OFF || src.count >= PD_PDO_MAX || millivolts < 5000 || millivolts > 20000 ||
         milliamps > 5000) {
+        log_e("USBPDSource.addFixed(%u mV, %u mA): 5000..20000 mV, at most 5000 mA, %u profiles, before begin()",
+              (unsigned)millivolts, (unsigned)milliamps, (unsigned)PD_PDO_MAX);
         return false;
     }
     src.pdo[src.count++] = pd_source_pdo_fixed(millivolts, milliamps, 0);
@@ -624,6 +626,8 @@ bool CH32RVUsbPdSource::addPps(uint16_t minMillivolts, uint16_t maxMillivolts, u
 {
     if (src.state != ST_OFF || src.count >= PD_PDO_MAX || minMillivolts > maxMillivolts ||
         minMillivolts < 3300 || maxMillivolts > 21000 || milliamps > 5000) {
+        log_e("USBPDSource.addPps(): 3300..21000 mV (min <= max), at most 5000 mA, %u profiles, before begin()",
+              (unsigned)PD_PDO_MAX);
         return false;
     }
     src.pdo[src.count++] = pd_source_pdo_pps(minMillivolts, maxMillivolts, milliamps);
@@ -659,23 +663,28 @@ bool CH32RVUsbPdSource::begin()
     }
     if (ch32rv_usbpd_irq_hook && ch32rv_usbpd_irq_hook != source_irq) {
         src.error = CH32RVUsbPdSourceError::Busy;
+        log_e("USBPDSource.begin(): the PD block runs as a sink (USBPD) now");
         return false;
     }
     if (!src.vbus_cb) {
         src.error = CH32RVUsbPdSourceError::NoVbusCallback;
+        log_e("USBPDSource.begin(): register onVbus() first");
         return false;
     }
     if (!src.volt_cb) {
         src.error = CH32RVUsbPdSourceError::NoVoltageCallback;
+        log_e("USBPDSource.begin(): register onSetVoltage() first");
         return false;
     }
     if (src.count == 0) {
         src.error = CH32RVUsbPdSourceError::NoProfiles;
+        log_e("USBPDSource.begin(): add a profile first (addFixed(5000, ...))");
         return false;
     }
     pd_parse_source_caps(src.pdo, src.count, &src.offer);
     if (src.offer.pdo[0].kind != PD_SUPPLY_FIXED || src.offer.pdo[0].max_mv != 5000) {
         src.error = CH32RVUsbPdSourceError::BadProfiles;
+        log_e("USBPDSource.begin(): the first profile must be fixed 5 V");
         return false;
     }
     src.pdo[0] &= ~(uint32_t)PD_SRC_UNCONSTRAINED;

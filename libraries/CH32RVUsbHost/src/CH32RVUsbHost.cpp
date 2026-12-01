@@ -2002,12 +2002,15 @@ bool CH32RVUsbHost::beginOn(const CH32RVUsbHcd *driver)
     root_suspended = false;
     power = nullptr;
     if (!driver) {
+        log_e("USBHost.begin(): this part has no USB host on that port");
         return fail(CH32RVUsbHostError::Unsupported);
     }
     if (driver->prepare && !driver->prepare()) {
+        log_e("USBHost.begin(): the port's clock or PHY did not start");
         return fail(CH32RVUsbHostError::Unsupported);
     }
     if (!driver->open()) {
+        log_e("USBHost.begin(): the USB controller is busy (USBDevice on it?)");
         if (driver->release) {
             driver->release();
         }

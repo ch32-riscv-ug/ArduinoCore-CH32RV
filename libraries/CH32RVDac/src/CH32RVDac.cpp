@@ -90,6 +90,7 @@ bool CH32RVDac::begin()
 #if defined(CH32RV_DAC_READY)
     const int pin = pinOf(_channel);
     if (pin < 0) {
+        log_e("CH32RVDac: this part has no DAC channel %u", (unsigned)_channel);
         return false;
     }
     end();
@@ -102,6 +103,7 @@ bool CH32RVDac::begin()
     _begun = true;
     return true;
 #else
+    log_e("CH32RVDac: this series has no DAC");
     return false;
 #endif
 }
@@ -137,6 +139,7 @@ bool CH32RVDac::startTimer(uint32_t hz, uint8_t &tsel)
 {
 #if defined(CH32RV_DAC_READY) && defined(CH32RV_DAC_TRIGGERS)
     if (!hz) {
+        log_e("CH32RVDac: a rate of 0 Hz");
         return false;
     }
     CH32RVTimerLease &lease = leases[_channel - 1u];
@@ -176,6 +179,7 @@ bool CH32RVDac::startTimer(uint32_t hz, uint8_t &tsel)
             return true;
         }
     }
+    log_e("CH32RVDac: no free timer triggers the DAC at %lu Hz", (unsigned long)hz);
 #else
     (void)hz;
     (void)tsel;
@@ -272,10 +276,12 @@ bool CH32RVDac::playBoth(const uint16_t *pairs, uint16_t count, uint32_t sampleH
 #if defined(CH32RV_DAC_READY) && defined(CH32RV_DAC2_PIN)
     const ch32rv_dma_line_t *d = dmaOf(1);
     if (_channel != 1 || !_begun || !d || !pairs || !count || ((uintptr_t)pairs & 3u)) {
+        log_e("CH32RVDac: playing pairs takes channel 1 after begin(), a 4-byte aligned buffer and a count");
         return false;
     }
     stop();
     if (!ch32rv_dma_claim(d->dma, d->channel)) {
+        log_e("CH32RVDac: the DAC's DMA channel is used by something else");
         return false;
     }
     uint8_t tsel;
@@ -314,10 +320,12 @@ bool CH32RVDac::play(const uint16_t *samples, uint16_t count, uint32_t sampleHz)
 #if defined(CH32RV_DAC_READY)
     const ch32rv_dma_line_t *d = dmaOf(_channel);
     if (!_begun || !d || !samples || !count) {
+        log_e("CH32RVDac: %s", !_begun ? "play before begin()" : !d ? "no DMA for this channel" : "no samples");
         return false;
     }
     stop();
     if (!ch32rv_dma_claim(d->dma, d->channel)) {
+        log_e("CH32RVDac: the DAC's DMA channel is used by something else");
         return false;
     }
     uint8_t tsel;

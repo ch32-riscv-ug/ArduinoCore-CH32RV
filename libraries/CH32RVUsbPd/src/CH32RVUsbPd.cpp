@@ -639,6 +639,7 @@ namespace arduino {
 bool CH32RVUsbPd::begin()
 {
     if (ch32rv_usbpd_irq_hook && ch32rv_usbpd_irq_hook != sink_irq) {
+        log_e("USBPD.begin(): the PD block runs as a source (USBPDSource) now");
         return false;            /* the block is a source right now */
     }
     ch32rv_usbpd_irq_hook = sink_irq;
@@ -729,6 +730,7 @@ bool CH32RVUsbPd::request(uint16_t millivolts, uint16_t milliamps)
     }
     const int idx = pd_pick(&pd.caps, millivolts, milliamps);
     if (idx < 0) {
+        log_w("USBPD.request(%u mV, %u mA): the source offers no such profile", (unsigned)millivolts, (unsigned)milliamps);
         return false;
     }
     return requestProfile((uint8_t)idx, millivolts, milliamps);
@@ -741,10 +743,12 @@ bool CH32RVUsbPd::requestProfile(uint8_t index, uint16_t millivolts,
     if (pd.state != ST_READY) {
         wait_result(T_SINK_WAIT_CAP_MS + T_PS_TRANSITION_MS);
         if (pd.state != ST_READY) {
+            log_w("USBPD: no PD contract (no PD source attached?)");
             return false;
         }
     }
     if (index >= pd.caps.count) {
+        log_e("USBPD.requestProfile(%u): the source offers %u profiles", (unsigned)index, (unsigned)pd.caps.count);
         return false;
     }
     const pd_pdo_t p = pd.caps.pdo[index];
@@ -768,6 +772,7 @@ bool CH32RVUsbPd::requestProfile(uint8_t index, uint16_t millivolts,
             return true;
         }
         if (r != RES_WAIT) {
+            log_w("USBPD: the source %s the request", r == RES_OK ? "took" : "rejected or did not answer");
             return false;
         }
         const uint32_t t0 = millis();

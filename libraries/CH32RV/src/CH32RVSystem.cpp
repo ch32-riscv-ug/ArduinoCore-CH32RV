@@ -223,9 +223,11 @@ bool CH32RVSystem::setHsiTrim(uint8_t trim)
 {
 #ifdef CH32RV_NO_HSITRIM
     (void)trim;
+    log_e("CH32RV.setHsiTrim(): this series has no HSI trim");
     return false;
 #else
     if (trim > 31u) {
+        log_e("CH32RV.setHsiTrim(%u): the trim is 0..31", (unsigned)trim);
         return false;
     }
     CH32RV_RCC_CTLR = (CH32RV_RCC_CTLR & ~HSITRIM_MASK) | ((uint32_t)trim << HSITRIM_SHIFT);
@@ -261,9 +263,11 @@ bool CH32RVSystem::calibrateHsi(int32_t *errorPpm)
 {
 #ifdef CH32RV_NO_HSITRIM
     (void)errorPpm;
+    log_e("CH32RV.calibrateHsi(): this series has no HSI trim");
     return false;
 #else
     if (getClockSource() != CH32RVClockSource::Hsi || getRtcClock() != CH32RVRtcClock::Lse) {
+        log_e("CH32RV.calibrateHsi(): needs the CPU on HSI and the RTC on the LSE crystal");
         return false;
     }
     /* Walk the trim toward zero error a step at a time on short windows (a
