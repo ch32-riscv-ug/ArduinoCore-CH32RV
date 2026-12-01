@@ -257,6 +257,7 @@ STATUS = {
     "USB SS": ("一部実装", "`CH32RVUsbDevice`(`CH32RVUsbController::SuperSpeed`)",
         "H417/H416のUSBSS device。H417で実機確認(DFU、vendor bulkで194〜246 MB/s)。X315のdeviceはビルドのみ。等時の1間隔に複数burst（Mult 1〜2、"
         "`superSpeedBurst()`）はビルドのみ（試験 usb-ss-iso）。hostは未実装"),
+    "ソフト USB（GPIO、LS device）": ("一部実装", "SerialSoftUSB(library)", "V003・48 MHz・D+ PD3 / D- PD4（UIAPduino の配線）だけ。HID の feature report のフレームでの双方向のバイト列（1105〜1288 B/s、UIAPduino で実機確認 2026-12-02）。ほかの V00x と端子は未対応"),
     "USB PD": ("一部実装", "`CH32RVUsbPd`(library: `USBPD`、`USBPDSource`)",
         "sinkとsource。X035のsinkは実機確認、L103/M103・V205・X305/X315・H41x・M030はビルドのみ(CCの端子と設定はlibraries/CH32RVUsbPd/README.ja.md)"
         "。X033はCCの端子が無い。M030はUSBPD0(PA0/PA1)だけ(比較器のビットが別。USBPD1は未対応)"),
@@ -372,6 +373,7 @@ CELLS = {
     "USB HS": {"V303/305/307/317": "◐", "V205": "◐", "V407/V467": "◐", "X305/X315": "◐", "H415/H416/H417": "◐"},
     "USB PD": {"X033/X035": "◐", "V205": "◐", "L103/M103": "◐", "M030": "◐", "X305/X315": "◐", "H415/H416/H417": "◐"},
     "USB SS": {"H415/H416/H417": "◐", "X305/X315": "◐"},
+    "ソフト USB（GPIO、LS device）": {"V003": "◐"},
     "Ethernet": {"H415/H416/H417": "◐", "V203/V208": "◐", "V303/305/307/317": "◐", "V407/V467": "◐"},
     "FLASH (自己書き換え)": {ALL: "●"},
     "RAM実行": {ALL: "●"},
@@ -404,6 +406,8 @@ EXTRA_ROWS = [
     ("AWU (自動起床)", "basic"),
     ("オプションバイト", "basic"),
     ("LVDS", "comm"),
+    # USB bit-banged on GPIO (a library; no USB block).
+    ("ソフト USB（GPIO、LS device）", "usb"),
 ]
 
 
