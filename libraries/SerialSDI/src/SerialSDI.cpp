@@ -28,7 +28,41 @@ uint8_t CH32RVSerialSDI::tx_used(void) const
     return (uint8_t)(h >= t ? h - t : sizeof(_tx) - t + h);
 }
 
-/* The next frame from the queue: payload high, the length low (1..7 bytes). */
+/* Leave a frame in data0 (payload high, the length low), data1 first. Read
+ * back at once: a debug module that is not active (a WCH-LinkE lets it go
+ * between sessions; a V4 with nothing attached) keeps nothing and reads 0 -
+ * which would otherwise look like a host taking every frame. A host takes a
+ * frame microseconds later at the earliest, so ours is still there when one
+ * is. */
+void CH32RVSerialSDI::leave(uint32_t w0, uint32_t w1)
+{
+    _w0 = w0;
+    _w1 = w1;
+    *CH32RV_DM_DATA1 = w1;
+    *CH32RV_DM_DATA0 = w0;
+    _left = true;
+    _left_ms = millis();
+    if (*CH32RV_DM_DATA0 == 0u) {
+        _left = false;
+        if (_present) {
+            gone();
+        }
+    }
+}
+
+/* What waits is dropped. The host gets no mark of it (the framing has none),
+ * so the line it cut is not finished later: writes skip to its end. */
+void CH32RVSerialSDI::gone(void)
+{
+    _present = false;
+    const uint8_t h = _tx_head;
+    if (_tx_tail != h) {
+        _resync = _tx[h == 0u ? sizeof(_tx) - 1u : h - 1u] != '\n';
+        _tx_tail = h;
+    }
+}
+
+/* The next frame from the queue, up to seven bytes. */
 void CH32RVSerialSDI::post(void)
 {
     uint8_t p[7] = {0, 0, 0, 0, 0, 0, 0};
@@ -43,22 +77,8 @@ void CH32RVSerialSDI::post(void)
         return;
     }
     _tx_tail = t;
-    _w1 = (uint32_t)p[3] | ((uint32_t)p[4] << 8) | ((uint32_t)p[5] << 16) | ((uint32_t)p[6] << 24);
-    _w0 = (uint32_t)n | ((uint32_t)p[0] << 8) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 24);
-    *CH32RV_DM_DATA1 = _w1;
-    *CH32RV_DM_DATA0 = _w0;
-    _left = true;
-    _left_ms = millis();
-    /* Read back at once: a debug module that is not active (a WCH-LinkE lets it
-     * go between sessions; a V4 with nothing attached) keeps nothing and reads
-     * 0 - which would otherwise look like a host taking every frame. A host
-     * takes a frame microseconds later at the earliest, so ours is still there
-     * when one is. */
-    if (*CH32RV_DM_DATA0 == 0u) {
-        _left = false;
-        _present = false;
-        _tx_tail = _tx_head;           /* nobody: drop what waits */
-    }
+    leave((uint32_t)n | ((uint32_t)p[0] << 8) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 24),
+          (uint32_t)p[3] | ((uint32_t)p[4] << 8) | ((uint32_t)p[5] << 16) | ((uint32_t)p[6] << 24));
 }
 
 /* One look at data0; never waits. Zero: the host took what was left (it is
@@ -74,7 +94,9 @@ void CH32RVSerialSDI::pump(void)
             _left = false;
             _present = true;
         }
-        post();
+        if (_present) {
+            post();
+        }
         return;
     }
     if (!_left) {
@@ -86,8 +108,7 @@ void CH32RVSerialSDI::pump(void)
         return;
     }
     if (_present && (uint32_t)(millis() - _left_ms) > CH32RV_SDI_PRESENT_MS) {
-        _present = false;
-        _tx_tail = _tx_head;
+        gone();
     }
 }
 
@@ -148,24 +169,42 @@ size_t CH32RVSerialSDI::write(uint8_t c)
     return write(&c, 1);
 }
 
-/* Queues what fits. With no host only what fills one frame is kept (it waits
- * in data0 for a host to come); the rest is dropped at once. While a host is
- * present and the queue is full, it waits for room at the host's pace; if the
- * host goes away meanwhile, the wait ends when it is found gone
- * (CH32RV_SDI_PRESENT_MS, counted in polls where interrupts are masked) and
- * the rest is dropped. Returns the bytes taken, dropped ones too. */
+/* Queues what fits. With no host the bytes are dropped at once, and a frame
+ * holding a newline stays in data0 for a host that comes: taking it is how one
+ * is noticed (it shows as one empty line, not as half a line). After a drop
+ * the rest of the line cut is skipped, so what the host reads starts at a line.
+ * While a host is present and the queue is full, it waits for room at the
+ * host's pace; if the host goes away meanwhile, the wait ends when it is found
+ * gone (CH32RV_SDI_PRESENT_MS, counted in polls where interrupts are masked)
+ * and the rest is dropped. Returns the bytes taken, dropped ones too. */
 size_t CH32RVSerialSDI::write(const uint8_t *buffer, size_t size)
 {
     if (!_started || size == 0) {
         return 0;
     }
     pump_call();
-    const uint32_t limit = (uint32_t)((uint64_t)F_CPU / 1000u / 8u * CH32RV_SDI_PRESENT_MS);
-    size_t i = 0;
-    while (i < size) {
-        if (!_present && _left) {
-            break;                     /* no host, and a frame already waits for one */
+    if (!_present) {
+        _resync = buffer[size - 1] != '\n';
+        if (!_left) {
+            _busy = true;
+            leave(1u | ((uint32_t)'\n' << 8), 0);
+            _busy = false;
         }
+        return size;
+    }
+    size_t i = 0;
+    if (_resync) {
+        while (i < size && buffer[i] != '\n') {
+            i++;
+        }
+        if (i == size) {
+            return size;               /* still inside the line cut */
+        }
+        i++;
+        _resync = false;
+    }
+    const uint32_t limit = (uint32_t)((uint64_t)F_CPU / 1000u / 8u * CH32RV_SDI_PRESENT_MS);
+    while (i < size) {
         uint8_t h = _tx_head;
         const uint8_t t = _tx_tail;
         for (; i < size; i++) {
@@ -179,21 +218,20 @@ size_t CH32RVSerialSDI::write(const uint8_t *buffer, size_t size)
         __asm__ volatile ("" ::: "memory");
         _tx_head = h;
         pump_call();
-        if (i == size || !_present) {
-            if (!_present) {
-                _tx_tail = _tx_head;   /* no host: only the frame left in data0 stays */
-            }
+        if (i == size) {
             break;
         }
         uint32_t spins = 0;
         while (_present && tx_used() >= sizeof(_tx) - 1u) {
             pump_call();
             if (++spins >= limit) {
-                _present = false;
+                _busy = true;
+                gone();
+                _busy = false;
             }
         }
         if (!_present) {
-            _tx_tail = _tx_head;
+            _resync = buffer[size - 1] != '\n';
             break;
         }
     }

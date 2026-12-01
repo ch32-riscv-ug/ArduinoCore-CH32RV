@@ -36,8 +36,10 @@
  * (internal/ch32rv_tick_hook.h), and the next frame goes up when the host has
  * taken the last (data0 back to zero). The host never answers, so it counts as
  * present while what was left is taken within CH32RV_SDI_PRESENT_MS; with none
- * the queue and writes are dropped, but one frame stays up so a host that
- * comes takes it and printing resumes. While one is present, a full queue waits
+ * the queue and writes are dropped, and a frame holding a newline stays up for
+ * a host that comes - taking it is how one is noticed, and it shows as an
+ * empty line rather than half a line. After a drop the rest of the cut line is
+ * skipped. While one is present, a full queue waits
  * for room at its pace. */
 #ifndef CH32RV_SDI_PRESENT_MS
 #define CH32RV_SDI_PRESENT_MS 100u
@@ -93,8 +95,11 @@ private:
     uint32_t _w0 = 0;                /* the frame left, to put back after an attach */
     uint32_t _w1 = 0;
     uint32_t _left_ms = 0;           /* when it was left */
+    bool _resync = false;            /* bytes of a line were dropped: skip to its end */
 
     uint8_t tx_used(void) const;
+    void leave(uint32_t w0, uint32_t w1);
+    void gone(void);
     void post(void);
     void pump(void);
     void pump_call(void);

@@ -77,8 +77,9 @@ Only **stdio** follows. The name `Serial` is fixed at compile time, so
 - **While a host is present, a full queue waits** for room at the host's pace,
   as `Serial` waits for the wire. If the host goes away meanwhile, the wait ends
   when it is found gone and the rest is dropped.
-- **Drops are not marked.** The framing has no sequence number, so a cut line
-  cannot be told from a whole one - SerialDMSeq can.
+- **Drops are not marked.** The framing has no sequence number, so the rest of
+  a line cut by a drop is skipped instead: what the host reads starts at a
+  line. SerialDMSeq marks drops.
 - A debug module that is not active (a WCH-LinkE lets it go between sessions)
   keeps nothing and reads 0; the library reads its word back right after
   leaving it and takes a 0 there as "no host", not as the host's answer.

@@ -116,11 +116,13 @@ private:
     uint32_t _w0 = 0, _w1 = 0;       /* the word left in data0 (bit 7 set), to put back */
     uint32_t _taken_ms = 0;          /* when the host last took what was left */
     uint32_t _repost_ms = 0;
+    bool _resync = false;            /* bytes of a line were dropped: skip to its end */
     bool _dm_live = false;           /* data0 kept what we wrote (the debug module is active) */
 
     uint8_t rx_used(void) const;
     uint8_t tx_used(void) const;
     void leave(uint32_t w0, uint32_t w1);
+    void gone(void);
     void pump(void);
     void pump_call(void);
 };

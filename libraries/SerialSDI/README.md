@@ -98,8 +98,10 @@ not follow, so `Serial.println()` still goes where it always did.
   probe has taken the last, looked at in every call and once a millisecond from
   the SysTick interrupt. The host never answers, so it counts as present while
   it takes what is left within `CH32RV_SDI_PRESENT_MS` (100 ms); with none,
-  writes are dropped at once, one frame staying up for a probe that attaches
-  later. `alive()` says which it is.
+  writes are dropped at once; a frame holding a newline stays up for a probe
+  that attaches later (taking it is how the probe is noticed - it shows as one
+  empty line), and the rest of a line cut by a drop is skipped, so what the
+  host reads starts at a line. `alive()` says which it is.
 - **While a probe takes frames, a full queue waits** for room at its pace, as
   `Serial` waits for the wire; if it goes away meanwhile, the rest is dropped.
 - A debug module that is not active (a WCH-LinkE lets it go between sessions)

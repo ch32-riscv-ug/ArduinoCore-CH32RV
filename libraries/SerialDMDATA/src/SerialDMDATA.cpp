@@ -81,15 +81,15 @@ void CH32RVSerialDMDATA::pump(void)
                 leave(_w0, _w1);
             }
         } else if (_present && (uint32_t)(now - _taken_ms) > CH32RV_DMDATA_PRESENT_MS) {
-            _present = false;          /* the host is gone: drop what waits */
-            _tx_tail = _tx_head;
+            gone();                    /* the host is gone: drop what waits */
         }
         return;
     }
     if (word == 0u && !_dm_live) {
         /* Not an answer: the debug module keeps nothing. No host. */
-        _present = false;
-        _tx_tail = _tx_head;
+        if (_present) {
+            gone();
+        }
         if (now != _repost_ms) {
             leave(_w0, _w1);           /* try again: a probe may attach */
         }
@@ -126,6 +126,18 @@ void CH32RVSerialDMDATA::pump(void)
               ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 24),
           (uint32_t)p[3] | ((uint32_t)p[4] << 8) | ((uint32_t)p[5] << 16) |
               ((uint32_t)p[6] << 24));
+}
+
+/* What waits is dropped. The framing has no mark for it, so the line it cut is
+ * not finished later: writes skip to its end. */
+void CH32RVSerialDMDATA::gone(void)
+{
+    _present = false;
+    const uint8_t h = _tx_head;
+    if (_tx_tail != h) {
+        _resync = _tx[h == 0u ? sizeof(_tx) - 1u : h - 1u] != '\n';
+        _tx_tail = h;
+    }
 }
 
 void CH32RVSerialDMDATA::pump_call(void)
@@ -226,11 +238,22 @@ size_t CH32RVSerialDMDATA::write(const uint8_t *buffer, size_t size)
     }
     pump_call();
     if (!_present) {
+        _resync = buffer[size - 1] != '\n';
         return size;
+    }
+    size_t i = 0;
+    if (_resync) {                     /* the rest of a line cut by a drop */
+        while (i < size && buffer[i] != '\n') {
+            i++;
+        }
+        if (i == size) {
+            return size;
+        }
+        i++;
+        _resync = false;
     }
     /* One poll measured about 10 cycles on CH32V003; 8 is assumed. */
     const uint32_t limit = (uint32_t)((uint64_t)F_CPU / 1000u / 8u * CH32RV_DMDATA_PRESENT_MS);
-    size_t i = 0;
     while (i < size) {
         uint8_t h = _tx_head;
         const uint8_t t = _tx_tail;
@@ -252,10 +275,13 @@ size_t CH32RVSerialDMDATA::write(const uint8_t *buffer, size_t size)
         while (_present && tx_used() >= sizeof(_tx) - 1u) {
             pump_call();
             if (++spins >= limit) {
-                _present = false;
+                _busy = true;
+                gone();
+                _busy = false;
             }
         }
         if (!_present) {
+            _resync = buffer[size - 1] != '\n';
             break;
         }
     }
