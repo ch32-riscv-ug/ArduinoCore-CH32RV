@@ -411,6 +411,10 @@ def test_spi_hw_cs(dut, oep_host, ws_run, record_property):
 
 SLAVE_HZ = 100_000                 # within what CH32RVSPISlave's README measured (100-200 kHz, one interrupt a byte)
 SOFT_SLAVE_HZ = 50_000             # SoftSPISlave: one interrupt a bit, each within half a period (10 us here)
+# SoftSPI as a peripheral, a byte a transfer(): the next byte's first bit goes up in what is left of the half period
+# after the return and the next call - about 3.5 us of 10 on a V006 at 48 MHz, 0.2 us on an X035 (the SPI README) -
+# so that form is checked at 10 kHz; transfer(buf, n), which follows across the bytes, at SOFT_SLAVE_HZ.
+SOFT_BYTEWISE_HZ = 10_000
 SLAVE_SETUP_NS = 20_000            # CS falling to the first clock: the CS interrupt selects the slave
 SLAVE_FILL = 0xA5
 PERIPH_BYTES = 4                   # spi.peripheral: the bytes of each transfer
@@ -513,10 +517,10 @@ def test_spi_peripheral(dut, oep_host, ws_run, record_property):
     boundaries - endTransaction() - the hardware SPI on its default pins, or SoftSPI on its four lines. There is
     no chip select in that API: the probe's spi-controller drives CS (the DUT's CS pin an input) and the DUT does not
     look at it; the bytes are framed by the transfer() calls, which wait for the clock. The master runs at 100 kHz
-    (SoftSPI, which polls SCK: 50 kHz) with 20 us from CS to the first clock, PERIPH_BYTES bytes, the DUT
-    already waiting in transfer(). In each of the four modes and both bit orders (as the probe offers): WireSkein's
-    spi on the four lines at 40 MS/s (the mode, the clocks, MOSI = what the probe sent, MISO = what the DUT was given);
-    what the DUT read and what the probe read are compared here."""
+    (SoftSPI, which polls SCK: 50 kHz, and 10 kHz for a byte a transfer() - SOFT_BYTEWISE_HZ) with 20 us from CS to
+    the first clock, PERIPH_BYTES bytes, the DUT already waiting in transfer(). In each of the four modes and both
+    bit orders (as the probe offers): WireSkein's spi on the four lines at 40 MS/s (the mode, the clocks, MOSI = what
+    the probe sent, MISO = what the DUT was given); what the DUT read and what the probe read are compared here."""
     from oep_client.fixture import SpiController, SpiItem
     from wireskein.runlog import ends, spi, starts
     case = settings(__file__)
@@ -549,7 +553,7 @@ def test_spi_peripheral(dut, oep_host, ws_run, record_property):
                 # The probe set up outside the condition's section: reconfiguring its SPI moved SCK with CS
                 # high (2 edges, 2026-11-15; fixed in the probe after 0.0.56+7bb1a76). Where CPOL changes, the
                 # probe may still move SCK to the new idle level as the transfer starts: one edge allowed.
-                ctrl.configure(mode=mode, bit_order=lsb, clock_hz=hz)
+                ctrl.configure(mode=mode, bit_order=lsb, clock_hz=SOFT_BYTEWISE_HZ if soft and not block else hz)
                 wait(0.002)
                 with ws_run.section(2, name, expect=want):
                     command = f"periph {mode} {lsb} {PERIPH_BYTES} {given.hex()}" + (" b" if block else "")

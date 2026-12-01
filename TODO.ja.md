@@ -522,7 +522,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   V203RBT6（Ethernet、4-3）で見る。V208 だけのもので、実機で確かめられずビルドだけになるもの: (1) Clock Source の HSE
   （32 MHz の水晶から作る PLL、boards.txt の CH32V208.build.clock_hse_defines）、(2) variants/CH32V208 の型番ごと
   （CBU6・GBU6・RBT6・WBU6）の既定の端子。
-- [ ] **softspi の test_shift が、モードの判定だけで落ちる**（V103 は 11-21 の bc で 1 回、V006 は 11-22 に 3 回中 2 回）: バイトは
+- [x] **softspi の test_shift が、モードの判定だけで落ちる**（V103 は 11-21 の bc で 1 回、V006 は 11-22 に 3 回中 2 回）: バイトは
   全部正しく、WireSkein の判定が mode 0 ではなく 3（cpol 1）。shiftIn() は SCK の High の間に digitalRead() が入り、High と
   Low の長さが近いので、極性の決め方が揺れるとみる。shiftOut / shiftIn は delayMicroseconds() を使わない。試験の側で極性を
   固定して渡すか、[wireskein] に cpol の決め方を聞く。
@@ -533,6 +533,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   2 回目に test_shift の LSBFIRST で「mosi None」（PD7 の縁 8 つは f0 fa c0 と合って見える。[wireskein] に run を送った）。
   → [wireskein] が直した（CS が無いとき、解析が外した名指しの線を標本の辺で直に読む）。両方の run を読み直して ok。次の
   リリースで上げて V006 の softspi を確かめる。
+  → 2026-12-02: wireskein 0.1.1 で V006 の softspi が 3 回、X035（x035c8t6-pico）が 4 回合格（test_shift の判定は全部 ok）。
 - [ ] **全台の試験（2026-11-25、`--combo all` の 17 台、full-20261125-combo）**: 387 PASS・12 FAIL。既知: L103 の ADC（selfsys・
   selfapi）、H417 6-2 の wire、X035+S3 の usb-peer-host-media、nanoCH32H417 の sd（test_sd_spi）。M030 の selfsys は試験の誤り
   （AWU の最初の休止は LSI を測る分だけ長い。最初に一度眠ってから測るように直し、508 ms → 200 ms で通った）。残り 6 件は
@@ -603,7 +604,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   ベンチの試験で負荷がかかる中で dhcpc / dhcps を 12 回ずつ（scratch の dhcp_loop.py: 一度だけビルドして net_driver を
   繰り返す）、単独の pytest で 2 回流して、一度も落ちない。次に落ちたら、pytest の出力を全部残して、落ちた項目と
   sketch_output を見る。
-- [ ] **V006 の softspi::test_spi_peripheral で 1 ビット違う**（2026-11-25、softspi-ws038-2）: mode 0 MSBFIRST で、プローブが
+- [x] **V006 の softspi::test_spi_peripheral で 1 ビット違う**（2026-11-25、softspi-ws038-2）: mode 0 MSBFIRST で、プローブが
   読んだのが a05a7979、DUT に渡したのが a05af979（4 バイト目の最上位ビットが 0）。1 回目は通った。前に同じ形の記録は無い。
   再発したら、取り込みでその SCK の縁と MOSI を見る。
   → 2026-11-25 再発（softspi-ws039-2、wireskein 0.0.39 で 3 回中 1 回）: mode 0 LSBFIRST で 0ab1b6aa が 0ab1b7aa。2 回とも
@@ -620,6 +621,9 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   README に「1 バイトずつでは、半周期から約 6.5 µs と割り込みの長さを引いた余裕しか無い」と書く。試験をどちらで呼ぶかは要検討。
   → 2026-12-02: transfer(buf, n) を続けて追う形にし（SoftSPI::follow_block）、README に余裕を書き、試験は両方の形を流す。
   V006 の spi・softspi が合格（WireSkein 48 件すべて ok）。1 バイトずつの形は割り込み次第で今後も起こりうる（API の性質）。
+  → 2026-12-02: X035 では 1 バイトずつの形が 50 kHz で 2 回中 1 回、2 バイト目の最初のビットで落ちた（境目の余裕は約 0.2 µs）。
+  試験は SoftSPI の 1 バイトずつの形を 10 kHz（SOFT_BYTEWISE_HZ）で確かめ、transfer(buf, n) は 50 kHz のまま。X035 で 3 回、
+  V006 で 1 回合格（WireSkein 全部 ok）。
 - [ ] **USBSS の IN の流れで、まれに 1〜9 パケット（1 KB 単位）が化ける**（2026-11-22、上の測定の途中で見えた）: Vendor の
   writeDirect() で 32 KB を続けて送り、PC の libusb の非同期 8 本で読むと、5 秒（約 7 万ブロック）の回のうち、化けたブロックが
   0〜2 個出る回がある。共有 SRAM（ヒープ）のバッファでも DTCM のバッファでも出て、出ない日（10 回ずつ 0）もある。化けは
@@ -654,9 +658,10 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   H417 +116 B。23.1.5-3 と 23.1.6-1 は、同じ 35 本で .bin がバイトまで同じ。
 - [ ] V006 の uart::test_uart_formats の 1 Mbaud 8N1 で、DUT が 1 バイトも受けなかったことが 1 回（2026-11-21、
   rerun-20261121-oep060、oep-client-python 0.0.60 に上げた直後）。続けて 2 回流すと通る。
-- [ ] X035 の softspi が 5 回中 2 回、1 ビット化ける（2026-11-20、PA13 の線を足した日）: shiftOut / shiftIn の LSBFIRST が
+- [x] X035 の softspi が 5 回中 2 回、1 ビット化ける（2026-11-20、PA13 の線を足した日）: shiftOut / shiftIn の LSBFIRST が
   モード 3 と読まれた、SPI のモード 2 LSBFIRST で 1 ビット違い。残り 3 回は通った。線を足す前の頻度と比べる。
-  → 2026-11-21: 3 回流して 3 回とも通った。
+  → 2026-11-21: 3 回流して 3 回とも通った。→ 2026-12-02: 4 回中 1 回落ちたのは peripheral の 1 バイトずつの形（上の項目、試験を
+  直した）。直した後 3 回とも合格。
 - [ ] V205 の usb-peer-host-input が 3 回に 1 回、Pico の答えが「PD KEY 0」で落ちる（2026-11-15、core-20261114T151528Z-87219abd。
   流し直し 2 回は通った）。どの手順の何を待っているかを見て、DUT と Pico のどちらかを切り分ける。2026-11-18 にログを
   読んだ: キー 47 の押下は DUT に届き、離した報告を Pico が 2 秒送れなかった（DUT のホストが割り込み IN を取りに来ない）。
