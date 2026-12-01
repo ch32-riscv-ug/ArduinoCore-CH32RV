@@ -20,6 +20,12 @@ arduino-cli と IDE 2（cortex-debug）は、GDB サーバーとして OpenOCD �
   なります。そのときは使わないプローブを外すか、`arduino-cli debug -p` で選びます。
 - **接続で flash は変わりません。** `load` で書くと、書き込みと同じ方法で書いて照合します。
 - monitor のコマンドは `reset halt`・`halt`・`reset`・`resume`・`gdb_sync` を受けます（IDE 2 の起動・リセットのボタンが使う）。
+- arduino-cli と同じ OpenOCD の形で起動するほかのデバッガ（VS Code の cppdbg など）のために、起動の引数の最後の
+  `-c init -c "reset halt"` で、GDB がつながる前にリセットしてリセットベクタで止めます（`setup()` から追えます）。デバッグを
+  終えるときの `monitor shutdown` で、ch32rv が終わります（WSL から起動した Windows 側の ch32rv.exe も残りません）。どちらも
+  ch32rv 0.45.0 から。IDE 2 と arduino-cli は、この 2 つを使いません。
+- CH32H41x は 2 つの core がデバッグのレジスタを共有するので、ch32rv は一方の core を読み書きする間、もう一方を止めて、終わったら
+  走らせ直します（0.45.0 から。前は、V5F の `SerialDMSeq` などが書いた値が、読んだメモリーに混ざることがありました）。
 - 設定は platform.txt の debug の節にあります。`debug/ch32rv.cfg` は ch32rv が読まない説明用のファイルです。
 
 ## レジスタの表示（SVD）
