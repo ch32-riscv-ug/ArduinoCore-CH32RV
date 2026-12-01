@@ -127,6 +127,11 @@
   ch32rv 側の discovery / monitor / upload の対応は [ch32rv] と進める。
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム
     （SerialDMSeq と同じ S / A / D / SYN、byte2 = 受けの空き、中身 59、CRC-16）。echo 20000 バイトが一致、約 940 B/s。2026-12-02 の
+    汎用化（2026-12-02）: V003・V002・V004・V005・V006・V007・M007 の 48 MHz、同じポートの 0〜7 の 2 本（setPins）。コアの EXTI の
+    処理を weak に、配りを公開に（同じベクタの attachInterrupt と併用可）。EOP もセルと同じサイクルに書く（前は偶然合っていた）。
+    V006 と普通の V003 で送る側を OEP で取り込み、WireSkein で全部正しく解読、揺れは 9〜25 ns / 11〜17 ns。残り: V006 などの
+    受信（ホストが要る。今の台には無い）、GET の初めの NAK（1 取引が rv003usb の約 2 倍）、rv003usb の再起動の feature report と
+    CMD 'B' の比べ、SerialSoftUSB の自分の PID（ユーザー）。
     状態（2026-12-02 の作り直し）: 3826 B/s・転送の失敗 0（softusb の試験）。送り直しの原因は送るセルの揺れ（SysTick の待ちの
     0〜4 サイクル。+2 で列挙不能）で、行き過ぎの分の NOP で毎回同じサイクルに書いて直した。ほかに、トグルを作業の処理順で
     追っていたずれ（正しい DATA を捨てていた）、build の割り算（RV32EC は除算なし、15000→2300 サイクル）、判定を flash へ
