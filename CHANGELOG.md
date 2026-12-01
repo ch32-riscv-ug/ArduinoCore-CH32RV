@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) SerialSoftUSB (experimental): a serial port over low-speed USB done in software, for the UIAPduino Pro Micro CH32V003 V1.4 (CH32V003 at 48 MHz, D+ PD3, D- PD4). A HID with no driver, polled through one 64-byte feature report in frames carrying a sequence, an acknowledgement, the receive room and a CRC, so the host resends what a hub loses; example SoftUsbEcho. The ch32rv monitor's side is in progress.
+- (JA) SerialSoftUSB（実験的）: UIAPduino Pro Micro CH32V003 V1.4（CH32V003 の 48 MHz、D+ PD3、D- PD4）で、ソフトウェアの低速 USB のシリアルの口。ドライバーの要らない HID で、64 バイトの Feature 報告 1 つを、番号・受け取りの知らせ・受けの空き・CRC を持つフレームで問い合わせ、ハブが落とした分は host が送り直す。例 SoftUsbEcho。ch32rv の monitor の側は作業中。
 - (EN) The public entry points of CH32RVComplementaryPwm, CH32RVOnePulse, CH32RVOutputCompare, CH32RVPwmSequence, CH32RVInputCapture and CH32RVAdcInjected, CH32RV.setPinSpeed() and CH32RVDac's waves log why they fail (Core Debug Level). None stays the same size.
 - (JA) CH32RVComplementaryPwm・CH32RVOnePulse・CH32RVOutputCompare・CH32RVPwmSequence・CH32RVInputCapture・CH32RVAdcInjected の公開の入口、CH32RV.setPinSpeed()、CH32RVDac の波形が失敗の理由をログに出すようにした（Core Debug Level）。None では大きさは変わらない。
 - (EN) USB Device: the network function's configure(), DFU's flash erase / write, and the CDC / vendor write waits (buffer too small; the host not reading, at Verbose) log why they fail. None stays the same size.

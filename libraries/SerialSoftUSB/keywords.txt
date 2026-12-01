@@ -1,0 +1,3 @@
+SerialSoftUSB	KEYWORD1
+CH32RVSerialSoftUSB	KEYWORD1
+connected	KEYWORD2

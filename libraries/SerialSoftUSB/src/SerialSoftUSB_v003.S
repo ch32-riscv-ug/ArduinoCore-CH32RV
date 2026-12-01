@@ -1,0 +1,487 @@
+/* SerialSoftUSB: low-speed USB in software for CH32V003 at 48 MHz, D+ on PD3 and D- on PD4 (UIAPduino Pro Micro
+ * CH32V003 V1.4) - the receiver, the replies and the HSI trim, run from RAM (CH32RV_RAMFUNC's .highcode).
+ * The C++ side (SerialSoftUSB.cpp) answers the control requests and carries the serial frames.
+ * Experimental (2026-12-01): see the README for what is known and what is not. */
+#if defined(CH32RV_SERIES_CH32V003) && F_CPU == 48000000L
+/* Software USB low speed for CH32V003 @ 48 MHz (UIAPduino: D+ = PD3, D- = PD4).
+ *
+ * Receive by sampling, as a USB receiver does: on D-'s falling edge (J -> K,
+ * the SYNC) follow the SYNC's changes, take the time of its last one (to K),
+ * and sample every 32 cycles from the middle of PID bit 0, one NRZI bit a
+ * sample (1 = no change), packed into words; an SE0 sample ends the packet.
+ * The bit clock is HSI, kept on the host's clock by the keep-alive: its SE0
+ * comes once a millisecond, 48000 cycles apart when HSI is right, and the
+ * HSI trim is stepped toward that. Bit unstuffing and CRC are left to the task
+ * (the SW interrupt); the decision a packet needs at once is made from its PID
+ * (the first 8 bits, which hold no stuffed bit): IN -> the prepared DATA, a
+ * STALL or a NAK; SETUP / OUT -> expect the DATA; DATA -> ACK and hand the
+ * words to the task; ACK -> the DATA we sent is done. */
+    .equ INDR,   0x40011408
+    .equ BSHR,   0x40011410
+    .equ CFGLR,  0x40011400
+    .equ STK,    0xE000F008
+    .equ INTFR,  0x40010414
+    .equ RCC_CTLR, 0x40021000
+    .equ IPSR,   0xE000E200
+#ifndef SY0
+#define SY0 58
+#endif
+    .equ RAWW,   4               /* words of samples: 128 bits (8 bytes of DATA, stuffed, fit) */
+
+    /* ch32rv_su_st (softusb2.cpp's SuState): offsets */
+    .equ ST_ADDR, 0
+    .equ ST_IN_READY, 1
+    .equ ST_STALL0, 2
+    .equ ST_SENT_EP, 3
+    .equ ST_IN_DONE, 4
+    .equ ST_EXPECT, 5
+    .equ ST_EXPECT_EP, 6
+    .equ ST_DPEND, 7
+    .equ ST_DKIND, 8
+    .equ ST_DEP, 9
+    .equ ST_NTOK, 10
+    .equ ST_NDATA, 11
+    .equ ST_NIN, 12
+    .equ ST_NBAD, 13
+    .equ ST_NKA, 14
+    .equ ST_TRIM, 15
+    .equ ST_RBITS, 16
+    .equ ST_DBITS, 18
+    .equ ST_LASTKA, 20
+    .equ ST_RESETS, 24
+    .equ ST_IN_BUFS, 28
+    .equ ST_RAW, 36
+    .equ ST_DRAW, 52
+    .equ ST_ORAW, 68
+    .equ ST_TEOP, 84
+    .equ ST_OBITS, 88
+    .equ ST_OPEND, 90
+#ifndef DSTEP
+#define DSTEP 32
+#endif
+#define SU_SECTION .section .highcode,"ax",@progbits
+#ifndef TXMODE
+#define TXMODE 0x00022000
+#endif
+#ifndef TA
+#define TA 118
+#endif
+
+
+    SU_SECTION
+    .global EXTI7_0_IRQHandler
+    .align 2
+EXTI7_0_IRQHandler:
+    li      a0, INDR
+    lw      t0, 0(a0)
+rx_go:                              /* also from a reply that waits for its handshake */
+    andi    t1, t0, 0x18
+    beqz    t1, to_keepalive
+    /* SYNC: follow D-; the last change before 5 quiet polls (about 45
+     * cycles: more than one cell, less than two) is the one to K that ends it */
+    li      a5, STK
+    andi    a4, t0, 0x10
+    /* SYNC (KJKJKJKK): follow its changes. Each is seen up to a poll late, so
+     * the time of the last change is taken as the smaller of the one seen and
+     * the one before + 32: the estimate keeps the least late of them. 48
+     * cycles with no change after it is the SYNC's KK; PID bit 0 is next. */
+    li      a1, 40
+sy: lw      t0, 0(a0)
+    andi    t0, t0, 0x10
+    bne     t0, a4, syedge
+    addi    a1, a1, -1
+    bnez    a1, sy
+    j       exit                    /* no change: not a packet */
+syedge:
+    lw      a2, 0(a5)
+    mv      a4, t0
+    li      t2, 48
+sy3:
+    lw      t0, 0(a0)
+    andi    t0, t0, 0x10
+    bne     t0, a4, sy4
+    lw      t1, 0(a5)
+    sub     t1, t1, a2
+    blt     t1, t2, sy3
+    j       syend
+sy4:
+    lw      t1, 0(a5)
+    mv      a4, t0
+    addi    a2, a2, 32
+    sub     t0, t1, a2
+    bgez    t0, sy3
+    mv      a2, t1
+    j       sy3
+syend:
+    bnez    a4, exit                /* it ended at J: not a SYNC */
+    addi    t2, a2, SY0
+    la      a1, ch32rv_su_st + ST_RAW
+    addi    ra, a1, RAWW * 4
+    li      a3, 32
+    li      a2, 0
+smp:
+    lw      t0, 0(a5)
+    sub     t0, t0, t2
+    bltz    t0, smp
+    lw      t0, 0(a0)
+    addi    t2, t2, 32
+    andi    t1, t0, 0x18
+    beqz    t1, eop
+    andi    t0, t0, 0x10
+    xor     t1, t0, a4
+    mv      a4, t0
+    seqz    t1, t1
+    slli    t1, t1, 31
+    srli    a2, a2, 1
+    or      a2, a2, t1
+    addi    a3, a3, -1
+    bnez    a3, smp
+    sw      a2, 0(a1)
+    addi    a1, a1, 4
+    li      a3, 32
+    bltu    a1, ra, smp
+    j       exit                    /* too long: not ours */
+
+eop:
+    lw      t0, 0(a5)               /* the time SE0 was seen: replies are timed from it */
+    la      t1, ch32rv_su_st
+    sw      t0, ST_TEOP(t1)
+    /* the last word: its bits sit at the top; bring them down */
+    srl     a2, a2, a3
+    sw      a2, 0(a1)
+    la      a5, ch32rv_su_st
+    addi    t0, a5, ST_RAW
+    sub     t0, a1, t0
+    slli    t0, t0, 3               /* bytes -> bits of full words */
+    addi    t0, t0, 32
+    sub     t0, t0, a3              /* + the bits of the last word */
+    sh      t0, ST_RBITS(a5)
+    /* edges from now on are the next packet's: let them call again */
+    li      t0, INTFR
+    li      t1, 0x10
+    sw      t1, 0(t0)
+    jal     ra, ch32rv_su_decide
+    j       exit2
+
+exit:
+    li      t0, INTFR
+    li      t1, 0x10
+    sw      t1, 0(t0)
+exit2:
+    mret
+
+/* ch32rv_su_decide: the packet's PID is the low byte of the first word. */
+    .global ch32rv_su_decide
+    .align 2
+ch32rv_su_decide:
+    addi    sp, sp, -4
+    sw      ra, 0(sp)
+    la      a5, ch32rv_su_st
+    lbu     t0, ST_RAW(a5)          /* PID */
+    srli    t1, t0, 4
+    xori    t1, t1, 0x0f
+    andi    t2, t0, 0x0f
+    bne     t1, t2, bad            /* the check nibble */
+    li      t1, 0x69
+    beq     t0, t1, isin
+    li      t1, 0x2d
+    beq     t0, t1, istok
+    li      t1, 0xe1
+    beq     t0, t1, istok
+    li      t1, 0xc3
+    beq     t0, t1, isdata
+    li      t1, 0x4b
+    beq     t0, t1, isdata
+    li      t1, 0xd2
+    beq     t0, t1, isack
+    j       ret0
+bad:
+    lbu     t1, ST_NBAD(a5)
+    addi    t1, t1, 1
+    sb      t1, ST_NBAD(a5)
+    j       ret0
+istok:                              /* SETUP / OUT: endpoint in bits 15..18 */
+    sb      t0, ST_EXPECT(a5)
+    lw      t1, ST_RAW(a5)
+    srli    t1, t1, 15
+    andi    t1, t1, 0x0f
+    sb      t1, ST_EXPECT_EP(a5)
+    lbu     t1, ST_NTOK(a5)
+    addi    t1, t1, 1
+    sb      t1, ST_NTOK(a5)
+    j       ret0
+isin:
+    lbu     t1, ST_NIN(a5)
+    addi    t1, t1, 1
+    sb      t1, ST_NIN(a5)
+    lw      t1, ST_RAW(a5)
+    srli    t1, t1, 15
+    andi    t1, t1, 0x0f            /* endpoint */
+    lbu     a3, ST_STALL0(a5)
+    bnez    t1, 1f
+    beqz    a3, 1f
+    lbu     t0, ST_DEP(a5)          /* count: STALLs sent */
+    addi    t0, t0, 1
+    sb      t0, ST_DEP(a5)
+    la      a0, ch32rv_su_c_stall
+    j       txc
+1:  li      a3, 2
+    bgeu    t1, a3, nak
+    lbu     a3, ST_IN_READY(a5)
+    srl     a3, a3, t1
+    andi    a3, a3, 1
+    beqz    a3, nak
+    addi    t2, t1, 1
+    sb      t2, ST_SENT_EP(a5)
+    slli    t1, t1, 2
+    add     a0, a5, t1
+    lw      a0, ST_IN_BUFS(a0)
+    lw      a1, 0(a0)
+    addi    a0, a0, 4
+    jal     ra, ch32rv_su_tx
+    /* the host's ACK comes 2 to 7.5 cells after: wait for it here, as an
+     * interrupt taken again could come too late for its SYNC */
+    lw      ra, 0(sp)
+    addi    sp, sp, 4
+    li      a0, INDR
+    li      a3, STK
+    lw      a2, 0(a3)
+    addi    a2, a2, 512             /* 16 cells */
+1:  lw      t0, 0(a0)
+    andi    t1, t0, 0x18
+    li      t2, 0x10
+    bne     t1, t2, rx_go
+    lw      t1, 0(a3)
+    sub     t1, t1, a2
+    bltz    t1, 1b
+    j       exit
+    j       txc
+nak:
+    la      a0, ch32rv_su_c_nak
+txc:
+    lw      a1, 0(a0)
+    addi    a0, a0, 4
+    jal     ra, ch32rv_su_tx
+    j       ret0
+isdata:
+    lbu     t1, ST_NDATA(a5)
+    addi    t1, t1, 1
+    sb      t1, ST_NDATA(a5)
+    lbu     t1, ST_EXPECT(a5)
+    bnez    t1, 1f
+    j       ret0
+1:  li      t0, 0xe1                /* OUT while the task has the last OUT: NAK, the host sends it again */
+    bne     t1, t0, 2f
+    lbu     t0, ST_OPEND(a5)
+    beqz    t0, 2f
+    sb      zero, ST_EXPECT(a5)
+    lbu     t0, ST_NBAD(a5)
+    addi    t0, t0, 1
+    sb      t0, ST_NBAD(a5)
+    la      a0, ch32rv_su_c_nak
+    j       txc
+2:  la      a0, ch32rv_su_c_ack            /* the handshake first: it has a deadline */
+    lw      a1, 0(a0)
+    addi    a0, a0, 4
+    jal     ra, ch32rv_su_tx
+    la      a5, ch32rv_su_st
+    lbu     t1, ST_EXPECT(a5)
+    sb      zero, ST_EXPECT(a5)
+    /* to the task: a SETUP's DATA and an OUT's each have their own place, so
+     * an OUT need not wait for the SETUP before it to be handled */
+    lhu     t2, ST_RBITS(a5)
+    li      t0, 0xe1
+    beq     t1, t0, 7f
+    lbu     t0, ST_DPEND(a5)
+    beqz    t0, 9f
+    lbu     t0, ST_DKIND(a5)        /* count: SETUPs dropped */
+    addi    t0, t0, 1
+    sb      t0, ST_DKIND(a5)
+    j       5f                      /* the task still has the last SETUP: drop this */
+9:
+    sh      t2, ST_DBITS(a5)
+    addi    a1, a5, ST_DRAW
+    addi    a4, a5, ST_DPEND
+    j       8f
+7:  sh      t2, ST_OBITS(a5)
+    addi    a1, a5, ST_ORAW
+    addi    a4, a5, ST_OPEND
+8:  addi    a0, a5, ST_RAW
+    addi    a3, a0, RAWW * 4
+4:  lw      t0, 0(a0)
+    sw      t0, 0(a1)
+    addi    a0, a0, 4
+    addi    a1, a1, 4
+    bltu    a0, a3, 4b
+    li      t0, 1
+    sb      t0, 0(a4)
+    li      t0, 0x2d
+    bne     t1, t0, 5f
+    sb      zero, ST_STALL0(a5)     /* a new SETUP: the last request is over at once */
+    sb      zero, ST_SENT_EP(a5)
+    lbu     t0, ST_IN_READY(a5)
+    andi    t0, t0, 0xfe
+    sb      t0, ST_IN_READY(a5)
+5:  j       kick
+isack:
+    lbu     t1, ST_SENT_EP(a5)
+    beqz    t1, ret0
+    sb      zero, ST_SENT_EP(a5)
+    addi    t1, t1, -1
+    li      t2, 1
+    sll     t2, t2, t1
+    lbu     a4, ST_IN_READY(a5)
+    not     t1, t2
+    and     a4, a4, t1
+    sb      a4, ST_IN_READY(a5)
+    lbu     a4, ST_IN_DONE(a5)
+    or      a4, a4, t2
+    sb      a4, ST_IN_DONE(a5)
+kick:
+    li      a0, IPSR
+    li      a1, 1 << 14
+    sw      a1, 0(a0)
+ret0:
+    lw      ra, 0(sp)
+    addi    sp, sp, 4
+    ret
+
+/* ch32rv_su_tx(levels, cells): drive the cells (0 = J, 1 = K), then SE0 for two cells
+ * and J for one, then let go. 32 cycles a cell (measured). Waits for the
+ * host's EOP to end (J) and three cells more first: the turnaround. */
+    .global ch32rv_su_tx
+    .align 2
+ch32rv_su_tx:
+    /* start 2.5 cells after the host's EOP ended (its SE0 seen at TEOP, about
+     * half a cell in: the EOP's J begins 1.5 cells later): within the 2 to 6.5
+     * the reply must keep. Every cell is timed by SysTick, 32 cycles apart. */
+    la      t1, ch32rv_su_st
+    lw      t2, ST_TEOP(t1)
+    addi    t2, t2, TA
+    li      t0, STK
+1:  lw      t1, 0(t0)
+    sub     t1, t1, t2
+    bltz    t1, 1b
+    li      a2, BSHR
+    li      a3, 0x00080010        /* J */
+    li      a4, 0x00180018        /* J ^ K */
+    sw      a3, 0(a2)
+    li      a5, CFGLR
+    lw      t1, 0(a5)
+    li      t2, 0xfff00fff
+    and     t1, t1, t2
+    li      t2, TXMODE            /* PD3, PD4: push-pull */
+    or      t2, t1, t2
+    sw      t2, 0(a5)
+    li      t2, 0x00044000        /* inputs, floating: for the end */
+    or      t1, t1, t2
+    la      t2, ch32rv_su_st
+    sw      t1, ST_TEOP(t2)       /* kept here till the end */
+    /* the cells: 31 a word from bit 0 (1 = K), bit 31 set above them */
+    lw      a5, 0(a0)
+    addi    a0, a0, 4
+    lw      t2, 0(t0)
+    addi    t2, t2, 8
+1:  lw      t1, 0(t0)
+    sub     t1, t1, t2
+    bltz    t1, 1b
+    andi    t1, a5, 1
+    neg     t1, t1
+    and     t1, t1, a4
+    xor     t1, t1, a3
+    sw      t1, 0(a2)
+    srli    a5, a5, 1
+    addi    t2, t2, 32
+    addi    a1, a1, -1
+    beqz    a1, 5f
+    li      t1, 1
+    bne     a5, t1, 1b
+    lw      a5, 0(a0)
+    addi    a0, a0, 4
+    j       1b
+5:
+2:  lw      t1, 0(t0)
+    sub     t1, t1, t2
+    bltz    t1, 2b
+    li      t1, 0x00180000        /* SE0, two cells */
+    sw      t1, 0(a2)
+    addi    t2, t2, 64
+3:  lw      t1, 0(t0)
+    sub     t1, t1, t2
+    bltz    t1, 3b
+    sw      a3, 0(a2)             /* J, one cell */
+    addi    t2, t2, 32
+4:  lw      t1, 0(t0)
+    sub     t1, t1, t2
+    bltz    t1, 4b
+    la      t1, ch32rv_su_st
+    lw      a5, ST_TEOP(t1)
+    li      t1, CFGLR
+    sw      a5, 0(t1)
+    li      t0, INTFR             /* our own edges are not a packet */
+    li      t1, 0x10
+    sw      t1, 0(t0)
+    ret
+
+/* The keep-alive and the bus reset: not timed to the bit, so run from flash (the RAM is the V003's scarce 2 KB).
+ * RAM and flash are too far apart for a branch: absolute jumps both ways. */
+to_keepalive:
+    lui     t2, %hi(keepalive)
+    jalr    x0, %lo(keepalive)(t2)
+
+    .section .text.ch32rv_su_keepalive,"ax",@progbits
+    .align 2
+keepalive:
+    /* SE0: a keep-alive (2 cells) or a bus reset (10 ms). Step the HSI trim by
+     * the time since the last keep-alive (48000 cycles when HSI is right). */
+    li      a3, STK
+    lw      t0, 0(a3)
+    la      a5, ch32rv_su_st
+    lw      t1, ST_LASTKA(a5)
+    sw      t0, ST_LASTKA(a5)
+    sub     t1, t0, t1
+    li      t2, 48000
+    sub     t1, t1, t2              /* error in cycles over 1 ms */
+    li      t2, 4000
+    bge     t1, t2, 6f              /* not a 1 ms gap */
+    li      t2, -4000
+    blt     t1, t2, 6f
+    li      t2, 40                  /* above +40 (0.08 %): HSI fast, trim down */
+    bge     t1, t2, 4f
+    li      t2, -40
+    blt     t1, t2, 5f
+    j       6f
+4:  lbu     t2, ST_TRIM(a5)
+    beqz    t2, 6f
+    addi    t2, t2, -1
+    j       7f
+5:  lbu     t2, ST_TRIM(a5)
+    li      t0, 31
+    bgeu    t2, t0, 6f
+    addi    t2, t2, 1
+7:  sb      t2, ST_TRIM(a5)
+    li      t0, RCC_CTLR
+    lw      t1, 0(t0)
+    andi    t1, t1, -249            /* ~0xf8: HSITRIM (bits 7:3) */
+    slli    t2, t2, 3
+    or      t1, t1, t2
+    sw      t1, 0(t0)
+6:  lbu     t1, ST_NKA(a5)
+    addi    t1, t1, 1
+    sb      t1, ST_NKA(a5)
+    /* wait for the SE0 to end: a long one is a bus reset */
+    li      a5, 400                 /* polls: ~3600 cycles = 75 us */
+8:  lw      t0, 0(a0)
+    andi    t0, t0, 0x18
+    bnez    t0, to_exit
+    addi    a5, a5, -1
+    bnez    a5, 8b
+    call    ch32rv_su_bus_reset
+    li      a0, INDR                /* the call took a0 */
+9:  lw      t0, 0(a0)               /* the rest of the reset */
+    andi    t0, t0, 0x18
+    beqz    t0, 9b
+to_exit:
+    lui     t2, %hi(exit)
+    jalr    x0, %lo(exit)(t2)
+#endif
