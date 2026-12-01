@@ -79,6 +79,8 @@ The [ADRs](docs/adr/README.ja.md) record the rationale that is still needed to m
 
 ## Build menus
 
+Uploads work with the defaults. The table below is for when you want another clock, size or pin choice.
+
 | Menu | Default | Purpose |
 |---|---|---|
 | Part Number (`part`) | `ANY` | Exact part; `ANY` declares the smallest flash/RAM in the series so the result fits every part in that series |

@@ -41,7 +41,7 @@
 | デバッグ接続の文字出力 | [SerialSDI](../libraries/SerialSDI/README.ja.md) | HelloSDI / PrintfToSDI |
 | デバッグ接続の双方向端末 | [SerialDMDATA](../libraries/SerialDMDATA/README.ja.md) | HelloDMDATA |
 | デバッグ接続の双方向端末 | [SerialDMSeq](../libraries/SerialDMSeq/README.ja.md) | HelloDMSeq |
-| ソフトウェアの USB のシリアル（実験的） | [SerialSoftUSB](../libraries/SerialSoftUSB/README.ja.md) | SoftUsbEcho(UIAPduino) |
+| ソフトウェアの USB のシリアル（実験的） | [SerialSoftUSB](../libraries/SerialSoftUSB/README.ja.md) | SoftUsbEcho（V003・V00x・M007。UIAPduino はそのまま、ほかは setPins で D+ / D-） |
 
 USB を使う前に、Device・Host・PD の役割を分けて考えます。
 Device は PC 等につなぐ機器、Host は接続された機器を制御する側、PD は電源の交渉です。
