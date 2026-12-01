@@ -27,6 +27,7 @@ import hashlib
 import pathlib
 import re
 import textwrap
+import tomllib
 import subprocess
 import sys
 
@@ -6286,6 +6287,61 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
     return "\n".join(lines), ld_files
 
 
+def product_board(spec: dict, base_block: str, pin_menus: list, source: str) -> str:
+    """A product board (tools/generate/boards/*.toml): the generic board `base` with the rules on
+    top - one fixed part (the Part Number menu keeps a single ANY entry with that part's lines),
+    menus dropped, menu defaults moved, properties set. The pin menus are made again over that
+    one part (pin_menus). Everything else is the generic board's, so it follows the series."""
+    base, board, part = spec["base"], spec["id"], spec["part"]
+    drop = set(spec.get("drop_menus", [])) | {"part"}
+    lines = [ln for ln in base_block.splitlines() if ln.startswith(base + ".")]
+    out, menus = [], {}
+    for ln in lines:
+        key = board + ln[len(base):]
+        m = re.match(rf"{board}\.menu\.(\w+)\.([\w.-]+?)(\.[\w.-]+)?=", key)
+        if not m:
+            out.append(key)
+            continue
+        menu, entry = m.group(1), m.group(2)
+        if menu.startswith("pin_"):
+            continue                              # made again over the board's part below
+        if menu == "part" and entry == part:
+            out.append(re.sub(rf"\.menu\.part\.{part}(=|\.)", r".menu.part.ANY\1", key))
+            continue
+        if menu in drop:
+            continue
+        menus.setdefault(menu, {}).setdefault(entry, []).append(key)
+    for menu, entry in spec.get("defaults", {}).items():
+        entries = menus.get(menu)
+        if not entries or entry not in entries:
+            raise SystemExit(f"ERROR: {source}: no {menu} entry {entry!r} in {base} to make the default")
+        order = [entry] + [e for e in entries if e != entry]
+        fixed = {}
+        for e in order:
+            fixed[e] = [re.sub(r" \(default\)$", "", ln) if "=" in ln and ln.split("=", 1)[0].count(".") == 3
+                        else ln for ln in entries[e]]
+        head = fixed[entry][0]
+        fixed[entry][0] = head + " (default)"
+        menus[menu] = fixed
+    part_lines = [ln for ln in out if ".menu.part.ANY" in ln]
+    if not part_lines:
+        raise SystemExit(f"ERROR: {source}: part {part} is not in {base}'s Part Number menu")
+    label = spec.get("part_label", part)
+    part_lines[0] = f"{board}.menu.part.ANY={label}"
+    plain = [ln for ln in out if ".menu.part.ANY" not in ln]
+    props = {ln.split("=", 1)[0]: ln for ln in plain}
+    for k, v in spec.get("set", {}).items():
+        props[f"{board}.{k}"] = f"{board}.{k}={v}"
+    text = [f"# {board}: generated from tools/generate/boards/{source} over {base}"]
+    text += list(props.values()) + [""] + part_lines + [""]
+    for menu, entries in menus.items():
+        for e in entries.values():
+            text += e
+        text.append("")
+    text += pin_menus
+    return "\n".join(text) + "\n"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tables", required=True, type=pathlib.Path)
@@ -6470,27 +6526,16 @@ def main() -> int:
     named_board_dir = pathlib.Path(__file__).parent / "boards"
     named_boards = []
     pins_by_kind = {"usart": uarts, "i2c": i2cs, "spi": spis}
-    for path in sorted(named_board_dir.glob("*.txt")):
-        text = path.read_text(encoding="utf-8").rstrip() + "\n"
-        # A product board gets the same per-instance menus, over its one part.
-        board_id = re.search(r"^(\w+)\.name=", text, re.M).group(1)
-        series = re.search(rf"^{board_id}\.build\.series=(\S+)", text, re.M).group(1)
-        part = re.search(rf"^{board_id}\.build\.part=(\S+)", text, re.M).group(1)
-        variant_text = outputs[args.platform / "variants" / series / "pins_arduino.h"]
-        text += "\n".join(periph_menu(board_id, series, [part], pins_by_kind,
-                                     remap, forbidden, variant_text)) + "\n"
-        # and the Floating Point menu every board has
-        flash = int(re.search(rf"^{board_id}\.upload\.maximum_size=(\d+)", text, re.M).group(1))
-        text += "\n" + "\n".join(rtlib_menu(board_id, flash) + parsefloat_menu(board_id)
-                                    + debug_level_menu(board_id)) + "\n"
-        # and XW where the series has it
-        if SERIES_XW.get(series, False):
-            text += f"{board_id}.build.march_xw=_xwchc\n"
-        text += f"{board_id}.build.svd={SERIES_CONFIG[series]['family']}\n"
-        named_boards.append(text)
+    block_of = {re.match(r"(\w+)\.name=", b).group(1): b for b in boards_blocks}
+    for path in sorted(named_board_dir.glob("*.toml")):
+        spec = tomllib.loads(path.read_text(encoding="utf-8"))
+        base = spec["base"]
+        variant_text = outputs[args.platform / "variants" / base / "pins_arduino.h"]
+        pin_menus = periph_menu(spec["id"], base, [spec["part"]], pins_by_kind, remap, forbidden, variant_text)
+        named_boards.append(product_board(spec, block_of[base], pin_menus, path.name))
     outputs[args.platform / "boards.txt"] = (
         gen_header() + "\n" + MENU_HEADER + "\n" + "\n".join(boards_blocks)
-        + ("\n# Product boards (L2), from tools/generate/boards/*.txt\n\n"
+        + ("\n# Product boards (L2): the generic boards with the rules of tools/generate/boards/*.toml\n\n"
            + "\n".join(named_boards) if named_boards else ""))
 
     for variant in sorted(used_variants):

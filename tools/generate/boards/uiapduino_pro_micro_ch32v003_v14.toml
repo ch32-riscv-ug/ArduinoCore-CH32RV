@@ -1,0 +1,35 @@
+# UIAPduino Pro Micro CH32V003 V1.4: the generic CH32V003 board, with these rules on top.
+# Everything not named here (core and clock defines, every menu) comes from the generic board,
+# so the product board follows the series when the generator changes.
+id = "UIAPDUINO_V003_V14"
+base = "CH32V003"
+# The part soldered on the board. Its Part Number menu keeps one entry, ANY, so that generic Arduino CI
+# invocations passing the platform-wide `part=ANY` stay valid; it builds for this part, never another.
+part = "CH32V003F4U6"
+part_label = "CH32V003F4U6 (fixed on UIAPduino V1.4)"
+
+# Menus the board does not offer:
+#   clocksrc - no crystal: PA1 / PA2 are the header's D0 / D1.
+#   resetpin - PD7 is the RESET button, and the HID bootloader stays only after a pin reset
+#              (RCC_RSTSCKR.PINRSTF, docs/uiapduino-hid-upload.ja.md): PD7 as a GPIO would lock it out.
+#   erase, unprotect - the board uploads through its HID bootloader alone, which can neither erase the
+#              whole chip nor turn read protection off (tests/unit/test_ch32rv_recipes.py).
+drop_menus = ["clocksrc", "resetpin", "erase", "unprotect"]
+
+# Menu defaults that differ from the generic board.
+#   clock 48 - the board's software USB (low speed) needs 48 MHz; the factory bootloader runs the
+#              part at 48 MHz too.
+[defaults]
+clock = "48"
+
+# Properties set or replaced (written without the board id).
+[set]
+name = "UIAPduino Pro Micro CH32V003 V1.4"
+"build.board" = "UIAPDUINO_V003_V14"
+"build.variant" = "UIAPduino_Pro_Micro_CH32V003_V14"
+"upload.protocol" = "ch32rv-hid"
+"upload.tool" = "ch32rv_hid"
+"upload.tool.default" = "ch32rv_hid"
+# The waiting port (ch32rv-bootloader://WAIT_FOR_BOOT) goes to the HID bootloader: platform.txt's
+# upload.tool.ch32rv-bootloader would otherwise win over the plain upload.tool (measured, arduino-cli 1.5.1).
+"upload.tool.ch32rv-bootloader" = "ch32rv_hid"
