@@ -13,8 +13,8 @@
 一覧を作って気になる所に印を付け、ユーザーが決める。
 
 ### 1. 名前と既定値を固める（後から変えにくい。最初にする）
-- [ ] boards.txt のメニューの id・値・表示名・並び順の一覧を作り、見直す（`erase`・`unprotect` など新しいものも含む。表示は英語）。
-- [ ] ボードの id（FQBN の `CH32X035`・`UIAPDUINO_V003_V14` など）と表示名の一覧を作り、見直す。
+- [ ] boards.txt のメニューの id・値・表示名・並び順と、ボードの id・表示名を見直す（表示は英語）。一覧と気になった所の印は
+  [docs/menu-review.ja.md](docs/menu-review.ja.md)（2026-12-01 に作った）。ユーザーが決める。
 - [ ] 公開 API の一覧を作り、見直す（`CH32RV.*`、`setPins()`、`releaseDebugPins()`、`digitalPinToName()`、同梱ライブラリのクラスと
   メソッド。ESP32 にそろえたものは向きが正しいか）。
 - [ ] 利用者が使う `CH32RV_*` のマクロ（`CH32RV_FLASH_STORE`、`CH32RV_BOOT_HOLD_MS` など）、ヘッダー、ライブラリの名前の一覧を作り、
