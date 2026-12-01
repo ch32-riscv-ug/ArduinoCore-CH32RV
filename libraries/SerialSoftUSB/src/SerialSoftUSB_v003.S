@@ -81,20 +81,22 @@
 /* WAITC: wait for the time in t2 to within a cycle (su_waitc). Without it the cells' edges moved by the poll loop's
  * 0..4 cycles, and a hub's transaction translator lost about 3 % of packets (2026-12-02); two cycles more of that
  * and nothing enumerated. A call and a return: the same cycles every time. Uses s0, s1, ra (saved by the caller). */
-    .macro WAITC lbl
-    .option push
-    .option norvc
+    .macro WAITC lbl, pre=0
 \lbl\()_p:
-    lw      s0, 0(t0)
+    lw      s0, 0(t0)               /* t2 holds the time less 8 */
     sub     s0, s0, t2
-    addi    s0, s0, 8
     bltz    s0, \lbl\()_p
     andi    s0, s0, 7
     slli    s0, s0, 1
-    auipc   s1, 0
-    add     s1, s1, s0
-    jalr    x0, 12(s1)
-    .option pop
+    .if \pre
+    add     s0, s0, s1              /* s1: this sled, loaded once before the loop */
+    .else
+    la      s1, \lbl\()_sled
+    add     s0, s0, s1
+    .endif
+    jr      s0
+    .align 1
+\lbl\()_sled:
     c.nop
     c.nop
     c.nop
@@ -487,13 +489,14 @@ ch32rv_su_tx:
     lw      a5, 0(a0)
     addi    a0, a0, 4
     lw      t2, 0(t0)
-    addi    t2, t2, 16
+    addi    t2, t2, 8             /* the first cell 16 cycles on; t2 is each write's time less 8 */
+    la      s1, wc_sled
 cell:
     andi    t1, a5, 1
     neg     t1, t1
     and     t1, t1, a4
     xor     t1, t1, a3              /* the cell's BSHR word, ready before the wait */
-    WAITC   wc
+    WAITC   wc, 1
     sw      t1, 0(a2)
     srli    a5, a5, 1
     addi    t2, t2, 32
@@ -508,12 +511,14 @@ cell:
     lw      t1, ST_BSE0(t1)
     /* the EOP on the cells' cycle too: written after a plain wait, the last cell came out 1..5 cycles short and
      * hosts behind a hub refused most packets (2026-12-02) */
-    WAITC   we1
+    la      s1, we1_sled
+    WAITC   we1, 1
     sw      t1, 0(a2)             /* SE0, two cells */
     addi    t2, t2, 64
-    WAITC   we2
+    la      s1, we2_sled
+    WAITC   we2, 1
     sw      a3, 0(a2)             /* J, one cell */
-    addi    t2, t2, 32
+    addi    t2, t2, 40            /* + the 8 t2 runs early by */
 4:  lw      t1, 0(t0)
     sub     t1, t1, t2
     bltz    t1, 4b

@@ -23,8 +23,11 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 - D+ and D- on two pins 0..7 of one port (`setPins(dp, dm)`), D- pulled up to 3.3 V by 1.5 kohm (a fixed resistor, or
   from a pin: `setPins(dp, dm, dpu)` drives dpu high to attach). A board with its own USB pins (the variant's
   `PIN_USB_DP` / `PIN_USB_DM`; the UIAPduino's PD3 / PD4) needs no `setPins()`.
-- Checked on hardware on the UIAPduino (V003, PD3 / PD4) only; V00x and M007 are built only. Every time comes from
-  absolute SysTick times, so a core with other instruction timings should run as it is - not yet checked.
+- Talking to a host is checked on the UIAPduino (V003, PD3 / PD4). On a V006 (v006k8u6) and a plain V003 (v003f4p6),
+  with no host, the sending side alone (2026-12-02): the send routine put out a NAK and a DATA1 with stuffed bits, an OEP
+  probe captured them at 80 MHz, WireSkein's USB decoding read every one right, and the cells' edges moved 9-25 ns peak
+  to peak on the V006 and 11-17 ns on the V003 (the capture's step: 12.5 ns). Receiving is not checked there. M007,
+  V002, V004, V005 and V007 are built only.
 - SerialSoftUSB owns the EXTI 7..0 vector. `attachInterrupt()` on another pin of it still works: the USB interrupt hands
   those lines to the core's dispatch when it ends (late by the USB work).
 - The USB ids default to pid.codes' test pair (`1209:0001`). A product names its own with `begin(vid, pid)`.
@@ -62,7 +65,9 @@ a full queue waits until there is room (as SerialDMSeq does).
 - Send: a reply starts 118 cycles after the host packet's EOP was seen, a cell every 32 cycles by SysTick. Each cell
   is written on the same cycle every time: the wait's overshoot (0..7 cycles) takes that many nops off. With the wait
   loop's 0..4 cycles of wobble left in, a hub's transaction translator lost about 3 % of packets, and two cycles more
-  of it stopped enumeration (2026-12-02). The EOP's SE0 and J are written the same way: after a plain wait the last
+  of it stopped enumeration (2026-12-02). On a V006 the three instructions loading the next word (every 31 cells)
+  ran past a cell's budget and that cell came about 8 cycles late; the wait now holds its time less 8 and the sled's
+  address is loaded before the loop, fewer instructions a cell. The EOP's SE0 and J are written the same way: after a plain wait the last
   cell came out 1..5 cycles short and hosts behind a hub refused most packets. After DATA it stays in the interrupt
   for the host's ACK.
 - HSI: the keep-alive (an SE0 each millisecond) is timed; away from 48000 cycles, HSITRIM moves one step.
