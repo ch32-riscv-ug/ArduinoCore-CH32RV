@@ -18,6 +18,17 @@
   リンクされる大きさの順、CPU Clock の「USB untested」は確かめていないことの表示、ボードの id は汎用が系列名・製品が板の名前と版。
 - [ ] 公開 API の一覧を作り、見直す（`CH32RV.*`、`setPins()`、`releaseDebugPins()`、`digitalPinToName()`、同梱ライブラリのクラスと
   メソッド。ESP32 にそろえたものは向きが正しいか）。
+  2026-12-02 の下調べ（`python3 tools/docs/api_inventory.py`）: src/ の直下のヘッダーにあって README に名前の無いものが 135。
+  見直しで決めること（判断が要る）:
+  - 公開の関数の引数・戻り値の型（UsbDevice・UsbHost のイベントや報告の構造体、UsbAudio の設定、`CH32RVUhsifState` など約 100）。
+    「README に書いた型」の規則では内部になるが、使うには名前が要る。規則を「公開のものの形に出る型は公開」にするか、README に足すか。
+  - まとめのヘッダーが読み込む分けたヘッダー（UsbDevice のクラスごと 14、Network 10、SyncKit 6、UsbHost 2、FS の `ffconf.h`・
+    `FSConfig.h`・`FSImpl`、SD / SD_MMC のブロックデバイス）。直接の include を許すか、internal/ に移すか。
+  - ライブラリをまたぐ部品（SPI の `ch32rv_spi_claim.h`、Wire の `softwire_*.h`・`TwoWire.h`、`CH32RVSPIPeripheralOps`）。
+  - オブジェクトの具体的なクラス名（`CH32RVSerialDMSeq` / `DMDATA` / `SDI` / `SoftUSB`、`CH32RVTwoWire`、`UpdateClass`、
+    `CH32RVCan`）。README はオブジェクト名で書いている。
+  - 書き漏れらしいもの: CH32RV の `ch32rv_crc32_update()`（public-api の表にはある）・`ch32rv_hsem_take()`・`ch32rv_ipc_send()`、
+    UsbPd の `CH32RVUsbPdSource`（ヘッダーごと）、Network の `NetworkEthernet`・`NetworkManager`・`NetworkMdns`・`NetworkUsbHost`。
 - [x] 利用者が使う `CH32RV_*` のマクロを見直した（2026-12-01）: 公開の範囲は docs/public-api.ja.md の表で決まる（internal/ の
   ヘッダーにあっても表のものは公開）と書き直し、案内していた `CH32RV_INTERRUPT` と `CH32RV_EXTI_<名前>` を表に足した。レジスタの
   マクロは CH32RV の README の「逃げ道」（内部）のまま。ヘッダーとライブラリの名前の一覧はまだ。
