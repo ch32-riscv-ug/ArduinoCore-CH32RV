@@ -8084,6 +8084,10 @@ UIAPDUINO_V003_V14.build.periph_defines={build.usart1_mode} {build.i2c1_mode} {b
 UIAPDUINO_V003_V14.upload.tool=ch32rv_hid
 UIAPDUINO_V003_V14.upload.tool.default=ch32rv_hid
 UIAPDUINO_V003_V14.upload.tool.ch32rv-bootloader=ch32rv_hid
+UIAPDUINO_V003_V14.bootloader.tool=ch32rv
+UIAPDUINO_V003_V14.bootloader.tool.default=ch32rv
+UIAPDUINO_V003_V14.bootloader.file=uiapduino/uiapduino-softreboot.bin
+UIAPDUINO_V003_V14.bootloader.address=0x1FFFF000
 
 UIAPDUINO_V003_V14.menu.part.ANY=CH32V003F4U6 (fixed on UIAPduino V1.4)
 UIAPDUINO_V003_V14.menu.part.ANY.build.part=CH32V003F4U6

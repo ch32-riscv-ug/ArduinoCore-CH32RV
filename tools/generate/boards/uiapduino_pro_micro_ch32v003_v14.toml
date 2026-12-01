@@ -30,3 +30,9 @@ name = "UIAPduino Pro Micro CH32V003 V1.4"
 # The waiting port (ch32rv-bootloader://WAIT_FOR_BOOT) goes to the HID bootloader: platform.txt's
 # upload.tool.ch32rv-bootloader would otherwise win over the plain upload.tool (measured, arduino-cli 1.5.1).
 "upload.tool.ch32rv-bootloader" = "ch32rv_hid"
+# Tools > Burn Bootloader (a WCH-Link programmer): the bootloader that also stays on the application's request
+# (bootloaders/uiapduino, experimental), into the BOOT area.
+"bootloader.tool" = "ch32rv"
+"bootloader.tool.default" = "ch32rv"
+"bootloader.file" = "uiapduino/uiapduino-softreboot.bin"
+"bootloader.address" = "0x1FFFF000"

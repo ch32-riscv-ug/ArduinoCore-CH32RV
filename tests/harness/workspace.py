@@ -76,7 +76,7 @@ def isolated_environment(work, tool, toolchain):
     env["PATH"] = str(bin_dir) + os.pathsep + str(toolchain) + os.pathsep + env.get("PATH", "")
     platform = work / "user/hardware/ch32-riscv-ug/ch32rv"
     platform.mkdir(parents=True)
-    for name in ("cores", "variants", "libraries", "platform.txt", "boards.txt", "programmers.txt"):
+    for name in ("cores", "variants", "libraries", "bootloaders", "platform.txt", "boards.txt", "programmers.txt"):
         (platform / name).symlink_to(REPO / name, target_is_directory=(REPO / name).is_dir())
     (platform / "platform.local.txt").write_text(
         f"compiler.path={toolchain}{os.sep}\n"

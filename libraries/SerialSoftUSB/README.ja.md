@@ -20,7 +20,7 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 - 書き込みは今までどおり（板の HID のブートローダーか、SWIO のデバッグプローブ）。host が CMD のフレームで中身 `B` を送ると、
   D- を約 10 ms Low にしてから、0x20000780 に 0xB007B007 を置いて BOOT 領域へ再起動します。この印で留まるブートローダーなら、
   そのまま書き込みを受けます（UIAPduino 向けに試している、rv003usb のブートローダーにこの判定を足したもので、0.3〜0.6 秒で
-  1209:b803 が出て、書き込みは 27 回とも成功。2026-12-01）。UIAPduino の出荷時のブートローダーは RESET の端子のリセットでしか
+  1209:b803 が出て、書き込みは 11 回とも成功。2026-12-02、bootloaders/uiapduino）。UIAPduino の出荷時のブートローダーは RESET の端子のリセットでしか
   留まらないので、その場合はスケッチが起動し直すだけです。
 
 ## API

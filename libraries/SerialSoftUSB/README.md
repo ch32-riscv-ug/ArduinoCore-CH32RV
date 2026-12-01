@@ -20,7 +20,7 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 - Uploads go as before (the board's HID bootloader, or a debug probe on SWIO). A host's CMD frame with the payload `B`
   restarts the board into the BOOT area with 0xB007B007 left at 0x20000780 (after D- is held low about 10 ms): a
   bootloader that stays on that request then takes the upload (the one being tried for the UIAPduino, a rv003usb
-  bootloader with that check, came up 1209:b803 in 0.3-0.6 s, 27 uploads out of 27, 2026-12-01). The UIAPduino's
+  bootloader with that check, came up 1209:b803 in 0.3-0.6 s, 11 uploads out of 11, 2026-12-02; bootloaders/uiapduino). The UIAPduino's
   factory bootloader stays only after a RESET-pin reset, so with it the sketch just starts again.
 
 ## API

@@ -16,5 +16,5 @@
 [[source]]
 id = "ch32-device-data"
 url = "https://github.com/ch32-riscv-ug/ch32-device-data.git"
-commit = "7df5266507345655bc9d0a050129af196196047f"
+commit = "26fa826da156af61cb3e2b6a76b9cf7e578613a3"
 manifest_sha256 = "d3e7e01ec87428891b772769ca929ea64e959917110a5bd74de09df0f2543c9b"

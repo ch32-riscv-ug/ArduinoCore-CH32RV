@@ -46,12 +46,12 @@
     置く（CRC-8 を含む）13.1 µs で、DATA0 / DATA1 の読み書きはどれも約 0.1 µs と速い（命令の数そのもの、約 500 命令）。
     割り込みはどれも優先度 0 で入れ子にならないので、その間 USART の受信（バッファ 1 バイト、1 Mbaud で 10 µs ごと）が待たされる。
     pump・post・crc8 を RAM に置くと 19.5 µs、-O2 でも 25.5 µs で、1 バイトの時間を超える。
-    **直した（2026-12-02、作業中）**: コアが SysTick を一番遅いレベルに置く（ESP32 の FreeRTOS の tick と同じ）。millis() と
+    **直した（2026-12-02、b742aaeb）**: コアが SysTick を一番遅いレベルに置く（ESP32 の FreeRTOS の tick と同じ）。millis() と
     micros() はカウンターから読む（tick が待たされても進む）。tick の更新は割り込みに対して不可分。DMSeq・SDI・DMDATA の
     見回りは、割り込まれた見回りがあれば呼び出しの側は手を出さない。V006 の 1 Mbaud × 40 回で 0 回（変更前 8 回）。
     V006・V003・X035 で runtime・system・selfsys・console-dmdata・console-sdi・uart が合格。InterruptPriority の例は、
-    2 つ目の速いタイマーで入れ子を見せる形に書き直した（V006 で level 0 は 0 回、level 1 は 46 回）。残り: V103（HPE なし）・
-    V307（4 レベル）・H417 で確かめてから入れる。
+    2 つ目の速いタイマーで入れ子を見せる形に書き直した（V006 で level 0 は 0 回、level 1 は 46 回）。V103（HPE なし）・
+    V307（4 レベル）・H417 でも同じ試験が合格。
   - V006 の signals::test_pwm_timer の center-aligned で、切り替えの瞬間の半端なパルスが 2 個（許容 1）。コミット済みのコアでも
     同じ（2026-12-02、3 回とも）。11-26 ごろまでは通っていた。
   - ユニット試験の例: `unit/network/test_network_host.py::test_lossy_link[4]`（パケットの欠けと入れ替わりを模した線で TCP）。
@@ -118,7 +118,9 @@
     （a551fb9a）で 0.3〜0.6 秒で b803 が出て、`ch32rv boot hid flash` が 27 回とも通った。RESET の端子の入り方（hid の試験）と、
     素のリセットでアプリへ行くことも確かめた。BOOT 域へはアプリのスケッチ（BlInstall）で書いた。[ch32rv] が `ch32rv flash bl.elf`
     で BOOT 域に書けるようにした（4a3cb5f）。ソースと像の控えは work/uiapduino/（出荷時の像 sha256 968da913…）。
-    残り: 出し方（ソースの置き場所と rv003usb の MIT の表示、IDE の「ブートローダーを書き込む」の recipe）、ch32rv の boot hid flash で
+    像・パッチ・MIT の表示は bootloaders/uiapduino。IDE の「ブートローダを書き込む」（書き込み装置 WCH-Link）は ch32rv で BOOT 領域に
+    書く recipe にした（同梱の 0.46.0 で、OEP のプローブ経由で書けて読み戻しも一致。WCH-LinkE は後の ch32rv が要る）。
+    残り: ch32rv の boot hid flash で
     SerialSoftUSB に CMD 'B' を送ってから b803 を待つ（[ch32rv] がユーザーに確認中）。in-app の書き込み（アプリの中に書き込みの
     仕組み）は、USB の受信のコードが RAM に約 1.1 KB 要り、V003 の 2 KB では書き込みのコードと受け皿が入らない見込み（未試作）。
 
