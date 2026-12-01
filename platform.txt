@@ -379,6 +379,15 @@ debug.executable={build.path}/{build.project_name}.elf
 debug.toolchain=gcc
 debug.toolchain.prefix=riscv32-unknown-elf
 debug.toolchain.path={runtime.tools.ch32rv-toolchain.path}/bin/
+# cortex-debug (IDE 2) looks for <prefix>-objdump next to GDB and nm next to
+# objdump, to sort the symbols into statics / globals / functions. The
+# toolchain is Clang's and has llvm-objdump / llvm-nm instead (same output for
+# the --syms table it reads): without this it logged "spawn ...-nm.exe ENOENT".
+# (A .windows suffix on a custom key is not chosen per OS - it reaches
+# cortex-debug as a nested object - so the per-OS value is a key of its own.)
+debug.objdump.path={runtime.tools.ch32rv-toolchain.path}/bin/llvm-objdump
+debug.objdump.path.windows={runtime.tools.ch32rv-toolchain.path}/bin/llvm-objdump.exe
+debug.cortex-debug.custom.objdumpPath={debug.objdump.path}
 debug.server=openocd
 debug.server.openocd.path={runtime.tools.ch32rv.path}/ch32rv
 debug.server.openocd.path.windows={runtime.tools.ch32rv.path}/ch32rv.exe
