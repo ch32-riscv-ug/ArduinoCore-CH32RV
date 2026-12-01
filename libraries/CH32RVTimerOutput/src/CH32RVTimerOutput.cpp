@@ -33,6 +33,7 @@ bool CH32RVComplementaryPwm::begin(int pin, int pinN, uint32_t frequency, uint8_
             }
         }
     }
+    log_e("CH32RVComplementaryPwm: no free advanced timer has %s and %s as CHx / CHxN, or it cannot make %lu Hz", digitalPinToName((pin_size_t)pin), digitalPinToName((pin_size_t)pinN), (unsigned long)frequency);
     return false;
 }
 
@@ -270,6 +271,7 @@ bool CH32RVOnePulse::begin(int pin, int polarity, int triggerPin, int triggerEdg
             }
         }
     }
+    log_e("CH32RVOnePulse: no free timer has %s (and the trigger pin on its channel 1 / 2)", digitalPinToName((pin_size_t)pin));
     return false;
 }
 
@@ -377,6 +379,7 @@ bool CH32RVOutputCompare::begin(int pin, uint32_t periodMicros)
             return true;
         }
     }
+    log_e("CH32RVOutputCompare: no free timer has %s, or none counts %lu us", digitalPinToName((pin_size_t)pin), (unsigned long)periodMicros);
     return false;
 }
 
@@ -527,6 +530,7 @@ bool CH32RVPwmSequence::begin(int pin, uint32_t frequency)
             return true;
         }
     }
+    log_e("CH32RVPwmSequence: no free timer with a DMA request has %s, or it cannot make %lu Hz", digitalPinToName((pin_size_t)pin), (unsigned long)frequency);
     return false;
 }
 

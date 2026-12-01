@@ -227,6 +227,7 @@ bool CH32RVDac::triangle(uint8_t bits, uint32_t stepHz, uint16_t base)
 {
 #if defined(CH32RV_DAC_READY)
     if (!_begun || bits < 1u || bits > 12u || base + ((1u << bits) - 1u) > 4095u) {
+        log_e("CH32RVDac: %s", !_begun ? "begin() first" : "bits 1..12, and base + the wave's top within 4095");
         return false;
     }
     stop();
@@ -251,6 +252,7 @@ bool CH32RVDac::noise(uint8_t bits, uint32_t stepHz, uint16_t base)
 {
 #if defined(CH32RV_DAC_READY)
     if (!_begun || bits < 1u || bits > 12u || base + ((1u << bits) - 1u) > 4095u) {
+        log_e("CH32RVDac: %s", !_begun ? "begin() first" : "bits 1..12, and base + the wave's top within 4095");
         return false;
     }
     stop();

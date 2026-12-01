@@ -72,16 +72,19 @@ bool CH32RVAdcInjected::begin(const pin_size_t *pins, uint8_t count)
 #if defined(INJECTED_READY)
     end();
     if (!pins || count == 0 || count > 4 || active) {
+        log_e("CH32RVAdcInjected: begin() takes 1..4 pins, and one injected group at a time");
         return false;
     }
     for (uint8_t i = 0; i < count; i++) {
         const pin_size_t pad = CH32RV_PIN_RESOLVE(pins[i]);
         const unsigned channel = CH32RV_PIN_TO_ADC_CHANNEL(pad);
         if (channel == NOT_AN_ANALOG_PIN) {
+            log_e("CH32RVAdcInjected: %s is no ADC input", digitalPinToName(pins[i]));
             return false;
         }
 #ifdef CH32RV_PIN_TO_ADC_INSTANCE
         if (CH32RV_PIN_TO_ADC_INSTANCE(pad) != 1) {
+            log_e("CH32RVAdcInjected: %s is on ADC2; the injected group here is ADC1's", digitalPinToName(pins[i]));
             return false;
         }
 #endif
@@ -108,6 +111,7 @@ bool CH32RVAdcInjected::begin(const pin_size_t *pins, uint8_t count)
 #else
     (void)pins;
     (void)count;
+    log_e("CH32RVAdcInjected: this series' ADC has no injected group here");
     return false;
 #endif
 }

@@ -66,12 +66,9 @@
 
 ## 要望（2026-11-30 ユーザー）
 
-- [ ] 残りのライブラリにログを入れる（黙って false / 0 を返して戻る所）: CH32RV* の begin() 以外の失敗。USB Device は、制御要求に答えない
-  （STALL を返す）普通の流れのほかは入れた。済: HardwareSerial、Wire、SPI、analogRead / analogWrite、pinMode、
-  attachInterrupt、tone、Servo、SoftwareSerial、SD、CAN、SD_MMC、FS、I2S、Network（ETH・NetworkClient・UDP・mDNS・インターフェース・
-  DNS）、USB Host、USB Device（begin、関数の追加、Audio、MSC の RAM ディスク・ファームウェアのディスク・SD カード、USB ネットの configure、DFU の書き込み、CDC・Vendor の送り待ち）、USB PD、
-  CH32RV（setAlarm・HSI の補正・wwdgEnable）と CH32RV* の 17 個の begin()、Gpha、Uhsif。失敗の理由が分かる文にし、スキャンのように普通に
-  起きる失敗は Verbose にする。
+- [ ] ライブラリのログの残り（黙って false / 0 を返して戻る所）: 内部の部品の関数（端子ごとの試し、制御要求の答え、送り待ち）は、公開の
+  入口がまとめて理由を出すので入れていない。公開の関数で足りない所が見つかったら足す。済（2026-12-01）: コアの周辺、同梱の全ライブラリの
+  begin() と公開の入口（Network・USB Device / Host / PD・CH32RV* の全部）。失敗の理由が分かる文にし、普通に起きる失敗は Verbose にする。
 - [ ] **V003 などでソフトウェア USB をアプリでも使う（独自実装、2026-11-30 ユーザー）。** UIAPduino のように USB を GPIO で
   ビットバングする板で、スケッチの実行中も USB を動かす。rv003usb は使わず、コアの独自実装にする。ch32rv と連携して
   次の 2 つをする:

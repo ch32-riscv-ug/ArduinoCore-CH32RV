@@ -540,6 +540,7 @@ bool CH32RVInputCapture::begin(int pin, int edge, uint32_t tickHz, uint8_t mode)
             return true;
         }
     }
+    log_e("CH32RVInputCapture: no free timer has %s on a channel, or none ticks at %lu Hz", digitalPinToName((pin_size_t)pin), (unsigned long)tickHz);
     return false;
 }
 
