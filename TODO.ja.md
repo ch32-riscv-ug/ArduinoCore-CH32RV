@@ -76,6 +76,7 @@
     ずれで、データシートの -1.2〜+1.6%（0〜70℃）の中。試験の側を直した: timer input は DUT の時間の進み（micros() とホストの時計）を
     基準に判定、servo は幅の 3% を許容に足す。残る test_pwm・test_pwm_route・test_pwm_complementary は、WireSkein の duty の判定が
     公称の周期を基準にしているため（High 740 µs / 987 µs で比は合っている）。[wireskein] に送った（2026-12-02）。
+    [wireskein] が main で直した（634788e1、周期ごとの duty で判定）。0.1.1 の後の版が出たら上げて、v003f4p6 の signals を流し直す。
   - ユニット試験の例: `unit/network/test_network_host.py::test_lossy_link[4]`（パケットの欠けと入れ替わりを模した線で TCP）。
     2026-12-01 の全体の実行で 1 回落ち、その後の 11 回は通った。1 回の時間が 1〜7 分とばらつき、ほかのセッションのビルドで
     PC が重いときの時間切れとみる。落ちたときの詳しい出力は残っていない（次に落ちたら -x と全出力で取る）。
