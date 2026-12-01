@@ -172,7 +172,7 @@ uint8_t set_frame[64];             /* a SET's frame being collected: apart, as a
 uint8_t frame_in = 0xff;           /* bytes of a SET collected; 0xff: none expected */
 uint8_t rxq[CH32RV_SOFTUSB_RX_BUFFER_SIZE], txq[CH32RV_SOFTUSB_TX_BUFFER_SIZE];
 volatile uint8_t rx_h, rx_t, tx_h, tx_t;
-uint8_t posted_n, s_bit, last_h = 1, syn = 1, posted_d;
+uint8_t posted_n, s_bit, last_h = 1, syn = 1, posted_d, fixed;
 volatile uint8_t dropped;
 volatile uint32_t set_ms, frames_in;
 uint8_t boot_request;
@@ -199,16 +199,29 @@ uint8_t boot_request;
 
 uint8_t rx_room() { return (uint8_t)(RX_MASK - ((rx_t - rx_h) & RX_MASK)); }
 
-/* The posted frame acknowledged: its bytes leave txq, the next ones are posted. */
+/* The acknowledged frame's bytes go; the next frame is fixed at the next GET (fix_frame()), not now: what the sketch
+ * writes during the host's poll goes with it. Fixed at the acknowledgement, an echo that writes a byte at a time
+ * fell into posting one or two bytes a frame - 133 B/s, 2 runs of about 10 (2026-12-02). */
 void post_next()
 {
     tx_t = (uint8_t)((tx_t + posted_n) & TX_MASK);
+    posted_n = 0;
+    fixed = 0;
+}
+
+/* The frame a GET sends, fixed by the first GET after an acknowledgement and the same until the next. */
+void fix_frame()
+{
+    if (fixed) {
+        return;
+    }
     const uint8_t used = (uint8_t)((tx_h - tx_t) & TX_MASK);
     posted_n = used > PAYLOAD ? PAYLOAD : used;
     posted_d = (posted_n && dropped) ? 1 : 0;
     if (posted_d) {
         dropped = 0;
     }
+    fixed = 1;
 }
 
 void take_frame(const uint8_t *f)
@@ -241,6 +254,7 @@ void take_frame(const uint8_t *f)
 
 void make_frame()
 {
+    fix_frame();
     for (auto &b : frame) {
         b = 0;
     }
@@ -430,7 +444,7 @@ bool CH32RVSerialSoftUSB::begin(uint16_t vid, uint16_t pid)
     build(&ch32rv_su_c_nak, PID_NAK, nullptr, 0, false);
     build(&ch32rv_su_c_stall, PID_STALL, nullptr, 0, false);
     rx_h = rx_t = tx_h = tx_t = 0;
-    posted_n = posted_d = s_bit = 0;
+    posted_n = posted_d = s_bit = fixed = 0;
     last_h = syn = 1;
     dropped = 0;
     frames_in = 0;
