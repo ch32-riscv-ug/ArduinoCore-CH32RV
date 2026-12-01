@@ -34,6 +34,12 @@
   マクロは CH32RV の README の「逃げ道」（内部）のまま。ヘッダーとライブラリの名前の一覧はまだ。
 - [ ] 配布の名前: packager（`ch32-riscv-ug`）、tool（`ch32rv`、`ch32rv-toolchain`）、index の URL、リポジトリの名前。
 - [ ] 既定値の見直し: Optimize・Floating Point・Stack などのメニューの既定、USB の製品名の既定。
+  2026-12-02 の下調べ（変える案は無い。残すかはユーザーが決める）: Optimize は `oz`（LTO で flash 9〜24% 減、速さは同じ。X035）、
+  Floating Point は `float_printf`（double より 2〜2.5 KB 小さく、%f が出る）、Stack は RAM の 1/16（512 B〜4 KB、H41x 16 KB。
+  2 KB で壊れた例あり）、Stack Check は off（確保を超えてヒープの上で動いていたスケッチがリセットするようになるため）、CPU Clock は
+  動く中で一番速い項目（V00x は 12-01 に 48 MHz へ）。USB の製品名は品番（ANY は系列名）で、IDE のポートの一覧と by-id に石が出る。
+  VID:PID は pid.codes の試験用 1209:0001（製品には使えない、と header と README に書いてある）。SerialSoftUSB も同じ 1209:0001 で、
+  [ch32rv] は自分の PID が決まれば udev のルールを同梱に足すと言っている（pid.codes への申請か、ほかの空き。ユーザーの判断）。
   - 既定の端子は品ごとになっていた（2026-12-01 に確認）。品を選ぶと、その品に出ていない USART は外れ（ABSENT）、Serial は次の
     USART に移る（X035F8U6 は USART1 が外れ、Serial は USART2 の PA2/PA3）。系列の既定の経路が出ていない品は、同じ規則で自分の
     既定を持つか、何も無い。何も無いのは、全二重の経路がデバッグの端子にしか無い品だけ（V002D4U6・V005D6U6・V006D8U7 の USART1
