@@ -78,20 +78,26 @@ static unsigned long pulse_edges(PulseTimer *tp, const CH32RVTimerPad *pad, uint
     if (!pulse_wait(&t, own, start, timeout)) {
         return 0;
     }
+    /* The captures are overwritten by every later edge, and the loop can be held up between the flag and the read
+     * (an interrupt): so each turn takes the newest end, then the newest start, and the width is theirs when the
+     * start came before that end - the same pulse, edges alternating. A start after it is a pulse still going: its
+     * end is next. Read in the order of the flags instead (the start, then the end), a hold-up let the next
+     * pulse's start replace the first's while the end stayed the first's (negative widths, V006 10 kHz:
+     * -49, 2026-11-25) or the end move on past a start the loop had not seen (a width of several pulses). */
     uint32_t begin = pulse_stamp(&t, own);
-    if (!pulse_wait(&t, pair, start, timeout)) {
-        return 0;
-    }
-    const uint32_t end = pulse_stamp(&t, pair);
-    /* More pulses than the loop saw (each shorter than one turn of it): the
-     * start was captured again, and the end is the newest pulse's. */
-    if (CH32RV_TIM_INTFR(t.base) & (1u << own)) {
-        const uint32_t again = pulse_stamp(&t, own);
-        if ((int32_t)(end - again) > 0) {
-            begin = again;
+    for (;;) {
+        if (!pulse_wait(&t, pair, start, timeout)) {
+            return 0;
+        }
+        CH32RV_TIM_INTFR(t.base) = (uint16_t)~(1u << pair);
+        const uint32_t end = pulse_stamp(&t, pair);
+        if (CH32RV_TIM_INTFR(t.base) & (1u << own)) {
+            begin = pulse_stamp(&t, own);          /* (reading the capture clears its flag) */
+        }
+        if ((int32_t)(end - begin) > 0) {
+            return end - begin;
         }
     }
-    return end - begin;
 }
 
 static unsigned long pulse_capture(const CH32RVTimerCapability *cap, const CH32RVTimerPad *pad,
