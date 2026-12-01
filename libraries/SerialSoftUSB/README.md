@@ -113,7 +113,7 @@ frame) then GET_REPORT (the device's). Both ways the same layout:
 
 - 2026-12-02: echoes (pyusb, 20000 bytes three times, 100000 once) at 13.7-15.7 KB/s each way, no transfer failing; a
   64-byte SET in 1.6 ms and a GET in 1.7 ms (medians). The bench's softusb case passes. CMD `B` into the bootloader
-  (0.37-0.59 s) passed three times out of three (before the transmitter was rebuilt).
+  (0.48-0.59 s) passed three times out of three.
 - rv003usb's demo_hidapi on the same port (all handled in its interrupt), made to SET and GET the same 64-byte
   reports: SET 1.5-1.6 ms, GET 1.3-1.4 ms, 18.7-20.7 KB/s each way (63 bytes of payload); with 255-byte reports
   25.3 KB/s. A SET (10 transactions) is as fast, about 155 us a transaction (rv003usb about 147 us). The difference
