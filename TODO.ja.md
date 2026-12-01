@@ -121,8 +121,11 @@
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム
     （SerialDMSeq と同じ S / A / D / SYN、byte2 = 受けの空き、中身 59、CRC-16）。echo 20000 バイトが一致、約 940 B/s。2026-12-02 の
     状態: 速さは 1105〜1288 B/s（2a698d3e、softusb の試験 6 回とも通る）。USB の ID は試作の 1209:0001 のまま（ユーザー 12-02）。
-    ブートローダーへの移し方は CMD 'B' と自前のブートローダー（下）。残り: ch32rv の monitor の受け側と boot hid flash の CMD 'B'
-    （[ch32rv]、ユーザーの返事待ち）、送り直しの原因（ハブを通らない口で確かめる: 配線の変更）、ほかの V00x や端子（板が無く、
+    ブートローダーへの移し方は CMD 'B' と自前のブートローダー（下）。[ch32rv] が実装して 8-1 で確かめた（2026-12-02、ch32rv
+    の未リリース）: boot hid flash は b803 が無ければ SerialSoftUSB に CMD 'B' を送り、RESET なしで 10 回とも書けた（2.3〜3.2 秒。
+    1209:0001 の hidraw は root しか開けないので、HID の interface を外して制御転送で送る）。flash の --reset run の前に RMVF を書き、
+    PINRSTF が立っていても BL に留まらずアプリへ戻る（3 回とも）。残り: ch32rv の monitor の受け側、それが入った ch32rv を同梱した後に
+    uiapduino_upload.py の RMVF を外せるか、送り直しの原因（ハブを通らない口で確かめる: 配線の変更）、ほかの V00x や端子（板が無く、
     ビットバングの時間は端子と石ごとに作り直し。対象はユーザーと決める）。
   - 試作の経緯（2026-12-01）: UIAPduino で列挙・hid-generic の結合が初回で通り（リセット 3 回とも）、EP1 IN と
     SET_REPORT の echo が 1000 往復で 990〜1000 成功（約 950 B/s、受信の CRC 誤り 0）。送受信の時刻は SysTick の絶対時刻
