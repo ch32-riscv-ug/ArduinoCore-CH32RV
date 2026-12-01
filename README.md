@@ -119,12 +119,14 @@ boards.txt            generated; do not edit
 cores/arduino/        core and pinned ArduinoCore-API snapshot
 variants/             generated pin definitions and linker scripts
 libraries/            bundled libraries and examples
+bootloaders/          bootloader images (what Burn Bootloader writes; the UIAPduino's for now)
+debug/                debugger settings (OpenOCD cfg, SVD)
 tools/generate/       generation from ch32-device-data
 tools/index/          Board Manager release generation
 tools/vendor/         verification of pinned third-party sources
 vendor/               upstream revision, hash, and license lock files
 docs/                 current specifications, user guides, and ADRs
-tests/                board-free checks and new test scaffolds
+tests/                tests: board-free checks (unit, platform) and the bench's hardware cases (run_hardware.py, instrumented)
 ```
 
 Board Manager archives use an allowlist. `PLATFORM_ENTRIES` in

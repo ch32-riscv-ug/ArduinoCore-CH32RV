@@ -114,12 +114,14 @@ boards.txt            生成物。手編集禁止
 cores/arduino/        コア本体と ArduinoCore-API の固定コピー
 variants/             pin 定義と linker script。生成物
 libraries/            同梱ライブラリと examples
+bootloaders/          ブートローダーの像（「ブートローダを書き込む」で書くもの。今は UIAPduino）
+debug/                デバッガの設定（OpenOCD の cfg、SVD）
 tools/generate/       ch32-device-data からの生成
 tools/index/          Board Manager 配布物の生成
 tools/vendor/         第三者ソースの固定内容を検証するツール
 vendor/               上流 revision、hash、license の lock file
 docs/                 現行仕様、利用手順、ADR
-tests/                実機不要の検査と新テストの雛形
+tests/                試験: 実機不要の検査（unit、platform）と、ベンチの実機の試験（run_hardware.py、instrumented）
 ```
 
 Board Manager の配布物は allowlist 方式で作られます。正確な対象は
