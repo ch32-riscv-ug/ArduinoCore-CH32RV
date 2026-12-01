@@ -96,6 +96,7 @@ const CH32RVLogicCapture::Backend CH32RVLogicUhsifBackend::backend = {CH32RVLogi
 bool CH32RVLogicCapture::begin(CH32RVLogicUhsif, uint32_t sampleRate)
 {
     if (sampleRate == 0) {
+        log_e("CH32RVLogicCapture: a rate of 0");
         return false;
     }
     end();

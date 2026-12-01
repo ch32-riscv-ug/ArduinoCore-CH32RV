@@ -88,6 +88,7 @@ static bool wait(uint32_t flag)
 bool CH32RVEcdc::begin(CH32RVEcdcAlgorithm algorithm, const uint8_t *key, size_t keyLen)
 {
     if (!key || !(keyLen == 16 || (algorithm == CH32RVEcdcAlgorithm::Aes && (keyLen == 24 || keyLen == 32)))) {
+        log_e("CH32RVEcdc: the key is 16 bytes (AES-192 / 256: 24 / 32)");
         return false;
     }
     memcpy(_key, key, keyLen);
@@ -236,7 +237,11 @@ bool CH32RVEcdc::ctr(const uint8_t *iv, const uint8_t *in, uint8_t *out, size_t 
 
 #else
 
-bool CH32RVEcdc::begin(CH32RVEcdcAlgorithm, const uint8_t *, size_t) { return false; }
+bool CH32RVEcdc::begin(CH32RVEcdcAlgorithm, const uint8_t *, size_t)
+{
+    log_e("CH32RVEcdc: this series has no ECDC");
+    return false;
+}
 void CH32RVEcdc::end() {}
 bool CH32RVEcdc::encrypt(const uint8_t *, uint8_t *, size_t) { return false; }
 bool CH32RVEcdc::decrypt(const uint8_t *, uint8_t *, size_t) { return false; }

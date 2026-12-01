@@ -109,6 +109,7 @@ bool CH32RVPioc::begin(const Image &image, int io0, int io1)
 #if defined(CH32RV_PIOC_READY)
     end();
     if (!image.words || image.bytes < 4 || image.bytes > SRAM_BYTES) {
+        log_e("CH32RVPioc: the program is empty or larger than the PIOC SRAM");
         return false;
     }
     /* The pads first: a pad named that the PIOC cannot reach fails before
@@ -125,17 +126,20 @@ bool CH32RVPioc::begin(const Image &image, int io0, int io1)
         }
     }
     if (v0 == -2 || v1 == -2) {
+        log_e("CH32RVPioc: io0 / io1 are not PIOC pins on this part");
         return false;
     }
 #if defined(CH32RV_PIOC_REMAP_MASK)
     /* One field routes both: the two pads must be of one remap value. */
     if (v0 >= 0 && v1 >= 0 && v0 != v1) {
+        log_e("CH32RVPioc: io0 and io1 are on different remaps");
         return false;
     }
     const int remap = v0 >= 0 ? v0 : v1;
 #endif
     uint8_t *sram = program_sram();
     if (reinterpret_cast<uintptr_t>(sram) != CH32RV_PIOC_SRAM_BASE) {
+        log_e("CH32RVPioc: the linker did not reserve the PIOC SRAM where the PIOC reads it");
         return false;                  /* the linker put the reservation elsewhere */
     }
 #if defined(CH32RV_CLKEN_PIOC_ADDR)
@@ -170,6 +174,7 @@ bool CH32RVPioc::begin(const Image &image, int io0, int io1)
     (void)image;
     (void)io0;
     (void)io1;
+    log_e("CH32RVPioc: this series has no PIOC");
     return false;
 #endif
 }

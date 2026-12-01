@@ -69,13 +69,16 @@ bool CH32RVSPISlave::begin(int sck, int miso, int mosi, int cs, uint8_t mode, Bi
 {
     end();
     if (cs < 0 || cs > 0xFE) {
+        log_e("CH32RVSPISlave: name the CS pin");
         return false;
     }
     if (!ch32rv_spi_claim(this, sck, miso, mosi, &_spi)) {
+        log_e("CH32RVSPISlave: those pins are no free SPI's route");
         return false;
     }
     if (irqn_of(_spi.number) < 0) {
         ch32rv_spi_release(this, &_spi);
+        log_e("CH32RVSPISlave: that SPI has no interrupt here");
         return false;
     }
     _cs = (uint8_t)CH32RV_PIN_RESOLVE(cs);

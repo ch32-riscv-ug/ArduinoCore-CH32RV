@@ -109,6 +109,7 @@ bool CH32RVLogicCapture::begin(CH32RVLogicPort port, uint32_t sampleRate)
     static const uint32_t present[] = {CH32RV_PORT_MASK_A, CH32RV_PORT_MASK_B, CH32RV_PORT_MASK_C,
                                        CH32RV_PORT_MASK_D, CH32RV_PORT_MASK_E, CH32RV_PORT_MASK_F};
     if ((uint8_t)port > (uint8_t)CH32RVLogicPort::F || !present[(uint8_t)port] || sampleRate == 0) {
+        log_e("CH32RVLogicCapture: no such port on this part, or a rate of 0");
         return false;
     }
     end();
@@ -131,12 +132,14 @@ bool CH32RVLogicCapture::begin(CH32RVLogicPort port, uint32_t sampleRate)
     const CH32RVTimerRequest request = {LC_TIMER, CH32RV_TIMER_WHOLE, {(uint16_t)(psc - 1u), arr - 1u, 0}};
     _lease = ch32rv_timer_try_acquire(&request, &_owner);
     if (!ch32rv_timer_lease_valid(&_lease) || !ch32rv_timer_apply_base(&_lease)) {
+        log_e("CH32RVLogicCapture: its timer is in use");
         return false;
     }
     /* The channel for the capture alone (a Serial's DMA buffer may hold it:
      * internal/ch32rv_dma.h). */
     if (!ch32rv_dma_claim(LC_DMA_NUM, LC_CH)) {
         ch32rv_timer_release(&_lease);
+        log_e("CH32RVLogicCapture: its DMA channel is in use");
         return false;
     }
     _port = 0x40010808u + 0x400u * (uint32_t)port;     /* GPIOx_INDR, the same on every family */

@@ -140,6 +140,7 @@ bool CH32RVComparator::begin(int positivePin, int negativePin, int outPin)
     uint8_t p, n, o = L.outNone, af = 0;
     if (!select(positivePin, ROLE_P, p, af) || !select(negativePin, ROLE_N, n, af) ||
         (outPin >= 0 && !select(outPin, ROLE_OUT, o, af))) {
+        log_e("CH32RVComparator: those pins are not one comparator's inputs (and output) on this part");
         return false;
     }
     _out = -1;
@@ -160,6 +161,7 @@ bool CH32RVComparator::begin(int positivePin, int negativePin, int outPin)
     (void)positivePin;
     (void)negativePin;
     (void)outPin;
+    log_e("CH32RVComparator: this series has no comparator");
     return false;
 #endif
 }

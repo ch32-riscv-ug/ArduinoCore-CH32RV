@@ -110,6 +110,7 @@ bool CH32RVQspi::begin(int sck, int cs, int io0, int io1, int io2, int io3)
     end();
     if (_number < 1 || _number > COUNT || owners[_number - 1] || sck < 0 || cs < 0 || io0 < 0 || io1 < 0 ||
         (io2 < 0) != (io3 < 0)) {
+        log_e("CH32RVQspi: no such QSPI, already begun, or the pins incomplete (sck, cs, io0, io1; io2 and io3 together)");
         return false;
     }
     _index = (int8_t)(_number - 1);
@@ -131,6 +132,7 @@ bool CH32RVQspi::begin(int sck, int cs, int io0, int io1, int io2, int io3)
     }
     if (!ok) {
         _index = -1;
+        log_e("CH32RVQspi: those pins are no route of this QSPI");
         return false;
     }
     owners[_index] = this;

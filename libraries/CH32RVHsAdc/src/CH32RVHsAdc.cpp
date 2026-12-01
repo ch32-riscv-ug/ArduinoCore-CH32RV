@@ -68,6 +68,7 @@ bool CH32RVHsAdc::begin(pin_size_t pin, uint32_t sampleRate)
 {
     const int ch = channelOf(pin);
     if (ch < 0 || sampleRate == 0) {
+        log_e("CH32RVHsAdc: %s", sampleRate ? "that pin is no HSADC input" : "a rate of 0");
         return false;
     }
     stop();

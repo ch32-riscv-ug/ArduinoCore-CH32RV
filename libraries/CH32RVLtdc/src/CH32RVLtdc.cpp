@@ -165,6 +165,7 @@ bool CH32RVLtdc::begin(const CH32RVLtdcTiming &t)
 {
     end();
     if (_signal[0] < 0 || !t.width || !t.height || !t.hsync || !t.vsync || !t.pixelHz) {
+        log_e("CH32RVLtdc: setPins() first, and a timing with every size and the pixel clock");
         return false;
     }
 #if LTDC_V4X7
@@ -175,12 +176,14 @@ bool CH32RVLtdc::begin(const CH32RVLtdcTiming &t)
     if (!(RCC_CTLR_V4X7 & (1u << 17))) {
         RCC_CTLR_V4X7 |= 1u << 16;
         if (!wait_bit(RCC_CTLR_V4X7, 1u << 17)) {
+            log_e("CH32RVLtdc: the HSE did not start");
             return false;
         }
     }
     if (!(RCC_CTLR_V4X7 & (1u << 23))) {
         RCC_CTLR_V4X7 |= 1u << 22;
         if (!wait_bit(RCC_CTLR_V4X7, 1u << 23)) {
+            log_e("CH32RVLtdc: the pixel clock's PLL did not lock");
             return false;
         }
     }

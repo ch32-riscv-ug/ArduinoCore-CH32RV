@@ -52,6 +52,7 @@ bool CH32RVDma::begin()
         _index = (int8_t)i;
         return true;
     }
+    log_e("CH32RVDma: every DMA channel is in use");
     return false;
 }
 

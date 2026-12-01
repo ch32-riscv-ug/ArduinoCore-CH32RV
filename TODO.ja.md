@@ -67,10 +67,11 @@
 ## 要望（2026-11-30 ユーザー）
 
 - [ ] 残りのライブラリにログを入れる（黙って false / 0 を返して戻る所）: USB Device の begin() 以外、Network の残り（UDP・
-  サーバー・mDNS・DHCP）、CH32RV* の残り（Dfsdm・LowPowerTimer・Qspi・Gpha・Pioc・Opamp・LogicCapture・Ecdc・Ltdc・Comparator・
-  SPISlave・Dma・Uhsif・HsAdc）（済: HardwareSerial、Wire、SPI、analogRead / analogWrite、pinMode、attachInterrupt、tone、Servo、
+  サーバー・mDNS・DHCP）、CH32RV* の残り（Dfsdm・LowPowerTimer・Gpha・Opamp・Uhsif、
+  begin() 以外の失敗）（済: HardwareSerial、Wire、SPI、analogRead / analogWrite、pinMode、attachInterrupt、tone、Servo、
   SoftwareSerial、SD、CAN、USBDevice.begin()、SD_MMC、FS、I2S、ETH.begin() と NetworkClient.connect()、USB Host、CH32RVPwmTimer、
-  CH32RVAdcStream、CH32RVDac、CH32RVTimerInput、USB PD、CH32RV の setAlarm・HSI の補正・wwdgEnable）。失敗の理由が分かる文にし、スキャンのように普通に起きる失敗は Verbose にする。
+  CH32RVAdcStream、CH32RVDac、CH32RVTimerInput、USB PD、CH32RV の setAlarm・HSI の補正・wwdgEnable、begin() の失敗:
+  Pioc・LogicCapture・Qspi・SPISlave・Comparator・Ltdc・Ecdc・HsAdc・Dma）。失敗の理由が分かる文にし、スキャンのように普通に起きる失敗は Verbose にする。
 - [ ] **V003 などでソフトウェア USB をアプリでも使う（独自実装、2026-11-30 ユーザー）。** UIAPduino のように USB を GPIO で
   ビットバングする板で、スケッチの実行中も USB を動かす。rv003usb は使わず、コアの独自実装にする。ch32rv と連携して
   次の 2 つをする:
