@@ -456,7 +456,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
 - [ ] L103 は今ベンチに無い（2026-11-18、ユーザー: 後日 OEP で配線し直す）。その間はビルドだけ。配線ができたら、今日のコアの
   変更（RTC のアラームの割り込みでの読み直し、休止、`Serial.baudRate()`）を selfsys・system で確かめる（ほかの 9 系列は通った）。
 - [ ] H417（6-2）の uart.formats の 115200 7O1 で、DUT が何も受けなかったことが 1 回（2026-11-17、core-20261116T223121Z-dc183e78。
-  流し直しは通った）。
+  流し直しは通った）。2026-12-02 に h417qeu6-pico の uart を 2 回流して 2 回とも合格（WireSkein 全部 ok）。再現しない。
 - [ ] V407 と P4（ホスト）の usb-peer で、DUT の `end()` のあと P4 が「S3 DISCONNECTED」を出さないことが 3 回に 1 回
   （2026-11-17、core-20261116T225416Z-463912b5。P4 のログは「USB HOST: EP command error: ESP_ERR_INVALID_STATE」）。HID の既定を
   1 ms にした直後の回。EspUsbHost の切断の扱いか DUT か切り分ける。2026-11-18 に 3 回流して 3 回とも通った
