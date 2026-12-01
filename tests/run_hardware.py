@@ -36,6 +36,7 @@ MODULES = {
     "pioc": TESTS / "instrumented/pioc/test_pioc.py",
     "gpio": TESTS / "instrumented/gpio/test_gpio_contract.py",
     "hid": TESTS / "single/runtime/test_runtime_contract.py",
+    "softusb": TESTS / "instrumented/softusb/test_softusb.py",
     "power": TESTS / "instrumented/power/test_power_contract.py",
     "usb": TESTS / "instrumented/usb/test_usb_contract.py",
     "usb-classes": TESTS / "instrumented/usb/test_usb_classes_contract.py",
@@ -133,6 +134,7 @@ CONSOLE_FLAGS = {"console-dmdata": "CONSOLE_DMDATA", "console-sdi": "CONSOLE_SDI
                  "usb-peer-host-fs": "USB_HOST_FS", "usb-peer-host-net": "USB_HOST_NET",
                  "usb-peer-host-media": "USB_HOST_AUDIO"}
 SKETCHES = {
+    "softusb": TESTS / "sketch_support/softusb/softusb.ino",
     "usb": TESTS / "sketch_support/usb_contracts/usb_contracts.ino",
     "usb-upload": TESTS / "sketch_support/usb_contracts/usb_contracts.ino",
     "usb-classes": TESTS / "sketch_support/usb_classes/usb_classes.ino",

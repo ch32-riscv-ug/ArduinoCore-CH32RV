@@ -681,6 +681,11 @@ test = "hid"
 scope = "once"
 
 [[item]]
+id = "softusb"             # SerialSoftUSB: the UIAPduino's software USB as a serial port, an 8000-byte echo through a hub
+test = "softusb"
+scope = "once"
+
+[[item]]
 id = "power"
 test = "power"
 scope = "once"
