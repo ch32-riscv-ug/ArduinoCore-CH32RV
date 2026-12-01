@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) SerialSoftUSB undoes bit stuffing inside its receive loop (the bit after six 1s is not stored), so the received bits are the bytes and the work's unstuffing is gone: SET 1.8 ms (2.0-2.5), the bench's softusb 10917 B/s with no transfer failing. The HID report descriptor's 06 32 ff 09 52 stays as it is: ch32rv finds the device by those bytes.
+- (JA) SerialSoftUSB が受信のループの中で詰め物を外すようにした（6 つの 1 の後のビットを格納しない）。受けたビットがそのままバイトになり、作業の詰め物の除去が要らない: SET 1.8 ms（前は 2.0〜2.5）、ベンチの softusb は 10917 B/s・転送の失敗 0。HID の報告記述子の 06 32 ff 09 52 はこのまま（ch32rv がこのバイト列でデバイスを探す）。
 - (EN) SerialSoftUSB: a SET's 8-byte chunks are no longer checked by their USB CRC as well - the frame's CRC-16 covers them, and a bad chunk drops the frame for the host to send again. SET 2.0 ms (2.2-2.5), 8.8-10.6 KB/s each way over three alternating runs (6.9-8.9); the bench's softusb 8214 B/s, no transfer failing.
 - (JA) SerialSoftUSB: SET の 8 バイトのかたまりを、USB の CRC でも確かめるのをやめた（フレームの CRC-16 が全部を守り、壊れたかたまりはフレームごと捨てて host が送り直す）。SET 2.0 ms（前は 2.2〜2.5）、交互に 3 回ずつで片方向 8.8〜10.6 KB/s（前は 6.9〜8.9）。ベンチの softusb は 8214 B/s、転送の失敗 0。
 - (EN) SerialSoftUSB's queues default to 64 bytes (were 32): a frame fills its 59-byte payload instead of at most 31, 8.5-9.0 KB/s each way on the UIAPduino (5.1-5.3 before). RAM on a V003 comes to about 1890 of 2048 B with the 512 B stack.

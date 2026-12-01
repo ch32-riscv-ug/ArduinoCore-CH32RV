@@ -110,9 +110,10 @@
     .global EXTI7_0_IRQHandler
     .align 2
 EXTI7_0_IRQHandler:
-    addi    sp, sp, -8              /* s0 and s1 hold the pin masks while the handler runs */
+    addi    sp, sp, -12             /* s0 and s1 hold the pin masks while the handler runs, tp the run of ones */
     sw      s0, 0(sp)
     sw      s1, 4(sp)
+    sw      tp, 8(sp)
     la      a5, ch32rv_su_st
     lw      a0, ST_PORT(a5)
     lw      s0, ST_MDM(a5)
@@ -164,6 +165,7 @@ syend:
     addi    ra, a1, RAWW * 4
     li      a3, 32
     li      a2, 0
+    li      tp, 1                   /* the SYNC ends with a 1 */
 smp:
     lw      t0, 0(a5)
     sub     t0, t0, t2
@@ -176,6 +178,12 @@ smp:
     xor     t1, t0, a4
     mv      a4, t0
     seqz    t1, t1
+    /* bit stuffing undone as it comes: after six 1s the next bit is the stuffed 0, not stored */
+    addi    t0, tp, -6
+    beqz    t0, sstuf
+    addi    tp, tp, 1
+    neg     t0, t1
+    and     tp, tp, t0              /* the run: +1 on a 1, 0 on a 0 */
     slli    t1, t1, 31
     srli    a2, a2, 1
     or      a2, a2, t1
@@ -186,6 +194,9 @@ smp:
     li      a3, 32
     bltu    a1, ra, smp
     j       exit                    /* too long: not ours */
+sstuf:
+    li      tp, 0
+    j       smp
 
 eop:
     lw      t0, 0(a5)               /* the time SE0 was seen: replies are timed from it */
@@ -226,7 +237,8 @@ exit2:
     call    ch32rv_exti_dispatch
 1:  lw      s0, 0(sp)
     lw      s1, 4(sp)
-    addi    sp, sp, 8
+    lw      tp, 8(sp)
+    addi    sp, sp, 12
     mret
 
 /* ch32rv_su_decide: the packet's PID is the low byte of the first word. Everything the next packet depends on is

@@ -215,42 +215,15 @@ template <class C> inline void build(C *c, uint8_t pid, const uint8_t *d, int n,
     build_cells(&c->n, c->w, pid, d, n, data);
 }
 
-/* NRZI bits (1 = no change) from PID bit 0 on, to bytes: stuffed bits dropped (the SYNC ends with a 1). */
-__attribute__((noinline)) int unstuff(const volatile uint32_t *w, int nbits, uint8_t *out, int max)
+/* The received bits (unstuffed as they came, LSB first from the PID) to bytes. */
+int unstuff(const volatile uint32_t *w, int nbits, uint8_t *out, int max)
 {
-    uint32_t ones = 1;
-    int p = 0, n = 0;
-    while (n < max && p < nbits) {
-        const int i = p >> 5, sh = p & 31;
-        uint32_t x = w[i] >> sh;
-        if (sh > 24 && i < 3) {
-            x |= w[i + 1] << (32 - sh);
-        }
-        x &= 0xffu;
-        const uint32_t r = su_runs[x];
-        if (p + 8 <= nbits && ones + (r & 15u) < 6u && su_maxrun[x] < 6u) {
-            out[n++] = (uint8_t)x;
-            p += 8;
-            ones = r >> 4;
-            continue;
-        }
-        uint32_t cur = 0;
-        int k = 0;
-        while (k < 8 && p < nbits) {
-            const uint32_t bit = (w[p >> 5] >> (p & 31)) & 1u;
-            p++;
-            if (ones == 6) {
-                ones = 0;
-                continue;
-            }
-            ones = bit ? ones + 1 : 0;
-            cur |= bit << k;
-            k++;
-        }
-        if (k < 8) {
-            break;
-        }
-        out[n++] = (uint8_t)cur;
+    int n = nbits >> 3;
+    if (n > max) {
+        n = max;
+    }
+    for (int i = 0; i < n; i++) {
+        out[i] = (uint8_t)(w[i >> 2] >> ((i & 3) * 8));
     }
     return n;
 }
@@ -258,7 +231,9 @@ __attribute__((noinline)) int unstuff(const volatile uint32_t *w, int nbits, uin
 /* ---- descriptors ---- */
 uint8_t dev_desc[18] = {18, 1, 0x10, 0x01, 0, 0, 0, 8, 0x09, 0x12, 0x01, 0x00, 0x00, 0x01, 1, 2, 0, 1};
 const uint8_t hid_report[] = {
-    0x06, 0x32, 0xff, 0x09, 0x52, 0xa1, 0x01,   /* usage page 0xFF32 ("CH32"), usage 0x52 ("R"): the ch32rv serial */
+    0x06, 0x32, 0xff, 0x09, 0x52, 0xa1, 0x01,   /* usage page 0xFF32 ("CH32"), usage 0x52 ("R"): the ch32rv serial.
+                                                 * Keep 06 32 ff 09 52 as these bytes, in this order: ch32rv finds the
+                                                 * device by them (no fixed VID:PID), its udev rule too */
     0x15, 0x00, 0x26, 0xff, 0x00, 0x75, 0x08,
     0x95, 0x08, 0x09, 0x02, 0x81, 0x02,         /* an 8-byte input (the interrupt endpoint HID asks for; never sent) */
     0x95, 0x40, 0x09, 0x04, 0xb1, 0x02,         /* the 64-byte feature report: the frames */

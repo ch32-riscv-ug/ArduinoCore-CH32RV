@@ -73,6 +73,9 @@ a full queue waits until there is room (as SerialDMSeq does).
 - HSI: the keep-alive (an SE0 each millisecond) is timed; away from 48000 cycles, HSITRIM moves one step.
 - Interrupt priorities: USB (EXTI 7..0) the most urgent, SysTick, USART1 and the software interrupt one level below
   (`ch32rv_priority.h`). Adding long work at the top level breaks USB.
+- Bit stuffing is undone inside the receive loop too (the bit after six 1s is not stored): the bits arrive as bytes
+  and the work's unstuffing (about 1170 cycles) is gone. SET 1.8 ms (2.0-2.5 before), the bench's softusb 10917 B/s
+  (2026-12-02, UIAPduino). Whether this loop fits a bit's budget on V00x and others is not checked (receiving is not).
 - RAM: about 670 bytes of time-critical code (receive, send, the wait for an ACK) run from RAM; deciding, the
   keep-alive and the bus reset from flash. The echo's deepest stack was 336 bytes (Stack Size's default 512 B is
   enough; 320 B and less overflowed).
