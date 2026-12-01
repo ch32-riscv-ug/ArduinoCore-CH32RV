@@ -25,7 +25,8 @@ arduino-cli と IDE 2（cortex-debug）は、GDB サーバーとして OpenOCD �
   終えるときの `monitor shutdown` で、ch32rv が終わります（WSL から起動した Windows 側の ch32rv.exe も残りません）。どちらも
   ch32rv 0.45.0 から。IDE 2 と arduino-cli は、この 2 つを使いません。
 - CH32H41x は 2 つの core がデバッグのレジスタを共有するので、ch32rv は一方の core を読み書きする間、もう一方を止めて、終わったら
-  走らせ直します（0.45.0 から。前は、V5F の `SerialDMSeq` などが書いた値が、読んだメモリーに混ざることがありました）。
+  走らせ直します（0.46.0 から。前は、V5F の `SerialDMSeq` などが書いた値が、読んだメモリーに混ざることがありました。0.45.0 は
+  WCH-Link 経由の書き込みで石を止めるので使いません）。
 - 設定は platform.txt の debug の節にあります。`debug/ch32rv.cfg` は ch32rv が読まない説明用のファイルです。
 
 ## レジスタの表示（SVD）
