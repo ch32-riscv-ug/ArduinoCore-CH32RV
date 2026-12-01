@@ -278,7 +278,7 @@ SPI.endTransaction();                                              // high once 
   `SoftSPISlave` (any pads). Only a sketch that builds an `SPI_PERIPHERAL`
   `SPISettings` links the peripheral code (a patch to ArduinoCore-API's
   `SPISettings`, `tools/vendor/check_api_sync.py`); the buses keep only the
-  test of a flag. With `SoftSPI` in mode 0 / 2 (CPHA 0) a byte at a time,
+  test of a flag. With `SoftSPI` in mode 0 / 2 (CPHA 0), `transfer()` a byte at a time,
   the next byte's first bit goes up in what is left of the controller's half
   period after returning and calling the next `transfer()` (about 6.5 us on a
   V006 at 48 MHz: 3.5 us left of 10 us at 50 kHz); an interrupt there makes
