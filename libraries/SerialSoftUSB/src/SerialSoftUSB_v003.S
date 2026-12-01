@@ -294,10 +294,12 @@ isdata:
     beq     t1, t0, 7f
     lbu     t0, ST_DPEND(a5)
     beqz    t0, 9f
-    lbu     t0, ST_DKIND(a5)        /* count: SETUPs dropped */
+    lbu     t0, ST_DKIND(a5)        /* count: SETUPs over one the task had not taken */
     addi    t0, t0, 1
     sb      t0, ST_DKIND(a5)
-    j       5f                      /* the task still has the last SETUP: drop this */
+    /* the newest SETUP wins: the host has moved on to it (dropping it left the
+     * last request's reply going out for the new one: a string descriptor read
+     * back as the language list, 2026-12-01) */
 9:
     sh      t2, ST_DBITS(a5)
     addi    a1, a5, ST_DRAW
@@ -322,6 +324,9 @@ isdata:
     lbu     t0, ST_IN_READY(a5)
     andi    t0, t0, 0xfe
     sb      t0, ST_IN_READY(a5)
+    lbu     t0, ST_IN_DONE(a5)      /* and its ACKed chunk is not to be followed */
+    andi    t0, t0, 0xfe
+    sb      t0, ST_IN_DONE(a5)
 5:  j       kick
 isack:
     lbu     t1, ST_SENT_EP(a5)

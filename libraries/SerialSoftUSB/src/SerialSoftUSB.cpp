@@ -243,6 +243,16 @@ uint16_t ctl_left;
 bool ctl_zlp_end, ctl_status_only;
 uint8_t ctl_toggle, pending_addr, config, out_pid;
 
+/* The reply goes up unless a newer SETUP came while it was made: that one's reply is next. */
+void arm_in0()
+{
+    noInterrupts();
+    if (!ch32rv_su_st.dpend) {
+        ch32rv_su_st.in_ready |= 1;
+    }
+    interrupts();
+}
+
 void ep0_send_chunk()
 {
     const uint8_t n = ctl_left > 8 ? 8 : (uint8_t)ctl_left;
@@ -250,7 +260,7 @@ void ep0_send_chunk()
     ctl_p += n;
     ctl_left -= n;
     ctl_toggle ^= 1;
-    ch32rv_su_st.in_ready |= 1;
+    arm_in0();
 }
 
 void ep0_reply(const uint8_t *p, uint16_t len, uint16_t wlen)
@@ -272,7 +282,7 @@ void ep0_status_in()
     ctl_left = 0;
     ctl_zlp_end = false;
     ctl_status_only = true;
-    ch32rv_su_st.in_ready |= 1;
+    arm_in0();
 }
 
 void handle_setup(const uint8_t *s)
@@ -314,7 +324,11 @@ void handle_setup(const uint8_t *s)
     } else if (type == 0x21 && (req == 0x0a || req == 0x09)) {
         return ep0_status_in();                    /* SET_IDLE, other SET_REPORTs */
     }
-    ch32rv_su_st.stall0 = 1;
+    noInterrupts();
+    if (!ch32rv_su_st.dpend) {
+        ch32rv_su_st.stall0 = 1;
+    }
+    interrupts();
 }
 
 }  // namespace
@@ -322,10 +336,18 @@ void handle_setup(const uint8_t *s)
 extern "C" CH32RV_INTERRUPT void SW_Handler(void)
 {
     SuState &st = ch32rv_su_st;
-    if (st.dpend) {                                /* a SETUP's DATA */
-        uint8_t b[12];
-        const int n = unstuff(st.draw, st.dbits, b, sizeof b);
+    while (st.dpend) {                             /* a SETUP's DATA (again if a newer one came meanwhile) */
+        /* Taken with the USB interrupt held off: a newer SETUP overwrites one not yet taken. */
+        uint32_t raw[4];
+        noInterrupts();
+        for (int i = 0; i < 4; i++) {
+            raw[i] = st.draw[i];
+        }
+        const int bits = st.dbits;
         st.dpend = 0;
+        interrupts();
+        uint8_t b[12];
+        const int n = unstuff(raw, bits, b, sizeof b);
         if (n == 11 && crc16(b + 1, 8) == (uint16_t)(b[9] | (b[10] << 8))) {
             handle_setup(b + 1);
         }
