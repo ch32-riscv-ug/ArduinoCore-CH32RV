@@ -493,7 +493,7 @@ Found find_route(uint8_t prefer, uint8_t tx, uint8_t rx, const CH32RVHardwareSer
  * called as a function, the interrupt prologue would save all sixteen
  * caller-saved registers around the call (2026-09-29: an X035 at 8 MHz lost
  * bytes below about 200 CPU cycles a byte). Measured on V2 (V003), V3A (V103,
- * jump-instruction vector table) and V4 (X035): wch-protocols E172. */
+ * jump-instruction vector table) and V4 (X035), 2026-10. */
 __attribute__((always_inline)) inline uint32_t CH32RVHardwareSerial::base(void) const
 {
 #if CH32RV_SERIAL_COUNT > 1
