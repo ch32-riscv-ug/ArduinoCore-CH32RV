@@ -904,6 +904,7 @@ bool CH32RVUsbDevice::begin(const CH32RVUsbDeviceConfig &config)
 {
     if (_started) {
         _error = CH32RVUsbDeviceError::AlreadyStarted;
+        log_w("USBDevice.begin(): already started");
         return false;
     }
 #ifndef CH32RV_USB_NO_DEFAULT_DFU
@@ -918,6 +919,9 @@ bool CH32RVUsbDevice::begin(const CH32RVUsbDeviceConfig &config)
     if (!dcd) {
         _error = config.controller == CH32RVUsbController::Auto ? CH32RVUsbDeviceError::Unsupported
                                                                 : CH32RVUsbDeviceError::PortUnavailable;
+        log_e("USBDevice.begin(): %s", config.controller == CH32RVUsbController::Auto
+                                           ? "this part has no USB device controller"
+                                           : "the controller asked for is not on this part (or not in this build)");
         return false;
     }
     _config = config;
@@ -929,6 +933,8 @@ bool CH32RVUsbDevice::begin(const CH32RVUsbDeviceConfig &config)
     for (uint8_t sp = 0; sp < 3; sp++) {
         CH32RVUsbDescriptorWriter count;
         if (ch32rv_usb_dcd_can(*dcd, (CH32RVUsbSpeed)sp) && !buildConfiguration(count, (CH32RVUsbSpeed)sp, 2)) {
+            log_e("USBDevice.begin(): the functions do not fit the controller (endpoints or descriptor size, error %d)",
+                  (int)_error);
             return false;
         }
     }
@@ -936,11 +942,13 @@ bool CH32RVUsbDevice::begin(const CH32RVUsbDeviceConfig &config)
     ch32rv_usb_bos_super = ch32rv_usb_dcd_can(*dcd, CH32RVUsbSpeed::Super);
     if (ch32rv_usb_platform.build && !ch32rv_usb_platform.build(*this)) {
         _error = CH32RVUsbDeviceError::InvalidArgument;
+        log_e("USBDevice.begin(): the BOS / Microsoft OS 2.0 descriptors could not be built");
         return false;
     }
     ch32rv_usb_hse_hz = config.hseHz;
     if (!dcd->open()) {
         _error = CH32RVUsbDeviceError::Busy;
+        log_e("USBDevice.begin(): the USB controller is busy (USB host or another device on it?)");
         return false;
     }
     Core::device = this;
