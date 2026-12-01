@@ -59,6 +59,7 @@ void SoftwareSerial::begin(long speed, uint16_t config)
     _bit_q4 = 0;
     const uint16_t data = config & SERIAL_DATA_MASK;
     if (speed <= 0 || data < SERIAL_DATA_5 || data > SERIAL_DATA_8) {
+        log_e("SoftwareSerial: %ld baud / config 0x%04x is not supported (5-8 data bits)", speed, (unsigned)config);
         return;
     }
     _bits = (uint8_t)(4u + (data >> 8));

@@ -131,6 +131,7 @@ uint8_t SDSPIBlockDevice::appCommand(uint8_t cmd, uint32_t arg)
 bool SDSPIBlockDevice::begin()
 {
     if (!_spi || _cs < 0) {
+        log_e("SD: no SPI or no CS pin given");
         return false;
     }
     _type = CARD_NONE;
@@ -150,6 +151,8 @@ bool SDSPIBlockDevice::begin()
     }
     if (r1 != R1_IDLE) {
         deselect();
+        log_e("SD: no card answered CMD0 (R1 0x%02x) - a card in the slot, CS %s, MISO pulled up?", r1,
+              digitalPinToName((pin_size_t)_cs));
         return false;
     }
 #if SD_SPI_CRC
@@ -164,6 +167,7 @@ bool SDSPIBlockDevice::begin()
         }
         if (r7[2] != 0x01 || r7[3] != 0xAA) {
             deselect();
+            log_e("SD: CMD8 came back %02x %02x (want 01 AA): not a 2.7-3.6 V card, or a garbled bus", r7[2], r7[3]);
             return false;   /* not 2.7-3.6 V, or the pattern came back wrong */
         }
         v2 = true;
@@ -179,6 +183,7 @@ bool SDSPIBlockDevice::begin()
         }
         if ((uint32_t)(millis() - t0) > INIT_MS) {
             deselect();
+            log_e("SD: the card did not leave idle within %u ms (R1 0x%02x)", (unsigned)INIT_MS, r1);
             return false;
         }
     } while (r1 != 0);
@@ -195,12 +200,14 @@ bool SDSPIBlockDevice::begin()
     }
     if (_byteAddress && command(CMD16, 512) != 0) {
         deselect();
+        log_e("SD: CMD16 (512-byte blocks) refused");
         return false;
     }
     uint8_t csd[16];
     const bool ok = command(CMD9, 0) == 0 && readData(csd, sizeof csd);
     deselect();
     if (!ok || !(_blocks = sd_csd_blocks(csd))) {
+        log_e("SD: could not read the card's size (CSD)");
         return false;
     }
     _type = type;
