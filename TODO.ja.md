@@ -54,9 +54,6 @@
 - [ ] 困ったときの節を作る: 読み出し保護（Remove Read Protection Before Sketch Upload）、BOOT キーと WAIT_FOR_BOOT、BOOT の間は
   ch32rv-app の口が無いこと、Linux の権限（udev）、デバッグの端子を手放したあとの戻し方、出荷時に保護された板（PPVision CH32X035）。
 - [ ] 英訳の対のずれを確かめる（`python3 tools/docs/pairdiff.py .`）。
-- [ ] tools/generate/peripheral_matrix.py の行の文が docs/peripheral-support.ja.md に追いついていない（md に直接書き足した分: LIN・IrDA・
-  同期モード、CH32RVDma、CH32RVLowPowerTimer、CH32RVEcdc、TIM11〜12、LSE など）。作り直すと消えるので、今は md を直接直している。
-  md の文を生成元に戻し、作り直しても変わらない形にする（2026-12-01 に見つけた）。
 - [ ] ライセンス: 同梱しているベンダーのコード（EVT 由来のヘッダーなど）と外部のコードの表記と、LICENSE / NOTICE を確かめる。
 - [ ] CHANGELOG の正式版の節（何を約束するか、前の版からの移行の注意）を書く。
 

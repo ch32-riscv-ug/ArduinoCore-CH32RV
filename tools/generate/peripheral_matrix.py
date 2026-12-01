@@ -45,7 +45,7 @@ PERIPHERALS = {
     "BKP":       ("BKP (バックアップレジスタ)", "basic"),
     "CRC":       ("CRC", "basic"),
     "ECDC":      ("ECDC (AES/SM4)", "basic"),
-    "OPA":       ("OPA/コンパレータ", "analog"),
+    "OPA":       ("OPA", "analog"),
     "TOUCHKEY":  ("TouchKey", "analog"),
     "TKEY":      ("TouchKey", "analog"),
     "TKey":      ("TouchKey", "analog"),
@@ -128,7 +128,7 @@ BLOCK_ROWS = {
     "ETH": "Ethernet", "ETH10M": "Ethernet", "EXTI": "EXTI (外部割込み)", "FLASH": "FLASH (自己書き換え)",
     "FMC_Bank1": "FSMC/FMC", "FSMC_Bank1": "FSMC/FMC", "GPHA": "GPHA (2D DMA)", "GPIO": "GPIO",
     "HSADC": "HSADC (高速ADC)", "I2C": "I2C", "I3C": "I3C", "IWDG": "IWDG", "LPTIM": "LPTIM",
-    "LTDC": "LTDC (LCD)", "LVDS": "LVDS", "OB": "オプションバイト", "OPA": "OPA/コンパレータ",
+    "LTDC": "LTDC (LCD)", "LVDS": "LVDS", "OB": "オプションバイト", "OPA": "OPA",
     "PSRAM": "PSRAM", "PWR": "PWR (低消費電力)", "QSPI": "QSPI", "RCC": "RCC (クロック)", "RNG": "RNG",
     "RTC": "RTC", "SAI_Block": "SAI (音声)", "SDIO": "SDIO", "SDMMC": "SDMMC", "SDS": "SerDes",
     "SPI": "SPI", "SWPMI": "SWPMI", "TIM": "TIM (PWM/tone)", "TKEY": "TouchKey", "UHSIF": "UHSIF (高速パラレル)",
@@ -183,15 +183,7 @@ STATUS = {
         "H41xのV5Fが8、ほかは2。コアは優先度を書かず、自分の割り込みも0(一番急ぎ)のまま。下げた割り込みにはコアの割り込みが割り込む(契約はCH32RVのREADME)。selfapiの試験はビルドのみ(2026-11-17)"
         "。VTF・ベクタのRAM化は未実装"),
     "SysTick": ("実装済", "millis/micros/delay", ""),
-    "RCC (クロック)": ("一部実装", "F_CPU",
-        "HSI(とHSI由来PLL)。ビルド時にCPU Clockのメニューで選ぶ(項目名に使えるものを書く。取得は`getCpuFrequencyMhz()`/`getApbFrequency()`、実行中に変えるAPIは無い)"
-        "。既定はV103 72 MHz、V20x/V30x 144 MHz、X033/X035 48 MHz、V00x/M007 24 MHz、L103/M103 96 MHz(L103C8T6をLinkEで実機確認、"
-        "2026-11-12。OEPのプローブ（P4X、0.0.67）も72/96 MHzのL103に接続できる、2026-12-01)、M030 72 MHz・V205 160 MHz(実機で確認してEVTの既定に)。X315は240 MHz(20 MHzも選べる。"
-        "HSIからUSBHS PLL、EVTの手順の順に書く。X315MCU6で実機確認)。既定は、実機で動いた中で一番速く、USBのある系列ではUSBも使えるもの。V20x/V30xの120/144 MHzでは、"
-        "ADCが14 MHzを超えないようAPB2を1/2にする(USART1・SPI1・ADCのクロックが半分になる。APB2のタイマーはHCLKのまま。internal/ch32rv_bus_clock.h)"
-        "。このときだけ、その計算で100〜130 B増える。V208/V203RBのEthernetは120か60 MHz。X305はX315と同じ項目(240 MHzが既定。実機で未確認)。H415/H416/H417の項目はV5FとV3F(HCLK)"
-        "の組で、EVTの400/100 MHz(SetSYSCLK_400M)だけ(200/50・25/25はEVTに無いので外した、2026-11-17)。どちらが`F_CPU`かはCPU Coreで決まる。"
-        "EVTの480 MHzの設定(USBHSのPLLをSYSCLKにする、V5F 480 MHzはコアの電圧を上げる)・295 MHz・600 MHz(HSEだけ)は出さない。HSEは下のClock Sourceメニュー"),
+    "RCC (クロック)": ("一部実装", "F_CPU", "HSI(とHSI由来PLL)。ビルド時にCPU Clockのメニューで選ぶ(項目名に使えるものを書く。取得は`getCpuFrequencyMhz()`/`getApbFrequency()`、実行中に変えるAPIは無い)。既定はV103 72 MHz、V20x/V30x 144 MHz、X033/X035・V00x/M007 48 MHz、L103/M103 96 MHz(L103C8T6をLinkEで実機確認、2026-11-12。OEPのプローブ（P4X、0.0.67）も72/96 MHzのL103に接続できる、2026-12-01)、M030 72 MHz・V205 160 MHz(実機で確認してEVTの既定に)。X315は240 MHz(20 MHzも選べる。HSIからUSBHS PLL、EVTの手順の順に書く。X315MCU6で実機確認)。既定は、実機で動いた中で一番速く、USBのある系列ではUSBも使えるもの。V20x/V30xの120/144 MHzでは、ADCが14 MHzを超えないようAPB2を1/2にする(USART1・SPI1・ADCのクロックが半分になる。APB2のタイマーはHCLKのまま。internal/ch32rv_bus_clock.h)。このときだけ、その計算で100〜130 B増える。V208/V203RBのEthernetは120か60 MHz。X305はX315と同じ項目(240 MHzが既定。実機で未確認)。H415/H416/H417の項目はV5FとV3F(HCLK)の組で、EVTの400/100 MHz(SetSYSCLK_400M)だけ(200/50・25/25はEVTに無いので外した、2026-11-17)。どちらが`F_CPU`かはCPU Coreで決まる。EVTの480 MHzの設定(USBHSのPLLをSYSCLKにする、V5F 480 MHzはコアの電圧を上げる)・295 MHz・600 MHz(HSEだけ)は出さない。HSEは下のClock Sourceメニュー"),
     "PWR (低消費電力)": ("一部実装", "CH32RV.lightSleep / deepSleep",
         "V103以外の11 familyで眠る(V103は最初のlightSleepから戻らず未対応のまま、2026-11-17、TODO)。V003・V00x・M030・X033/X035はAWU、V20x・V205・V30x・V4x7・L103/M103・X305/X315・H41xはRTCのアラームで起こす。"
         "RAMを残す深い休止(V00x・M030・X035のスタンバイ、RTCの系列のストップ。H41x・X305/X315はスタンバイが無い)、タイマー・端子(EXTI)・RTCのアラーム(`enableAlarmWakeup()"
@@ -201,11 +193,7 @@ STATUS = {
     "FLASH (自己書き換え)": ("実装済", "ch32rv_flash.h",
         "全系列で同じ関数(消す・書く・消して書く、範囲と1単位)とCH32RV_FLASH_STORE(末尾の確保)。上級者向け。推奨は外部のSD・EEPROM。EEPROM.hは無い。例はFlashSettings・FlashSettingsTwoBanks。"
         "H415/H416/H417は自分のイメージも書き換えられる(DFU runtimeが使う)。docs/flash-store.ja.md"),
-    "USART": ("実装済", "Serial",
-        "全インスタンス(V205/V30x/V407/V467のUSART6〜10も、Serial9まで)。V205・X305/X315は端子ごとのAF番号を書く(V205RCT6・X315MCU6で既定のTXの波形を確認)"
-        "。X033/X035は送信をポーリングで行う(割込み送信の不具合の回避)。RS485の方向制御は`setMode(UART_MODE_RS485_HALF_DUPLEX)`(DEはRTSに名指した任意の端子をコアがTCの割込みで動かす。"
-        "DEを持つUSARTは無い)。受信エラーの通知は`onReceiveError()`(ノイズもUART_NOISE_ERRORで)。GPIOのUARTはSoftwareSerial(library、全系列)"
-        "。IrDA・同期モード・スマートカード・LINは未実装。2026-11-17の追加分は実機未確認"),
+    "USART": ("実装済", "Serial", "全インスタンス(V205/V30x/V407/V467のUSART6〜10も、Serial9まで)。V205・X305/X315は端子ごとのAF番号を書く(V205RCT6・X315MCU6で既定のTXの波形を確認)。RS485の方向制御は`setMode(UART_MODE_RS485_HALF_DUPLEX)`(DEはRTSに名指した任意の端子をコアがTCの割込みで動かす。DEを持つUSARTは無い)。受信エラーの通知は`onReceiveError()`(ノイズもUART_NOISE_ERRORで)。GPIOのUARTはSoftwareSerial(library、全系列)。IrDAは`setMode(UART_MODE_IRDA)`。マルチプロセッサ(ミュートモード)は`setAddress()`・`writeAddress()`・`mute()`(2026-11-19、実機未確認)。同期モードはSPIのコントローラーとして`UsartSPI`(SPIライブラリ、2026-11-19、実機未確認。V00x・M007には無い)。LINは`setMode(UART_MODE_LIN)`と`sendBreak()`(13ビットのブレーク。受けたブレークは`onReceiveError()`のUART_BREAK_ERROR、2026-11-23、V203・X035・V003・H417でWireSkeinのlin)。スマートカードは未実装。2026-11-17の追加分は実機未確認"),
     "USART フロー制御 (RTS/CTS)": ("実装済", "setPins(rx, tx, cts, rts), setHwFlowCtrlMode()",
         "ESP32の形。端子はvariantの`CH32RV_SERIALn_CTS_ROUTES`/`_RTS_ROUTES`(device-dataのpinout、TX/RXのrouteのもの)。RTSは受信バッファがthresholdに達したらデータレジスタに次の1バイトを残してRTSを上げる(コアが割込みでバッファへ移すため、"
         "USARTのRTSだけでは止まらない)。CTSは端子をプルアップ。CTS/RTSの無いUSART(V30xのUART4〜8など)ではfalse。実機未確認"),
@@ -232,31 +220,16 @@ STATUS = {
         "`でかける(ほかの系列では`analogRead()`と同じ)。mVは`analogReadMilliVolts()`(arduino-esp32の名前。直前にVrefintで測った電源電圧で換算、M030は3300 mVと仮定。"
         "精度は未測定)。基準電圧は選べない(`analogReference()`は何もしない)。V003は10 bit。M030のソフト起動はEXTSEL[19:16]=0000(RM 8.3.3。2026-11-17までは他系列と同じ7<<17で予約値の1110を書いていた。"
         "M030のADCは実機で一度も変換していない)"),
-    "DAC": ("実装済", "analogWrite(CH32RV_DACn_PIN)", "V303/V305/V307/V317/V407/V467のみ。padはdevice-data由来"),
-    "TIM (PWM/tone)": ("実装済", "analogWrite/tone",
-        "`tone()`はtimer割込みでpinをtoggle。使うtimerはvariantが選ぶ(`CH32RV_TONE_TIMER`)。V00x/X035/M030は空きが無く**PWMと共有**。"
-        "PWMはTIM1〜5とTIM8〜10(V30x・V4x7・H41x)の、timerのチャネルが届くどの端子でも出す: 既定のピン、AFIOのremap先、V205・X305/X315・H41xの端子ごとのAF番号、"
-        "相補出力CHxNの単独(反転しない)。端子の表はvariantの`CH32RV_TIMER_PADS`(device-data、既定のPWMが先)。別の経路へ移ると、そのtimerの古い経路のPWMは止まりLowになる。"
-        "tone/Servoが使うTIM4/5は除く(`CH32RV_PWM_TIMER_MASK`)。既定ピンはV205のPA0・X315のPA4などで確認、remap先とCHxNはベンチ未確認(2026-11-17)"
-        "。利用者向けのタイマーAPI(`timerBegin()`/`timerAlarm()`など、arduino-esp32 3.xの形、`CH32RVHwTimer.h`)とTickerライブラリ(arduino-esp32のAPI)"
-        "はタイマー1本を丸ごと使う(ベンチ未確認)。timer管理はTIM1〜10(V30xのTIM8〜10、V4x7のTIM8)。入力捕捉・エンコーダはCH32RVTimerInput(library)。ETR・DMAバーストは未実装。"
-        "CH32RVLogicCapture(TIM+DMAでポートを取り込む)は全系列、実機はH415/H416/H417・V205・X315"),
-    "LPTIM": ("未実装", "-", "L103・H41x"),
-    "DMA": ("未実装", "-",
-        "Arduino APIには露出しない。HardwareSerialの`setRxBufferSize()`/`setTxBufferSize()`(全系列、USARTごとのチャネルはvariantの`CH32RV_SERIALn_DMA_RX`/`_TX`)"
-        "、CH32RVLogicCapture(全系列、実機はH41xのみ)、CH32RVHsAdc(H41x)、CH32RVAdcStream(ADC1の連続取り込み。全系列、V4x7はDMA1のチャネル12、"
-        "H41xはDMAMUXでDMA1のチャネル1。実機はX035/V307/V103/V205/V407/X315/H417)が使う。チャネルの取り合いは`ch32rv_dma_claim()`(internal/ch32rv_dma.h)"),
+    "DAC": ("実装済", "analogWrite(CH32RV_DACn_PIN)、CH32RVDac（三角波・ノイズ・DMA の再生、タイマーのトリガ）", "V303/V305/V307/V317/V407/V467のみ。padはdevice-data由来"),
+    "TIM (PWM/tone)": ("実装済", "analogWrite/tone", "`tone()`はtimer割込みでpinをtoggle。使うtimerはvariantが選ぶ(`CH32RV_TONE_TIMER`)。V00x/X035/M030は空きが無く**PWMと共有**。PWMはTIM1〜5とTIM8〜10(V30x・V4x7・H41x)・TIM11〜12(H41x、2026-11-23)の、timerのチャネルが届くどの端子でも出す: 既定のピン、AFIOのremap先、V205・X305/X315・H41xの端子ごとのAF番号、相補出力CHxNの単独(反転しない)。端子の表はvariantの`CH32RV_TIMER_PADS`(device-data、既定のPWMが先)。別の経路へ移ると、そのtimerの古い経路のPWMは止まりLowになる。tone/Servoが使うTIM4/5は除く(`CH32RV_PWM_TIMER_MASK`)。既定ピンはV205のPA0・X315のPA4などで確認、remap先とCHxNはベンチ未確認(2026-11-17)。利用者向けのタイマーAPI(`timerBegin()`/`timerAlarm()`など、arduino-esp32 3.xの形、`CH32RVHwTimer.h`)とTickerライブラリ(arduino-esp32のAPI)はタイマー1本を丸ごと使う(ベンチ未確認)。timer管理はTIM1〜12(V30xのTIM8〜10、V4x7のTIM8、H41xのTIM8〜12)。CH32RVPwmTimerで届く全timerを1本ずつ実機で確認(signals::test_pwm_timers: H417のTIM1〜5・8〜12、V407のTIM1〜5・8、2026-11-23)。入力捕捉・エンコーダはCH32RVTimerInput(library)。ETR・DMAバーストは未実装。CH32RVLogicCapture(TIM+DMAでポートを取り込む)は全系列、実機はH415/H416/H417・V205・X315"),
+    "LPTIM": ("実装済", "`CH32RVLowPowerTimer`", "L103・H41x。LSI/LSE で lightSleep() 中も数え、起床の線で起こす。端子の縁の数え(非同期はクロック無しで)、エンコーダー、PWM。H417で実機確認(2026-11-23、出力・エンコーダーは線が無く未確認)。L103はビルドのみ"),
+    "DMA": ("一部実装", "CH32RVDma(library)", "CH32RVDma: メモリ間の写しと塗りつぶし(待つ形と、裏で動かしてコールバック)。周辺への転送は各ライブラリの中: HardwareSerialの`setRxBufferSize()`/`setTxBufferSize()`(全系列、USARTごとのチャネルはvariantの`CH32RV_SERIALn_DMA_RX`/`_TX`)、CH32RVLogicCapture(全系列、実機はH41xのみ)、CH32RVHsAdc(H41x)、CH32RVAdcStream(ADC1の連続取り込み。全系列、V4x7はDMA1のチャネル12、H41xはDMAMUXでDMA1のチャネル1。実機はX035/V307/V103/V205/V407/X315/H417)が使う。チャネルの取り合いは`ch32rv_dma_claim()`(internal/ch32rv_dma.h)"),
     "IWDG": ("実装済", "`CH32RV.wdtEnable/wdtFeed`",
         "X033/X035はLSIが無くHSI/1024で動く(X035・L103・V103・V307で実機確認)。M030はIWDGが無い"),
     "WWDG": ("実装済", "`CH32RV.wwdgEnable/wwdgFeed`",
         "PCLK1/4096/1〜8で数える7ビットのカウンタ。タイムアウト(最大`wwdgMaxTimeoutUs()`、48 MHzで約43 ms)・窓(早すぎる餌でリセット)・早期警告の割込み(コールバック)"
         "。`getResetReason()`はCH32RVResetReason::WindowWatchdogでIWDGと区別する。止められない。全12 familyでビルドのみ(2026-11-15、実機未確認)"),
-    "RTC": ("一部実装", "time() / settimeofday() / `CH32RV.setAlarm`",
-        "V103・V20x・V205・V30x・V4x7・L103/M103・X305/X315・H41x: time()とsettimeofday()がRTC(LSIを測って1 Hz、カウンタはUNIX秒)"
-        "を読み書きし、リセットとスタンバイをまたいで時刻が残る。暦はPOSIX(localtime_r/mktime)。アラームは`CH32RV.setAlarm(time_t か struct tm, callback)"
-        "`(割込みで1回、1秒単位)と`enableAlarmWakeup()`(休止を終える)。休止のアラームと同じレジスタを分け合う。V20x・V205・V307・L103で時刻を実機確認(2026-10-28)"
-        "、H41xも動く。V103・V4x7・X305/X315とアラームのAPIはビルドのみ(2026-11-15)。X305/X315はBDCTLRが無くRTCEN/RTCSELがRTC_CTLRLにあり、"
-        "アラームはEXTIの20番。LSE・校正は未対応"),
+    "RTC": ("一部実装", "time() / settimeofday() / `CH32RV.setAlarm`", "V103・V20x・V205・V30x・V4x7・L103/M103・X305/X315・H41x: time()とsettimeofday()がRTC(LSIを測って1 Hz、カウンタはUNIX秒)を読み書きし、リセットとスタンバイをまたいで時刻が残る。暦はPOSIX(localtime_r/mktime)。アラームは`CH32RV.setAlarm(time_t か struct tm, callback)`(割込みで1回、1秒単位)と`enableAlarmWakeup()`(休止を終える)。休止のアラームと同じレジスタを分け合う。V20x・V205・V307・L103で時刻を実機確認(2026-10-28)、H41xも動く。V103・V4x7・X305/X315とアラームのAPIはビルドのみ(2026-11-15)。X305/X315はBDCTLRが無くRTCEN/RTCSELがRTC_CTLRLにあり、アラームはEXTIの20番。LSE は RTC Clock メニュー（立たなければ LSI、2026-11-18。X305/X315 には LSE が無い）、校正は未対応"),
     "BKP (バックアップレジスタ)": ("実装済", "`CH32RV.getBackupRegister/setBackupRegister/backupRegisterCount`",
         "16ビットの語をindex(0から)で読み書き。DR1〜DR4はコアのもの(RTCの印、分周、settimeofday()のずれ)なので、DR5以降を出す: V103・V205・L103/M103は6語、"
         "V20x・V30x・V4x7は6か38語(DR42が残るかを石に聞く)。VBATがあれば電源断でも残る。H41x・X305/X315はBKPのデータレジスタが無く、.noinitのRAMの16語で代わる(チェック語つき。"
@@ -264,15 +237,15 @@ STATUS = {
     "CRC": ("実装済", "`CH32RV.crc32`",
         "`CH32RV.crc32()`・`ch32rv_crc32()`(ch32rv_crc.h)。CRC-32/MPEG-2(多項式0x04C11DB7、初期値0xFFFFFFFF、反転と最後のXORなし)"
         "。語の部分をハードウェアで、端数とCRCの無い系列は16項目の表で同じ値を出す。前の結果から続けられる。selfapiの試験はビルドのみ(2026-11-17)"),
-    "ECDC (AES/SM4)": ("未実装", "-", "AES-128/192/256とSM4、ECBとCTRのみ。TLS(mbedTLS)はsoftwareで計算している"),
-    "OPA/コンパレータ": ("未実装", "-", "CH32固有"),
+    "ECDC (AES/SM4)": ("実装済", "CH32RVEcdc", "AES-128/192/256とSM4、ECBとCTRのみ。TLS(mbedTLS)はsoftwareで計算している"),
+    "OPA": ("一部実装", "CH32RVOpamp", "CH32固有。OPAは端子を指定して開ループ・PGA(内蔵の倍率)。端子と選択の値はRMから生成。M030は未(コンパレータは下の行)"),
     "TouchKey": ("一部実装", "touchRead / touchSetCycles",
         "arduino-esp32と同じ名前で生の数値。ADC1のTKey(CTLR1 bit24)、最短のサンプル時間とEXTTRIG切りで測る(EVTの長い設定のままでは4095か0)。何もつながない端子で範囲の半分前後になる充電時間を既定にした。"
         "V005〜V007/M007・X033/X035・V20x・V30x(X035・V006・V203・V307で値を確認、指で触った向きは未確認)。L103は同じ手順で読めず、V205・H41xは別のTKEYブロックで未実装、"
         "V103は未確認"),
-    "PIOC (プログラマブルIO)": ("未実装", "-", "X035/V205固有。今はやらない(ユーザー、2026-11-11)"),
+    "PIOC (プログラマブルIO)": ("実装済", "CH32RVPioc(library)", "X035/V205/H41x。.SのプログラムはコアのマクロでclangがアセンブルCH32RVPiocが読み込む。X035/V205はPIOCのSRAMの4 KiBを使うスケッチでだけ空ける。2026-11-19に3系列のベンチで確認"),
     "HSADC (高速ADC)": ("一部実装", "CH32RVHsAdc(library)", "H415/H416/H417。DMAで連続取り込み、USBで流す(HsAdcStream)"),
-    "DFSDM (ΣΔフィルタ)": ("未実装", "-", "PDMマイク、ΣΔ変調器の入力。H417"),
+    "DFSDM (ΣΔフィルタ)": ("一部実装", "CH32RVDfsdm(library)", "PDMマイク、ΣΔ変調器の入力。sincフィルタ・2フィルタ・CKOUT/CKIN。H417で試験(2026-11-23)。ウォッチドッグ・検出・注入変換・DMAは未対応"),
     "USB (FS device/host)": ("一部実装", "`CH32RVUsbDevice` / `CH32RVUsbHost`",
         "stackは自前(TinyUSBは2026-10-20に撤去)。deviceはX035/X033とH417で実機確認、V103・V20x(USBFSとUSBD)・V30x・V205・L103/M103・M030はドライバがありビルドのみ(コントローラとドライバの一覧はdocs/usb.ja.md)"
         "。L103/M103・V20x/V30xはCPU ClockがUSBの作れる周波数のときだけ(メニューの項目に書いてある)。hostはX035(R8T6/C8T6/G8U6/G8R6、F8U6などはシリコンに無い)"
@@ -292,25 +265,25 @@ STATUS = {
         "H417の内蔵MAC+10/100 PHY(`NetworkEthernet.h`)。DHCP〜HTTPSまで実機確認(TCP 20/24 Mbit/s、docs/network-stack.ja.md)"
         "。H415/H416はETHが無い。V307・V407・V208も実機で通る(V208は2026-11-03、TCP 9.3/8.1 Mbit/s、TLSは無し)。V467・V317・V203RBはEVTから移してビルドのみ(V208/V203RBはHCLK 60/120 MHzが要り、"
         "CPU Clock `60MHz`を選ぶ。既定の96 MHzでは`begin()`がfalse)"),
-    "I2S": ("未実装", "-", ""),
+    "I2S": ("実装済", "`I2SClass`(I2S library、ESP_I2Sの形)", "I2S2・I2S3。マスターの出力か入力(SPIのI2Sは半二重)、16/24/32 bit、Philips/左詰め/右詰め/PCM、MCK。DMAの2つの半分。H417で実機確認(2026-11-23、送受信)。V30x・V4x7はビルドのみ。スレーブは未対応"),
     "SDIO": ("実装済", "SD_MMC",
         "SD_MMC library。SD(SDSC/SDHC/SDXC)は1/4 bit、high speed(CMD6、50 MHz)、MMC/eMMCは1/4/8 bit(EXT_CSDのBUS_WIDTH、"
         "HS_TIMING)。ブロックはDMA(取れないときはCPU)。端子はvariantの表(V4x7のremap、H41xのAF)。4 bit・20 MHzはH417で実機確認、DMA・high speed・MMC・remap・AFは2026-11-17に実装(ビルドのみ)"
         "。H416はdevice-dataにD0の端子が無く使えない"),
     "FSMC/FMC": ("未実装", "-", "H417のFMCはSDRAMも扱う"),
     "SDMMC": ("未実装", "-", "H417。host(HS200/HS400)とSDIO slave"),
-    "SAI (音声)": ("未実装", "-", "TDM、SPDIF出力"),
+    "SAI (音声)": ("一部実装", "I2S(library)", "端子がSAIのものならI2Sライブラリが使う。標準とTDM、送受信。H417で試験(2026-11-23)。SPDIF・AC'97・ブロックの同期は未対応"),
     "SWPMI": ("未実装", "-", "NFC/UICCのSWP master"),
     "UHSIF (高速パラレル)": ("一部実装", "CH32RVUhsif(library)",
         "8/16/32 bitの入力・内部クロックだけ(スレーブのモード、出力、外部クロックは未対応)。レジスタは非公開で、実測から作った(docs/h417-uhsif.ja.md)。CH32RVLogicCaptureのbegin(CH32RVLogicUhsif::Data)"
         "が使う"),
     "SerDes": ("未実装", "-", "1.5 Gbpsの差動リンク"),
-    "QSPI": ("未実装", "-", ""),
+    "QSPI": ("実装済", "CH32RVQspi(library)", "段ごとに1・2・4線、2つ目のフラッシュ、mode 0/3。メモリマップはH41xのQSPI1だけ。V205で試験(2026-11-23)"),
     "PSRAM": ("未実装", "-", ""),
     "I3C": ("未実装", "-", ""),
     "DVP (カメラ)": ("未実装", "-", "パラレル入力(8〜12 bit、外部PCLK)の候補。docs/unused-peripherals.ja.md"),
-    "LTDC (LCD)": ("未実装", "-", ""),
-    "GPHA (2D DMA)": ("未実装", "-", ""),
+    "LTDC (LCD)": ("一部実装", "CH32RVLtdc(library)", "2レイヤー・背景色・8形式。H417で試験(2026-11-23)。V4x7はレイヤー1枚・Ethernet のPLLでビルドのみ"),
+    "GPHA (2D DMA)": ("一部実装", "CH32RVGpha", "fill・copy（形式の変換）・blend・CLUT"),
     "ARGB (LEDドライバ)": ("実装済", "`rgbLedWrite` / `ch32rv_rgb_led_write`",
         "ARGBの端子(V4x7はPA15、X3x5はPA15・PD3・PD4)では同じ関数がブロックとDMAで送り、割り込みを止めない(2026-11-17、ビルドのみ)。ほかの端子と系列はソフト(arduino-esp32の名前、"
         "どの端子でも、全系列、2026-11-17)"),
@@ -346,7 +319,7 @@ STATUS = {
         "`。arduino-esp32の`analogContinuous()`(タイマーで回し、フレームごとの平均)もコアにある。2026-11-17、ビルドのみ。注入変換は未実装"),
     "ADC アナログウォッチドッグ": ("未実装", "-", ""),
     "ADC デュアル": ("未実装", "-", "ADC1とADC2の同時・交互変換"),
-    "コンパレータ": ("未実装", "-", "OPAの中の比較器(CMP)。割込み・タイマーのブレーキ・起床に使える"),
+    "コンパレータ": ("一部実装", "CH32RVComparator", "OPAの中の比較器(CMP)。端子を指定、read()、出力端子のattachInterrupt、ヒステリシス、H41xの内部基準。V00xはV007/M007のみ。ブレーキ・起床・タイマー入力、M030は未"),
     "PVD (電圧検出)": ("一部実装", "`CH32RV.setLowVoltageDetect` / `isLowVoltage`",
         "VDDが閾値(データシートの下がるときの代表値、系列ごとに4〜8段)を下回るとコールバック。休止からの起床は`enableExtiLineWakeup(CH32RV_EXTI_PVD)`。ビルドのみ(2026-11-17)"
         "。H41xはPVDの割込みが無く未対応、V004/V007/M007はdevice-dataに段が無く未対応"),
@@ -363,8 +336,7 @@ STATUS = {
     "PMP (メモリ保護)": ("未実装", "-", ""),
     "FPU": ("実装済", "float/double", "単精度のFPU。`-march`のfでコンパイラが使う"),
     "ICache": ("実装済", "-", "起動時にEVTと同じCORECFGRを書く"),
-    "RAM実行": ("実装済", "CH32RV_RAMFUNC",
-        "関数に付けるとRAMに置く(.highcode、起動時に.dataと一緒に写す)。その大きさ分のRAMを使う。H41xは全部RAMで動く"),
+    "RAM実行": ("実装済", "CH32RV_RAMFUNC", "関数に付けるとRAMに置く(.highcode、起動時に.dataと一緒に写す)。その大きさ分のRAMを使う。H41xは全部RAMで動き、V5Fでは付けた関数がITCMの先頭に優先して入る"),
     "AWU (自動起床)": ("実装済", "CH32RV.enableTimerWakeup",
         "休止からのタイマー起床に使う(V003・V00x・M030はPWRの中、X035は別のブロック)。LSIで動くもの(V00x・M030)は起動後最初の休止で速さを測る。M030は分周が51000固定で約150 ms単位"),
     "LVDS": ("未実装", "-", "V205。用途は未確認(ch32-device-dataに問い合わせ中)"),
@@ -416,6 +388,11 @@ CELLS = {
     "SDI print (debug出力)": {ALL: "●"},
     "DMDATA mailbox (debug出力)": {ALL: "●"},
     "DMSEQ console (debug出力)": {ALL: "●"},
+    "OPA": {"V003": "●", "V00x/M007": "●", "V203/V208": "●", "V205": "●", "V303/305/307/317": "●", "V407/V467": "●", "L103/M103": "●", "M030": "○", "X033/X035": "●", "H415/H416/H417": "●"},
+    "DFSDM (ΣΔフィルタ)": {"H415/H416/H417": "●"},
+    "コンパレータ": {"V00x/M007": "●", "V205": "●", "L103/M103": "●", "M030": "○", "X033/X035": "●", "H415/H416/H417": "●"},
+    "LTDC (LCD)": {"H415/H416/H417": "●"},
+    "GPHA (2D DMA)": {"H415/H416/H417": "●"},
 }
 
 # Rows that are not an EVT directory: features of the core itself.

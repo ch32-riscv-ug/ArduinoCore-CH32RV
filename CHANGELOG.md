@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) docs/peripheral-support: PIOC shows as available (●) on X035 / V205 / H41x with CH32RVPioc as its API (it said ○ though implemented). The table's generator now holds every row's text as the page does, so regenerating changes nothing.
+- (JA) docs/peripheral-support: PIOC を X035 / V205 / H41x で使える（●）とし、API に CH32RVPioc を書いた（実装済なのに ○ だった）。表の生成元が全部の行の文を文書と同じに持つようにし、作り直しても変わらない。
 - (EN) SD_MMC, FS and I2S log why they fail (Core Debug Level): SD_MMC's begin() names the step the card stopped at (no answer, CID, address, CSD, transfer state, 512-byte blocks) and bad pins or reads and writes outside the card; FS names the FatFs result of a mount or format and why open() refused; I2S names the argument, pins, divider, DMA channel or memory it lacked. None stays the same size.
 - (JA) SD_MMC・FS・I2S が失敗の理由をログに出すようにした（Core Debug Level）。SD_MMC の begin() はカードが止まった段（応答なし・CID・アドレス・CSD・転送状態・512 バイトのブロック）と、端子の誤り、カードの外の読み書きを、FS はマウントとフォーマットの FatFs の結果と open() が断った理由を、I2S は足りなかった引数・端子・分周・DMA のチャネル・メモリーを出す。None では大きさは変わらない。
 - (EN) docs: chip-caveats lists the CH32X035C8T6 pads whose CNF is fixed at 01 (PA9 / PB9 / PB17 / PC17: no pull, no AF output, so some USART4 / SPI1 / I2C1 routes cannot work on that part), the V006 family's AFIO PCFR1 at 0x4001000C, and the V203 die differences behind one (USART, remap value); usb.ja.md says how Windows 11 rebinds drivers when a device's configuration changes under the same VID:PID and serial, and when DeviceInterfaceGUIDs can go stale.
