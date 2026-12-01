@@ -177,6 +177,12 @@ private:
     bool fail(CH32RVUhsifError e)
     {
         _error = e;
+        /* every failed call passes here */
+        log_e("CH32RVUhsif: %s", e == CH32RVUhsifError::NotBegun ? "begin() first"
+                                 : e == CH32RVUhsifError::ClockFailed ? "the USBHS PLL did not lock (no crystal?)"
+                                 : e == CH32RVUhsifError::InvalidArgument ? "a bad index, size or alignment"
+                                 : e == CH32RVUhsifError::TooManyFunctions ? "more than 16 different goRight tables"
+                                 : e == CH32RVUhsifError::Running ? "stop() first" : "?");
         return false;
     }
 

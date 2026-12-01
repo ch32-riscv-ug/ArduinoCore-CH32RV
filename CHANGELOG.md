@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32RVGpha (configuration error, timeout, palette, surfaces) and CH32RVUhsif (every failing call: not begun, clock, argument, functions, running) log why they fail (Core Debug Level). None stays the same size.
+- (JA) CH32RVGpha（設定の誤り・時間切れ・パレット・面）と CH32RVUhsif（失敗するすべての呼び出し: begin 前・クロック・引数・関数・動作中）が失敗の理由をログに出すようにした（Core Debug Level）。None では大きさは変わらない。
 - (EN) Network's UDP, mDNS, interface settings and DNS lookups, and USB Device's function attach, audio formats and the MSC disks (RAM, FAT RAM, firmware, SD card) log why they fail (Core Debug Level). None stays the same size.
 - (JA) Network の UDP・mDNS・インターフェースの設定・DNS の引き、USB Device の関数の追加・オーディオの形式・MSC のディスク（RAM・FAT の RAM・ファームウェア・SD カード）が、失敗の理由をログに出すようにした（Core Debug Level）。None では大きさは変わらない。
 - (EN) The begin() of CH32RVPioc, CH32RVLogicCapture, CH32RVQspi, CH32RVSPISlave, CH32RVComparator, CH32RVLtdc, CH32RVEcdc, CH32RVHsAdc, CH32RVDma, CH32RVDfsdm, CH32RVLowPowerTimer and CH32RVOpamp logs why it failed (Core Debug Level). None stays the same size.

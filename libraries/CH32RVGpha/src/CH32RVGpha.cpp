@@ -97,6 +97,7 @@ bool CH32RVGpha::run(uint32_t mode, uint16_t w, uint16_t h)
         const uint32_t isr = GPHA_ISR;
         if (isr & ISR_CEIF) {
             GPHA_IFCR = ISR_CEIF;
+            log_e("CH32RVGpha: a configuration error (format or size the GPHA does not take)");
             return false;
         }
         if ((isr & ISR_TCIF) || !(GPHA_CTLR & CTLR_START)) {
@@ -106,12 +107,14 @@ bool CH32RVGpha::run(uint32_t mode, uint16_t w, uint16_t h)
         }
     }
     GPHA_CTLR = MODE(mode) | (1u << 2);       /* ABORT */
+    log_e("CH32RVGpha: the transfer did not finish (aborted)");
     return false;
 }
 
 bool CH32RVGpha::setPalette(const uint32_t *argb, uint16_t count, bool background)
 {
     if (!argb || count < 1u || count > 256u) {
+        log_e("CH32RVGpha: the palette is 1..256 colours");
         return false;
     }
     ch32rv_clock_enable(GPHA);
@@ -138,6 +141,7 @@ bool CH32RVGpha::setLayerColor(uint32_t rgb, bool background)
 bool CH32RVGpha::fill(const Surface &to, uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint32_t argb)
 {
     if (!fits(to, x, w) || !h || !output(to.format)) {
+        log_e("CH32RVGpha: fill() outside the surface, no height, or a format the GPHA cannot write");
         return false;
     }
     ch32rv_clock_enable(GPHA);
@@ -152,6 +156,7 @@ bool CH32RVGpha::copy(const Surface &from, uint16_t fx, uint16_t fy, const Surfa
                       uint16_t w, uint16_t h)
 {
     if (!fits(from, fx, w) || !fits(to, tx, w) || !h || !output(to.format)) {
+        log_e("CH32RVGpha: copy() outside a surface, no height, or a format the GPHA cannot write");
         return false;
     }
     ch32rv_clock_enable(GPHA);
@@ -168,6 +173,7 @@ bool CH32RVGpha::blend(const Surface &fg, uint16_t fx, uint16_t fy, const Surfac
                        const Surface &to, uint16_t tx, uint16_t ty, uint16_t w, uint16_t h, uint8_t alpha)
 {
     if (!fits(fg, fx, w) || !fits(bg, bx, w) || !fits(to, tx, w) || !h || !output(to.format)) {
+        log_e("CH32RVGpha: blend() outside a surface, no height, or a format the GPHA cannot write");
         return false;
     }
     ch32rv_clock_enable(GPHA);
