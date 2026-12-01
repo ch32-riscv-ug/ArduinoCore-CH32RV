@@ -657,7 +657,8 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   配置で、写す・消すループが 1 つずつ増えた）、V203 / V307 の AnalogRead -88 / -92 B、I2CScanner は V203 / V307 +32 B・X035 +80 B・
   H417 +116 B。23.1.5-3 と 23.1.6-1 は、同じ 35 本で .bin がバイトまで同じ。
 - [ ] V006 の uart::test_uart_formats の 1 Mbaud 8N1 で、DUT が 1 バイトも受けなかったことが 1 回（2026-11-21、
-  rerun-20261121-oep060、oep-client-python 0.0.60 に上げた直後）。続けて 2 回流すと通る。
+  rerun-20261121-oep060、oep-client-python 0.0.60 に上げた直後）。続けて 2 回流すと通る。2026-12-02 に 3 回流して 3 回とも合格
+  （WireSkein 全部 ok、SysTick を一番遅いレベルにした後）。再現しないので、次に出たら記録を残す。
 - [x] X035 の softspi が 5 回中 2 回、1 ビット化ける（2026-11-20、PA13 の線を足した日）: shiftOut / shiftIn の LSBFIRST が
   モード 3 と読まれた、SPI のモード 2 LSBFIRST で 1 ビット違い。残り 3 回は通った。線を足す前の頻度と比べる。
   → 2026-11-21: 3 回流して 3 回とも通った。→ 2026-12-02: 4 回中 1 回落ちたのは peripheral の 1 バイトずつの形（上の項目、試験を
