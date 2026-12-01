@@ -382,13 +382,14 @@ FileImpl *FatFSImpl::open(const char *path, const char *mode, bool create)
     case 'r': m = FA_READ; break;
     case 'w': m = FA_WRITE | FA_OPEN_ALWAYS; late = true; break;
     case 'a': m = FA_WRITE | FA_OPEN_APPEND; break;
-    default: return nullptr;
+    default: log_e("FS: open(%s): mode \"%s\" is not r, w or a", path, mode); return nullptr;
     }
     if (mode[1] == '+' || (mode[1] && mode[2] == '+')) {
         m |= FA_READ | FA_WRITE;
     }
 #if FF_FS_READONLY
     if (m & FA_WRITE) {
+        log_e("FS: open(%s): this build is read-only", path);
         return nullptr;
     }
 #else
@@ -398,6 +399,7 @@ FileImpl *FatFSImpl::open(const char *path, const char *mode, bool create)
 #endif
     FatFile *f = takeSlot();
     if (!f) {
+        log_e("FS: open(%s): too many open files", path);
         return nullptr;
     }
     if (f->openFile(this, path, full, m, late)) {
@@ -407,6 +409,7 @@ FileImpl *FatFSImpl::open(const char *path, const char *mode, bool create)
         return f;
     }
     f->used = false;
+    log_v("FS: open(%s, \"%s\") failed (no such file, or the path is wrong)", path, mode);   /* often expected */
     return nullptr;
 }
 
@@ -496,6 +499,17 @@ void FatFS::release()
     _volume.drive = -1;
 }
 
+/* For the logs only: unreferenced (and gone) when Core Debug Level is None. */
+static __attribute__((unused)) const char *fresultName(FRESULT r)
+{
+    static const char *const names[] = {
+        "ok", "disk I/O error", "internal error", "drive not ready", "no such file", "no such path", "invalid name",
+        "denied (or directory full)", "already exists", "invalid object", "write-protected", "invalid drive",
+        "no work area", "no FAT file system", "format aborted", "timeout", "locked", "not enough memory",
+        "too many open files", "invalid parameter"};
+    return (unsigned)r < sizeof names / sizeof names[0] ? names[r] : "?";
+}
+
 static FRESULT mountDrive(fs::FatFSImpl &v)
 {
     char root[3] = {(char)('0' + v.drive), ':', 0};
@@ -505,10 +519,17 @@ static FRESULT mountDrive(fs::FatFSImpl &v)
 bool FatFS::beginMount(BlockDevice &device)
 {
     end();
-    if (!device.begin() || !claim(device)) {
+    if (!device.begin()) {
+        log_e("FS: the block device did not start");
         return false;
     }
-    if (mountDrive(_volume) != FR_OK) {
+    if (!claim(device)) {
+        log_e("FS: all %u volumes are mounted already", (unsigned)FF_VOLUMES);
+        return false;
+    }
+    const FRESULT r = mountDrive(_volume);
+    if (r != FR_OK) {
+        log_e("FS: mount failed: %s", fresultName(r));
         end();
         return false;
     }
@@ -518,14 +539,23 @@ bool FatFS::beginMount(BlockDevice &device)
 bool FatFS::beginOrFormat(BlockDevice &device)
 {
     end();
-    if (!device.begin() || !claim(device)) {
+    if (!device.begin()) {
+        log_e("FS: the block device did not start");
+        return false;
+    }
+    if (!claim(device)) {
+        log_e("FS: all %u volumes are mounted already", (unsigned)FF_VOLUMES);
         return false;
     }
     FRESULT r = mountDrive(_volume);
-    if (r == FR_NO_FILESYSTEM && format(device)) {
-        r = claim(device) ? mountDrive(_volume) : FR_NOT_ENABLED;
+    if (r == FR_NO_FILESYSTEM) {
+        log_i("FS: no file system: formatting");
+        if (format(device)) {
+            r = claim(device) ? mountDrive(_volume) : FR_NOT_ENABLED;
+        }
     }
     if (r != FR_OK) {
+        log_e("FS: mount failed: %s", fresultName(r));
         end();
         return false;
     }
@@ -553,6 +583,7 @@ bool FatFS::format(BlockDevice &device)
 #if FF_USE_MKFS
     end();
     if (!device.begin() || !device.writable() || !claim(device)) {
+        log_e("FS: format: the device %s", !device.writable() ? "is read-only" : "did not start, or no volume is free");
         release();
         return false;
     }
@@ -572,12 +603,16 @@ bool FatFS::format(BlockDevice &device)
         opt.n_root = 256;
     }
     static BYTE work[FF_MAX_SS];
-    const bool ok = f_mkfs(root, &opt, work, sizeof work) == FR_OK;
+    const FRESULT r = f_mkfs(root, &opt, work, sizeof work);
+    if (r != FR_OK) {
+        log_e("FS: format failed: %s", fresultName(r));
+    }
     device.sync();
     release();
-    return ok;
+    return r == FR_OK;
 #else
     (void)device;
+    log_e("FS: this build has no format (FF_USE_MKFS 0)");
     return false;
 #endif
 }

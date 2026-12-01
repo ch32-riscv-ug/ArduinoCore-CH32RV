@@ -220,6 +220,7 @@ bool I2SClass::begin(i2s_mode_t mode, uint32_t rate, i2s_data_bit_width_t bits, 
         _peeked = _peek_pos = 0;
         _overruns = 0;
         if (!_pdm_ops->begin(*this, rate)) {
+            log_e("I2S: PDM receive did not start at %lu Hz", (unsigned long)rate);
             return false;
         }
         _pdm_on = true;
@@ -230,10 +231,12 @@ bool I2SClass::begin(i2s_mode_t mode, uint32_t rate, i2s_data_bit_width_t bits, 
     if (mode == I2S_MODE_SPDIF_TX) {
         if (rate == 0 || (bits != I2S_DATA_BIT_WIDTH_16BIT && bits != I2S_DATA_BIT_WIDTH_24BIT &&
                           bits != I2S_DATA_BIT_WIDTH_32BIT) || (ch != I2S_SLOT_MODE_MONO && ch != I2S_SLOT_MODE_STEREO)) {
+            log_e("I2S: SPDIF takes a rate, 16 / 24 / 32 bits and mono or stereo");
             return false;
         }
         _error = I2S_ERROR_STATE;
         if (_dout < 0 || _din >= 0) {
+            log_e("I2S: SPDIF sends only: name dout and no din");
             return false;   /* out only */
         }
         _bits = (uint8_t)bits;
@@ -248,10 +251,12 @@ bool I2SClass::begin(i2s_mode_t mode, uint32_t rate, i2s_data_bit_width_t bits, 
          bits != I2S_DATA_BIT_WIDTH_32BIT) ||
         (ch != I2S_SLOT_MODE_MONO && ch != I2S_SLOT_MODE_STEREO) || _format > CH32RVI2SFormat::PcmLong ||
         (mode == I2S_MODE_TDM && slot_mask == 0)) {
+        log_e("I2S: unsupported mode, rate, bit width, slot mode or format");
         return false;
     }
     _error = I2S_ERROR_STATE;
     if ((_dout >= 0) == (_din >= 0) || _bclk < 0) {
+        log_e("I2S: setPins() needs bclk and one of dout / din");
         return false;   /* one direction, and the bit clock */
     }
     const bool tx = _dout >= 0;
@@ -282,12 +287,14 @@ bool I2SClass::begin(i2s_mode_t mode, uint32_t rate, i2s_data_bit_width_t bits, 
     const uint32_t d = (uint32_t)(((uint64_t)CH32RV_CLOCK_SYSCLK_HZ + den / 2u) / den);
     _error = I2S_ERROR_ARG;
     if (d < 4u || d > 511u) {
+        log_e("I2S: %lu Hz is out of the divider's reach", (unsigned long)rate);
         return false;
     }
 
     _error = I2S_ERROR_DMA;
     const ch32rv_dma_line_t &line = tx ? p.tx : p.rx;
     if (!ch32rv_dma_claim(line.dma, line.channel)) {
+        log_e("I2S: its DMA channel is used by something else");
         return false;
     }
     _bits = (uint8_t)bits;
@@ -301,6 +308,7 @@ bool I2SClass::begin(i2s_mode_t mode, uint32_t rate, i2s_data_bit_width_t bits, 
     _ring = (uint16_t *)calloc(2u * _half, sizeof(uint16_t));
     _error = I2S_ERROR_MEMORY;
     if (!_ring) {
+        log_e("I2S: no memory for the %lu-byte buffer", (unsigned long)(4u * _half));
         ch32rv_dma_release(line.dma, line.channel);
         return false;
     }
@@ -938,6 +946,7 @@ bool I2SClass::beginSai(bool tx, uint32_t rate, bool tdm, bool spdif)
         }
     }
     if (b < 0) {
+        log_e("I2S: those pins are no SPI's I2S and no SAI block's (or it is in use)");
         return false;
     }
     /* The frame: two slots (STD) or up to the mask's highest rounded up to
@@ -957,6 +966,7 @@ bool I2SClass::beginSai(bool tx, uint32_t rate, bool tdm, bool spdif)
     }
     const uint32_t frame = (uint32_t)nslots * slot_bits;
     if (frame > 256u) {
+        log_e("I2S: a %lu-bit frame is longer than 256 bits", (unsigned long)frame);
         return false;
     }
     _hw_slots = tdm ? _slots : 2u;
@@ -967,6 +977,7 @@ bool I2SClass::beginSai(bool tx, uint32_t rate, bool tdm, bool spdif)
     const uint32_t per = spdif ? 128u : 256u;
     const uint32_t div = (uint32_t)((SAI_CK_HZ + per / 2u * rate) / ((uint64_t)per * rate));   /* nearest */
     if (div < 1u || div > 63u) {
+        log_e("I2S: %lu Hz is out of the SAI divider's reach", (unsigned long)rate);
         return false;
     }
     const uint32_t hpf = hwPerFrame();
@@ -977,10 +988,12 @@ bool I2SClass::beginSai(bool tx, uint32_t rate, bool tdm, bool spdif)
     _ring = (uint16_t *)calloc(2u * _half, sizeof(uint16_t));
     _error = I2S_ERROR_MEMORY;
     if (!_ring) {
+        log_e("I2S: no memory for the %lu-byte buffer", (unsigned long)(4u * _half));
         return false;
     }
     _error = I2S_ERROR_STATE;
     if (!sai_owners[b ^ 1] && !ch32rv_irq_attach(CH32RV_IRQN_SAI, sai_irq, nullptr)) {
+        log_e("I2S: the SAI interrupt is taken");
         free(_ring);
         _ring = nullptr;
         return false;
@@ -1152,6 +1165,7 @@ void I2SClass::endSai()
 bool I2SClass::beginSai(bool, uint32_t, bool, bool)
 {
     _error = I2S_ERROR_PINS;
+    log_e("I2S: those pins are no SPI's I2S on this part");
     return false;
 }
 

@@ -13,8 +13,16 @@
 
 #if !CH32RV_HAS_SDIO
 
-bool SDIOBlockDevice::setPins(int, int, int, int, int, int, int, int, int, int) { return false; }
-bool SDIOBlockDevice::begin() { return false; }
+bool SDIOBlockDevice::setPins(int, int, int, int, int, int, int, int, int, int)
+{
+    log_e("SD_MMC: this series has no SDIO");
+    return false;
+}
+bool SDIOBlockDevice::begin()
+{
+    log_e("SD_MMC: this series has no SDIO");
+    return false;
+}
 void SDIOBlockDevice::end() {}
 bool SDIOBlockDevice::readBlocks(uint32_t, uint8_t *, uint32_t) { return false; }
 bool SDIOBlockDevice::writeBlocks(uint32_t, const uint8_t *, uint32_t) { return false; }
@@ -54,11 +62,13 @@ bool SDIOBlockDevice::setPins(int clk, int cmd, int d0, int d1, int d2, int d3, 
     for (uint8_t i = 0; i < 10; i++) {
         pin[i] = (int16_t)(i < 2 + width ? want[i] : -1);
         if (i < 2 + width && want[i] < 0) {
+            log_e("SD_MMC: %u data lines need d0..d%u all named", (unsigned)width, (unsigned)width - 1u);
             return false;   /* a gap: d1 without d2, d4 without d7 */
         }
     }
     uint8_t chosen[10];
     if (!ch32rv_sdio_pick(pads, PAD_COUNT, pin, (uint8_t)(2 + width), chosen)) {
+        log_e("SD_MMC: those pins are not an SDIO route of this part");
         return false;
     }
     memcpy(_pin, pin, sizeof _pin);
@@ -257,6 +267,8 @@ void SDIOBlockDevice::dmaStop() {}
 bool SDIOBlockDevice::readBlocks(uint32_t lba, uint8_t *buffer, uint32_t count)
 {
     if (_type == CARD_NONE || !count || lba >= _blocks || count > _blocks - lba) {
+        log_e("SD_MMC: read of %lu block(s) at %lu: %s", (unsigned long)count, (unsigned long)lba,
+              _type == CARD_NONE ? "no card (begin() first)" : "outside the card");
         return false;
     }
     const uint32_t address = _byteAddress ? lba * 512u : lba;
@@ -278,12 +290,18 @@ bool SDIOBlockDevice::readBlocks(uint32_t lba, uint8_t *buffer, uint32_t count)
     } else {
         _cpuBlocks += count;
     }
-    return waitTransferState(100) && ok;
+    ok = waitTransferState(100) && ok;
+    if (!ok) {
+        log_w("SD_MMC: read of %lu block(s) at %lu failed", (unsigned long)count, (unsigned long)lba);
+    }
+    return ok;
 }
 
 bool SDIOBlockDevice::writeBlocks(uint32_t lba, const uint8_t *buffer, uint32_t count)
 {
     if (_type == CARD_NONE || !count || lba >= _blocks || count > _blocks - lba) {
+        log_e("SD_MMC: write of %lu block(s) at %lu: %s", (unsigned long)count, (unsigned long)lba,
+              _type == CARD_NONE ? "no card (begin() first)" : "outside the card");
         return false;
     }
     const uint32_t address = _byteAddress ? lba * 512u : lba;
@@ -308,7 +326,11 @@ bool SDIOBlockDevice::writeBlocks(uint32_t lba, const uint8_t *buffer, uint32_t 
         _cpuBlocks += count;
     }
     /* programming: the card leaves the transfer state until it is done */
-    return waitTransferState(600) && ok;
+    ok = waitTransferState(600) && ok;
+    if (!ok) {
+        log_w("SD_MMC: write of %lu block(s) at %lu failed", (unsigned long)count, (unsigned long)lba);
+    }
+    return ok;
 }
 
 /* A command whose answer is a short data block (SD's CMD6 status, MMC's
@@ -447,6 +469,7 @@ bool SDIOBlockDevice::begin()
     const uint8_t width = _oneBit ? 1u : _pinWidth;
     _used = (uint8_t)(2u + width);
     if (!ch32rv_sdio_pick(pads, PAD_COUNT, _pin, _used, _chosen)) {
+        log_e("SD_MMC: no SDIO route for these pins on this part");
         return false;
     }
     ch32rv_sdio_pins_apply(pads, _chosen, _used);
@@ -509,23 +532,27 @@ bool SDIOBlockDevice::begin()
         }
     }
     if (!ready) {
+        log_w("SD_MMC: no card answered (%s)", type == CARD_MMC ? "MMC: CMD1 not ready" : "no card, or not powered");
         end();
         return false;
     }
 
     /* CID, then the relative card address. */
     if (!command(2, 0, RESP_LONG)) {
+        log_e("SD_MMC: the card did not send its CID (CMD2)");
         end();
         return false;
     }
     if (type == CARD_MMC) {
         _rca = 1;
         if (!commandR1(3, _rca << 16)) {
+            log_e("SD_MMC: the card refused its address (CMD3)");
             end();
             return false;
         }
     } else {
         if (!command(3, 0, RESP_SHORT)) {
+            log_e("SD_MMC: the card gave no address (CMD3)");
             end();
             return false;
         }
@@ -534,6 +561,7 @@ bool SDIOBlockDevice::begin()
 
     /* CSD: the capacity. RESP1 holds bits 127-96. */
     if (!command(9, _rca << 16, RESP_LONG)) {
+        log_e("SD_MMC: the card did not send its CSD (CMD9)");
         end();
         return false;
     }
@@ -544,10 +572,12 @@ bool SDIOBlockDevice::begin()
     }
     _blocks = type == CARD_MMC ? mmcCsdBlocks(csd) : sd_csd_blocks(csd);
     if (!commandR1(7, _rca << 16) || !waitTransferState(500)) {
+        log_e("SD_MMC: the card did not reach the transfer state (CMD7)");
         end();
         return false;
     }
     if (_byteAddress && !commandR1(16, 512)) {
+        log_e("SD_MMC: the card refused 512-byte blocks (CMD16)");
         end();
         return false;
     }
@@ -582,6 +612,7 @@ bool SDIOBlockDevice::begin()
         }
     }
     if (!_blocks) {
+        log_e("SD_MMC: the card's CSD gives no capacity");
         end();
         return false;
     }

@@ -69,9 +69,9 @@
   - V203 + OEP: 開いてから 3.2 秒何も出ず、3 行がまとめて届く。スケッチも 191 / 99 ms 止まる。
   - [ch32rv] に報告した（UART は探す間も流す、hart を止めずに探す、開いただけでリセットしない）。直した build はベンチで確かめる。
     再現のスケッチと道具は scratchpad の monlat/。
-- [ ] 残りのライブラリにログを入れる（黙って false / 0 を返して戻る所）: USB Device の begin() 以外 / Host、SD_MMC / FS、I2S、Network、
+- [ ] 残りのライブラリにログを入れる（黙って false / 0 を返して戻る所）: USB Device の begin() 以外 / Host、Network、
   CH32RV* の各ライブラリ（済: HardwareSerial、Wire、SPI、analogRead / analogWrite、pinMode、attachInterrupt、tone、Servo、
-  SoftwareSerial、SD、CAN、USBDevice.begin()）。失敗の理由が分かる文にし、スキャンのように普通に起きる失敗は Verbose にする。
+  SoftwareSerial、SD、CAN、USBDevice.begin()、SD_MMC、FS、I2S）。失敗の理由が分かる文にし、スキャンのように普通に起きる失敗は Verbose にする。
 - [ ] **SerialDMSeq の最初の行のかけら（[ch32rv] の依頼、2026-12-01）。** monitor がリセットせずに開くと、WCH-Link の attach が
   DATA0 / DATA1 を上書きし（e339e339 / 1ffff7f0）、最初の行の前に出しかけのかけらが付く（`tick tick 5027`）。SerialDMSeq が
   上書きされたフレームをどう扱うかを調べ、かけらを残さないようにできるか見る。ch32rv は手当てとして、リセットしないときは
@@ -94,7 +94,8 @@
     SET_REPORT の echo が 1000 往復で 990〜1000 成功（約 950 B/s、受信の CRC 誤り 0）。送受信の時刻は SysTick の絶対時刻
     （命令を数える 32 サイクルは配置で 30.18 にずれた）、返信は EOP から 118 サイクル、DATA を返したら割り込みの中で
     ACK を待つ、HSI はキープアライブで補正。RAM のコード約 1.2 KB（フラッシュに置くと間に合わない）。残り: PC が OUT の
-    DATA を約 30% 送り直す（トグルで捨てている。理由は未解明）、まれな Pipe / EIO（0.2〜0.5%）。
+    DATA を約 30% 送り直す（トグルで捨てている。理由は未解明）、Pipe / EIO（ビルドで 0.2〜5% と揺れる）。デバイスは STALL を
+    一度も返していない（数えた）ので、Pipe はハブの TT が作っているとみる。ハブを通らない口か、線を見られる台が要る。
   - **自動書き込みは出荷時のブートローダーのままではできない**（2026-12-01 に確かめた）。UIAPduino のブートローダー
     （BOOT 域 1920 B を読んで逆アセンブル）は、起動後に RSTSCKR の PINRSTF（bit 26）だけを見て、立っていなければすぐ
     アプリへ移る。アプリから BOOT_MODE を立ててソフトリセットしても（印を消しても消さなくても）、PD7（NRST）を GPIO で
