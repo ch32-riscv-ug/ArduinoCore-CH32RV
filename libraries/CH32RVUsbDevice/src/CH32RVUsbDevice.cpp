@@ -40,6 +40,7 @@ bool CH32RVUsbDevice::attach(CH32RVUsbDeviceFunction &f)
 {
     if (_started) {
         _error = CH32RVUsbDeviceError::AlreadyStarted;
+        log_e("USBDevice: functions are added before USBDevice.begin()");
         return false;
     }
     /* The instances of a class are numbered in attach order. */
@@ -55,6 +56,7 @@ bool CH32RVUsbDevice::attach(CH32RVUsbDeviceFunction &f)
     }
     if (same >= f._type.maxInstances) {
         _error = CH32RVUsbDeviceError::TooManyInstances;
+        log_e("USBDevice: too many instances of that function");
         return false;
     }
     f._instance = same;

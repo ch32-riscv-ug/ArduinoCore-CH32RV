@@ -104,6 +104,7 @@ bool CH32RVUsbDeviceMscFirmwareDisk::begin(const char *volumeLabel)
     _formatted = false;
     const uint32_t capacity = ch32rv_flash_staging_size();
     if (!_storage || _size < 8u * SECTOR || !capacity) {
+        log_e("USB firmware disk: no RAM for the disk, or no staging area in flash");
         return false;
     }
     const uint32_t rootSectors = (_rootEntryCount * 32u + SECTOR - 1u) / SECTOR;
@@ -152,6 +153,7 @@ bool CH32RVUsbDeviceMscFirmwareDisk::begin(const char *volumeLabel)
         }
     }
     if (!bestBytes) {
+        log_e("USB firmware disk: no FAT layout fits the RAM given");
         return false;
     }
     memset(_storage, 0, _ramSectors * SECTOR);
@@ -224,6 +226,7 @@ bool CH32RVUsbDeviceMscFirmwareDisk::addTextFile(const char *name, const char *t
 {
     char n[11];
     if (!_formatted || !text || !name83(name, n)) {
+        log_e("USB firmware disk: addTextFile(): begin() first, and an 8.3 name");
         return false;
     }
     const size_t length = strlen(text);
@@ -250,6 +253,7 @@ bool CH32RVUsbDeviceMscFirmwareDisk::addTextFile(const char *name, const char *t
 bool CH32RVUsbDeviceMscFirmwareDisk::attach(CH32RVUsbDeviceMsc &msc)
 {
     if (!_formatted) {
+        log_e("USB firmware disk: attach() before begin()");
         return false;
     }
     _msc = &msc;

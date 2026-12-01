@@ -14,6 +14,7 @@ CH32RVUsbDeviceMscRamDisk::CH32RVUsbDeviceMscRamDisk(uint8_t *storage, uint32_t 
 bool CH32RVUsbDeviceMscRamDisk::attach(CH32RVUsbDeviceMsc &msc)
 {
     if (!valid()) {
+        log_e("USB MSC RAM disk: no buffer or a bad size");
         return false;
     }
     msc.setStorage(this);
@@ -150,6 +151,7 @@ bool CH32RVUsbDeviceMscFatRamDisk::format(const char *volumeLabel)
 bool CH32RVUsbDeviceMscFatRamDisk::attach(CH32RVUsbDeviceMsc &msc)
 {
     if (!_blocks.valid()) {
+        log_e("USB MSC FAT RAM disk: no buffer or a bad size");
         return false;
     }
     msc.setStorage(this);
@@ -193,11 +195,13 @@ bool CH32RVUsbDeviceMscFatRamDisk::addFile(const char *name, const uint8_t *data
 {
     char fat[11];
     if (!normalizeName(name, fat) || !data || exists(name) || _nextRootEntry >= _rootEntryCount) {
+        log_e("USB MSC FAT RAM disk: addFile(%s): not an 8.3 name, no data, already there or the root is full", name ? name : "");
         return false;
     }
     uint16_t first = 0;
     size_t clusters = 0;
     if (!allocateClusters(size, &first, &clusters)) {
+        log_e("USB MSC FAT RAM disk: addFile(%s): no room for %lu bytes", name, (unsigned long)size);
         return false;
     }
     size_t left = size;

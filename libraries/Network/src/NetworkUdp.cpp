@@ -36,6 +36,7 @@ uint8_t NetworkUDP::begin(IPAddress a, uint16_t p)
     stop();
     _pcb = udp_new_ip_type(IPADDR_TYPE_V4);
     if (!_pcb) {
+        log_e("NetworkUDP: no UDP endpoint left (MEMP_NUM_UDP_PCB)");
         return 0;
     }
     ip_set_option(_pcb, SOF_BROADCAST);
@@ -44,6 +45,7 @@ uint8_t NetworkUDP::begin(IPAddress a, uint16_t p)
     if (udp_bind(_pcb, &addr, p) != ERR_OK) {
         udp_remove(_pcb);
         _pcb = nullptr;
+        log_e("NetworkUDP: port %u is in use", p);
         return 0;
     }
     _port = p;
@@ -65,6 +67,7 @@ uint8_t NetworkUDP::beginMulticast(IPAddress a, uint16_t p)
     ip4_addr_set_u32(&group, (uint32_t)a);
     if (igmp_joingroup(IP4_ADDR_ANY4, &group) != ERR_OK) {
         stop();
+        log_e("NetworkUDP: could not join the multicast group (IGMP)");
         return 0;
     }
     _multicast = (uint32_t)a;
@@ -108,6 +111,7 @@ int NetworkUDP::beginPacket(IPAddress ip, uint16_t port)
     if (!_tx) {
         _tx = static_cast<uint8_t *>(malloc(UDP_MAX_PAYLOAD));
         if (!_tx) {
+            log_e("NetworkUDP: no memory for the packet buffer");
             return 0;
         }
     }
@@ -144,6 +148,7 @@ size_t NetworkUDP::write(const uint8_t *buffer, size_t size)
 int NetworkUDP::endPacket()
 {
     if (!_tx || !_txPort) {
+        log_e("NetworkUDP: endPacket() without beginPacket()");
         return 0;
     }
     if (!_pcb && !begin(0)) {   /* sending without begin(): an ephemeral port */
@@ -151,6 +156,7 @@ int NetworkUDP::endPacket()
     }
     struct pbuf *p = pbuf_alloc(PBUF_TRANSPORT, _txLength, PBUF_RAM);
     if (!p) {
+        log_w("NetworkUDP: no memory for the %u-byte packet", (unsigned)_txLength);
         return 0;
     }
     memcpy(p->payload, _tx, _txLength);

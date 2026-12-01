@@ -48,6 +48,7 @@ bool NetworkInterface::config(IPAddress local, IPAddress gateway, IPAddress subn
 bool NetworkInterface::dnsIP(uint8_t dns_no, IPAddress ip)
 {
     if (dns_no >= 2) {
+        log_e("Network: there are two DNS servers (0 and 1)");
         return false;
     }
     _dns[dns_no] = (uint32_t)ip;
@@ -68,6 +69,7 @@ const char *NetworkInterface::getHostname() const
 bool NetworkInterface::setHostname(const char *hostname)
 {
     if (!hostname || strlen(hostname) >= sizeof _hostname) {
+        log_e("Network: the host name is empty or longer than %u", (unsigned)(sizeof _hostname - 1u));
         return false;
     }
     strcpy(_hostname, hostname);
@@ -175,6 +177,7 @@ static NetworkDhcpServer *(*dhcps_start)(struct netif *, uint32_t, uint8_t, uint
 bool NetworkInterface::dhcpServer(bool enable, uint8_t leases)
 {
     if (enable && (!_ip || !leases)) {
+        log_e("Network: the DHCP server needs a static address (config()) and leases above 0");
         return false;   /* the server needs a static address to hand out after */
     }
     dhcps_start = NetworkDhcpServer::start;
@@ -339,12 +342,14 @@ bool NetworkInterface::netifStart(const uint8_t mac[6], uint16_t mtu)
     }
     _netif = new struct netif;
     if (!_netif) {
+        log_e("Network: no memory for the interface");
         return false;
     }
     memset(_netif, 0, sizeof *_netif);
     if (!netif_add(_netif, IP4_ADDR_ANY4, IP4_ADDR_ANY4, IP4_ADDR_ANY4, this, init, ethernet_input)) {
         delete _netif;
         _netif = nullptr;
+        log_e("Network: lwIP did not take the interface");
         return false;
     }
     _netif->mtu = mtu;

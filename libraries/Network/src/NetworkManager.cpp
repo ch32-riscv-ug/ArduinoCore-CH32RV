@@ -53,10 +53,12 @@ int NetworkManager::hostByName(const char *aHostname, IPAddress &aResult, uint32
         return 1;
     }
     if (err != ERR_INPROGRESS) {
+        log_w("Network: %s did not resolve (no DNS server, or no link?)", aHostname);
         return 0;
     }
     ch32rv_net::waitFor([](void *a) { return static_cast<Lookup *>(a)->done; }, &lookup, timeoutMs);
     if (!lookup.found) {
+        log_w("Network: %s did not resolve in %lu ms", aHostname, (unsigned long)timeoutMs);
         return 0;
     }
     aResult = IPAddress(lookup.ip);
@@ -124,6 +126,7 @@ const char *NetworkManager::getHostname()
 bool NetworkManager::setHostname(const char *hostname)
 {
     if (!hostname || strlen(hostname) >= sizeof default_hostname) {
+        log_e("Network: the host name is empty or too long");
         return false;
     }
     strcpy(default_hostname, hostname);

@@ -121,12 +121,14 @@ bool CH32RVUsbAudioFunction::addFormat(CH32RVUsbAudioDirection d, const CH32RVUs
 {
     Stream &s = _streams[slot(d)];
     if (device().started() || !packetSize(format, d, false)) {
+        log_e("USB audio: formats are added before begin(), within the packet size");
         return false;
     }
     if (s.hasFormat) {
         /* Another rate of the same PCM shape. */
         if (format.channels != s.format.channels || format.bytesPerSample != s.format.bytesPerSample ||
             format.bitsPerSample != s.format.bitsPerSample) {
+            log_e("USB audio: a direction's formats share channels and sample size (only the rate differs)");
             return false;
         }
         for (uint8_t i = 0; i < s.rateCount; i++) {
@@ -135,6 +137,7 @@ bool CH32RVUsbAudioFunction::addFormat(CH32RVUsbAudioDirection d, const CH32RVUs
             }
         }
         if (s.rateCount >= RATES_MAX) {
+            log_e("USB audio: too many rates");
             return false;
         }
     } else {
@@ -267,6 +270,7 @@ bool CH32RVUsbAudioFunction::ring(uint8_t i, uint16_t packet, uint8_t *&buffer, 
 bool CH32RVUsbAudioFunction::begin()
 {
     if (!attached() || g_audio != this || !describable()) {
+        log_e("USB audio: begin() before the function is added to USBDevice (or a second audio function)");
         return false;
     }
     end();

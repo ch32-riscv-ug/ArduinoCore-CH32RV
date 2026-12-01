@@ -80,6 +80,7 @@ bool CH32RVUsbDeviceMscSdCard::begin(int ssPin, arduino::HardwareSPI &spi, uint3
     }
     if (r1 != 0x01) {
         deselect();
+        log_w("USB MSC SD card: no card answered (CMD0)");
         return false;
     }
     bool v2 = false;
@@ -90,6 +91,7 @@ bool CH32RVUsbDeviceMscSdCard::begin(int ssPin, arduino::HardwareSPI &spi, uint3
         }
         if (r7[2] != 0x01 || r7[3] != 0xAA) {
             deselect();
+            log_e("USB MSC SD card: the card refused the voltage range (CMD8)");
             return false;            /* voltage range not accepted */
         }
         v2 = true;
@@ -100,6 +102,7 @@ bool CH32RVUsbDeviceMscSdCard::begin(int ssPin, arduino::HardwareSPI &spi, uint3
         r1 = command(ACMD41, v2 ? 0x40000000u : 0);
         if ((uint32_t)(millis() - t0) > 1500) {
             deselect();
+            log_w("USB MSC SD card: the card did not become ready (ACMD41)");
             return false;
         }
     } while (r1 != 0);
@@ -113,6 +116,7 @@ bool CH32RVUsbDeviceMscSdCard::begin(int ssPin, arduino::HardwareSPI &spi, uint3
     }
     if (!_blockAddressing && command(CMD16, 512) != 0) {
         deselect();
+        log_e("USB MSC SD card: the card refused 512-byte blocks (CMD16)");
         return false;
     }
     /* Capacity from the CSD. */
@@ -132,6 +136,7 @@ bool CH32RVUsbDeviceMscSdCard::begin(int ssPin, arduino::HardwareSPI &spi, uint3
     }
     deselect();
     if (!ok) {
+        log_e("USB MSC SD card: the card's CSD could not be read");
         return false;
     }
     if ((csd[0] >> 6) == 1) {
@@ -152,6 +157,7 @@ bool CH32RVUsbDeviceMscSdCard::begin(int ssPin, arduino::HardwareSPI &spi, uint3
 bool CH32RVUsbDeviceMscSdCard::attach(CH32RVUsbDeviceMsc &msc)
 {
     if (!_mounted) {
+        log_e("USB MSC SD card: attach() before begin()");
         return false;
     }
     msc.setStorage(this);

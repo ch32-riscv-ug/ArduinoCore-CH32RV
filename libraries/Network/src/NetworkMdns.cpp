@@ -87,6 +87,7 @@ static void netif_changed(struct netif *n, bool up)
 bool NetworkMdns::begin(const char *hostName)
 {
     if (!hostName || !*hostName || strlen(hostName) > MDNS_LABEL_MAXLEN) {
+        log_e("MDNS: the host name is empty or longer than %u", (unsigned)MDNS_LABEL_MAXLEN);
         return false;
     }
     ch32rv_net::start();
@@ -127,6 +128,7 @@ void NetworkMdns::end()
 bool NetworkMdns::setInstanceName(const char *name)
 {
     if (!name || strlen(name) > MDNS_LABEL_MAXLEN) {
+        log_e("MDNS: the instance name is longer than %u", (unsigned)MDNS_LABEL_MAXLEN);
         return false;
     }
     strcpy(instance, name);
@@ -171,6 +173,7 @@ bool NetworkMdns::addService(const char *service, const char *proto, uint16_t po
     for (auto &s : services) {
         if (!s.used) {
             if (!label(s.service, sizeof s.service, service)) {
+                log_e("MDNS: the service name is not a valid label");
                 return false;
             }
             s.proto = (proto && strstr(proto, "udp")) ? DNSSD_PROTO_UDP : DNSSD_PROTO_TCP;
@@ -189,6 +192,7 @@ bool NetworkMdns::addService(const char *service, const char *proto, uint16_t po
             return true;
         }
     }
+    log_e("MDNS: no room for another service");
     return false;
 }
 
@@ -196,11 +200,13 @@ bool NetworkMdns::addServiceTxt(const char *service, const char *proto, const ch
 {
     Service *s = find(service, proto);
     if (!s || !key) {
+        log_e("MDNS: addServiceTxt() for a service not added, or no key");
         return false;
     }
     const size_t k = strlen(key), v = value ? strlen(value) : 0;
     const size_t item = k + (value ? 1 + v : 0);
     if (item > 63 || s->txtLength + 1 + item > sizeof s->txt) {
+        log_e("MDNS: the TXT item is over 63 bytes or the record is full");
         return false;
     }
     uint8_t *at = s->txt + s->txtLength;
@@ -400,6 +406,7 @@ int NetworkMdns::queryService(const char *service, const char *proto, uint32_t t
 {
     resultCount = 0;
     if (!running || !service || !proto) {
+        log_e("MDNS: queryService() before begin(), or no service / protocol");
         return 0;
     }
     char svc[MDNS_LABEL_MAXLEN + 2];
