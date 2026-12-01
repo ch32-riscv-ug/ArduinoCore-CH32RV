@@ -52,21 +52,21 @@
 
 /* The send queue: what write() leaves for the next frames. Full while a host is
  * present, write() waits for room at its pace; with no host, nothing waits. */
-#ifndef CH32RV_DMSEQ_TX_SIZE
-#define CH32RV_DMSEQ_TX_SIZE 64u
+#ifndef CH32RV_DMSEQ_TX_BUFFER_SIZE
+#define CH32RV_DMSEQ_TX_BUFFER_SIZE 64u
 #endif
 
 /* Room to park what the host has sent. A frame carries two bytes; the host is
  * held off (its frame is not taken, so it sends it again) while there is no
  * room for one. */
-#ifndef CH32RV_DMSEQ_RX_SIZE
-#define CH32RV_DMSEQ_RX_SIZE 16u
+#ifndef CH32RV_DMSEQ_RX_BUFFER_SIZE
+#define CH32RV_DMSEQ_RX_BUFFER_SIZE 16u
 #endif
 
-static_assert(CH32RV_DMSEQ_RX_SIZE >= 4u && CH32RV_DMSEQ_RX_SIZE <= 255u,
-              "CH32RV_DMSEQ_RX_SIZE must be between 4 and 255");
-static_assert(CH32RV_DMSEQ_TX_SIZE >= 8u && CH32RV_DMSEQ_TX_SIZE <= 255u,
-              "CH32RV_DMSEQ_TX_SIZE must be between 8 and 255");
+static_assert(CH32RV_DMSEQ_RX_BUFFER_SIZE >= 4u && CH32RV_DMSEQ_RX_BUFFER_SIZE <= 255u,
+              "CH32RV_DMSEQ_RX_BUFFER_SIZE must be between 4 and 255");
+static_assert(CH32RV_DMSEQ_TX_BUFFER_SIZE >= 8u && CH32RV_DMSEQ_TX_BUFFER_SIZE <= 255u,
+              "CH32RV_DMSEQ_TX_BUFFER_SIZE must be between 8 and 255");
 
 namespace arduino {
 
@@ -105,8 +105,8 @@ public:
     void tick(void) { if (!_busy) { pump(); } }
 
 private:
-    uint8_t _rx[CH32RV_DMSEQ_RX_SIZE];
-    uint8_t _tx[CH32RV_DMSEQ_TX_SIZE];
+    uint8_t _rx[CH32RV_DMSEQ_RX_BUFFER_SIZE];
+    uint8_t _tx[CH32RV_DMSEQ_TX_BUFFER_SIZE];
     volatile uint8_t _rx_head = 0;   /* read() takes from here */
     volatile uint8_t _rx_tail = 0;   /* the pump puts here */
     volatile uint8_t _tx_head = 0;   /* write() puts here */

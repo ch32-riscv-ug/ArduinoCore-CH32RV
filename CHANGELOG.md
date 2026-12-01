@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) The mailbox consoles' buffer-size macros follow Serial's names: CH32RV_DMSEQ_RX_BUFFER_SIZE / _TX_BUFFER_SIZE, CH32RV_DMDATA_RX_BUFFER_SIZE / _TX_BUFFER_SIZE, CH32RV_SDI_TX_BUFFER_SIZE (were ..._RX_SIZE / _TX_SIZE).
+- (JA) 郵便受けの経路のバッファの大きさのマクロを Serial と同じ名前の形にした: CH32RV_DMSEQ_RX_BUFFER_SIZE / _TX_BUFFER_SIZE、CH32RV_DMDATA_RX_BUFFER_SIZE / _TX_BUFFER_SIZE、CH32RV_SDI_TX_BUFFER_SIZE（前は ..._RX_SIZE / _TX_SIZE）。
 - (EN) Menu ids aligned before the release (FQBN options change): the pin menus are pin_usartN (pin_usart1 .. pin_usart10, no longer zero-padded, like pin_i2cN / pin_spiN), Core Debug Level is debuglevel (lower case like every other id). Labels: the chip's factory setting is marked "(factory)" everywhere (Flash / RAM Split said "(factory setting)"), and Core Debug Level's None is marked "(default)".
 - (JA) 正式リリースの前にメニューの id をそろえた（FQBN の option が変わる）: 端子のメニューは pin_usartN（pin_usart1〜pin_usart10。0 埋めをやめ、pin_i2cN / pin_spiN と同じ）、Core Debug Level は debuglevel（ほかの id と同じ小文字）。表示名: 石の出荷時の設定の印をどこも「(factory)」に（Flash / RAM Split は「(factory setting)」だった）、Core Debug Level の None に「(default)」を付けた。
 - (EN) USBDevice.begin() logs why it failed (already started, no USB device controller on the part or the one asked for missing, functions that do not fit the controller, the controller busy), next to the lastError() it sets (Core Debug Level).

@@ -52,12 +52,12 @@ ch32rv monitor --source dmseq
 入力は、sketchが出したフレームへのhostの答えにしか乗りません。ライブラリは常にフレームを
 出しておき(出力があればデータのフレーム、なければ空のフレーム)、呼び出しのたびに加えて
 SysTickの割込みで1 msごとにも郵便受けを見るので、sketchが何も呼ばなくても入力は届きます。
-`available()`・`read()`は16 byteのバッファ(`CH32RV_DMSEQ_RX_SIZE`)から取ります。次のフレームを
+`available()`・`read()`は16 byteのバッファ(`CH32RV_DMSEQ_RX_BUFFER_SIZE`)から取ります。次のフレームを
 置く場所がないときは受け取らず、hostが送り直すので、落ちることはありません。
 
 ## 知っておくとよいこと
 
-- **居ないhostを待ちません。** `write()`は64 byteのバッファ(`CH32RV_DMSEQ_TX_SIZE`)に積んで
+- **居ないhostを待ちません。** `write()`は64 byteのバッファ(`CH32RV_DMSEQ_TX_BUFFER_SIZE`)に積んで
   すぐ戻ります。hostの答えが続いている間(最後の答えから`CH32RV_DMSEQ_PRESENT_MS`、100 ms以内。
   待たずに時計で測るだけ)を「hostが居る」とします。居ない間は、書込みも積んであった分もすぐ
   捨てます。`alive()`がどちらかを返します。

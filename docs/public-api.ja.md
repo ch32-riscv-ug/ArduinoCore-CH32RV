@@ -27,7 +27,7 @@
 | 版と板 | `ARDUINO_ARCH_CH32RV`、`ARDUINO_<board>`、`CH32RV_SERIES_<series>`、`CH32RV_PART_<part>`、`CH32RV_FLASH_SIZE` / `CH32RV_RAM_SIZE`（選んだ品でスケッチが使える flash と RAM のバイト数。ANY はその系列でいちばん小さい品、V30x は RAM の分け方のメニューのとおり）、`CH32RV_VERSION`、`CH32RV_VERSION_VAL()` |
 | メニューで決まるもの | `CH32RV_RAMSPLIT_RAM_KB`（Flash / RAM Split の RAM の KB）、`F_CPU`（スケッチを動かすコアのクロック）、`CH32RV_HCLK_HZ`（周辺の回路とタイマーが数える HCLK。CH32H41x の V5F では CPU Clock の項目の V3F の数（既定で F_CPU 400 MHz に対して 100 MHz）、ほかでは F_CPU と同じ）、`CH32RV_RUN_V5F`（CH32H41x の CPU Core が V5F のとき 1） |
 | 機能を調べる | `CH32RV_HAS_UNIQUE_ID`、`CH32RV_HAS_VIO18`、`CH32RV_HAS_CRC_HARDWARE`、`CH32RV_RNG_BASE`、`CH32RV_USBPD_BASE`（休止できない系列は `CH32RV.lightSleep()` が `CH32RVSleepResult::Unsupported` を返す。マクロではない） |
-| 利用者が決める大きさや時間 | 各 README に書いたもの（`CH32RV_WIRE_BUFFER_SIZE`、`CH32RV_WIRE_TIMEOUT_US`、`CH32RV_DMSEQ_RX_SIZE`、`CH32RV_DMDATA_RX_SIZE` など）。スケッチより前に定義する（`build_opt.h`、ADR-0007） |
+| 利用者が決める大きさや時間 | 各 README に書いたもの（`CH32RV_WIRE_BUFFER_SIZE`、`CH32RV_WIRE_TIMEOUT_US`、`CH32RV_DMSEQ_RX_BUFFER_SIZE`、`CH32RV_DMDATA_RX_BUFFER_SIZE` など）。スケッチより前に定義する（`build_opt.h`、ADR-0007） |
 | ライブラリの定数 | 各ライブラリの README に書いたもの（`CH32RV_USB_HID_KEY_*` など） |
 
 ほかの `CH32RV_*`（`boards.txt` が渡すレジスタの番地、クロックの設定、内部の切り替えなど）は内部です。名前も値も、版で変わります。

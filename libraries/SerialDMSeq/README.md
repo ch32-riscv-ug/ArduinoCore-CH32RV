@@ -59,13 +59,13 @@ library keeps a frame posted all the time - a data frame while there is output,
 an empty one otherwise - and looks at the mailbox once a millisecond from the
 SysTick interrupt as well as in every call, so input comes in even while the
 sketch calls nothing. `available()` / `read()` take it from a 16-byte buffer
-(`CH32RV_DMSEQ_RX_SIZE`). With no room for the next frame it is not taken, and
+(`CH32RV_DMSEQ_RX_BUFFER_SIZE`). With no room for the next frame it is not taken, and
 the host sends it again - nothing is lost.
 
 ## Worth knowing
 
 - **It never waits for a host that is not there.** `write()` queues into a
-  64-byte buffer (`CH32RV_DMSEQ_TX_SIZE`) and returns. A host counts as present
+  64-byte buffer (`CH32RV_DMSEQ_TX_BUFFER_SIZE`) and returns. A host counts as present
   while its answers keep coming (the last within `CH32RV_DMSEQ_PRESENT_MS`,
   100 ms - measured, not waited for). With no host, writes and what is queued
   are dropped at once; `alive()` says which it is.

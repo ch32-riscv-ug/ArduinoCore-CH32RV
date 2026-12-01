@@ -53,7 +53,7 @@ The library keeps the mailbox busy for it - the next queued bytes, or the empty
 invitation for three more - and looks at it once a millisecond from the SysTick
 interrupt as well as in every call, so input comes in even while the sketch
 calls nothing. What arrives is parked in a 16-byte buffer
-(`CH32RV_DMDATA_RX_SIZE`), and the host is held off while there is no room for
+(`CH32RV_DMDATA_RX_BUFFER_SIZE`), and the host is held off while there is no room for
 another frame; `read()` makes room.
 
 ## Changing where printf() goes
@@ -70,7 +70,7 @@ Only **stdio** follows. The name `Serial` is fixed at compile time, so
 ## Worth knowing
 
 - **It never waits for a host that is not there.** `write()` queues into a
-  64-byte buffer (`CH32RV_DMDATA_TX_SIZE`) and returns. A host counts as present
+  64-byte buffer (`CH32RV_DMDATA_TX_BUFFER_SIZE`) and returns. A host counts as present
   while it keeps taking what is left (the last within `CH32RV_DMDATA_PRESENT_MS`,
   100 ms - measured, not waited for). With no host, writes and the queue are
   dropped at once; `alive()` says which it is.

@@ -46,11 +46,11 @@
 #endif
 
 /* The send queue: small, to keep SerialSDI the lightest console. */
-#ifndef CH32RV_SDI_TX_SIZE
-#define CH32RV_SDI_TX_SIZE 32u
+#ifndef CH32RV_SDI_TX_BUFFER_SIZE
+#define CH32RV_SDI_TX_BUFFER_SIZE 32u
 #endif
-static_assert(CH32RV_SDI_TX_SIZE >= 8u && CH32RV_SDI_TX_SIZE <= 255u,
-              "CH32RV_SDI_TX_SIZE must be between 8 and 255");
+static_assert(CH32RV_SDI_TX_BUFFER_SIZE >= 8u && CH32RV_SDI_TX_BUFFER_SIZE <= 255u,
+              "CH32RV_SDI_TX_BUFFER_SIZE must be between 8 and 255");
 
 namespace arduino {
 
@@ -85,7 +85,7 @@ public:
     void tick(void) { if (!_busy) { pump(); } }
 
 private:
-    uint8_t _tx[CH32RV_SDI_TX_SIZE];
+    uint8_t _tx[CH32RV_SDI_TX_BUFFER_SIZE];
     volatile uint8_t _tx_head = 0;
     volatile uint8_t _tx_tail = 0;
     bool _started = false;

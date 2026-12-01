@@ -48,7 +48,7 @@ OSごとの手順は[docs/debug-output.ja.md](../../docs/debug-output.ja.md)に�
 hostは**レジスタから何かを取り出した後にしか**書き込みません。ライブラリは郵便受けを常に
 埋めておき(積んである次のbyteか、次の3 byteを促す空の招待)、呼び出しのたびに加えてSysTickの
 割込みで1 msごとにも見るので、sketchが何も呼ばなくても入力は届きます。届いた分は16 byteの
-バッファ(`CH32RV_DMDATA_RX_SIZE`)に置き、次のフレームを置く場所がない間はhostを止めます。
+バッファ(`CH32RV_DMDATA_RX_BUFFER_SIZE`)に置き、次のフレームを置く場所がない間はhostを止めます。
 `read()`で場所が空きます。
 
 ## printf()の出力先を変える
@@ -64,7 +64,7 @@ ch32rv_set_stdout(nullptr);         // 捨てる
 
 ## 知っておくとよいこと
 
-- **居ないhostを待ちません。** `write()`は64 byteのバッファ(`CH32RV_DMDATA_TX_SIZE`)に積んで
+- **居ないhostを待ちません。** `write()`は64 byteのバッファ(`CH32RV_DMDATA_TX_BUFFER_SIZE`)に積んで
   すぐ戻ります。hostが置いたものを取り続けている間(最後に取ってから`CH32RV_DMDATA_PRESENT_MS`、
   100 ms以内。待たずに時計で測るだけ)を「hostが居る」とします。居ない間は、書込みも積んであった
   分もすぐ捨てます。`alive()`がどちらかを返します。

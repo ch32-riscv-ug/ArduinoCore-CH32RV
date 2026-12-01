@@ -94,7 +94,7 @@ not follow, so `Serial.println()` still goes where it always did.
 
 - **It never waits for a host that is not there.** The vendor's implementation
   waits forever for the probe to take a frame. This one queues into a 32-byte
-  buffer (`CH32RV_SDI_TX_SIZE`) and returns; the next frame goes up when the
+  buffer (`CH32RV_SDI_TX_BUFFER_SIZE`) and returns; the next frame goes up when the
   probe has taken the last, looked at in every call and once a millisecond from
   the SysTick interrupt. The host never answers, so it counts as present while
   it takes what is left within `CH32RV_SDI_PRESENT_MS` (100 ms); with none,
