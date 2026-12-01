@@ -76,8 +76,14 @@
 - [ ] README の入口（インストール → 最初の書き込み → 困ったとき）を、初めての人の目で読み直す。
 - [x] 困ったときの節を作る（2026-12-02、docs/troubleshooting.ja.md。README と docs の一覧から）: 読み出し保護（Remove Read Protection Before Sketch Upload）、BOOT キーと WAIT_FOR_BOOT、BOOT の間は
   ch32rv-app の口が無いこと、Linux の権限（udev）、デバッグの端子を手放したあとの戻し方、出荷時に保護された板（PPVision CH32X035）。
-- [ ] 英訳の対のずれを確かめる（`python3 tools/docs/pairdiff.py .`）。
-- [ ] ライセンス: 同梱しているベンダーのコード（EVT 由来のヘッダーなど）と外部のコードの表記と、LICENSE / NOTICE を確かめる。
+- [x] 英訳の対のずれを確かめる（`python3 tools/docs/pairdiff.py .`）。2026-12-02: 21 の対で差が出たが、全部がコードの中の訳した
+  言葉（`<bytes>` と `<バイト数>` など）か、日本語版を正とする tests/TEST_PLAN.md の英語の要約で、中身のずれは無い。
+- [x] ライセンス: 同梱しているベンダーのコード（EVT 由来のヘッダーなど）と外部のコードの表記と、LICENSE / NOTICE を確かめる。
+  2026-12-02: WCH の著作権表示のあるファイルは無い（EVT 由来のコードは書き直して入れていない）。外部のコードは ArduinoCore-API・
+  FatFs・lwIP・Mbed TLS・TinyUSB 由来の CDC の手順・rv003usb で、全部 README の表にある。lwIP と Mbed TLS の公開ヘッダーの場所
+  （lwip/・netif/・mbedtls/・psa/・tf-psa-crypto/・extras/mbedtls-config-check/）を表に足した。vendor の 4 つの検証（fatfs・
+  lwip・mbedtls の --check、check_api_sync）は一致。配布のアーカイブには各ライセンスのファイルと LICENSE、bootloaders/ が入る
+  （gen_index の build_archive で確かめた）。
 - [ ] CHANGELOG の正式版の節（何を約束するか、前の版からの移行の注意）を書く。
 
 ## 要望（2026-11-30 ユーザー）
