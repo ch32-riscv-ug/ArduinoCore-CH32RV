@@ -273,10 +273,12 @@ bool CH32RVLowPowerTimer::begin(CH32RVLowPowerTimerClock clock, uint8_t divider)
         presc++;
     }
     if ((1u << presc) != divider || !clock_on(clock)) {
+        log_e("CH32RVLowPowerTimer: the divider is a power of two 1..128, and the clock must run (LSE fitted?)");
         return false;
     }
     _encoder = false;
     if (!open(CFGR_CLKSEL((uint32_t)clock) | CFGR_PRESC(presc))) {
+        log_e("CH32RVLowPowerTimer: no such LPTIM on this part, or another instance has it");
         return false;
     }
     _hz = clock_hz(clock) >> presc;
@@ -287,16 +289,19 @@ bool CH32RVLowPowerTimer::beginCounter(int pin, PinStatus edge, bool asynchronou
 {
     const uint8_t pol = edge == FALLING ? 1u : edge == CHANGE ? 2u : 0u;
     if ((asynchronous && pol == 2u) || (!asynchronous && !clock_on(clock))) {
+        log_e("CH32RVLowPowerTimer: %s", asynchronous ? "asynchronous counting takes one edge" : "the clock does not run");
         return false;
     }
     _encoder = false;
     const uint32_t cfgr = asynchronous ? (CFGR_CKSEL | CFGR_CKPOL(pol))
                                        : (CFGR_COUNTMODE | CFGR_CKPOL(pol) | CFGR_CLKSEL((uint32_t)clock));
     if (!open(cfgr)) {
+        log_e("CH32RVLowPowerTimer: no such LPTIM on this part, or another instance has it");
         return false;
     }
     if (!pad(pin, 0)) {
         end();
+        log_e("CH32RVLowPowerTimer: that pin is no LPTIM input");
         return false;
     }
     _hz = 0;
@@ -306,14 +311,17 @@ bool CH32RVLowPowerTimer::beginCounter(int pin, PinStatus edge, bool asynchronou
 bool CH32RVLowPowerTimer::beginEncoder(int pinA, int pinB, CH32RVLowPowerTimerClock clock)
 {
     if (!clock_on(clock)) {
+        log_e("CH32RVLowPowerTimer: the clock does not run");
         return false;
     }
     _encoder = true;
     if (!open(CFGR_ENC | CFGR_CKPOL(2) | CFGR_CLKSEL((uint32_t)clock))) {
+        log_e("CH32RVLowPowerTimer: no such LPTIM on this part, or another instance has it");
         return false;
     }
     if (!pad(pinA, 0) || !pad(pinB, 1)) {
         end();
+        log_e("CH32RVLowPowerTimer: those pins are no LPTIM inputs 1 and 2");
         return false;
     }
     _hz = 0;
@@ -388,6 +396,7 @@ bool CH32RVLowPowerTimer::output(int pin, bool inverted)
 bool CH32RVLowPowerTimer::start()
 {
     if (_index < 0) {
+        log_e("CH32RVLowPowerTimer: start() before begin()");
         return false;
     }
     const uint32_t b = instances[_index].base;
@@ -398,6 +407,7 @@ bool CH32RVLowPowerTimer::start()
 bool CH32RVLowPowerTimer::startOnce()
 {
     if (_index < 0) {
+        log_e("CH32RVLowPowerTimer: startOnce() before begin()");
         return false;
     }
     const uint32_t b = instances[_index].base;

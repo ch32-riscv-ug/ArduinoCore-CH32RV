@@ -112,9 +112,11 @@ bool CH32RVOpamp::begin(int positivePin, int negativePin, int outPin)
 #if defined(CH32RV_OPA_READY)
     uint8_t p, n, o = 0;
     if (outPin < 0 && !firstOut(_unit, outPin)) {
+        log_e("CH32RVOpamp: this OPA has no output pin");
         return false;
     }
     if (!select(positivePin, ROLE_P, p) || !select(negativePin, ROLE_N, n) || !select(outPin, ROLE_OUT, o)) {
+        log_e("CH32RVOpamp: those pins are not this OPA's inputs and output");
         return false;
     }
     analogPad(outPin);
@@ -129,6 +131,7 @@ bool CH32RVOpamp::begin(int positivePin, int negativePin, int outPin)
     (void)positivePin;
     (void)negativePin;
     (void)outPin;
+    log_e("CH32RVOpamp: this series has no OPA");
     return false;
 #endif
 }
@@ -137,19 +140,23 @@ bool CH32RVOpamp::beginPga(int positivePin, uint8_t gain, int outPin)
 {
 #if defined(CH32RV_OPA_READY)
     if (L.fb == NONE || _unit < 1u || _unit > L.units || !L.minGain[_unit - 1u]) {
+        log_e("CH32RVOpamp: this OPA has no internal gain (PGA)");
         return false;
     }
     uint8_t step = 0;
     for (unsigned g = L.minGain[_unit - 1u]; g != gain; g <<= 1) {
         if (++step > 3u) {
+            log_e("CH32RVOpamp: gain %u is none of this OPA's four", (unsigned)gain);
             return false;                              /* four gains, doubling */
         }
     }
     uint8_t p, o = 0;
     if (outPin < 0 && !firstOut(_unit, outPin)) {
+        log_e("CH32RVOpamp: this OPA has no output pin");
         return false;
     }
     if (!select(positivePin, ROLE_P, p) || !select(outPin, ROLE_OUT, o)) {
+        log_e("CH32RVOpamp: those pins are not this OPA's input and output");
         return false;
     }
     analogPad(outPin);
@@ -165,6 +172,7 @@ bool CH32RVOpamp::beginPga(int positivePin, uint8_t gain, int outPin)
     (void)positivePin;
     (void)gain;
     (void)outPin;
+    log_e("CH32RVOpamp: this series has no OPA");
     return false;
 #endif
 }

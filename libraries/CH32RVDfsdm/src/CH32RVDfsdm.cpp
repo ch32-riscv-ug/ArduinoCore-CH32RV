@@ -111,6 +111,7 @@ bool CH32RVDfsdm::begin(int clockPin, int dataPin, uint32_t clockHz, uint16_t ov
     end();
     if (_filter > 1 || owners[_filter] || clockHz == 0 || oversample < 1 || oversample > 1024 || order > 5 ||
         integrator < 1 || integrator > 256) {
+        log_e("CH32RVDfsdm: filter 0 / 1 already begun, or an argument out of range (oversample 1..1024, order 0..5, integrator 1..256)");
         return false;
     }
     /* The pad's channel; when the other filter has it, the other channel
@@ -118,6 +119,7 @@ bool CH32RVDfsdm::begin(int clockPin, int dataPin, uint32_t clockHz, uint16_t ov
      * microphones on one line, one on each edge. */
     const int8_t pins_of = find(dataPin, 2) ? 0 : find(dataPin, 3) ? 1 : -1;
     if (pins_of < 0) {
+        log_e("CH32RVDfsdm: the data pin is no DFSDM input");
         return false;
     }
     const CH32RVDfsdm *other = owners[_filter ^ 1u];
@@ -126,10 +128,12 @@ bool CH32RVDfsdm::begin(int clockPin, int dataPin, uint32_t clockHz, uint16_t ov
         channel = (int8_t)(pins_of ^ 1);
     }
     if (other && other->_channel == channel) {
+        log_e("CH32RVDfsdm: the other filter uses that channel");
         return false;
     }
     const bool internal = find(clockPin, 4) != nullptr;
     if (!internal && !find(clockPin, (uint8_t)pins_of)) {
+        log_e("CH32RVDfsdm: the clock pin does not go with that data pin");
         return false;
     }
     /* The full scale: F ^ N x I (FastSinc 2 F ^ 2 x I), within the 32 bits
@@ -140,6 +144,7 @@ bool CH32RVDfsdm::begin(int clockPin, int dataPin, uint32_t clockHz, uint16_t ov
     }
     full *= integrator;
     if (full > 0x7FFFFFFFull) {
+        log_e("CH32RVDfsdm: oversample x integrator x the filter order is too large for 31 bits");
         return false;
     }
     uint8_t shift = 0;
@@ -154,12 +159,14 @@ bool CH32RVDfsdm::begin(int clockPin, int dataPin, uint32_t clockHz, uint16_t ov
         div = (CH32RV_HCLK_HZ + clockHz - 1u) / clockHz;
         div = div < 2u ? 1u : div > 256u ? 255u : div - 1u;
         if (users && now && now != div) {
+            log_e("CH32RVDfsdm: the other filter runs CKOUT at another rate");
             return false;   /* the other filter runs CKOUT at another rate */
         }
         hz = CH32RV_HCLK_HZ / (div + 1u);
     }
     int32_t *ring = static_cast<int32_t *>(malloc(_size * sizeof(int32_t)));
     if (!ring) {
+        log_e("CH32RVDfsdm: no memory for the buffer");
         return false;
     }
     if (!users) {
@@ -169,6 +176,7 @@ bool CH32RVDfsdm::begin(int clockPin, int dataPin, uint32_t clockHz, uint16_t ov
     }
     if (!pad(clockPin, internal ? 4 : (uint8_t)pins_of, internal) || !pad(dataPin, (uint8_t)(2 + pins_of), false)) {
         free(ring);
+        log_e("CH32RVDfsdm: the pins could not be set");
         return false;
     }
     _ring = ring;
@@ -223,6 +231,7 @@ bool CH32RVDfsdm::begin(int clockPin, int dataPin, uint32_t clockHz, uint16_t ov
     _begun = true;
     if (!ch32rv_irq_attach(_filter ? CH32RV_IRQN_DFSDM1 : CH32RV_IRQN_DFSDM0, on_irq, this)) {
         end();
+        log_e("CH32RVDfsdm: its interrupt is taken");
         return false;
     }
     CR1(_filter) |= CR1_RSWSTART;
@@ -372,7 +381,11 @@ int32_t CH32RVDfsdm::maximum() { return 0; }
 int32_t CH32RVDfsdm::minimum() { return 0; }
 bool CH32RVDfsdm::setShortCircuit(uint8_t) { return false; }
 bool CH32RVDfsdm::shortCircuit() { return false; }
-bool CH32RVDfsdm::begin(int, int, uint32_t, uint16_t, uint8_t, uint16_t) { return false; }
+bool CH32RVDfsdm::begin(int, int, uint32_t, uint16_t, uint8_t, uint16_t)
+{
+    log_e("CH32RVDfsdm: this series has no DFSDM");
+    return false;
+}
 void CH32RVDfsdm::end() {}
 int CH32RVDfsdm::available() const { return 0; }
 int32_t CH32RVDfsdm::read() { return 0; }
