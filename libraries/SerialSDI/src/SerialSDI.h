@@ -98,7 +98,7 @@ private:
     volatile uint8_t _tx_head = 0;
     volatile uint8_t _tx_tail = 0;
     bool _started = false;
-    bool _left = false;              /* a frame is in data0, not taken yet */
+    volatile bool _left = false;     /* a frame is in data0, not taken yet */
     enum : uint8_t { HOST_ABSENT, HOST_PRESENT, HOST_UNSURE };
     volatile uint8_t _state = HOST_ABSENT; /* present: took what was left within CH32RV_SDI_PRESENT_MS */
     uint32_t _unsure_ms = 0;         /* HOST_UNSURE: since when something waited */

@@ -71,6 +71,7 @@ void CH32RVSerialDMSeq::post(const uint8_t *p, uint8_t n, bool dropped)
     }
     b[1 + n] = crc8(b, (uint8_t)(1 + n));
     _long = n >= 3;
+    _data_posted = n != 0;
     _w0 = (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) |
           ((uint32_t)b[3] << 24);
     _w1 = (uint32_t)b[4] | ((uint32_t)b[5] << 8) | ((uint32_t)b[6] << 16) |
@@ -153,6 +154,7 @@ void CH32RVSerialDMSeq::pump(void)
     }
     if (answered) {
         _posted = false;
+        _data_posted = false;
         _syn = false;
         _s ^= 1u;
         _answer_ms = now;
@@ -287,11 +289,28 @@ int CH32RVSerialDMSeq::read(void)
     return c;
 }
 
-/* Never waits: one look, so what is queued starts moving. */
+/* While a host is present, waits until what is queued has gone and the host
+ * has taken the last data frame - at the host's pace, as Serial.flush() waits
+ * for the wire. With no host, or one not known yet, it returns at once. The
+ * wait ends, as write()'s does, when CH32RV_DMSEQ_PRESENT_MS of polls pass
+ * with no progress (counted in polls: interrupts may be masked). */
 void CH32RVSerialDMSeq::flush(void)
 {
-    if (_started) {
+    if (!_started) {
+        return;
+    }
+    pump_call();
+    const uint32_t limit = (uint32_t)((uint64_t)F_CPU / 1000u / 8u * CH32RV_DMSEQ_PRESENT_MS);
+    uint32_t spins = 0;
+    uint8_t tail = _tx_tail;
+    while (_state == HOST_PRESENT && (_tx_tail != _tx_head || _data_posted)) {
         pump_call();
+        if (_tx_tail != tail) {
+            tail = _tx_tail;
+            spins = 0;
+        } else if (++spins >= limit) {
+            _state = HOST_ABSENT;      /* gone, though millis() did not say so */
+        }
     }
 }
 

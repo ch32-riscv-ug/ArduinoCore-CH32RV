@@ -125,6 +125,7 @@ private:
     bool _posted = false;            /* a frame is in data0, not answered yet */
     bool _syn = true;                /* no valid answer since begin() */
     bool _long = false;              /* the posted frame reaches data1 */
+    volatile bool _data_posted = false; /* the posted frame carries data (flush() waits for it) */
     enum : uint8_t { HOST_ABSENT, HOST_PRESENT, HOST_UNSURE };
     volatile uint8_t _state = HOST_ABSENT; /* present: answered within CH32RV_DMSEQ_PRESENT_MS */
     uint32_t _unsure_until = 0;      /* HOST_UNSURE until then */

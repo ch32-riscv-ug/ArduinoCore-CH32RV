@@ -83,7 +83,7 @@ the host sends it again - nothing is lost.
 - **A cut line is marked.** The first data frame after bytes were dropped
   carries D (bit 6), and frames end where the bytes went, so the host can break
   the line exactly there instead of gluing a fragment to the next one.
-- `flush()` does not wait; it only lets the queue start moving.
+- `flush()` waits, while a host is present, until what is queued has gone and the host has taken the last data - at the host's pace, as `Serial.flush()` waits for the wire. With no host, or one not known yet, it returns at once.
 - The look once a millisecond costs about 4 us of interrupt time; with
   interrupts masked it does not run, and the calls themselves move things on.
 - **It keeps more state than SerialDMDATA.** The CRC uses a small table.

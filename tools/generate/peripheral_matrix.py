@@ -186,7 +186,7 @@ STATUS = {
     "RCC (クロック)": ("一部実装", "F_CPU",
         "HSI(とHSI由来PLL)。ビルド時にCPU Clockのメニューで選ぶ(項目名に使えるものを書く。取得は`getCpuFrequencyMhz()`/`getApbFrequency()`、実行中に変えるAPIは無い)"
         "。既定はV103 72 MHz、V20x/V30x 144 MHz、X033/X035 48 MHz、V00x/M007 24 MHz、L103/M103 96 MHz(L103C8T6をLinkEで実機確認、"
-        "2026-11-12。OEPのRP2350プローブは72/96 MHzのL103に接続できず、プローブ側で直す)、M030 72 MHz・V205 160 MHz(実機で確認してEVTの既定に)。X315は240 MHz(20 MHzも選べる。"
+        "2026-11-12。OEPのプローブ（P4X、0.0.67）も72/96 MHzのL103に接続できる、2026-12-01)、M030 72 MHz・V205 160 MHz(実機で確認してEVTの既定に)。X315は240 MHz(20 MHzも選べる。"
         "HSIからUSBHS PLL、EVTの手順の順に書く。X315MCU6で実機確認)。既定は、実機で動いた中で一番速く、USBのある系列ではUSBも使えるもの。V20x/V30xの120/144 MHzでは、"
         "ADCが14 MHzを超えないようAPB2を1/2にする(USART1・SPI1・ADCのクロックが半分になる。APB2のタイマーはHCLKのまま。internal/ch32rv_bus_clock.h)"
         "。このときだけ、その計算で100〜130 B増える。V208/V203RBのEthernetは120か60 MHz。X305はX315と同じ項目(240 MHzが既定。実機で未確認)。H415/H416/H417の項目はV5FとV3F(HCLK)"

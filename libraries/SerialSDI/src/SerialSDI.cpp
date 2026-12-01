@@ -195,10 +195,29 @@ void CH32RVSerialSDI::end()
     _state = HOST_ABSENT;
 }
 
+/* While a host is present, waits until what is queued has gone and the host
+ * has taken the last frame - at the host's pace, as Serial.flush() waits for
+ * the wire. With no host, or one not known yet, it returns at once. The wait
+ * ends when CH32RV_SDI_PRESENT_MS of polls pass with no progress. */
 void CH32RVSerialSDI::flush(void)
 {
-    if (_started) {
+    if (!_started) {
+        return;
+    }
+    pump_call();
+    const uint32_t limit = (uint32_t)((uint64_t)F_CPU / 1000u / 8u * CH32RV_SDI_PRESENT_MS);
+    uint32_t spins = 0;
+    uint8_t tail = _tx_tail;
+    while (_state == HOST_PRESENT && (_tx_tail != _tx_head || _left)) {
         pump_call();
+        if (_tx_tail != tail) {
+            tail = _tx_tail;
+            spins = 0;
+        } else if (++spins >= limit) {
+            _busy = true;
+            gone();
+            _busy = false;
+        }
     }
 }
 

@@ -811,11 +811,13 @@ _V20X_CLOCKS = [("144", 144, 144, "144MHz (USB)"), ("96", 96, 96, "96MHz (USB)")
 _V30X_CLOCKS = [("144", 144, 144, "144MHz (USB FS and HS)"), ("96", 96, 96, "96MHz (USB FS and HS)"),
                 ("72", 72, 72, "72MHz (no USB FS)"), ("48", 48, 48, "48MHz (USB FS and HS)"),
                 ("8", 8, 8, "8MHz (HSI, lowest power, no USB FS)")]
-_V00X_CLOCKS = [("24", 24, 24, "24MHz"), ("48", 48, 48, "48MHz"),
+# V00x / M007: 48 MHz (HSI x 2), the EVTs' default; 24 MHz is HSI alone. 24 MHz stayed the default from the
+# fixed clock before this menu (2026-10-22) until 2026-12-01, when the rule above caught up with it.
+_V00X_CLOCKS = [("48", 48, 48, "48MHz"), ("24", 24, 24, "24MHz"),
                 ("8", 24, 8, "8MHz (lowest power)")]
-# L103 / M103: 96 MHz. A WCH-LinkE attaches to the part at 96 / 72 / 48 MHz;
-# the OEP RP2350 probe cannot at 72 / 96 MHz (2026-10-22, a probe-side fault
-# the OEP project is to fix), so the bench runs its OEP L103 at 48 MHz.
+# L103 / M103: 96 MHz. A WCH-LinkE attaches to the part at 96 / 72 / 48 MHz, and
+# so does the OEP probe (P4X, 0.0.67, 2026-12-01: flash 20 times over images at
+# 72 / 96 MHz); the RP2350 probe could not on 2026-10-22, not checked since.
 _L103_CLOCKS = [("96", 96, 96, "96MHz (USB, not checked)"), ("72", 72, 72, "72MHz (USB, not checked)"),
                 ("48", 48, 48, "48MHz (USB, not checked)"), ("8", 8, 8, "8MHz (HSI, lowest power, no USB)")]
 _X035_CLOCKS = [("48", 48, 48, "48MHz (USB)"), ("24", 48, 24, "24MHz (USB not checked)"),

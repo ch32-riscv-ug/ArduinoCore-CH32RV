@@ -129,6 +129,7 @@ private:
     uint32_t _repost_ms = 0;
     bool _resync = false;            /* bytes of a line were dropped: skip to its end */
     bool _dm_live = false;           /* data0 kept what we wrote (the debug module is active) */
+    volatile bool _data_left = false; /* the word left carries data (flush() waits for it) */
 
     uint8_t rx_used(void) const;
     uint8_t tx_used(void) const;

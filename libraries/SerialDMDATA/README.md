@@ -90,7 +90,7 @@ Only **stdio** follows. The name `Serial` is fixed at compile time, so
 - A debug module that is not active (a WCH-LinkE lets it go between sessions)
   keeps nothing and reads 0; the library reads its word back right after
   leaving it and takes a 0 there as "no host", not as the host's answer.
-- `flush()` does not wait. The look once a millisecond costs a few microseconds
+- `flush()` waits, while a host is present, until what is queued has gone and the host has taken the last data - at the host's pace, as `Serial.flush()` waits for the wire. With no host, or one not known yet, it returns at once. The look once a millisecond costs a few microseconds
   of interrupt time.
 - **The address differs per family** (`0xE00000F4` on V2, `0xE0000340` on most
   V3, `0xE0000380` on V4 and V103). The board states it, from

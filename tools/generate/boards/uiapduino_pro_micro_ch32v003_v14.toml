@@ -16,11 +16,8 @@ part_label = "CH32V003F4U6 (fixed on UIAPduino V1.4)"
 #              whole chip nor turn read protection off (tests/unit/test_ch32rv_recipes.py).
 drop_menus = ["clocksrc", "resetpin", "erase", "unprotect"]
 
-# Menu defaults that differ from the generic board.
-#   clock 48 - the board's software USB (low speed) needs 48 MHz; the factory bootloader runs the
-#              part at 48 MHz too.
-[defaults]
-clock = "48"
+# Menu defaults that differ from the generic board: none. (CPU Clock's 48 MHz, which the board's
+# software USB needs and its factory bootloader runs at, is the generic board's default too.)
 
 # Properties set or replaced (written without the board id).
 [set]

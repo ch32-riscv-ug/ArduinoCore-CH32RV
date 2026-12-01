@@ -112,6 +112,7 @@ not follow, so `Serial.println()` still goes where it always did.
   `Serial` waits for the wire; if it goes away meanwhile, the rest is dropped.
   While a host is not known yet, a full queue does not wait: the rest is
   dropped, and so is the part of that line still queued.
+- `flush()` waits, while a host is present, until what is queued has gone and the host has taken the last data - at the host's pace, as `Serial.flush()` waits for the wire. With no host, or one not known yet, it returns at once.
 - A debug module that is not active (a WCH-LinkE lets it go between sessions)
   keeps nothing and reads 0, which looks like a frame taken; the library reads
   its frame back right after leaving it and takes a 0 there as "no host".

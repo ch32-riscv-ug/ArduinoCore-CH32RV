@@ -57,6 +57,9 @@
   流す」と同じ）。WireSkein の NG と unchecked を全部見る。
 - [ ] 残っている揺れを、直すか既知の問題として文書に書くかを決める: V006 の timerPulseIn（-49）、V006 の SoftSPI の先頭のビット、
   DHCP の試験、ユニット試験の流し直すと通る失敗、P4X の I2C の相手が 1 ビット早い件（[oep] 待ち）、X035 の S3 の host-media。
+  - V006 の uart の test_uart_formats: 1 Mbaud 8N1 で 16 バイトのうち 1 バイトを取りこぼした（2026-12-01、48 MHz、4 回中 1 回。
+    WireSkein の判定は全部 ok で、線の上は正しい）。24 MHz の頃の全台試験では通っていた。SysTick の 1 ms ごとのコンソールの
+    見回り（約 4 µs）が USART の受信の割り込みと同じ優先度で重なる影響かを測る。
   - ユニット試験の例: `unit/network/test_network_host.py::test_lossy_link[4]`（パケットの欠けと入れ替わりを模した線で TCP）。
     2026-12-01 の全体の実行で 1 回落ち、その後の 11 回は通った。1 回の時間が 1〜7 分とばらつき、ほかのセッションのビルドで
     PC が重いときの時間切れとみる。落ちたときの詳しい出力は残っていない（次に落ちたら -x と全出力で取る）。
@@ -72,6 +75,9 @@
 - [x] ch32rv のエラーの文言（`the chip (<型番>) is read-protected`、ISP は `(<型番>, bootloader <版>)`、0.43.0 から）に、
   docs/upload-routes.ja.md と PPVisionCH32X035 の README の引用を合わせた（2026-12-01）。
 - [ ] 英訳の対のずれを確かめる（`python3 tools/docs/pairdiff.py .`）。
+- [ ] tools/generate/peripheral_matrix.py の行の文が docs/peripheral-support.ja.md に追いついていない（md に直接書き足した分: LIN・IrDA・
+  同期モード、CH32RVDma、CH32RVLowPowerTimer、CH32RVEcdc、TIM11〜12、LSE など）。作り直すと消えるので、今は md を直接直している。
+  md の文を生成元に戻し、作り直しても変わらない形にする（2026-12-01 に見つけた）。
 - [ ] ライセンス: 同梱しているベンダーのコード（EVT 由来のヘッダーなど）と外部のコードの表記と、LICENSE / NOTICE を確かめる。
 - [ ] CHANGELOG の正式版の節（何を約束するか、前の版からの移行の注意）を書く。
 
@@ -1442,7 +1448,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   X035 の 8 MHz は ADC のクロックが下限（3 MHz）に届かず変換が終わらない。項目を「no ADC」にし、ADC の呼び出しをビルドエラーにした。
 - [ ] クロック: H41x と X305 の CPU Clock のメニュー、HSE、USB を各項目で確かめること。→ 2026-11-17: H41x に CPU Clock（V5F / V3F が 400/100・200/50・25/25 MHz。F_CPU は CPU Core の選ぶコアのもの）、X305 に X315 と同じ 240 / 20 MHz、M030・X3x5・V4x7 に Clock Source（HSE）を入れた（ビルドのみ）。実機で selfcheck（time_rate・clocks・clock_source）とselfsys を各項目で流すこと。→ 2026-11-14: H41x（CPU Clock のメニューは無く、CPU Core × Clock Source）は nano で V5F / V3F × HSE / HSI の 4 つとも selfcheck・selfsys が PASS。USB は nano に相手が無いので未確認。→ 2026-11-20: h417qeu6-pico の USB SS（PC）で、V5F / V3F × HSE / HSI の 4 つとも usb-ss-iso のベンダーの 3 件（halt・
   ポートのリセット・大きさ）と等時の alt 1〜3 が通る。48 パケットの alt 4 / 5 は V3F（100 MHz）で間隔が空になる・短くなるものが出る。
-  （H41x の CPU Clock のメニューは今は 400 MHz の 1 つだけ。）X305 はベンチに無い。L103 の 72 / 96 MHz は、OEP probe（RP2350）が動いている L103 に接続できない（試すイメージには `CH32RV_BOOT_HOLD_MS` を付ける、docs/upload-routes.ja.md）。
+  （H41x の CPU Clock のメニューは今は 400 MHz の 1 つだけ。）X305 はベンチに無い。L103 の 72 / 96 MHz にも OEP probe（P4X、0.0.67）から接続できる（2026-12-01、[oep]）。
 - PD の他系列（L103 / M103、V205、X305 / X315、H41x、M030 の USBPD0）: 2026-10-22 に入れた（ビルドのみ）。BMC の
   クロックは F_CPU から計算する（EVT の表は 10〜240 MHz。8 MHz の L103 / V205 / M030 で通るかは実機で確かめる。
   試験は `--case pd`）。M030 の USBPD1 は未対応。
