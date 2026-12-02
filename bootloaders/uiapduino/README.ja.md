@@ -19,8 +19,9 @@ HID の報告 0xaa）で、スケッチの書き込みはどれでも今まで�
   `bootloader/`。
 - **UIAP の変更版 V1.41**: UIAP が公開している像（https://www.uiap.jp/doc/bootloader-md5sum-2a028642169a94897eb96066520e1411.bin 、
   MD5 2a028642169a94897eb96066520e1411、sha256 fb4bdfb65c5383c0e8532e64cda6bc361d1d59d003eb91c8c6ea648bf5b9252b）。出荷時の像と
-  逆アセンブルで比べると、違いは起動時の RCC_RSTSCKR.PINRSTF の判定が無いことだけです（どのリセットでも待つ。2026-12-02、
-  実機では未確認）。
+  逆アセンブルで比べると、違いは起動時の RCC_RSTSCKR.PINRSTF の判定が無いことだけです（どのリセットでも待つ）。ベンチの UIAPduino で段の電源を切り入れすると、
+  変更版は b803 のまま 45 秒たってもアプリへ移らず（host が列挙している間は留まる）、出荷時と softreboot は約 2 秒でアプリが
+  動いた（2026-12-02）。
 - **Soft reset entry**: このコアで作ったもの（以下）。
 
 

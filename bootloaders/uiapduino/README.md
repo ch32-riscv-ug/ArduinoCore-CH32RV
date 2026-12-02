@@ -21,7 +21,9 @@ protocol (1209:b803, HID report 0xaa), so sketches upload the same with any of t
 - **UIAP modified V1.41**: UIAP's published image (https://www.uiap.jp/doc/bootloader-md5sum-2a028642169a94897eb96066520e1411.bin,
   MD5 2a028642169a94897eb96066520e1411, sha256 fb4bdfb65c5383c0e8532e64cda6bc361d1d59d003eb91c8c6ea648bf5b9252b). Disassembled
   against the factory image, the one difference is that the startup check of RCC_RSTSCKR.PINRSTF is gone (it waits
-  after any reset; 2026-12-02, not yet checked on hardware).
+  after any reset). Power cycled on the bench, the modified one stayed b803 for 45 s without starting the application (it
+  stays while the host has it enumerated); the factory one and softreboot ran the application about 2 s after power-on
+  (2026-12-02).
 - **Soft reset entry**: made here (below).
 
 
