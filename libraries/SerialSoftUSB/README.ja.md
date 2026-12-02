@@ -47,6 +47,11 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 | `end()` | USB を切る（D+・D- を Low に押さえる） |
 | `connected()` | host が `CH32RV_SOFTUSB_PRESENT_MS`（既定 100 ms）以内に問い合わせた |
 | `flush()` | host が居る間、送りに積んだ分が取られるまで待つ |
+| `read(buffer, size)` | 届いている分を最大 size バイト、待たずにまとめて読む（arduino-esp32 の HardwareSerial と同じ）。読んだ数 |
+
+1 バイトずつより、`read(buffer, size)` と `write(buffer, size)` でまとめて扱うほうが速く済みます（V003 で 59 バイトの折り返しが
+約 112 µs。1 バイトずつは約 3.6 µs / バイト）。host の SET から次の GET までは約 190 µs なので、その間に読み書きを済ませると、
+次のフレームにそのまま載ります。
 
 host が居ない間の `write()` は待たずに捨て、次のデータのフレームに D（捨てた印）を立てます。居る間に送りの置き場が
 あふれたら、空くまで待ちます（SerialDMSeq と同じ）。

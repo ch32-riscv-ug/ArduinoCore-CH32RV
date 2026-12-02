@@ -20,9 +20,13 @@ void setup()
 
 void loop()
 {
-    // en: Bytes from the host are taken in whole frames; write() waits only while a host reads.
-    // ja: host からのバイトはフレームごとに届く。write() は host が読んでいる間だけ待つ。
-    while (SerialSoftUSB.available()) {
-        SerialSoftUSB.write((uint8_t)SerialSoftUSB.read());
+    // en: Bytes from the host are taken in whole frames: read them and write them back at once (faster than a byte
+    //     at a time); write() waits only while a host reads.
+    // ja: host からのバイトはフレームごとに届く。まとめて読んでまとめて返す（1 バイトずつより速い）。write() は host が
+    //     読んでいる間だけ待つ。
+    uint8_t buf[64];
+    const size_t n = SerialSoftUSB.read(buf, sizeof buf);
+    if (n) {
+        SerialSoftUSB.write(buf, n);
     }
 }

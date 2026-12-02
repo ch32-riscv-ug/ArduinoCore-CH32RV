@@ -21,6 +21,7 @@ constexpr uint8_t RX_MASK = CH32RV_SOFTUSB_RX_BUFFER_SIZE - 1u, TX_MASK = CH32RV
 static_assert((CH32RV_SOFTUSB_RX_BUFFER_SIZE & RX_MASK) == 0 && CH32RV_SOFTUSB_RX_BUFFER_SIZE <= 128, "a power of two");
 static_assert((CH32RV_SOFTUSB_TX_BUFFER_SIZE & TX_MASK) == 0 && CH32RV_SOFTUSB_TX_BUFFER_SIZE <= 128, "a power of two");
 constexpr uint8_t PAYLOAD = 59;
+#define STK_CNT (*(volatile uint32_t *)0xE000F008u)   /* SysTick's count (the handler's STK) */
 
 }  // namespace
 
@@ -206,7 +207,7 @@ uint8_t posted_n, s_bit, last_h = 1, syn = 1, posted_d, fixed;
 uint8_t frame_hdr, frame_room;     /* the posted frame, made chunk by chunk as it goes (pack_frame()) */
 uint16_t frame_crc;
 volatile uint8_t dropped;
-volatile uint32_t set_ms, frames_in;
+volatile uint32_t set_stk, frames_in;   /* SysTick (cycles) at the last frame taken: the host's presence */
 uint8_t boot_request;
 
 /* A software reset into the BOOT area with 0xB007B007 left at 0x20000780: the bootloader built for the UIAPduino
@@ -304,7 +305,7 @@ void frame_chunk(const uint8_t *b8)
         return;                                    /* dropped: our A does not move, the host sends it again */
     }
     frames_in++;
-    set_ms = millis();
+    set_stk = STK_CNT;
     if ((f0 & 0x04u) && n >= 1 && in_first == 'B') {
         boot_request = 1;                          /* CMD 'B': to the bootloader once this SET's status stage is done */
         return;
@@ -370,10 +371,12 @@ void make_frame()
     frame_crc = 0xffff;                            /* accumulated as the chunks are made (fill_slots()) */
 }
 
+/* SysTick counts the CPU clock here (48 MHz; the handler times the bits with it): one register read a call, where
+ * millis() was the most of what a write() cost besides the queue. */
 bool host_present()
 {
-    const uint32_t at = set_ms;                    /* before millis(): a SET taken meanwhile cannot make it negative */
-    return frames_in && (uint32_t)(millis() - at) < CH32RV_SOFTUSB_PRESENT_MS;
+    const uint32_t at = set_stk;                   /* before the count: a SET taken meanwhile cannot make it negative */
+    return frames_in && (uint32_t)(STK_CNT - at) < (uint32_t)(F_CPU / 1000u * CH32RV_SOFTUSB_PRESENT_MS);
 }
 
 /* ---- control transfers (the software interrupt, below the USB one) ---- */
@@ -709,6 +712,19 @@ int CH32RVSerialSoftUSB::read()
     return b;
 }
 
+size_t CH32RVSerialSoftUSB::read(uint8_t *buffer, size_t size)
+{
+    uint8_t h = rx_h;
+    const uint8_t t = rx_t;
+    size_t n = 0;
+    while (n < size && h != t) {
+        buffer[n++] = rxq[h];
+        h = (uint8_t)((h + 1u) & RX_MASK);
+    }
+    rx_h = h;
+    return n;
+}
+
 int CH32RVSerialSoftUSB::availableForWrite() { return (uint8_t)(TX_MASK - ((tx_h - tx_t) & TX_MASK)); }
 
 size_t CH32RVSerialSoftUSB::write(uint8_t b)
@@ -732,8 +748,21 @@ size_t CH32RVSerialSoftUSB::write(uint8_t b)
 
 size_t CH32RVSerialSoftUSB::write(const uint8_t *buffer, size_t size)
 {
-    for (size_t i = 0; i < size; i++) {
-        write(buffer[i]);
+    size_t done = 0;
+    while (done < size) {
+        if (!host_present()) {
+            dropped = 1;                           /* no host: the rest dropped, D on the next data frame */
+            return size;
+        }
+        const uint32_t irq = ch32rv_irq_save();    /* as many as fit, in one go */
+        uint8_t h = tx_h;
+        const uint8_t t = tx_t;
+        while (done < size && (uint8_t)((h + 1u) & TX_MASK) != t) {
+            txq[h] = buffer[done++];
+            h = (uint8_t)((h + 1u) & TX_MASK);
+        }
+        tx_h = h;
+        ch32rv_irq_restore(irq);                   /* full while a host reads: wait, at its pace */
     }
     return size;
 }
@@ -757,6 +786,7 @@ bool CH32RVSerialSoftUSB::connected() const { return false; }
 int CH32RVSerialSoftUSB::available() { return 0; }
 int CH32RVSerialSoftUSB::peek() { return -1; }
 int CH32RVSerialSoftUSB::read() { return -1; }
+size_t CH32RVSerialSoftUSB::read(uint8_t *, size_t) { return 0; }
 int CH32RVSerialSoftUSB::availableForWrite() { return 0; }
 size_t CH32RVSerialSoftUSB::write(uint8_t) { return 0; }
 size_t CH32RVSerialSoftUSB::write(const uint8_t *, size_t) { return 0; }

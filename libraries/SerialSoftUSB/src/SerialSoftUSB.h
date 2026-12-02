@@ -63,6 +63,9 @@ public:
 
     int available() override;
     int read() override;
+    /* Up to size bytes of what has arrived, at once (no wait); the count. As arduino-esp32's HardwareSerial. */
+    size_t read(uint8_t *buffer, size_t size);
+    size_t read(char *buffer, size_t size) { return read((uint8_t *)buffer, size); }
     int peek() override;
     size_t write(uint8_t b) override;
     size_t write(const uint8_t *buffer, size_t size) override;

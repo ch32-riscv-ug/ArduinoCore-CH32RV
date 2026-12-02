@@ -49,6 +49,11 @@ A `Stream` (`available()`, `read()`, `peek()`, `write()`, `print()`, ...).
 | `end()` | Detaches (holds D+ and D- low) |
 | `connected()` | A host polled within `CH32RV_SOFTUSB_PRESENT_MS` (100 ms by default) |
 | `flush()` | While a host is there, waits until what was queued has been taken |
+| `read(buffer, size)` | Up to size bytes of what has arrived, at once, without waiting (as arduino-esp32's HardwareSerial); the count |
+
+`read(buffer, size)` and `write(buffer, size)` get through it faster than a byte at a time (on a V003 59 bytes go back
+in about 112 us; a byte at a time takes about 3.6 us a byte). A host's SET comes about 190 us before its next GET:
+what is read and written by then rides in the next frame.
 
 With no host, `write()` drops what it is given at once and sets D (bytes dropped) on the next data frame. With a host,
 a full queue waits until there is room (as SerialDMSeq does).
