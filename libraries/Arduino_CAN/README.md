@@ -43,6 +43,7 @@ without CAN (V00x, X035 ...) the header defines nothing.
   (silent): the controller is checked with no transceiver and no bus.
 - `setPins(rx, tx)` moves it to a route of the variant's `CH32RV_CANn_ROUTES` (before `begin()`).
 - `txErrors()` / `rxErrors()` / `busOff()` read the error counters and bus-off. Bus-off recovers by itself (ABOM).
+- `end()` stops the controller (initialization mode, then sleep; `write()` returns -1 after it). `begin()` starts it again.
 
 ## What was checked
 

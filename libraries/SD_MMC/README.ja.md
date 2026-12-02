@@ -53,6 +53,10 @@ ESP32 の SD_MMC と同じ名前と形です。
 | `end()`、`cardType()`、`cardSize()`、`numSectors()`、`sectorSize()`、`readRAW()`、`writeRAW()` | SD と同じ |
 | `card()` | `SDIOBlockDevice`: `clockHz()`、`busWidth()`（1 / 4 / 8）、`wide()`、`highSpeed()`、`dma()`、`dmaBlocks()` / `cpuBlocks()`（`begin()` からのブロック数）。`begin()` の前に `setDMA(false)`（すべて CPU で）、`setFlowControl(false)`（ハードのフロー制御を切る） |
 
+`SDIOBlockDevice`（`SD_MMC.h` が読み込む）は単独の `fs::BlockDevice` としても使えます（別の `FatFS`、
+`CH32RVUsbDeviceMscBlockStorage`）。`setPins()` と `configure(oneBit, maxKHz)` の後に `begin()`。`cardType()`、`blocks()`
+（`blockCount()` と同じ）、`end()` もあります。
+
 ESP32 との違い: ESP32 は 1 / 4 ビットだけで、8 ビットの `setPins()` はありません。ESP-IDF は上限が 20 MHz を超えると
 high speed を試し、SD の high speed を 40 MHz（ESP の分周）で動かします。ここでは 25 MHz を超える上限で試し、
 カードの上限（50 MHz）までです。どちらも規格の範囲で、違いは分周器の都合です。

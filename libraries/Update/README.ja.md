@@ -5,6 +5,7 @@ English: [README.md](README.md)
 動いているスケッチを、受け取った新しいイメージで置き換えます。arduino-esp32 の `Update` と同じ名前・エラー番号です。
 運ぶ手段（UART、USB の CDC やベンダー、ネットワーク）はスケッチが選びます。USB の DFU と UF2 のドライブは
 CH32RVUsbDevice の `CH32RVUsbDeviceDfu` / `CH32RVUsbDeviceMscFirmwareDisk` が同じ仕組みで受けます。
+`Update` は arduino-esp32 と同じく `UpdateClass` 型のオブジェクトで、ライブラリが 1 つ用意します。自分では作らず、これを使います。
 
 ```cpp
 #include <CH32RV.h>
@@ -37,7 +38,7 @@ if (Update.end()) {
 | arduino-esp32 | ここ |
 |---|---|
 | `begin(size, command, ledPin, ledOn, label)` | 同じ。`command` は `U_FLASH` だけ（ほかは `UPDATE_ERROR_BAD_ARGUMENT`）。`label` は区画が無いので無視 |
-| `write()`、`writeStream()`、`end(evenIfRemaining)`、`abort()`、`printError()`、`errorString()`、`getError()`、`hasError()`、`isRunning()`、`isFinished()`、`size()`、`progress()`、`remaining()`、`onProgress()` | 同じ |
+| `write()`、`writeStream()`、`end(evenIfRemaining)`、`abort()`、`printError()`、`errorString()`、`getError()`、`clearError()`、`hasError()`、`isRunning()`、`isFinished()`、`size()`、`progress()`、`remaining()`、`onProgress()` | 同じ |
 | `setMD5()`、`md5String()` | 無い（staging の CRC-32 で確かめる。`crc32()`） |
 | `canRollBack()`、`rollBack()` | 前のイメージを残さないので false |
 | — | `capacity()`、`beginRandomAccess()` / `writeAt()`（順不同、UF2 用）、`isPending()` / `cancelPending()`、`restart()`、`UPDATE_ERROR_VERIFY`（20） |

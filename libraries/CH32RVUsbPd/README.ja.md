@@ -139,6 +139,11 @@ void setup() {
 void loop() { }        // begin()がドライバを登録済み
 ```
 
+プロファイルは`addFixed()` / `addPps()`で最大7個、シンクに見える順に足します(先頭は5 V固定)。範囲外・満杯・`begin()`の後は`false`です。
+`clearProfiles()`は止まっている間(`begin()`の前、`end()`の後)だけ列を空にします。`setUnconstrainedPower(true)`は5 Vプロファイルの
+Unconstrained Powerビットを立てます(壁のアダプタのように、ほかと分け合わない電源)。`begin()`が失敗した理由や、コールバックが断った
+ことは`lastError()`(`CH32RVUsbPdSourceError`)と`lastErrorName()`で読めます。
+
 - Rp を出してシンクの Rd を検出(tCCDebounce)、つながった CC 線を選び、`onVbus(true)` で VBUS を入れる。
 - Source_Capabilities を GoodCRC が返るまで tTypeCSendSourceCap ごとに送る(nCapsCount 回で諦めると Type-C のみ:
   `attached()`だが`ready()`にならない)。

@@ -39,6 +39,9 @@ void loop() {
   changes it per servo - most servos want less than the full range.
 - `detach()` frees the slot and leaves the pin low; the timer stops when the
   last servo detaches.
+- `readMicroseconds()` is the pulse width now (us), `read()` the same mapped
+  back to 0-180 degrees over the `attach()` range. Without an attach,
+  `readMicroseconds()` is 0; `attached()` says whether the servo is attached.
 
 ## Examples
 

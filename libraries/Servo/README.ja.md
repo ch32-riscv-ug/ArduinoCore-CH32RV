@@ -37,6 +37,8 @@ void loop() {
 - 既定の範囲は0〜180度が544〜2400us。`attach(pin, min, max)`でサーボごとに
   変えられます(多くのサーボはフルレンジより狭い方が安全です)。
 - `detach()`でスロットを解放しpinをLowにします。最後の1個が外れるとtimerも止まります。
+- `readMicroseconds()`は今のパルス幅(us)、`read()`はそれを`attach()`の範囲で0〜180度に戻した値です。
+  attachしていないと`readMicroseconds()`は0です。`attached()`でattach中かを確かめられます。
 
 ## examples
 

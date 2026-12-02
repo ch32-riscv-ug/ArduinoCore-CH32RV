@@ -51,7 +51,11 @@
         UsbPdSource の `clearProfiles`・`lastError`・`setUnconstrainedPower`、Servo の `read`・`readMicroseconds`、Update の
         `clearError`、Wire の `getGeneralCall`・`getTimeOut` / `setTimeOut`・`getPEC`、SPI の `write16` / `write32`・
         `attachInterrupt`、TaskKit の統計の `clear`、CAN の `end`、SD / SD_MMC のブロックデバイスのクラス）: 中身を見て公開なら
-        README に足し、そうでなければ (a) へ。
+        README に足し、そうでなければ (a) へ。→ 2026-12-02 全部公開と判断して README（日英）に書いた。SD / SD_MMC の
+        ブロックデバイスは単独の `fs::BlockDevice` として使う手順（`configure()` → `begin()`）、`UpdateClass` は型の一文、
+        TaskKit は `attached()`。Wire の `softwire_target.h` は SoftWire の target の .cpp しか読まないので internal/ へ
+        （V003・X035 で Wire の例をビルド）、`TwoWire.h` は基底として README に書いた。道具の日英の差の判定は README の
+        コードの中の名前だけを見る（"Lines" という英単語を構造体と取り違えていた）。
     UsbDevice・UsbHost・Network は ESP32 側の API の写しで、README の書き方（全部を並べるか、対応表と違いだけか）を先に決めて
     から同じ扱いにする。
   見直しで決めること（判断が要る）:

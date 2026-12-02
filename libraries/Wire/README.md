@@ -17,7 +17,7 @@ void setup() {
 }
 ```
 
-`Wire` and `Wire1` are objects of type `arduino::CH32RVTwoWire` (a `TwoWire`), which the library provides for I2C1 and I2C2. Use these rather than making your own.
+`Wire` and `Wire1` are objects of type `arduino::CH32RVTwoWire` (a `TwoWire`, declared in `TwoWire.h`, which `Wire.h` and `SoftWire.h` include), which the library provides for I2C1 and I2C2. Use these rather than making your own.
 
 ## Which pins
 
@@ -188,7 +188,7 @@ compile.
   compile-time constant (no `constexpr`, no `case` label).
 - **General call**: `Wire.setGeneralCall(true)` makes a target answer address
   0 as well; its bytes come to `onReceive()` like any write. A controller
-  sends one with `beginTransmission(0)`.
+  sends one with `beginTransmission(0)`. `getGeneralCall()` reads the setting.
 - **SMBus PEC**: `Wire.setPEC(true)` appends the CRC-8 (x^8 + x^2 + x + 1) of
   the whole transaction - address bytes included - to a write ended with a
   STOP, and makes `requestFrom(address, n)` read the device's PEC byte after
@@ -197,6 +197,7 @@ compile.
   read that follows (SMBus read byte / word). Computed in software, the same on
   `Wire` and `SoftWire`; only a sketch calling `setPEC()` links it.
   `TwoWire::pec(crc, data, len)` is the CRC for a target's own replies.
+  `getPEC()` reads the setting.
 - **No DMA yet.** Transfers are at most the 32-byte buffer and are polled (the
   controller) or interrupt-driven (the target).
 - **Slave mode is begun on the bus object** (`Wire.begin(0x42)`), not through
@@ -210,7 +211,8 @@ compile.
 - Timeout: a wait gives up after 25 ms and `endTransmission()` returns 5. That
   is **on by default**, unlike AVR, where a stuck bus hangs the sketch until
   the sketch asks for a timeout. `setWireTimeout(us)` changes it and
-  `setWireTimeout(0)` turns it off; `getWireTimeoutFlag()` is sticky until
+  `setWireTimeout(0)` turns it off; arduino-esp32's millisecond
+  `setTimeOut(ms)` / `getTimeOut()` set and read the same timeout; `getWireTimeoutFlag()` is sticky until
   `clearWireTimeoutFlag()`. The peripheral is reset after a timeout either way,
   so `reset_with_timeout` is accepted and does not change anything.
 - **A target holding SDA low** (cut off mid-byte by a reset or a lost clock)

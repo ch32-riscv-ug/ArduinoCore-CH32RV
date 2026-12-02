@@ -166,6 +166,14 @@ void setup() {
 void loop() { }        // begin() attached the driver
 ```
 
+`addFixed()` / `addPps()` add up to 7 profiles, in the order the sink sees
+them (the first one 5 V fixed); out of range, full or after `begin()` is
+`false`. `clearProfiles()` empties the list while stopped (before `begin()`,
+after `end()`). `setUnconstrainedPower(true)` sets the 5 V profile's
+Unconstrained Power bit (a supply shared with nothing else, such as a wall
+adapter). Why `begin()` failed, or that a callback refused, is in
+`lastError()` (`CH32RVUsbPdSourceError`) and `lastErrorName()`.
+
 - It presents Rp, detects the sink's Rd (tCCDebounce), picks the connected CC
   line and switches VBUS on with `onVbus(true)`.
 - It sends Source_Capabilities every tTypeCSendSourceCap until a GoodCRC comes

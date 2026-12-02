@@ -48,7 +48,10 @@ for lib in sorted(root.iterdir()):
         for m in re.finditer(r'^(?:extern\s+"C"\s+)?(?:static\s+inline\s+|inline\s+)?[\w:<>*&\s]+?\b(ch32rv_\w+)\s*\(',t,re.M): names.add(m.group(1))
         for m in re.finditer(r'^\s*extern\s+[\w:<>]+\s+(\w+)\s*;',t,re.M): names.add(m.group(1))
     miss=sorted(n for n in names if n not in readme and not in_table(n) and not n.startswith('_') and 'Internal' not in n and 'Detail' not in n)
-    missja=sorted(n for n in names if n in readme and n not in rja)
+    # A name the English README writes as code and the Japanese one does not (a plain English word such as
+    # "Lines" starting a sentence is not the struct).
+    code=' '.join(re.findall(r'`[^`]*`',readme))
+    missja=sorted(n for n in names if re.search(r'\b'+re.escape(n)+r'\b',code) and n not in rja)
     hdrs=[h.name for h in src.glob('*.h') if h.name not in readme]
     if miss or missja or hdrs:
         tot+=len(miss)

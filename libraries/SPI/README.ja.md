@@ -143,6 +143,7 @@ CKの端子はvariantの`CH32RV_SERIALn_CK_ROUTES`にあります。V00x・M007�
 ハードウェアのバスでは、データレジスタを直接回す1本のループで送ります。送るだけ
 (`writeBytes`、`transferBytes`の`in`がnull)のときは、次のバイトをすぐ入れるので、バイトの間が空きません。
 `SPIClass *`で受け取るライブラリ(表示器のドライバなど)にも効きます。
+1語だけ送って受け取りを捨てるときは`write()` / `write16()` / `write32()`(ESP32の名前。`transfer()` / `transfer16()` / `transfer32()`の戻り値を捨てる形)です。
 
 `transferAsync()`(arduino-picoの名前)は、DMAで送ってすぐ戻ります。転送のあいだもスケッチは動きます:
 
@@ -208,6 +209,7 @@ SPI.setThreeWire(false);
 ```
 
 - `receive()`は線を放してからSCKの4周期待ち(ターンアラウンド)、頼んだバイト数でクロックを止めます(割り込みを止めて数える)。
+- `threeWire()`で今3線かどうかを読めます。
 - 3線の間の`transferAsync()`は送るだけです(受け取りのバッファを渡すとfalse)。SoftSPIにはありません。
 - spi::test_spi_three_wire(6バイト送って、プローブのプルアップ/ダウンで保った線から4バイト。WireSkeinで80クロックちょうど)がV006・V203・X035・H417で通ります(2026-11-23)。V003はspiのスケッチのFlashに入らず未試験。
 
@@ -239,7 +241,7 @@ SPI.endTransaction();                                              // 最後のb
   読めるので、「デバイスが居ない」が「たまに化ける」に見えません。
 - **`transfer16()`は8bit×2で送ります**(ビット順は尊重します)。
   16bitフレームへ切り替えないので、`transfer()`と混ぜても設定が半端になりません。
-- **`usingInterrupt()`は何もしません。** この実装は割込みからバスを触らないので
+- **`usingInterrupt()`は何もしません**(`notUsingInterrupt()`、`attachInterrupt()`、`detachInterrupt()`も)。この実装は割込みからバスを触らないので
   守るべき共有状態がありません。sketchが自分のISRからSPIを使う場合は、
   sketch側で面倒を見る必要があります。
 - **ArduinoCore-APIの決めたperipheral(slave)モード**(`SPIBusMode`。ArduinoCore-zephyrのSPIが手本)を

@@ -17,7 +17,7 @@ void setup() {
 }
 ```
 
-`Wire`・`Wire1` は `arduino::CH32RVTwoWire` 型（`TwoWire` を継いだもの）のオブジェクトで、ライブラリが I2C1・I2C2 に用意します。自分では作らず、これらを使います。
+`Wire`・`Wire1` は `arduino::CH32RVTwoWire` 型（`TwoWire` を継いだもの。`TwoWire` は `TwoWire.h` にあり、`Wire.h` と `SoftWire.h` が読み込む）のオブジェクトで、ライブラリが I2C1・I2C2 に用意します。自分では作らず、これらを使います。
 
 ## どのpinを使うか
 
@@ -150,12 +150,12 @@ Adafruit_Something device(&bus);
   `WIRE_10BIT`はcontrollerの10 bitのコードと同じ所で定義した定数で、名前を書いたスケッチだけにそのコードが
   リンクされます。コンパイル時の定数ではありません(`constexpr`や`case`のラベルには使えません)。
 - **general call**: `Wire.setGeneralCall(true)`でtargetがアドレス0にも応え、そのバイトは普通の書き込みと同じく
-  `onReceive()`に来ます。controllerからは`beginTransmission(0)`で送れます。
+  `onReceive()`に来ます。controllerからは`beginTransmission(0)`で送れます。`getGeneralCall()`で今の設定を読めます。
 - **SMBusのPEC**: `Wire.setPEC(true)`で、STOPで終わる書き込みの後ろに取引全体(アドレスのバイトを含む)の
   CRC-8(x^8 + x^2 + x + 1)を付け、`requestFrom(address, n)`はnバイトの後ろのデバイスのPECも読みます。合わなければ
   0を返し、何も読めません。`endTransmission(false)`で終えた書き込みは、そのCRCを続く読みに持ち越します
   (SMBusのread byte / word)。ソフトウェアで計算し、`Wire`も`SoftWire`も同じです。`setPEC()`を呼ぶスケッチだけに
-  リンクされます。targetが返すPECには`TwoWire::pec(crc, data, len)`を使えます。
+  リンクされます。targetが返すPECには`TwoWire::pec(crc, data, len)`を使えます。`getPEC()`で今の設定を読めます。
 - **DMAはまだありません。** 転送はバッファの32バイトまでで、controllerはポーリング、targetは割り込みです。
 - **slaveはバスのオブジェクトで始めます**(`Wire.begin(0x42)`)。`TwoWire *`越しには呼べません。
   `begin(address)`は`Wire`と`SoftWire`のクラスのもので、`TwoWire`にはありません。呼ばないスケッチには
@@ -165,7 +165,8 @@ Adafruit_Something device(&bus);
   I2Cの数だけあります。無い名前を使うとコンパイルエラーになります。
 - タイムアウトは25msで、`endTransmission()`は5を返します。**既定で有効**です
   (AVRは既定で無効で、バスが固まるとスケッチが永久に止まります)。
-  `setWireTimeout(us)`で変更、`setWireTimeout(0)`で無効。
+  `setWireTimeout(us)`で変更、`setWireTimeout(0)`で無効。arduino-esp32と同じミリ秒の
+  `setTimeOut(ms)` / `getTimeOut()`もあり、同じ設定を読み書きします。
   `getWireTimeoutFlag()`はstickyで、`clearWireTimeoutFlag()`まで残ります。
   タイムアウト後はどちらにせよペリフェラルをリセットするので、
   `reset_with_timeout`は受け取るだけで挙動を変えません。

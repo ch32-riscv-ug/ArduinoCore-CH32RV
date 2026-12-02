@@ -33,7 +33,10 @@ void loop() { }
 | `card()` | The `SDSPIBlockDevice` itself |
 
 `SDSPIBlockDevice` can stand alone as an `fs::BlockDevice` (another `FatFS`,
-or `CH32RVUsbDeviceMscBlockStorage` to show the card to a PC).
+or `CH32RVUsbDeviceMscBlockStorage` to show the card to a PC); `SD.h`
+includes it. `configure(ssPin, spi, frequency)`, then `begin()` (the sketch
+begins the bus); `cardType()`, `blocks()` (the same as `blockCount()`) and
+`end()` are there too.
 
 ## The driver
 

@@ -5,6 +5,7 @@
 Replaces the running sketch with a new image it received. The names and error codes are arduino-esp32's `Update`.
 The sketch picks the transport (UART, a USB CDC or vendor interface, the network). CH32RVUsbDevice's
 `CH32RVUsbDeviceDfu` and `CH32RVUsbDeviceMscFirmwareDisk` take USB DFU downloads and UF2 files the same way.
+`Update` is an object of type `UpdateClass`, as on arduino-esp32, which the library provides. Use it rather than making your own.
 
 ```cpp
 #include <CH32RV.h>
@@ -38,7 +39,7 @@ Details: [the USB guide's firmware update section](../../docs/usb.ja.md#ファ�
 | arduino-esp32 | Here |
 |---|---|
 | `begin(size, command, ledPin, ledOn, label)` | The same. `command` is `U_FLASH` only (anything else is `UPDATE_ERROR_BAD_ARGUMENT`); `label` is ignored (no partitions) |
-| `write()`, `writeStream()`, `end(evenIfRemaining)`, `abort()`, `printError()`, `errorString()`, `getError()`, `hasError()`, `isRunning()`, `isFinished()`, `size()`, `progress()`, `remaining()`, `onProgress()` | The same |
+| `write()`, `writeStream()`, `end(evenIfRemaining)`, `abort()`, `printError()`, `errorString()`, `getError()`, `clearError()`, `hasError()`, `isRunning()`, `isFinished()`, `size()`, `progress()`, `remaining()`, `onProgress()` | The same |
 | `setMD5()`, `md5String()` | Not here (the staged CRC-32 is checked instead: `crc32()`) |
 | `canRollBack()`, `rollBack()` | false: no previous image is kept |
 | — | `capacity()`, `beginRandomAccess()` / `writeAt()` (any order, for UF2), `isPending()` / `cancelPending()`, `restart()`, `UPDATE_ERROR_VERIFY` (20) |

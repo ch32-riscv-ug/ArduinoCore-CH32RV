@@ -29,10 +29,10 @@ void loop()  { app.runOnce(); }       // the one place work runs
 
 | Part | Operations |
 |---|---|
-| `Work` | `post()` (from anywhere, an ISR too; several are one run), `wakeOn(deadline)`, `wakeEvery(period)`, `wakeWhen(condition)`, `measure(stats)` |
+| `Work` | `post()` (from anywhere, an ISR too; several are one run), `wakeOn(deadline)`, `wakeEvery(period)`, `wakeWhen(condition)`, `measure(stats)`, `attached()` (whether an executor holds it) |
 | `Executor` | `attach(work)` (ready at once: runs in the first `runOnce()`), `detach(work)`, `runOnce()`, `anyReady()`, `measure(roundStats)` |
-| `WorkStats` | per Work `runs`, `totalUs`, `maxUs` (only after `measure()`) |
-| `RoundStats` | the executor's `rounds`, `emptyRounds`, `maxUs` |
+| `WorkStats` | per Work `runs`, `totalUs`, `maxUs` (only after `measure()`); `clear()` zeroes them |
+| `RoundStats` | the executor's `rounds`, `emptyRounds`, `maxUs`; `clear()` zeroes them |
 
 Deadlines and periods are [CH32RVSyncKit](../CH32RVSyncKit/README.md)'s `Deadline` / `Period`.
 

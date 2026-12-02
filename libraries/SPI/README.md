@@ -151,7 +151,9 @@ ESP32's `SPIClass spi(bus)` do not compile.
 (ESP32's names) run, on the hardware bus, as one loop on the data register.
 Out only (`writeBytes`, or `transferBytes` with a null `in`) the next byte goes
 in at once, so the bytes leave back to back. Libraries that take a
-`SPIClass *` (display drivers) get this too.
+`SPIClass *` (display drivers) get this too. `write()` / `write16()` /
+`write32()` (ESP32's names) send one word and drop what comes back: `transfer()` /
+`transfer16()` / `transfer32()` with the return value thrown away.
 
 `transferAsync()` (arduino-pico's name) sends by DMA and returns at once; the
 sketch runs on during the transfer:
@@ -221,6 +223,7 @@ SPI.setThreeWire(false);
 ```
 
 - `receive()` lets go of the line for four SCK periods (the turnaround) before the first clock, and stops the clock on the byte asked (counted with interrupts off).
+- `threeWire()` reads whether the bus is on three wires now.
 - `transferAsync()` while on three wires only sends (false with a receive buffer). Not on a SoftSPI.
 - spi::test_spi_three_wire (six bytes sent, four received from the line the probe's pull-up / pull-down holds; WireSkein counts exactly 80 clocks) passes on V006, V203, X035 and H417 (2026-11-23). V003: not in its spi sketch (flash).
 
@@ -254,7 +257,8 @@ SPI.endTransaction();                                              // high once 
 - **`transfer16()` sends two 8-bit frames**, honouring the bit order, rather
   than switching the peripheral to 16-bit. Mixing it with `transfer()` cannot
   leave the frame size half-changed.
-- **`usingInterrupt()` does nothing.** This driver never touches the bus from
+- **`usingInterrupt()` does nothing** (nor do `notUsingInterrupt()`,
+  `attachInterrupt()` and `detachInterrupt()`). This driver never touches the bus from
   an interrupt, so there is no shared state to protect. A sketch that uses SPI
   *from* its own ISR still has to arrange that itself.
 - **Peripheral (slave) mode as ArduinoCore-API defines it** (`SPIBusMode`;

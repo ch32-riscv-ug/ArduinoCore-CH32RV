@@ -38,7 +38,7 @@
 #include "internal/ch32rv_gpio.h"
 #include "internal/ch32rv_ticks.h"
 #include "internal/softwire_lines.h"
-#include "softwire_target.h"
+#include "internal/softwire_target.h"
 
 namespace arduino {
 
