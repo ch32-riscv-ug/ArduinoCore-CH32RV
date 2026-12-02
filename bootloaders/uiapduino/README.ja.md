@@ -1,9 +1,31 @@
-# ソフトリセットで入れる UIAPduino のブートローダー（実験的）
+# UIAPduino のブートローダー
 
 [English](README.md)
 
-`uiapduino-softreboot.bin` は、UIAPduino Pro Micro CH32V003 V1.4 の BOOT 領域（0x1FFFF000、1920 バイト）の HID
-ブートローダーと置き換えるものです。出荷時のものと同じ約束事（1209:b803、HID の報告 0xaa、記述子と製品名の文字列も同じ）
+UIAPduino Pro Micro CH32V003 V1.4 の BOOT 領域（0x1FFFF000、1920 バイト）に書く像を 3 つ置いています。IDE ではツール >
+Bootloader で選び、ツール > ブートローダを書き込むで書きます（下の「書き方」）。3 つとも約束事は同じ（1209:b803、
+HID の報告 0xaa）で、スケッチの書き込みはどれでも今までどおりです。違うのは、いつブートローダーに留まるかです。
+
+| 像 | メニュー | 留まるとき |
+|---|---|---|
+| `uiapduino-softreboot.bin` | Soft reset entry (this core)（既定） | RESET の端子でのリセットと、アプリが頼んだとき（下）。ほかはすぐアプリへ |
+| `uiapduino-factory-v1.41.bin` | Factory V1.41 (RESET pin only) | RESET の端子でのリセットだけ（出荷時のもの） |
+| `uiapduino-uiap-anyreset-v1.41.bin` | UIAP modified V1.41 (any reset) | どのリセットの後もしばらく（電源投入でも、host がいなければ待ってからアプリへ） |
+
+- **出荷時 V1.41**: UIAP が公開している像（https://www.uiap.jp/doc/bootloader-commit-7ae2940676df0e1dcdad906ea7b1c9fff6c0b971.bin 、
+  MD5 d1ca5bc3d0b303330d5fe35172694534、sha256 968da9139808dd1916cf2e8e39a1a3aa2faad7b7cdd345b906ed3042bac99f8f）。ベンチの板から
+  読んだ像と 1 バイトも違いません。ソースは [YuukiUmeta-UIAP/rv003usb](https://github.com/YuukiUmeta-UIAP/rv003usb) の 7ae2940 の
+  `bootloader/`。
+- **UIAP の変更版 V1.41**: UIAP が公開している像（https://www.uiap.jp/doc/bootloader-md5sum-2a028642169a94897eb96066520e1411.bin 、
+  MD5 2a028642169a94897eb96066520e1411、sha256 fb4bdfb65c5383c0e8532e64cda6bc361d1d59d003eb91c8c6ea648bf5b9252b）。出荷時の像と
+  逆アセンブルで比べると、違いは起動時の RCC_RSTSCKR.PINRSTF の判定が無いことだけです（どのリセットでも待つ。2026-12-02、
+  実機では未確認）。
+- **Soft reset entry**: このコアで作ったもの（以下）。
+
+
+## ソフトリセットで入れるもの（実験的）
+
+`uiapduino-softreboot.bin` は、出荷時の HID ブートローダーと置き換えるものです。出荷時のものと同じ約束事（1209:b803、HID の報告 0xaa、記述子と製品名の文字列も同じ）
 で話すので、書き込みは今までどおりです（`ch32rv boot hid flash`、IDE の ch32rv-hid の口）。次のときに留まります。
 
 - RESET の端子でリセットしたとき（RCC_RSTSCKR.PINRSTF）。出荷時のものと同じで、RESET を押して書き込めます。
@@ -24,9 +46,9 @@ ch32rv read --range 0x1FFFF000+1920 -o factory-bootloader.bin      # 先に出�
 ch32rv flash uiapduino-softreboot.bin --format bin --at 0x1FFFF000
 ```
 
-IDE では、ツール > 書き込み装置 > WCH-Link を選び、ツール > ブートローダを書き込む（`arduino-cli burn-bootloader -P wch-link`。
-ほかのプローブは `--upload-property upload.probe_args="--probe <address>"`。OEP のプローブで確かめた）。元に戻すときは、控えた出荷時の像を
-同じように書きます。
+IDE では、ツール > Bootloader で像を、ツール > 書き込み装置 > WCH-Link を選び、ツール > ブートローダを書き込む（`arduino-cli burn-bootloader -P wch-link`。
+ほかのプローブは `--upload-property upload.probe_args="--probe <address>"`。OEP のプローブで確かめた）。出荷時のものに戻すときは
+Factory V1.41 を選んで同じように書きます（控えた像を書いても同じ）。
 
 ## 作り方
 
@@ -40,4 +62,4 @@ IDE では、ツール > 書き込み装置 > WCH-Link を選び、ツール > �
 
 ベンチの UIAPduino で確かめたこと（2026-12-02）: `B` の後の書き込みが 11 回とも成功（ブートローダーは 0.3〜0.6 秒で出る）、
 RESET の端子での入り方（hid の試験）、素のリセットでアプリへ行くこと、ch32rv でこれと出荷時の像を書き換えられること。
-rv003usb は MIT ライセンスです（`LICENSE.rv003usb`）。
+rv003usb とその UIAP のフォークは MIT ライセンスです（`LICENSE.rv003usb`。3 つの像とも）。

@@ -34,6 +34,7 @@ menu.unprotect=Remove Read Protection Before Sketch Upload
 menu.debuglevel=Core Debug Level
 menu.stack=Stack Size
 menu.stackcheck=Stack Check
+menu.bootloader=Bootloader
 
 CH32V002.name=Generic CH32V002
 CH32V002.build.board=CH32V002
@@ -8086,7 +8087,6 @@ UIAPDUINO_V003_V14.upload.tool.default=ch32rv_hid
 UIAPDUINO_V003_V14.upload.tool.ch32rv-bootloader=ch32rv_hid
 UIAPDUINO_V003_V14.bootloader.tool=ch32rv
 UIAPDUINO_V003_V14.bootloader.tool.default=ch32rv
-UIAPDUINO_V003_V14.bootloader.file=uiapduino/uiapduino-softreboot.bin
 UIAPDUINO_V003_V14.bootloader.address=0x1FFFF000
 
 UIAPDUINO_V003_V14.menu.part.ANY=CH32V003F4U6 (fixed on UIAPduino V1.4)
@@ -8177,6 +8177,13 @@ UIAPDUINO_V003_V14.menu.stackcheck.off=Off (default)
 UIAPDUINO_V003_V14.menu.stackcheck.off.build.stackcheck_defines=
 UIAPDUINO_V003_V14.menu.stackcheck.on=Reset on overflow
 UIAPDUINO_V003_V14.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+UIAPDUINO_V003_V14.menu.bootloader.softreboot=Soft reset entry (this core) (default)
+UIAPDUINO_V003_V14.menu.bootloader.softreboot.bootloader.file=uiapduino/uiapduino-softreboot.bin
+UIAPDUINO_V003_V14.menu.bootloader.factory=Factory V1.41 (RESET pin only)
+UIAPDUINO_V003_V14.menu.bootloader.factory.bootloader.file=uiapduino/uiapduino-factory-v1.41.bin
+UIAPDUINO_V003_V14.menu.bootloader.anyreset=UIAP modified V1.41 (any reset)
+UIAPDUINO_V003_V14.menu.bootloader.anyreset.bootloader.file=uiapduino/uiapduino-uiap-anyreset-v1.41.bin
 
 UIAPDUINO_V003_V14.menu.pin_usart1.auto=Auto (default)
 UIAPDUINO_V003_V14.menu.pin_usart1.auto.build.usart1_mode=

@@ -1,9 +1,31 @@
-# UIAPduino bootloader with a software-reset entry (experimental)
+# UIAPduino bootloaders
 
 [日本語](README.ja.md)
 
-`uiapduino-softreboot.bin` replaces the HID bootloader in the BOOT area (0x1FFFF000, 1920 bytes) of the UIAPduino
-Pro Micro CH32V003 V1.4. It speaks the factory bootloader's protocol (1209:b803, HID report 0xaa, the same
+Three images for the BOOT area (0x1FFFF000, 1920 bytes) of the UIAPduino Pro Micro CH32V003 V1.4. In the IDE, pick one
+in Tools > Bootloader and write it with Tools > Burn Bootloader ("Writing it" below). All three speak the same
+protocol (1209:b803, HID report 0xaa), so sketches upload the same with any of them; they differ in when they stay.
+
+| Image | Menu | Stays |
+|---|---|---|
+| `uiapduino-softreboot.bin` | Soft reset entry (this core) (default) | after a RESET-pin reset and when the application asks (below); otherwise the application at once |
+| `uiapduino-factory-v1.41.bin` | Factory V1.41 (RESET pin only) | after a RESET-pin reset only (the factory one) |
+| `uiapduino-uiap-anyreset-v1.41.bin` | UIAP modified V1.41 (any reset) | a while after any reset (power-on too: without a host, the application after the wait) |
+
+- **Factory V1.41**: UIAP's published image (https://www.uiap.jp/doc/bootloader-commit-7ae2940676df0e1dcdad906ea7b1c9fff6c0b971.bin,
+  MD5 d1ca5bc3d0b303330d5fe35172694534, sha256 968da9139808dd1916cf2e8e39a1a3aa2faad7b7cdd345b906ed3042bac99f8f), the same
+  bytes as read from the bench's board. Source: [YuukiUmeta-UIAP/rv003usb](https://github.com/YuukiUmeta-UIAP/rv003usb) at
+  7ae2940, `bootloader/`.
+- **UIAP modified V1.41**: UIAP's published image (https://www.uiap.jp/doc/bootloader-md5sum-2a028642169a94897eb96066520e1411.bin,
+  MD5 2a028642169a94897eb96066520e1411, sha256 fb4bdfb65c5383c0e8532e64cda6bc361d1d59d003eb91c8c6ea648bf5b9252b). Disassembled
+  against the factory image, the one difference is that the startup check of RCC_RSTSCKR.PINRSTF is gone (it waits
+  after any reset; 2026-12-02, not yet checked on hardware).
+- **Soft reset entry**: made here (below).
+
+
+## The software-reset entry (experimental)
+
+`uiapduino-softreboot.bin` replaces the factory HID bootloader. It speaks the factory bootloader's protocol (1209:b803, HID report 0xaa, the same
 descriptors and product string), so uploads go as before (`ch32rv boot hid flash`, the IDE's ch32rv-hid port). It
 stays in the bootloader:
 
@@ -25,9 +47,9 @@ ch32rv read --range 0x1FFFF000+1920 -o factory-bootloader.bin      # keep the fa
 ch32rv flash uiapduino-softreboot.bin --format bin --at 0x1FFFF000
 ```
 
-In the IDE: Tools > Programmer > WCH-Link, then Tools > Burn Bootloader (`arduino-cli burn-bootloader -P wch-link`,
-with `--upload-property upload.probe_args="--probe <address>"` for another probe; checked with an OEP probe). To go back, write the kept factory image
-the same way.
+In the IDE: the image in Tools > Bootloader, Tools > Programmer > WCH-Link, then Tools > Burn Bootloader (`arduino-cli burn-bootloader -P wch-link`,
+with `--upload-property upload.probe_args="--probe <address>"` for another probe; checked with an OEP probe). To go back to the factory one, pick Factory V1.41
+and write it the same way (or the kept image).
 
 ## How it was built
 
@@ -41,4 +63,4 @@ From [rv003usb](https://github.com/cnlohr/rv003usb) 7f78d7b5 (ch32fun a8242046),
 
 Checked on the bench's UIAPduino (2026-12-02): an upload after `B` 11 times out of 11 (the bootloader came up in
 0.3-0.6 s), the RESET-pin entry (the hid case), plain resets go to the application, and writing it and the factory
-image back with ch32rv. rv003usb is MIT licensed: `LICENSE.rv003usb`.
+image back with ch32rv. rv003usb and UIAP's fork are MIT licensed: `LICENSE.rv003usb` (all three images).

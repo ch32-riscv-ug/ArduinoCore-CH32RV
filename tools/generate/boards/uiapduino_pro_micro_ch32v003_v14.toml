@@ -30,9 +30,17 @@ name = "UIAPduino Pro Micro CH32V003 V1.4"
 # The waiting port (ch32rv-bootloader://WAIT_FOR_BOOT) goes to the HID bootloader: platform.txt's
 # upload.tool.ch32rv-bootloader would otherwise win over the plain upload.tool (measured, arduino-cli 1.5.1).
 "upload.tool.ch32rv-bootloader" = "ch32rv_hid"
-# Tools > Burn Bootloader (a WCH-Link programmer): the bootloader that also stays on the application's request
-# (bootloaders/uiapduino, experimental), into the BOOT area.
+# Tools > Burn Bootloader (a debug probe) writes the Bootloader menu's image into the BOOT area.
 "bootloader.tool" = "ch32rv"
 "bootloader.tool.default" = "ch32rv"
-"bootloader.file" = "uiapduino/uiapduino-softreboot.bin"
 "bootloader.address" = "0x1FFFF000"
+
+# The images (bootloaders/uiapduino, README there): ours, which also stays when the application asks (a software
+# reset with 0xB007B007 at 0x20000780: SerialSoftUSB's CMD 'B'); the factory V1.41, which stays after a RESET-pin reset
+# alone (UIAP's binary, the same bytes as read from a board); UIAP's modified V1.41, which stays a while after any reset.
+[menus.bootloader]
+entries = [
+    { id = "softreboot", label = "Soft reset entry (this core)", set = { "bootloader.file" = "uiapduino/uiapduino-softreboot.bin" } },
+    { id = "factory", label = "Factory V1.41 (RESET pin only)", set = { "bootloader.file" = "uiapduino/uiapduino-factory-v1.41.bin" } },
+    { id = "anyreset", label = "UIAP modified V1.41 (any reset)", set = { "bootloader.file" = "uiapduino/uiapduino-uiap-anyreset-v1.41.bin" } },
+]
