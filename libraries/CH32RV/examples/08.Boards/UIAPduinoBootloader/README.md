@@ -3,13 +3,14 @@
 [日本語](README.ja.md)
 
 Swaps the UIAPduino Pro Micro's USB bootloader (the BOOT area, 0x1FFFF000, 1920 bytes) from the board alone, without
-a debug probe. It writes one of the three in [bootloaders/uiapduino](../../../../../bootloaders/uiapduino/README.md):
+a debug probe. It writes one of the four in [bootloaders/uiapduino](../../../../../bootloaders/uiapduino/README.md):
 
 | `IMAGE` | What |
 |---|---|
 | `image_softreboot` | This core's: stays after a RESET-pin reset and when the application asks (SerialSoftUSB's CMD `B`) |
 | `image_factory` (default) | UIAP's factory V1.41: stays after a RESET-pin reset only |
 | `image_anyreset` | UIAP's modified V1.41: stays a while after any reset |
+| `image_rv003usb` | rv003usb's bootloader unchanged (1209:b003): stays about 5 s after any reset (power-on too) |
 | `IMAGE_BACKUP` | The one this sketch kept the first time it ran |
 
 ## What you need and wiring

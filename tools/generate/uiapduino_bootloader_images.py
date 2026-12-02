@@ -1,12 +1,12 @@
 """Writes libraries/CH32RV/examples/08.Boards/UIAPduinoBootloader/images.h from bootloaders/uiapduino/*.bin: the
-three BOOT-area images as words, for the sketch that swaps them from the board alone. --check compares instead."""
+four BOOT-area images as words, for the sketch that swaps them from the board alone. --check compares instead."""
 import pathlib
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 OUT = REPO / "libraries/CH32RV/examples/08.Boards/UIAPduinoBootloader/images.h"
 IMAGES = (("softreboot", "uiapduino-softreboot.bin"), ("factory", "uiapduino-factory-v1.41.bin"),
-          ("anyreset", "uiapduino-uiap-anyreset-v1.41.bin"))
+          ("anyreset", "uiapduino-uiap-anyreset-v1.41.bin"), ("rv003usb", "rv003usb-7f78d7b5.bin"))
 
 
 def render() -> str:

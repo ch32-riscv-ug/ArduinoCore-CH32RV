@@ -20,9 +20,11 @@
 #include "images.h"
 
 // en: One of: image_softreboot (this core's: also stays when the application asks), image_factory (UIAP's V1.41, as
-// en: shipped), image_anyreset (UIAP's modified V1.41: stays a while after any reset), IMAGE_BACKUP (the kept one).
+// en: shipped), image_anyreset (UIAP's modified V1.41: stays a while after any reset), image_rv003usb (rv003usb's own,
+// en: 1209:b003: about 5 s after any reset), IMAGE_BACKUP (the kept one).
 // ja: どれか1つ: image_softreboot（このコアのもの。アプリが頼んだときも留まる）、image_factory（UIAPの出荷時のV1.41）、
-// ja: image_anyreset（UIAPの変更版V1.41。どのリセットの後もしばらく留まる）、IMAGE_BACKUP（控えたもの）。
+// ja: image_anyreset（UIAPの変更版V1.41。どのリセットの後もしばらく留まる）、image_rv003usb（rv003usbそのまま、1209:b003。
+// ja: どのリセットの後も約5秒留まる）、IMAGE_BACKUP（控えたもの）。
 #define IMAGE image_factory
 
 // en: The on-board LED by its printed number: 2 is D2 is PC0 (High lights it).

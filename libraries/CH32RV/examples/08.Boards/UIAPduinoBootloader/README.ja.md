@@ -3,13 +3,14 @@
 [English](README.md)
 
 UIAPduino Pro Micro の USB のブートローダー（BOOT 領域、0x1FFFF000、1920 バイト）を、デバッグプローブなしで、基板だけで
-入れ替えます。入れられるのは [bootloaders/uiapduino](../../../../../bootloaders/uiapduino/README.ja.md) の 3 つです。
+入れ替えます。入れられるのは [bootloaders/uiapduino](../../../../../bootloaders/uiapduino/README.ja.md) の 4 つです。
 
 | `IMAGE` | もの |
 |---|---|
 | `image_softreboot` | このコアのもの。RESET の端子でのリセットと、アプリが頼んだとき（SerialSoftUSB の CMD `B`）に留まる |
 | `image_factory`（既定） | UIAP の出荷時の V1.41。RESET の端子でのリセットの後だけ留まる |
 | `image_anyreset` | UIAP の変更版 V1.41。どのリセットの後もしばらく留まる |
+| `image_rv003usb` | rv003usb のブートローダーそのまま（1209:b003）。どのリセットの後も約 5 秒留まる（電源投入でも） |
 | `IMAGE_BACKUP` | このスケッチが最初に動いたときに控えたもの |
 
 ## 必要なものと配線
