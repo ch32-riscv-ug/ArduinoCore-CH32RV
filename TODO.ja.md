@@ -321,6 +321,15 @@
     残り（コア）: その ch32rv を同梱したら platform.txt の discovery・ch32rv-hid の注釈を直し、UIAPduino で IDE の書き込み → monitor を
     確かめる。ブートローダーが CMD 'B' で留まるかをアプリが答える命令（HID シリアルの約束事に足す。UIAPduino なら BOOT 領域を
     softreboot の像と比べて分かる）を足すか決める（今は ch32rv が「ブートローダーの無い板はプローブで」と案内する）。
+    V1772 の板（CH32V003F4P6、ソフト USB で使われる。https://kyoichisato.github.io/ch32v003-getting-started-ja/V1772.html の
+    回路図と写真、2026-12-02 に読んだ）への備え（ユーザーの依頼）: D+ PD5 / D- PD6 に直結で、D- のプルアップ抵抗が無い。VBUS は
+    ダイオードで VDD へ（レギュレーター無し、VDD は約 4.3〜4.5 V の見込み）。BOOT0 ボタンは PC0（押すと High、10 kΩ で下げる）、
+    RESET のボタン無し。LED は電源と PD1（SWIO、赤、3.3 kΩ で V へ）。PD5 / PD6 は USART1 の既定の TX / RX と重なる。
+    UIAPduino のブートローダーは使えないので、rv003usb 系を PD5 / PD6・PC0 のボタンと 0xB007B007 で留まる形で作り、PID は開発用
+    （1209:0001 など）になる見込み。ch32rv にはブートローダーを VID:PID でなく報告記述子で見分けるよう頼んだ（2026-12-02）。
+    決めること・確かめること: D- のプルアップを何で取るか（内蔵のプルアップは数十 kΩ で、host の 15 kΩ の下げに対して
+    つながったと判定される電圧に届くか分からない。実機で測る）、VDD 約 4.4 V での信号、ボード定義（variant の PIN_USB_DP / DM、
+    Serial の端子）、ブートローダーの PID と入り方。実機が要る。
     残り: ch32rv の monitor の受け側、それが入った ch32rv を同梱した後に
     uiapduino_upload.py の RMVF を外せるか、送り直しの原因（ハブを通らない口で確かめる: 配線の変更）、ほかの V00x や端子（板が無く、
     ビットバングの時間は端子と石ごとに作り直し。対象はユーザーと決める）。
