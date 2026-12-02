@@ -30,6 +30,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include "internal/ch32rv_printf.h"
 
 #if (defined(CH32RV_SERIES_CH32V003) || defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) ||        \
      defined(CH32RV_SERIES_CH32V005) || defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) ||        \
@@ -73,6 +74,7 @@ public:
     /* Waits while a host is present until what is queued has been taken. */
     void flush() override;
     using Print::write;
+    CH32RV_PRINTF_MEMBER   /* arduino-esp32's Print::printf */
 
 private:
     int16_t _dp = -1, _dm = -1, _dpu = -1;   /* pins (pads above 127: int16_t) */

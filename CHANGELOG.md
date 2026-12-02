@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) SerialSoftUSB has arduino-esp32's `printf()`, as the other serial ports do.
+- (JA) SerialSoftUSB に、ほかのシリアルと同じく arduino-esp32 の `printf()` を足した。
 - (EN) Stack Size offers 256 B and 384 B on parts with 4 KB of RAM or less (V002, V003, V006, the UIAPduino): a sketch that keeps its large data global gives the reservation to its globals. 512 B stays the default; SerialSoftUSB goes about 276 B deep and runs on 384 B.
 - (JA) RAM が 4 KB 以下の石（V002・V003・V006・UIAPduino）で、Stack Size に 256 B と 384 B を足した。大きなデータをグローバル変数に置くスケッチは、予約をグローバル変数に回せる。既定は 512 B のまま。SerialSoftUSB は約 276 B 使い、384 B で動く。
 - (EN) SerialSoftUSB's RAM / speed settings live in one header (src/internal/softusb_config.h) read by its C++ and its assembly alike, set from the sketch's build_opt.h; the README's "RAM and speed" lists each (OUT / IN slots, the ACK wait in flash, the GET bits, the queues) with what it costs, measured on the UIAPduino: from 376 B of globals and 632 B of RAM code at about 15 KB/s down to 240 B and 584 B at about 3.5 KB/s.

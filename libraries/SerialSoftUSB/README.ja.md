@@ -40,7 +40,7 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 ## API
 
-`Stream` です（`available()`・`read()`・`peek()`・`write()`・`print()` など）。
+`Stream` です（`available()`・`read()`・`peek()`・`write()`・`print()` など）。arduino-esp32 と同じ `printf()` もあります。
 
 | 関数 | 内容 |
 |---|---|
