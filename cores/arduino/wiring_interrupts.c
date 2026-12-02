@@ -21,6 +21,13 @@
 static voidFuncPtrParam ch32rv_exti_callback[CH32RV_EXTI_LINES];
 static void *ch32rv_exti_param[CH32RV_EXTI_LINES];
 
+/* The callbacks' table is reached only through this pointer, which
+ * attachInterrupt() sets: a sketch that attaches nothing links neither the
+ * table (64 bytes of RAM on V003, 128 on the 16-line parts) nor the loop that
+ * calls into it - the vectors, always in the table, only clear and record their
+ * lines then. */
+static void (*ch32rv_exti_calls)(uint32_t pending);
+
 /* Every line that has fired, for the low-power code (ch32rv_exti_seen.c). */
 extern volatile uint32_t ch32rv_exti_seen;
 
@@ -31,8 +38,20 @@ static void ch32rv_exti_call_plain(void *fn)
     ((voidFuncPtr)fn)();
 }
 
-static void ch32rv_exti_set(pin_size_t pin, PinStatus mode,
-                          voidFuncPtrParam callback, void *param)
+static void ch32rv_exti_call(uint32_t pending)
+{
+    while (pending) {
+        const uint32_t bit = ch32rv_ctz32(pending);
+        pending &= ~(1u << bit);
+        if (ch32rv_exti_callback[bit]) {
+            ch32rv_exti_callback[bit](ch32rv_exti_param[bit]);
+        }
+    }
+}
+
+/* The pin's EXTI line: its port, its edges, enabled with its vector. False
+ * for a pin with no line. */
+static bool ch32rv_exti_route(pin_size_t pin, PinStatus mode)
 {
     pin = CH32RV_PIN_RESOLVE(pin);
     const uint8_t port = (uint8_t)CH32RV_PIN_PORT(pin);
@@ -40,11 +59,8 @@ static void ch32rv_exti_set(pin_size_t pin, PinStatus mode,
 
     if (port >= CH32RV_PORT_COUNT || bit >= CH32RV_EXTI_LINES) {
         log_e("attachInterrupt(%s): no EXTI line for this pin", digitalPinToName(pin));
-        return;   /* no EXTI line for this bit */
+        return false;   /* no EXTI line for this bit */
     }
-
-    ch32rv_exti_callback[bit] = callback;
-    ch32rv_exti_param[bit] = param;
 
     ch32rv_clock_enable(AFIO);
     ch32rv_gpio_clock_enable(port);
@@ -84,6 +100,19 @@ static void ch32rv_exti_set(pin_size_t pin, PinStatus mode,
     if (group_mask & mask) ch32rv_irq_enable(irqn);
     CH32RV_EXTI_GROUPS(CH32RV_EXTI_ENABLE)
 #undef CH32RV_EXTI_ENABLE
+    return true;
+}
+
+static void ch32rv_exti_set(pin_size_t pin, PinStatus mode, voidFuncPtrParam callback, void *param)
+{
+    const uint8_t bit = (uint8_t)CH32RV_PIN_BIT(CH32RV_PIN_RESOLVE(pin));
+    if (bit < CH32RV_EXTI_LINES) {
+        /* Before the line is enabled: its first edge finds the callback. */
+        ch32rv_exti_callback[bit] = callback;
+        ch32rv_exti_param[bit] = param;
+        ch32rv_exti_calls = ch32rv_exti_call;
+    }
+    ch32rv_exti_route(pin, mode);
 }
 
 void attachInterruptParam(pin_size_t pin, voidFuncPtrParam callback,
@@ -101,16 +130,16 @@ void attachInterrupt(pin_size_t pin, voidFuncPtr callback, PinStatus mode)
     }
 }
 
-/* A line that only wakes the chip: its edge as attachInterrupt() would set
- * it, keeping any callback already attached to that pin. */
+/* A line that only wakes the chip (or a library's own, SerialSoftUSB's D-):
+ * its edge as attachInterrupt() would set it, keeping any callback already
+ * attached to that pin - without touching the callbacks' table. */
 void ch32rv_exti_configure(pin_size_t pin, PinStatus mode)
 {
     pin = CH32RV_PIN_RESOLVE(pin);
-    const uint8_t bit = (uint8_t)CH32RV_PIN_BIT(pin);
-    if (CH32RV_PIN_PORT(pin) >= CH32RV_PORT_COUNT || bit >= CH32RV_EXTI_LINES) {
+    if (CH32RV_PIN_PORT(pin) >= CH32RV_PORT_COUNT || CH32RV_PIN_BIT(pin) >= CH32RV_EXTI_LINES) {
         return;
     }
-    ch32rv_exti_set(pin, mode, ch32rv_exti_callback[bit], ch32rv_exti_param[bit]);
+    ch32rv_exti_route(pin, mode);
 }
 
 void detachInterrupt(pin_size_t pin)
@@ -136,16 +165,11 @@ void detachInterrupt(pin_size_t pin)
  * callback runs is not lost. */
 void ch32rv_exti_dispatch(uint32_t lines)
 {
-    uint32_t pending = CH32RV_EXTI_INTFR & lines;
+    const uint32_t pending = CH32RV_EXTI_INTFR & lines;
     ch32rv_exti_seen |= pending;
-
-    while (pending) {
-        const uint32_t bit = ch32rv_ctz32(pending);
-        pending &= ~(1u << bit);
-        CH32RV_EXTI_INTFR = 1u << bit;
-        if (ch32rv_exti_callback[bit]) {
-            ch32rv_exti_callback[bit](ch32rv_exti_param[bit]);
-        }
+    CH32RV_EXTI_INTFR = pending;
+    if (ch32rv_exti_calls) {
+        ch32rv_exti_calls(pending);
     }
 }
 
