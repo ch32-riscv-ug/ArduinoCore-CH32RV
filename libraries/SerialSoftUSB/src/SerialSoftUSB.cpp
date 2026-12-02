@@ -754,15 +754,17 @@ size_t CH32RVSerialSoftUSB::write(const uint8_t *buffer, size_t size)
             dropped = 1;                           /* no host: the rest dropped, D on the next data frame */
             return size;
         }
-        const uint32_t irq = ch32rv_irq_save();    /* as many as fit, in one go */
+        /* As many as fit, interrupts left on: the bytes go past tx_h, which the task does not read until the one
+         * store below moves it (a byte: whole). Masked for the copy, 59 bytes kept the USB interrupt off for about
+         * 12 us - longer than a SYNC. */
         uint8_t h = tx_h;
         const uint8_t t = tx_t;
         while (done < size && (uint8_t)((h + 1u) & TX_MASK) != t) {
             txq[h] = buffer[done++];
             h = (uint8_t)((h + 1u) & TX_MASK);
         }
-        tx_h = h;
-        ch32rv_irq_restore(irq);                   /* full while a host reads: wait, at its pace */
+        __asm__ volatile("" ::: "memory");      /* the bytes before the index */
+        tx_h = h;                                  /* full while a host reads: wait, at its pace */
     }
     return size;
 }
