@@ -17,6 +17,7 @@
 | [peripheral-support.ja.md](peripheral-support.ja.md) | ペリフェラル別の実装範囲と制約 |
 | [chip-caveats.ja.md](chip-caveats.ja.md) | 系列ごとの注意点。エラッタには無いが、知らないとつまずく振る舞いと、コアの対応、自分で書くときに要ること |
 | [usb.ja.md](usb.ja.md) | USB Device・Host・PD、サンプルの入口、配線・操作と USB 書き込み |
+| [hid-serial.ja.md](hid-serial.ja.md) | HID シリアル: HID の Feature 報告でバイトをやり取りする約束事（SerialSoftUSB が話す。英語版 hid-serial.md あり） |
 | [debug-output.ja.md](debug-output.ja.md) | UART、SDI、DMDATA、DMSEQ の使い分け |
 | [logging.ja.md](logging.ja.md) | `log_e` 〜 `log_v` と Core Debug Level、出力先 |
 | [debugger.ja.md](debugger.ja.md) | `arduino-cli debug` と IDE 2 のデバッガ（同梱の ch32rv が GDB サーバー） |

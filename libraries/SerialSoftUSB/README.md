@@ -1,8 +1,8 @@
 # SerialSoftUSB (experimental)
 
 A serial port over a low-speed USB device done in software, on CH32V003 and the CH32V00x family (V002 / V004 / V005 /
-V006 / V007, M007) with the USB lines on GPIO. It is a HID that needs no driver;
-the bundled ch32rv's monitor is to read it (in progress).
+V006 / V007, M007) with the USB lines on GPIO. It speaks [HID Serial](../../docs/hid-serial.md),
+a HID that needs no driver; the bundled ch32rv's `monitor --source hid` is to read it (in progress).
 
 ```cpp
 #include <SerialSoftUSB.h>
@@ -131,24 +131,8 @@ The library's stack goes about 276 B deep (measured with a byte-at-a-time echo).
 
 ## The convention (frames)
 
-One 64-byte HID feature report (no report ID), usage page 0xFF32, usage 0x52. The host polls with SET_REPORT (its
-frame) then GET_REPORT (the device's). Both ways the same layout:
-
-| Byte | What |
-|---|---|
-| 0 | bit 6 D (bytes were dropped before this payload), bit 5 S (this frame's sequence bit), bit 4 A (the sequence bit of the last frame taken from the other side), bit 3 SYN (the device started, until the host's first acknowledgement), bit 2 CMD (the payload is a command, not data) |
-| 1 | payload length, 0..59 |
-| 2 | the device's receive room (how much the host's next frame may carry); 0 from the host |
-| 3-61 | payload |
-| 62-63 | CRC-16 (USB's) over bytes 0-61 |
-
-- The device's frame stays the same until a SET acknowledges it (its A equals the frame's S): a GET can be repeated.
-- A SET is the only step: its A acknowledges, its payload is taken when its S is new (a SET sent again is a
-  duplicate), and always whole (the host sends no more than the room). A SET with a bad CRC is dropped; the host
-  sends it again when A does not move.
-- With nothing to send, the device posts a frame of length 0.
-- At the start the host does one GET and sets its S to the opposite of the device's A, and its A to the opposite of
-  the device's S (the posted frame is taken as new).
+The host talks [HID Serial](../../docs/hid-serial.md) (frames in a 64-byte feature report, usage page 0xFF32, usage
+0x52). It does not depend on how a device implements USB, so it has its own document.
 
 ## Checked (UIAPduino behind a USB 2.0 hub's transaction translator)
 

@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) The frames SerialSoftUSB speaks over its HID feature report are written down as a convention of their own, HID Serial (docs/hid-serial.md): found by usage page 0xFF32 / usage 0x52, not by VID:PID, the frame, the rules, a host's loop and the commands. A device with a USB peripheral can speak it too; ch32rv's monitor is to read it as `--source hid`.
+- (JA) SerialSoftUSB が HID の Feature 報告で話すフレームを、実装から切り離した約束事「HID シリアル」として書いた（docs/hid-serial.ja.md）: usage page 0xFF32 / usage 0x52 で探す（VID:PID ではない）、フレーム、進め方、host の手順、命令。USB のハードウェアを持つデバイスも同じものを話せる。ch32rv の monitor は `--source hid` として読む予定。
 - (EN) The size the IDE reports after a build counts the code that runs from RAM (.highcode) on both sides, flash and RAM: it is stored in flash and copied to RAM at start, and was counted on neither. A SerialSoftUSB sketch on the UIAPduino was told it had 632 B more RAM and flash than it had (for example "752 B of globals, 1296 B left" for 1384 B used and 664 B left).
 - (JA) ビルド後に IDE が出す大きさに、RAM で動くコード（.highcode）を flash と RAM の両方で数えるようにした。flash に置いて起動時に RAM へ写すものなのに、どちらにも数えていなかった。UIAPduino の SerialSoftUSB のスケッチは、RAM と flash が実際より 632 B 多く残っていると表示されていた（例えば、実際は 1384 B 使用・残り 664 B のところ「グローバル変数 752 B、残り 1296 B」）。
 - (EN) analogWrite() keeps each channel's lease as its two generation numbers (4 B, not 12), the timer and channel being the slot's place, and the timer manager keeps a channel's owner and generation in separate arrays (48 B a timer, was 56): 80 B less RAM on a V003 using analogWrite() (its two timers), more on parts with more timers.
