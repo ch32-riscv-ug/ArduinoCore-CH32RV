@@ -35,6 +35,25 @@
     `SDMMCFS`）。`FatFSImpl` は FS の実装で内部。
   - 公開の関数の引数・戻り値の型（約 100、UsbDevice・UsbHost が大半）は公開として、各 README に型の一覧を足す。README に
     無い関数から使う型は、その関数ごとに公開か内部かを決める。
+  - 型の道具は構造体のメンバーの型を数えていなかった: 設定や結果の構造体に入る型（`CH32RVUsbMidiRxMode` など）も公開。
+    自前の USB クラスを書く部品（`CH32RVUsbDeviceFunction`・`CH32RVUsbFunctionType`・`CH32RVUsbDescriptorWriter`・
+    `CH32RVUsbSetup`・`CH32RVUsbControlStage`・`CH32RVUsbDeviceHidClass`）と、ホストの `ch32rv_usb_host_*_primary` は内部。
+  - 2026-12-02 夜: 公開のクラスのメソッドで README に名前の無いものが 576（scratchpad の methods.txt。UsbDevice 278・UsbHost 72・
+    Network 61 は ESP32 と同じ API を持つライブラリ）。分け方と扱い:
+    (a) 割り込み・別ファイルから呼ぶための内部（`isr`・`irq`・`service`・`tick`・`er_irq` / `ev_irq`・`dmaInterrupt`・
+        `onInterrupt`・`csEdge`・SoftSPI の `follow` / `follow_block` / `peripheral_mode`・`hwcs_release`・`peripheral_transfer`・
+        `startEdge`・`Lines` など）: private にして friend で呼ぶ。
+    (b) Arduino の標準の Stream / Print（`available`・`peek`・`availableForWrite`・`operator bool`・`end`・`flush`・`read`）:
+        公開。README に Stream であることを書く。
+    (c) 機能なのに README に無い（CH32RV の `clearLowVoltageDetect`・`debugPinsReleased`・`disableWakeup`・`getCpuFreqMHz`・
+        `isOnV3F`・`isV3FRunning`、Comparator / Opamp の `isBegun`、HSADC の `buffersFilled`・`channelOf`・`end`・`stop`、
+        LogicCapture の `blockSamples`・`halvesFilled`、QSPI の `clock`、UHSIF の `busWidth`・`bytesWritten`・`clockHz`・`sourceHz`、
+        UsbPdSource の `clearProfiles`・`lastError`・`setUnconstrainedPower`、Servo の `read`・`readMicroseconds`、Update の
+        `clearError`、Wire の `getGeneralCall`・`getTimeOut` / `setTimeOut`・`getPEC`、SPI の `write16` / `write32`・
+        `attachInterrupt`、TaskKit の統計の `clear`、CAN の `end`、SD / SD_MMC のブロックデバイスのクラス）: 中身を見て公開なら
+        README に足し、そうでなければ (a) へ。
+    UsbDevice・UsbHost・Network は ESP32 側の API の写しで、README の書き方（全部を並べるか、対応表と違いだけか）を先に決めて
+    から同じ扱いにする。
   見直しで決めること（判断が要る）:
   - 公開の関数の引数・戻り値の型（UsbDevice・UsbHost のイベントや報告の構造体、UsbAudio の設定、`CH32RVUhsifState` など約 100）。
     「README に書いた型」の規則では内部になるが、使うには名前が要る。規則を「公開のものの形に出る型は公開」にするか、README に足すか。
