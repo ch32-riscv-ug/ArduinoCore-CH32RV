@@ -710,10 +710,16 @@ int CH32RVTwoWire::receive_once(uint16_t address, size_t len, bool stopBit)
             clear_addr(_base);
         }
         if (wait_flag1(CH32RV_I2C_STAR1_BTF, true)) {
-            NoIrq lock;
-            end_read(_base, stopBit);
-            _rx[got++] = (uint8_t)CH32RV_I2C_DATAR(_base);
-            _rx[got++] = (uint8_t)CH32RV_I2C_DATAR(_base);
+            {
+                NoIrq lock;
+                end_read(_base, stopBit);
+                _rx[got++] = (uint8_t)CH32RV_I2C_DATAR(_base);
+            }
+            /* The second byte moves from the shift register into DR after the first is read: on H417 (its I2C on
+             * HCLK) reading DR straight again gave the first byte twice (08 f4 read as 08 08, 2026-12-02). */
+            if (wait_flag1(CH32RV_I2C_STAR1_RXNE, true)) {
+                _rx[got++] = (uint8_t)CH32RV_I2C_DATAR(_base);
+            }
         }
         CH32RV_I2C_CTLR1(_base) &= (uint16_t)~CH32RV_I2C_CTLR1_POS;
     } else {

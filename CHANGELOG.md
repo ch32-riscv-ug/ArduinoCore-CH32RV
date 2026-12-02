@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) Wire: a 2-byte read waits for the second byte to reach DR before reading it. On H417 (its I2C on HCLK) DR read twice straight after BTF gave the first byte twice (08 f4 read as 08 08); the bench's wire passes on H417, V003, V006, V103, V203, V205 and X035.
+- (JA) Wire: 2 バイトの読み出しで、2 つ目のバイトが DR に移るのを待ってから読むようにした。H417（I2C が HCLK で動く）では BTF の後に DR を続けて読むと、最初のバイトが 2 回返っていた（08 f4 が 08 08）。ベンチの wire は H417・V003・V006・V103・V203・V205・X035 で合格。
 - (EN) attachInterrupt()'s callback table is reached through a pointer attachInterrupt() sets: ch32rv_exti_configure() (a wake-up line, SerialSoftUSB's D-) and a library's own EXTI handler no longer pull it in. SoftUsbEcho on a UIAPduino: 64 bytes less RAM and 136 less flash (V003 had 60 bytes of RAM left); a sketch with attachInterrupt() pays 4 bytes of RAM and 16-48 of flash.
 - (JA) attachInterrupt() の callback の表を、attachInterrupt() が渡すポインタを通して呼ぶようにした。ch32rv_exti_configure()（起こすだけの線、SerialSoftUSB の D-）とライブラリが持つ EXTI の割り込みは、表をリンクしなくなった。UIAPduino の SoftUsbEcho で RAM 64 バイト・flash 136 バイト減（V003 は RAM の残りが 60 バイトだった）。attachInterrupt() を使うスケッチは RAM 4 バイト・flash 16〜48 バイト増。
 - (EN) UIAPduino: example UIAPduinoBootloader swaps the board's USB bootloader from the board alone, without a debug probe - UIAP's factory V1.41 (stays after a RESET-pin reset only; the same bytes as read from a board), UIAP's modified V1.41 (stays a while after any reset) or this core's software-reset entry - keeping the one it replaces at the end of flash to put back. bootloaders/uiapduino holds the three images and says where each comes from (`ch32rv flash` writes them with a probe).

@@ -54,6 +54,45 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* The numbers the commands carry: base 0 (decimal, or hex after 0x), 10 or 16, and a leading '-' for numberOf().
+ * Not the C library's strtoul / strtol: about 600 bytes, and the CH32V003F4P6 build did not fit in its 16 KB. */
+static unsigned long unsignedOf(const char *p, char **end, int base)
+{
+    while (*p == ' ') {
+        p++;
+    }
+    if ((base == 0 || base == 16) && p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) {
+        p += 2;
+        base = 16;
+    } else if (base == 0) {
+        base = 10;
+    }
+    unsigned long v = 0;
+    for (;; p++) {
+        const char c = *p;
+        const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10
+                    : c >= 'A' && c <= 'F' ? c - 'A' + 10 : 99;
+        if (d >= base) {
+            break;
+        }
+        v = v * (unsigned long)base + (unsigned long)d;
+    }
+    if (end) {
+        *end = (char *)p;
+    }
+    return v;
+}
+
+static long numberOf(const char *p, char **end, int base)
+{
+    while (*p == ' ') {
+        p++;
+    }
+    const bool negative = *p == '-';
+    const unsigned long v = unsignedOf(negative ? p + 1 : p, end, base);
+    return negative ? -(long)v : (long)v;
+}
+
 #ifndef BENCH_BUILD_ID
 #error BENCH_BUILD_ID must identify this compilation
 #endif
@@ -163,7 +202,7 @@ static size_t parseHex(const char *p, uint8_t *out, size_t room)
     size_t n = 0;
     while (p[0] && p[1] && p[0] != '-' && p[0] != ' ' && n < room) {
         const char pair[3] = {p[0], p[1], 0};
-        out[n++] = (uint8_t)strtoul(pair, nullptr, 16);
+        out[n++] = (uint8_t)unsignedOf(pair, nullptr, 16);
         p += 2;
     }
     return n;
@@ -262,8 +301,8 @@ void loop()
             CONSOLE.println("CONTROLLER");
         } else if (strncmp(line, "soft ", 5) == 0) {
             char *p = line + 5;
-            const long sda = strtol(p, &p, 10);
-            const long scl = strtol(p, &p, 10);
+            const long sda = numberOf(p, &p, 10);
+            const long scl = numberOf(p, &p, 10);
             const bool ok = soft.begin((int)sda, (int)scl, 100000);
             if (ok) {
                 bus = &soft;
@@ -273,20 +312,20 @@ void loop()
             CONSOLE.print("SOFT ");
             CONSOLE.println(ok ? 1 : 0);
         } else if (strncmp(line, "nack ", 5) == 0) {
-            const unsigned long address = strtoul(line + 5, nullptr, 0);
+            const unsigned long address = unsignedOf(line + 5, nullptr, 0);
             bus->beginTransmission((uint8_t)address);
             bus->write(0x10);
             CONSOLE.print("NACK ");
             CONSOLE.println(bus->endTransmission(true));
         } else if (strncmp(line, "clock ", 6) == 0) {
-            const unsigned long hz = strtoul(line + 6, nullptr, 0);
+            const unsigned long hz = unsignedOf(line + 6, nullptr, 0);
             bus->setClock((uint32_t)hz);
             CONSOLE.print("CLOCK ");
             CONSOLE.println(hz);
         } else if (strncmp(line, "slave ", 6) == 0) {
             char *p = line + 6;
-            const unsigned long address7 = strtoul(p, &p, 0);
-            const uint16_t address = addressOf(address7, strtoul(p, &p, 10));
+            const unsigned long address7 = unsignedOf(p, &p, 0);
+            const uint16_t address = addressOf(address7, unsignedOf(p, &p, 10));
             receives = requests = 0;
             lastCount = 0;
             orderUsed = 0;
@@ -308,7 +347,7 @@ void loop()
             uint8_t n = 0;
             while (p[0] && p[1] && p[0] != '-' && n < sizeof replyBytes) {
                 const char pair[3] = {p[0], p[1], 0};
-                replyBytes[n++] = (uint8_t)strtoul(pair, nullptr, 16);
+                replyBytes[n++] = (uint8_t)unsignedOf(pair, nullptr, 16);
                 p += 2;
             }
             replyLength = n;
@@ -332,8 +371,8 @@ void loop()
             CONSOLE.println(shown ? "" : "-");
         } else if (strncmp(line, "w ", 2) == 0) {
             char *p = line + 2;
-            const unsigned long address = strtoul(p, &p, 0);
-            const uint16_t a = addressOf(address, strtoul(p, &p, 10));
+            const unsigned long address = unsignedOf(p, &p, 0);
+            const uint16_t a = addressOf(address, unsignedOf(p, &p, 10));
             while (*p == ' ') {
                 p++;
             }
@@ -342,7 +381,7 @@ void loop()
             while (*p && *p != ' ') {
                 p++;
             }
-            const unsigned long stop = strtoul(p, &p, 10);
+            const unsigned long stop = unsignedOf(p, &p, 10);
             bus->beginTransmission(a);
             bus->write(data, n);
             const uint8_t rc = bus->endTransmission(stop != 0);
@@ -353,10 +392,10 @@ void loop()
             bus->clearWireTimeoutFlag();
         } else if (strncmp(line, "r ", 2) == 0) {
             char *p = line + 2;
-            const unsigned long address = strtoul(p, &p, 0);
-            const uint16_t a = addressOf(address, strtoul(p, &p, 10));
-            const unsigned long n = strtoul(p, &p, 10);
-            const unsigned long stop = strtoul(p, &p, 10);
+            const unsigned long address = unsignedOf(p, &p, 0);
+            const uint16_t a = addressOf(address, unsignedOf(p, &p, 10));
+            const unsigned long n = unsignedOf(p, &p, 10);
+            const unsigned long stop = unsignedOf(p, &p, 10);
             const size_t got = bus->requestFrom(a, (size_t)n, stop != 0);
             uint8_t data[CH32RV_WIRE_BUFFER_SIZE];
             size_t kept = 0;
@@ -369,17 +408,17 @@ void loop()
             printHex(data, kept);
             CONSOLE.println();
         } else if (strncmp(line, "timeout ", 8) == 0) {
-            const unsigned long us = strtoul(line + 8, nullptr, 10);
+            const unsigned long us = unsignedOf(line + 8, nullptr, 10);
             bus->setWireTimeout(us);
             CONSOLE.print("TIMEOUT ");
             CONSOLE.println(us);
         } else if (strncmp(line, "pec ", 4) == 0) {
-            const bool on = strtoul(line + 4, nullptr, 10) != 0;
+            const bool on = unsignedOf(line + 4, nullptr, 10) != 0;
             bus->setPEC(on);
             CONSOLE.print("PEC ");
             CONSOLE.println(bus->getPEC() ? 1 : 0);
         } else if (strncmp(line, "gc ", 3) == 0) {
-            const bool on = strtoul(line + 3, nullptr, 10) != 0;
+            const bool on = unsignedOf(line + 3, nullptr, 10) != 0;
             if (bus == &soft) {
                 soft.setGeneralCall(on);
             } else {
@@ -389,13 +428,13 @@ void loop()
             CONSOLE.println(on ? 1 : 0);
         } else if (strncmp(line, "strand ", 7) == 0) {
             char *p = line + 7;
-            const unsigned long address = strtoul(p, &p, 0);
-            const unsigned long bits = strtoul(p, &p, 10);
+            const unsigned long address = unsignedOf(p, &p, 0);
+            const unsigned long bits = unsignedOf(p, &p, 10);
             strand((uint8_t)address, (uint8_t)bits);
         } else if (strncmp(line, "contend ", 8) == 0) {
             char *p = line + 8;
-            const unsigned long ms = strtoul(p, &p, 10);
-            const uint16_t a = (uint16_t)strtoul(p, &p, 0);
+            const unsigned long ms = unsignedOf(p, &p, 10);
+            const uint16_t a = (uint16_t)unsignedOf(p, &p, 0);
             uint32_t counts[6] = {0, 0, 0, 0, 0, 0};   /* 0, 2, 3, 4, 5, other */
             const uint32_t t0 = millis();
             uint8_t i = 0;
@@ -413,9 +452,9 @@ void loop()
             CONSOLE.println();
         } else if (strncmp(line, "seq ", 4) == 0) {
             char *p = line + 4;
-            const unsigned long address = strtoul(p, &p, 0);
-            const unsigned long n = strtoul(p, &p, 10);
-            const unsigned long stop = strtoul(p, &p, 10);
+            const unsigned long address = unsignedOf(p, &p, 0);
+            const unsigned long n = unsignedOf(p, &p, 10);
+            const unsigned long stop = unsignedOf(p, &p, 10);
             sequence((uint8_t)address, n, stop != 0);
         }
     }
