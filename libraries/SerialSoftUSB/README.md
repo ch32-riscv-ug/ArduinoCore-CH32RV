@@ -118,6 +118,13 @@ frame) then GET_REPORT (the device's). Both ways the same layout:
 
 ## Checked (UIAPduino behind a USB 2.0 hub's transaction translator)
 
+- The evening of 2026-12-02: the interrupt holds the CPU about 110 us an IN (the token, sending the DATA, waiting
+  for the ACK), which leaves the task about 20 us (about 1000 cycles) an IN. Chunks are built lighter now (the CRC in
+  32 bits, one CRC pass for the first chunk, a GET's SETUP recognised by its bits): a payload chunk 706 -> about 550
+  cycles, a GET's first chunk ready 1504 -> 921 cycles after its SETUP, about 2.3 -> 1 NAK a GET; echo medians
+  14.6 -> 15.9 KB/s each way (9 runs each, spread by the PC's load). Building the first chunk ahead of everything else
+  took its NAK away but added more at chunks 1 and 2 (the first NAK's wait had let the task build chunks 0-2), so it
+  is not in. The payload chunk's builder in RAM would need 176 B, more than a V003 has left (about 120 B).
 - 2026-12-02: echoes (pyusb, 20000 bytes three times, 100000 once) at 13.7-15.7 KB/s each way, no transfer failing; a
   64-byte SET in 1.6 ms and a GET in 1.7 ms (medians). The bench's softusb case passes. CMD `B` into the bootloader
   (0.48-0.59 s) passed three times out of three.

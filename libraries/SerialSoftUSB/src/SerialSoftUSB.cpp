@@ -209,6 +209,9 @@ uint16_t frame_crc;
 volatile uint8_t dropped;
 volatile uint32_t set_stk, frames_in;   /* SysTick (cycles) at the last frame taken: the host's presence */
 uint8_t boot_request;
+uint32_t get_raw[4];                /* the GET_REPORT(feature) SETUP's bits, as the handler took them */
+uint16_t get_bits = 0xffffu;
+uint8_t get_setup[8];
 
 /* A software reset into the BOOT area with 0xB007B007 left at 0x20000780: the bootloader built for the UIAPduino
  * (rv003usb's, with that check; docs) stays on it, and clears it. The factory one, which stays only on a RESET-pin
@@ -340,17 +343,38 @@ __attribute__((noinline)) void pack_frame(uint32_t *w, uint8_t pid, uint8_t off,
     uint8_t b[8];
     const uint8_t pn = posted_n, tt = tx_t;
     if (n == 8 && off >= 3 && off + 8 <= 62) {
-        /* payload only (chunks 1 to 6): one pass, both CRCs - the task has about 1200 cycles between two INs */
-        uint16_t fc = frame_crc, c = 0xffff;
+        /* payload only (chunks 1 to 6): one pass, both CRCs - the task has about 1000 cycles between two INs (the
+         * handler holds the CPU for the token, the DATA and the ACK). The registers are 32 bits wide: a 16-bit CRC
+         * kept in them needs no masking (x >> 8 of it is a byte, the table's words are 16 bits). */
+        uint32_t fc = frame_crc, c = 0xffffu;
         const uint8_t k0 = (uint8_t)(off - 3u);
-        for (uint8_t i = 0; i < 8; i++) {
-            const uint8_t k = (uint8_t)(k0 + i);
-            const uint8_t v = k < pn ? txq[(uint8_t)(tt + k) & TX_MASK] : 0u;
-            fc = crc_byte(fc, v);
-            c = crc_byte(c, v);
-            b[i] = v;
+        const uint32_t have = pn > k0 ? (uint32_t)(pn - k0) : 0u;
+        const uint32_t from = (uint32_t)(tt + k0);
+        for (uint32_t i = 0; i < 8u; i++) {
+            const uint32_t v = i < have ? txq[(from + i) & TX_MASK] : 0u;
+            fc = (fc >> 8) ^ crc_tab[(fc ^ v) & 0xffu];
+            c = (c >> 8) ^ crc_tab[(c ^ v) & 0xffu];
+            b[i] = (uint8_t)v;
         }
-        frame_crc = fc;
+        frame_crc = (uint16_t)fc;
+        pack_words(w, pid, b, (uint16_t)~c);
+        return;
+    }
+    if (n == 8 && off == 0) {
+        /* the first chunk, which the host's first IN asks for about 20 us after the SETUP: the header and the first 5
+         * bytes. The frame's CRC and the chunk's both start at 0xffff over the same 8 bytes: one pass. */
+        b[0] = frame_hdr;
+        b[1] = pn;
+        b[2] = frame_room;
+        const uint32_t have = pn < 5u ? pn : 5u;
+        for (uint32_t i = 0; i < 5u; i++) {
+            b[3 + i] = i < have ? txq[(uint32_t)(tt + i) & TX_MASK] : 0u;
+        }
+        uint32_t c = 0xffffu;
+        for (uint32_t i = 0; i < 8u; i++) {
+            c = (c >> 8) ^ crc_tab[(c ^ b[i]) & 0xffu];
+        }
+        frame_crc = (uint16_t)c;
         pack_words(w, pid, b, (uint16_t)~c);
         return;
     }
@@ -570,9 +594,26 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
             cur_seq = st.dseq;
             st.dpend = 0;
             ch32rv_irq_restore(irq);
+            /* The host's GET of the posted frame comes again and again, the same bits each time (its CRC with them):
+             * known bits skip the unpacking and the CRC, and the first chunk is ready for the host's first IN about
+             * 20 us after the SETUP. */
+            if (bits == get_bits && raw[0] == get_raw[0] && raw[1] == get_raw[1] && raw[2] == get_raw[2] &&
+                raw[3] == get_raw[3]) {
+                handle_setup(get_setup);
+                continue;
+            }
             uint8_t b[12];
             const int n = unstuff(raw, bits, b, sizeof b);
             if (n == 11 && crc16(b + 1, 8) == (uint16_t)(b[9] | (b[10] << 8))) {
+                if (b[1] == 0xa1 && b[2] == 0x01 && b[4] == 3 && (b[7] | (b[8] << 8)) >= 64) {  /* GET_REPORT(feature) */
+                    for (int i = 0; i < 4; i++) {
+                        get_raw[i] = raw[i];
+                    }
+                    get_bits = (uint16_t)bits;
+                    for (int i = 0; i < 8; i++) {
+                        get_setup[i] = b[1 + i];
+                    }
+                }
                 handle_setup(b + 1);
             } else {
                 ctl_more = false;
