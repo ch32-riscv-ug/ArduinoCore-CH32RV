@@ -6,7 +6,7 @@
 
 ## 形式と操作
 
-形式は`A5 長さ payload... checksum`です。長さは1～16 byte。checksumは長さとpayload全byteのXORで、開始の`A5`は含めません。例えば`A5 03 10 20 30 03`が正常です。payload自体に`A5`やゼロも含められます。ここでの数値は16進byteであり、ASCIIの文字列ではありません。
+形式は`A5 length payload... checksum`です。長さは1～16 byte。checksumは長さとpayload全byteのXORで、開始の`A5`は含めません。例えば`A5 03 10 20 30 03`が正常です。payload自体に`A5`やゼロも含められます。ここでの数値は16進byteであり、ASCIIの文字列ではありません。
 
 pyserialを導入したPython環境で、ポート名を変更して実行します。
 

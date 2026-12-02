@@ -27,7 +27,7 @@ void loop() {
 | `setPinsPdmRx(clk, din0)` | PDM microphones (`I2S_MODE_PDM_RX`): CH32H41x's DFSDM - clk a CKOUT pad, din0 a DATIN pad (the variant's `CH32RV_DFSDM_PADS`) |
 | `setInverted(bclk, ws)` | BCLK's polarity inverted; WS swaps the slots |
 | `setBufferSize(bytes)` | Each half of the DMA buffer (default 1024 bytes). Before begin() |
-| `begin(I2S_MODE_STD, I2S_MODE_TDM (SAI), I2S_MODE_SPDIF_TX (SAI) or I2S_MODE_PDM_RX, rate, bits, slots, slot_mask = -1)` | bits 16, 24 or 32; slots `I2S_SLOT_MODE_MONO` / `_STEREO` |
+| `begin(mode, rate, bits, slots, slot_mask = -1)` | mode `I2S_MODE_STD`, `I2S_MODE_TDM` (SAI), `I2S_MODE_SPDIF_TX` (SAI) or `I2S_MODE_PDM_RX`; bits 16, 24 or 32; slots `I2S_SLOT_MODE_MONO` / `_STEREO` |
 | `write(buf, n)` / `availableForWrite()` | Output |
 | `readBytes(buf, n)` / `read()` / `available()` | Input. readBytes() waits up to `setTimeout()` (1 s by default) |
 | `flush()` | Waits until what was written has played |

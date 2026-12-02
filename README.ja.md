@@ -15,7 +15,7 @@ https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.j
 ```
 
 arduino-cli では、URL を設定に登録してからインストールします。登録しておくと、あとで `arduino-cli core update-index` と
-`arduino-cli core upgrade` で新しい版に上がります（`core install --additional-urls …` だとその 1 回だけ効くので、上がりません）。
+`arduino-cli core upgrade` で新しい版に上がります（`core install --additional-urls ...` だとその 1 回だけ効くので、上がりません）。
 
 ```sh
 arduino-cli config add board_manager.additional_urls https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
@@ -29,10 +29,10 @@ WCH-Link、OEP probe、または対応ボードのブートローダを選び、
 **Linux では、最初に一度 udev のルールを入れます。** 入れないと、WCH-Link や OEP probe を開く権限が無く、port の一覧に
 出なかったり、書き込みやモニターが `permission denied` で失敗したりします。ボードマネージャでのインストールの出力と、
 権限で失敗したときの `ch32rv` のエラーに、打つ手順（その環境の絶対パス入り）がそのまま出ます。手で打つときは次のとおりです
-（`<版>` は入った `ch32rv` の版）。
+（`<version>` は入った `ch32rv` の版）。
 
 ```sh
-~/.arduino15/packages/ch32-riscv-ug/tools/ch32rv/<版>/ch32rv doctor --emit-udev | sudo tee /etc/udev/rules.d/60-ch32rv.rules
+~/.arduino15/packages/ch32-riscv-ug/tools/ch32rv/<version>/ch32rv doctor --emit-udev | sudo tee /etc/udev/rules.d/60-ch32rv.rules
 sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
@@ -51,11 +51,11 @@ Arduino IDE で使うときや、port を一覧から選ぶときは、ボード
 1. **ボードを選ぶ。** ツール > ボード > CH32 RISC-V から、製品のボード（UIAPduino Pro Micro CH32V003 V1.4）か、石の系列の
    Generic（`Generic CH32V003` など）を選びます。Part Number は `ANY` のままで、その系列のどの品にも載ります。
 2. **プローブをつなぐ。** WCH-LinkE と石の GND・3V3 と、デバッグの線（V002〜V004 は PD1 の 1 本、ほかは SWDIO / SWCLK。
-   系列ごとの端子は [書き込み経路](docs/upload-routes.ja.md) の「デバッグ線」）をつなぎ、ツール > ポートで `wchlink://…` を選びます
-   （OEP probe は `oep://…`）。プローブを使わない USB の書き込み（UIAPduino、X035 などの BOOT キー）も同じ文書にあります。
+   系列ごとの端子は [書き込み経路](docs/upload-routes.ja.md) の「デバッグ線」）をつなぎ、ツール > ポートで `wchlink://...` を選びます
+   （OEP probe は `oep://...`）。プローブを使わない USB の書き込み（UIAPduino、X035 などの BOOT キー）も同じ文書にあります。
 3. **例を書き込む。** ファイル > スケッチ例 > CH32RV > 01.Basics > Blink を開いて書き込みます。Generic のボードは LED の端子を
    知らないので、スケッチの先頭に `#define LED_BUILTIN PA1`（LED をつないだ端子）を足します。
-4. **出力を見る。** `Serial` の出力は、同じ `wchlink://…` のポートでシリアルモニタを開くと見えます（LinkE の UART。TX / RX の線が
+4. **出力を見る。** `Serial` の出力は、同じ `wchlink://...` のポートでシリアルモニタを開くと見えます（LinkE の UART。TX / RX の線が
    要ります）。石の側の既定の端子は、たとえば V00x が PD5（TX）/ PD6（RX）、V20x・V30x が PA9 / PA10、X035 が PB10 / PB11 です。
    品によって変わるので、正確には選んだ系列の variant の `pins_arduino.h`（`CH32RV_SERIAL1_TX` / `_RX`）を見てください。
    線を足さずに見る方法は [デバッグ出力](docs/debug-output.ja.md)。

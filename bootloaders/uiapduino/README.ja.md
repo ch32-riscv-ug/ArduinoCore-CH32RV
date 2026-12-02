@@ -25,7 +25,7 @@ ch32rv flash uiapduino-softreboot.bin --format bin --at 0x1FFFF000
 ```
 
 IDE では、ツール > 書き込み装置 > WCH-Link を選び、ツール > ブートローダを書き込む（`arduino-cli burn-bootloader -P wch-link`。
-ほかのプローブは `--upload-property upload.probe_args="--probe <アドレス>"`。OEP のプローブで確かめた）。元に戻すときは、控えた出荷時の像を
+ほかのプローブは `--upload-property upload.probe_args="--probe <address>"`。OEP のプローブで確かめた）。元に戻すときは、控えた出荷時の像を
 同じように書きます。
 
 ## 作り方

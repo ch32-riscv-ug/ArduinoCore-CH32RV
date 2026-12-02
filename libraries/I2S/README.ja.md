@@ -27,7 +27,7 @@ void loop() {
 | `setPinsPdmRx(clk, din0)` | PDM マイク（`I2S_MODE_PDM_RX`）。CH32H41x の DFSDM を使う。clk は CKOUT、din0 は DATIN の端子（variant の `CH32RV_DFSDM_PADS`） |
 | `setInverted(bclk, ws)` | BCLK の極性を反転、WS は左右を入れ替え |
 | `setBufferSize(bytes)` | DMA バッファーの半分の大きさ（既定 1024 バイト）。begin() の前に |
-| `begin(I2S_MODE_STD、I2S_MODE_TDM（SAI）、I2S_MODE_SPDIF_TX（SAI）か I2S_MODE_PDM_RX, rate, bits, slots, slot_mask = -1)` | bits は 16・24・32、slots は `I2S_SLOT_MODE_MONO` / `_STEREO` |
+| `begin(mode, rate, bits, slots, slot_mask = -1)` | mode は `I2S_MODE_STD`・`I2S_MODE_TDM`（SAI）・`I2S_MODE_SPDIF_TX`（SAI）・`I2S_MODE_PDM_RX`、bits は 16・24・32、slots は `I2S_SLOT_MODE_MONO` / `_STEREO` |
 | `write(buf, n)` / `availableForWrite()` | 出力 |
 | `readBytes(buf, n)` / `read()` / `available()` | 入力。readBytes() は `setTimeout()`（既定 1 秒）まで待つ |
 | `flush()` | 書いた音が出終わるまで待つ |

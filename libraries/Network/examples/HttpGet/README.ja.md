@@ -6,7 +6,7 @@
 
 ## 操作
 
-既定の `example.com` なら、`example.com (アドレス): HTTP 200, N bytes in T ms` と出ます。インターネットにつながない環境では、`HOST` を手元の PC にし、その PC で `python3 -m http.server 80` を動かして試せます。存在しない名前（`DNS: cannot resolve`）と、何も待ち受けていないポート（`Connect to ... failed`）も試してください。
+既定の `example.com` なら、`example.com (address): HTTP 200, N bytes in T ms` と出ます。インターネットにつながない環境では、`HOST` を手元の PC にし、その PC で `python3 -m http.server 80` を動かして試せます。存在しない名前（`DNS: cannot resolve`）と、何も待ち受けていないポート（`Connect to ... failed`）も試してください。
 
 ## API と改造時の注意
 

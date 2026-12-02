@@ -15,7 +15,7 @@ USB デバイスのある石と、PC への USB の線。進み具合は 115200 
 
 ## 操作と期待する結果
 
-1. 書き込むと UART に `Ready: up to <バイト数> bytes ...` と出ます。受け取れる最大です（flash − このスケッチ。V203 の
+1. 書き込むと UART に `Ready: up to <bytes> bytes ...` と出ます。受け取れる最大です（flash − このスケッチ。V203 の
    32 KB では約 13 KB）。
 2. 入れ替えるスケッチの `.bin`（Arduino の「コンパイルしたバイナリを出力」）を送ります:
    `python3 firmware_cdc.py /dev/ttyACM0 Blink.ino.bin`

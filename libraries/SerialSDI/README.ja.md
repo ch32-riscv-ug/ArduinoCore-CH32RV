@@ -27,7 +27,7 @@ void setup() {
 ## 読み方
 
 **Arduino IDEのシリアルモニターで、そのまま読めます。** モニターの既定のAutoが、`Serial`（UART）と一緒に
-SerialSDIの出力も読みます（同梱のch32rv 0.35.0から）。portは`wchlink://…`（WCH-Link）か`oep://…`（OEPのprobe）を選びます。
+SerialSDIの出力も読みます（同梱のch32rv 0.35.0から）。portは`wchlink://...`（WCH-Link）か`oep://...`（OEPのprobe）を選びます。
 ch32rvが郵便受けをデバッグの線越しに直接読むので、**probeの設定は何も変えません**。
 
 ```
@@ -35,7 +35,7 @@ ch32rv monitor --source sdi                    # SerialSDIだけを読む
 ch32rv monitor --source auto                   # UARTなど、ほかの経路と一緒に読む
 ```
 
-LinkEのCOM port（UARTブリッジ）だけを開いても、SerialSDIの出力は出てきません。`wchlink://…`のportを選んでください。
+LinkEのCOM port（UARTブリッジ）だけを開いても、SerialSDIの出力は出てきません。`wchlink://...`のportを選んでください。
 
 ## LinkEの転送で読む（あまりおすすめしません）
 
@@ -53,7 +53,7 @@ WCH-LinkE自身に転送させる、WCH純正のやり方もあります。転�
 利点は速さだけです。WCH-Linkでは、ch32rvが直接読むより約2倍速く出せます（V307で約20 KB/sと約10 KB/s。OEPのprobeは直接読んで
 約28 KB/sで、転送より速く出ます）。
 
-**それでも転送で読むとき:** 書き込んだ後に転送を有効にし、Linkを開かないモニターの`uart`で`wchlink://…`のport（またはLinkEの
+**それでも転送で読むとき:** 書き込んだ後に転送を有効にし、Linkを開かないモニターの`uart`で`wchlink://...`のport（またはLinkEの
 COM port）を開きます（arduino-cliの`--config source=uart`、VS CodeのArduino CLI Wrapperなど）。書き込み直したら、また有効に
 します。
 
@@ -100,7 +100,7 @@ ch32rv_set_stdout(nullptr);         // 捨てる
 - **probeが取っている間にバッファがあふれたら、空くまで待ちます。** `Serial`が線の速さで待つのと
   同じです。途中でprobeが消えたら、残りを捨てます。居るか分からない間は待たず、残りと、まだバッファに
   あるその行の頭を捨てます。
-- `flush()`は、hostが居る間だけ、積んだ分が出てhostが最後のデータを取るまで、hostの速さで待ちます(`Serial`の`flush()`が線に出し終えるまで待つのと同じ)。居ない間と、居るか分からない間は待ちません。
+- `flush()`は、hostが居る間だけ、積んだ分が出てhostが最後のデータを取るまで、hostの速さで待ちます(`Serial.flush()`が線に出し終えるまで待つのと同じ)。居ない間と、居るか分からない間は待ちません。
 - debug moduleが有効でない間(WCH-LinkEはセッションの外で手放します)は、書いても残らず0に読め、
   フレームを取られたように見えます。ライブラリは置いた直後に読み返し、0なら「hostが居ない」と
   みなします。

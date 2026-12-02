@@ -10,7 +10,7 @@ UART（`Serial`）で長さとイメージを受け取り、確かめてから�
 
 ## 操作と期待する結果
 
-1. 書き込むと `Update: up to <バイト数> bytes` と出ます。これが受け取れる最大です。
+1. 書き込むと `Update: up to <bytes> bytes` と出ます。これが受け取れる最大です。
 2. 入れ替えるスケッチの `.bin` を、スケッチの冒頭のコメントにある Python の 1 行で送ります（長さの行、続けてバイト列）。
 3. `OK, restarting into it` の後、新しいスケッチで起動します。
 4. 途中で止まると `Stream Read Timeout`、スケッチでないものは `Wrong Magic Byte` で、このスケッチのままです。

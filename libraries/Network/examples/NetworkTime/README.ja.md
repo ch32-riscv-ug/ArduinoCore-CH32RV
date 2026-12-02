@@ -10,7 +10,7 @@ NTP サーバーで時計を合わせ、毎秒、現地時刻を表示します�
 
 ## API と改造時の注意
 
-`configTzTime(tz, server)`（または `configTime(時差, 夏時間, server)`）は SNTP を始めて、すぐ戻ります。時計は最初の応答で合い、そのあとも 1 時間ごとに合わせ直します。`getLocalTime(&tm, 0)` は待たずに、合うまでは false を返します。時間を渡すと、その ms だけ待ちます。合ったあとは、`time()`、`localtime_r()`、`strftime()` が普通に使えます。合わせる間は `millis()` で時計を進めていて、リセットすると時刻は失われます。
+`configTzTime(tz, server)`（または `configTime(gmtOffset, dstOffset, server)`）は SNTP を始めて、すぐ戻ります。時計は最初の応答で合い、そのあとも 1 時間ごとに合わせ直します。`getLocalTime(&tm, 0)` は待たずに、合うまでは false を返します。時間を渡すと、その ms だけ待ちます。合ったあとは、`time()`、`localtime_r()`、`strftime()` が普通に使えます。合わせる間は `millis()` で時計を進めていて、リセットすると時刻は失われます。
 
 ## 実行前の準備
 

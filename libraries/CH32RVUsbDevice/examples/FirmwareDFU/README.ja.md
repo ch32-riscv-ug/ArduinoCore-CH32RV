@@ -14,7 +14,7 @@ USB デバイスのある系列の板と PC（`dfu-util` か `ch32rv`）。進�
 1. このスケッチを書き込み、PC に `1209:0001` が現れることを確かめます。
 2. 入れ替えるスケッチ（このスケッチでもよい）をビルドし、`.bin` を送ります:
    `dfu-util -d 1209:0001 -a Firmware -D <sketch>.ino.bin`（または `ch32rv boot dfu flash <sketch>.ino.bin --format bin`）。
-3. `Serial` に `received <バイト数>` が増えていき、終わると USB から一度消えて、新しいスケッチで現れます。
+3. `Serial` に `received <bytes>` が増えていき、終わると USB から一度消えて、新しいスケッチで現れます。
 4. スケッチでないファイル（テキストなど）を送ると、dfu-util は errWRITE で失敗し、このスケッチがそのまま動き続けます。
 
 ## 設定と制約

@@ -26,7 +26,7 @@ gives `repeat`s.
   frame (shorter: a repeat code), a leader's mark 6 ms at least. Each goes in d2 .. d4 as 256 - its ticks.
 - `command()` starts waiting for a frame; `waitDone()` answers 0 for a frame (32 bits in d8 .. d11, the first bit in
   d8's bit 0), 1 for a repeat code, 2 for one broken off (a level held for 256 ticks).
-- Without a frame the PIOC waits on, so when `waitDone()` times out the sketch begins it again to stop it.
+- Without a frame the PIOC waits on, so when `waitDone()` times out the sketch calls `begin()` again to stop it.
 - A low shorter than 6 ms is noise: it is passed over and the next leader waited for.
 
 On H417 (PIOC at 100 MHz), X035 (48 MHz) and V205 (160 MHz), with the probe's spi-controller putting a receiver
