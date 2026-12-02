@@ -225,14 +225,19 @@ eop:
     lw      t1, ST_EXTI(a5)
     sw      t1, 0(t0)
     call    ch32rv_su_decide        /* in flash: what to answer is settled well inside the turnaround */
-    j       exit2
+    tail    ch32rv_su_exit
 
 exit:
     li      t0, INTFR
     la      t1, ch32rv_su_st
     lw      t1, ST_EXTI(t1)
     sw      t1, 0(t0)
-exit2:
+    tail    ch32rv_su_exit
+
+/* The way out, in flash (RAM is the V003's scarcest): the other lines' edges to the core, the vector's own
+ * pending dropped, the registers back. */
+    .section .text.ch32rv_su_exit,"ax",@progbits
+ch32rv_su_exit:
     /* the vector's other lines (attachInterrupt() on another pin 0..7): to the core's dispatch */
     li      t0, INTFR
     lw      t1, 0(t0)
@@ -479,6 +484,9 @@ su_inwait:
  * and let go. A word holds 3 bytes, LSB first, with a 1 above its last bit (bit 24, lower in a packet's last word); a
  * 0 word ends. Nothing is prepared per packet but its bytes. Every cell is timed by SysTick, 32 cycles apart (WAITC).
  * Waits for the host's EOP to end (J) and the turnaround first. */
+/* ch32rv_su_tx: its start (the turnaround's wait, the pins to outputs) and its end (the pins let go) are not timed
+ * to the cycle, so they run from flash; the cells and the EOP, which are, from RAM. */
+    .section .text.ch32rv_su_tx,"ax",@progbits
     .global ch32rv_su_tx
     .align 2
 ch32rv_su_tx:
@@ -518,6 +526,12 @@ ch32rv_su_tx:
     xor     t1, a3, a4
     li      tp, -6                /* the run of 1s, less 6 */
     li      a3, 1                 /* a word's end */
+    jump    tx_go, ra             /* to RAM (ra is saved; the cells use it as a scratch) */
+
+    SU_SECTION
+    /* The cells' clock is read here, in RAM: read in flash, the jump made the first cell later than its sled covers
+     * (V006: 170 ns peak to peak against 21). */
+tx_go:
     lw      t2, 0(t0)
     addi    t2, t2, 8             /* the first cell 16 cycles on; t2 is each write's time less 8 */
     la      s1, wc_sled
@@ -556,6 +570,10 @@ nextw:
     WAITC   we2, 1
     sw      a1, 0(a2)             /* J, one cell */
     addi    t2, t2, 40            /* + the 8 t2 runs early by */
+    jump    su_tx_done, t1        /* to flash: the J's end only needs to come after its cell */
+
+    .section .text.ch32rv_su_tx,"ax",@progbits
+su_tx_done:
 4:  lw      t1, 0(t0)
     sub     t1, t1, t2
     bltz    t1, 4b
@@ -572,6 +590,7 @@ nextw:
     addi    sp, sp, 12
     ret
 
+    SU_SECTION
 /* The keep-alive and the bus reset: not timed to the bit, so run from flash (the RAM is the V003's scarce 2 KB).
  * RAM and flash are too far apart for a branch: absolute jumps both ways. */
 to_keepalive:
