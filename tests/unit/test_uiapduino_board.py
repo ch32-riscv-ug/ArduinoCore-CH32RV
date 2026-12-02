@@ -73,19 +73,23 @@ def test_official_sdio_disconnect_extension_is_source_compatible():
     assert "#define SW_CFG_MASK 0x07000000u" in core and "#define SW_CFG_OFF  0x04000000u" in core
 
 
-def test_bootloader_menu_images():
-    """Tools > Bootloader: each entry names an image in bootloaders/ that fills the BOOT area; the factory one is
-    UIAP's V1.41 (the bytes read from a board)."""
-    import hashlib
 
-    prefix = "UIAPDUINO_V003_V14"
-    files = re.findall(rf"^{prefix}\.menu\.bootloader\.(\w+)\.bootloader\.file=(.*)$", BOARDS, re.M)
-    assert [entry for entry, _ in files] == ["softreboot", "factory", "anyreset"]
-    assert f"{prefix}.bootloader.address=0x1FFFF000" in BOARDS
-    for _, name in files:
-        image = (REPO / "bootloaders" / name).read_bytes()
-        assert len(image) <= 1920, name
-    factory = (REPO / "bootloaders" / dict(files)["factory"]).read_bytes()
+def test_bootloader_images():
+    """bootloaders/uiapduino: three BOOT-area images; the factory one is UIAP's V1.41 (the bytes read from a board),
+    the modified one UIAP's published build. Burn Bootloader writes this core's. The example's images.h is made from
+    them (tools/generate/uiapduino_bootloader_images.py)."""
+    import hashlib
+    import subprocess
+    import sys
+
+    assert "UIAPDUINO_V003_V14.bootloader.file=uiapduino/uiapduino-softreboot.bin" in BOARDS
+    assert "UIAPDUINO_V003_V14.bootloader.address=0x1FFFF000" in BOARDS
+    folder = REPO / "bootloaders/uiapduino"
+    for name in ("uiapduino-softreboot.bin", "uiapduino-factory-v1.41.bin", "uiapduino-uiap-anyreset-v1.41.bin"):
+        assert len((folder / name).read_bytes()) <= 1920, name
+    factory = (folder / "uiapduino-factory-v1.41.bin").read_bytes()
     assert hashlib.sha256(factory).hexdigest().startswith("968da9139808dd19")
-    anyreset = (REPO / "bootloaders" / dict(files)["anyreset"]).read_bytes()
+    anyreset = (folder / "uiapduino-uiap-anyreset-v1.41.bin").read_bytes()
     assert hashlib.md5(anyreset).hexdigest() == "2a028642169a94897eb96066520e1411"
+    tool = REPO / "tools/generate/uiapduino_bootloader_images.py"
+    assert subprocess.run([sys.executable, str(tool), "--check"]).returncode == 0

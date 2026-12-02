@@ -278,8 +278,7 @@ MENU_HEADER = ("menu.part=Part Number\nmenu.clock=CPU Clock\nmenu.clocksrc=Clock
                + "menu.unprotect=Remove Read Protection Before Sketch Upload\n"
                + "menu.debuglevel=Core Debug Level\n"
                + "menu.stack=Stack Size\n"
-               + "menu.stackcheck=Stack Check\n"
-               + "menu.bootloader=Bootloader\n")
+               + "menu.stackcheck=Stack Check\n")
 
 # Per-instance menus (ADR draft 0015): AUTO binds in begin(), Disable links
 # nothing, FIX fixes one route at build time. The point is to let a small
@@ -6293,9 +6292,8 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
 def product_board(spec: dict, base_block: str, pin_menus: list, source: str) -> str:
     """A product board (tools/generate/boards/*.toml): the generic board `base` with the rules on
     top - one fixed part (the Part Number menu keeps a single ANY entry with that part's lines),
-    menus dropped, menu defaults moved, properties set, menus of its own added ([menus.<id>]: entries
-    of id, label and the properties they set; the first is the default). The pin menus are made again
-    over that one part (pin_menus). Everything else is the generic board's, so it follows the series."""
+    menus dropped, menu defaults moved, properties set. The pin menus are made again over that
+    one part (pin_menus). Everything else is the generic board's, so it follows the series."""
     base, board, part = spec["base"], spec["id"], spec["part"]
     drop = set(spec.get("drop_menus", [])) | {"part"}
     lines = [ln for ln in base_block.splitlines() if ln.startswith(base + ".")]
@@ -6341,13 +6339,6 @@ def product_board(spec: dict, base_block: str, pin_menus: list, source: str) -> 
     for menu, entries in menus.items():
         for e in entries.values():
             text += e
-        text.append("")
-    for menu, spec_menu in spec.get("menus", {}).items():
-        if f"menu.{menu}=" not in MENU_HEADER:
-            raise SystemExit(f"ERROR: {source}: menu {menu!r} has no title in MENU_HEADER")
-        for i, entry in enumerate(spec_menu["entries"]):
-            text.append(f"{board}.menu.{menu}.{entry['id']}={entry['label']}" + (" (default)" if i == 0 else ""))
-            text += [f"{board}.menu.{menu}.{entry['id']}.{k}={v}" for k, v in entry.get("set", {}).items()]
         text.append("")
     text += pin_menus
     return "\n".join(text) + "\n"

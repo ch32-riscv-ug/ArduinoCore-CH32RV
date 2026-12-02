@@ -1,0 +1,41 @@
+# UIAPduinoBootloader
+
+[日本語](README.ja.md)
+
+Swaps the UIAPduino Pro Micro's USB bootloader (the BOOT area, 0x1FFFF000, 1920 bytes) from the board alone, without
+a debug probe. It writes one of the three in [bootloaders/uiapduino](../../../../../bootloaders/uiapduino/README.md):
+
+| `IMAGE` | What |
+|---|---|
+| `image_softreboot` | This core's: stays after a RESET-pin reset and when the application asks (SerialSoftUSB's CMD `B`) |
+| `image_factory` (default) | UIAP's factory V1.41: stays after a RESET-pin reset only |
+| `image_anyreset` | UIAP's modified V1.41: stays a while after any reset |
+| `IMAGE_BACKUP` | The one this sketch kept the first time it ran |
+
+## What you need and wiring
+
+The UIAPduino Pro Micro CH32V003 V1.4 and a USB cable. Board "UIAPduino Pro Micro CH32V003 V1.4", port the board's
+USB (its HID bootloader).
+
+## Operation and expected result
+
+1. Choose the bootloader with the sketch's `#define IMAGE` and upload as usual.
+2. At start, if the BOOT area already holds it, nothing happens. Otherwise it keeps the one in place at the end of
+   flash (`CH32RV_FLASH_STORE`, outside the uploaded image; only when nothing is kept yet), writes the chosen one and
+   reads it back, in about a second.
+3. The LED (2 = PC0) blinks a few times and goes off: the chosen one is in place. Fast blinking that goes on: it
+   failed, and SerialSoftUSB says why.
+
+To go back to the kept one, upload again with `IMAGE_BACKUP`. Uploading other sketches leaves the kept copy (the last
+1920 bytes of flash) alone; erasing the whole flash (a debug probe's Erase All) clears it.
+
+## Things to know
+
+- Power lost while it writes (about 0.2 s) leaves a broken BOOT area and no USB uploads. Write a bootloader back with
+  a debug probe (`ch32rv flash`, or the IDE's Tools > Burn Bootloader; [bootloaders/uiapduino](../../../../../bootloaders/uiapduino/README.md)).
+- Back on the factory one (`image_factory`), the board enters its bootloader only with RESET; the IDE's automatic
+  upload (CMD `B`) needs `image_softreboot`.
+- It writes the way [ch32_user_bootloader_flasher](https://github.com/monte-monte/ch32_user_bootloader_flasher) (MIT)
+  does: FLASH's BOOT_MODEKEYR unlocks the BOOT area, then 64-byte pages are erased and programmed.
+- `images.h` is made by `tools/generate/uiapduino_bootloader_images.py` from bootloaders/uiapduino's images (do not
+  edit it).

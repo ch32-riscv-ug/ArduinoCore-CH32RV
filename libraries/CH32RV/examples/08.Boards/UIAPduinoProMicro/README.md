@@ -15,9 +15,10 @@ The on-board LED flashes twice, briefly, then pauses, over and over.
 
 ## About this board's USB
 
-The board's USB belongs to the bootloader that uploads sketches. While a sketch runs, the USB does
-nothing (CH32V003 has no USB peripheral), so `Serial` output cannot be seen over USB alone. To try other
-features, add one of these:
+The board's USB belongs to the bootloader that uploads sketches. CH32V003 has no USB peripheral, so while a
+sketch runs the USB does nothing unless the sketch drives it. `Serial` is the UART and never reaches USB; to talk
+over USB, use [SerialSoftUSB](../../../../SerialSoftUSB/README.md) (software USB on the GPIO, experimental).
+Otherwise add one of these:
 
 - **UART:** wire a USB-UART adapter to TX = 15 (PD5), RX = 16 (PD6) and GND, and use `Serial.begin(115200)`.
 - **The debug wire:** a WCH-LinkE on SWIO (11 = PD1) and GND reads `SerialSDI` or `SerialDMSeq` with no
@@ -43,6 +44,7 @@ alternatives (PC1 / PC0) are I2C's SDA and the LED; use a free GPIO such as 5 / 
 ## Related documentation
 
 - [Sketch](UIAPduinoProMicro.ino)
+- [UIAPduinoBootloader](../UIAPduinoBootloader/README.md) (swapping the bootloader from the board alone)
 - [Basic example setup and index](../../README.md)
 - [Example guide](../../../../../docs/examples.md)
 - [Sketch composition guide (Japanese)](../../../../../docs/sketch-guide.ja.md)

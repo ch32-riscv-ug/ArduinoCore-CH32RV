@@ -15,8 +15,9 @@ USB（HID のブートローダー）を選んで書き込みます。
 
 ## この基板の USB について
 
-基板の USB は、書き込みのためのブートローダーのものです。スケッチが動いている間、USB は何もしません（CH32V003 に USB の
-周辺機能はありません）。そのため、USB だけでは `Serial` の出力は見えません。ほかの機能を試すときは、次のどちらかを足します。
+基板の USB は、書き込みのためのブートローダーのものです。CH32V003 に USB の周辺機能は無いので、スケッチが動いている間は、
+USB はスケッチが自分で動かさない限り何もしません。`Serial` は UART で、USB には出ません。USB で読み書きするには
+[SerialSoftUSB](../../../../SerialSoftUSB/README.ja.md)（GPIO で動かすソフトウェアの USB、実験的）を使います。ほかには次のどちらかを足します。
 
 - **UART:** USB-UART の変換器を TX = 15（PD5）・RX = 16（PD6）・GND につなぎ、`Serial.begin(115200)` で使います。
 - **デバッグの線:** WCH-LinkE を SWIO（11 = PD1）・GND につなぐと、`SerialSDI` や `SerialDMSeq` で、UART の配線なしに
@@ -42,6 +43,7 @@ LED に重なります。SPI の CS は、空いている GPIO（たとえば 5 
 ## 関連資料
 
 - [スケッチ](UIAPduinoProMicro.ino)
+- [UIAPduinoBootloader](../UIAPduinoBootloader/README.ja.md)（ブートローダーを基板だけで入れ替える）
 - [基本サンプルの準備と一覧](../../README.ja.md)
 - [サンプルの案内](../../../../../docs/examples.ja.md)
 - [スケッチの組み立て方](../../../../../docs/sketch-guide.ja.md)

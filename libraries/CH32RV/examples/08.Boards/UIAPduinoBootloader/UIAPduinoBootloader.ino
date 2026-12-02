@@ -1,0 +1,161 @@
+// en: Swap the UIAPduino Pro Micro's USB bootloader (the BOOT area, 0x1FFFF000, 1920 bytes) from the board alone.
+// ja: UIAPduino Pro MicroのUSBのブートローダー（BOOT領域、0x1FFFF000、1920バイト）を、基板だけで入れ替える。
+// en: Wiring and operation: README.md.
+// ja: 配線と操作: README.ja.md。
+/* board: UIAPDUINO_V003_V14 */
+
+// en: Upload it the usual way (through the bootloader in place). At start it keeps the bootloader it replaces in
+// en: the last flash pages (the first time only), writes the one chosen below and reads it back. Upload it again
+// en: with IMAGE_BACKUP to put the kept one back.
+// ja: いつもどおり（今のブートローダーで）書き込む。起動すると、置き換えるブートローダーをフラッシュの最後のページに
+// ja: 控え（最初の1回だけ）、下で選んだものを書いて読み戻す。IMAGE_BACKUPで書き込み直すと、控えたものに戻す。
+//
+// en: The LED (2 = PC0): a few short blinks, then off - the chosen one is in place; fast blinking - it failed (the
+// en: reason on SerialSoftUSB). With a broken BOOT area, write a bootloader with a debug probe (bootloaders/uiapduino).
+// ja: LED（2 = PC0）: 短く数回点滅して消える - 選んだものになった。速い点滅 - 失敗（理由はSerialSoftUSBに出す）。
+// ja: BOOT領域が壊れたら、デバッグプローブで書く（bootloaders/uiapduino）。
+#include <SerialSoftUSB.h>
+#include <ch32rv_flash.h>
+
+#include "images.h"
+
+// en: One of: image_softreboot (this core's: also stays when the application asks), image_factory (UIAP's V1.41, as
+// en: shipped), image_anyreset (UIAP's modified V1.41: stays a while after any reset), IMAGE_BACKUP (the kept one).
+// ja: どれか1つ: image_softreboot（このコアのもの。アプリが頼んだときも留まる）、image_factory（UIAPの出荷時のV1.41）、
+// ja: image_anyreset（UIAPの変更版V1.41。どのリセットの後もしばらく留まる）、IMAGE_BACKUP（控えたもの）。
+#define IMAGE image_factory
+
+static const uint32_t BOOT = 0x1FFFF000u;
+static const unsigned WORDS = 480;   // 1920 bytes
+// en: The replaced bootloader, kept against the end of flash (outside the uploaded image).
+// ja: 置き換えたブートローダーの控え。フラッシュの最後（書き込むイメージの外）に置く。
+CH32RV_FLASH_STORE(kept, 1920);
+
+#define IMAGE_BACKUP ((const uint32_t *)kept)
+
+// en: The flash controller (CH32V003 reference manual, FLASH): the keys, the 64-byte fast page erase and program.
+// ja: フラッシュの制御（CH32V003のリファレンスマニュアルのFLASH）: 鍵、64バイトの高速ページ消去と書き込み。
+#define REG(a) (*(volatile uint32_t *)(a))
+static const uint32_t KEYR = 0x40022004u, STATR = 0x4002200Cu, CTLR = 0x40022010u, ADDR = 0x40022014u,
+                      MODEKEYR = 0x40022024u, BOOT_MODEKEYR = 0x40022028u;
+static const uint32_t KEY1 = 0x45670123u, KEY2 = 0xCDEF89ABu;
+
+static bool idle()
+{
+    for (uint32_t n = 0x400000u; n; n--) {
+        const uint32_t s = REG(STATR);
+        if (s & 0x10u) {          // WRPRTERR
+            return false;
+        }
+        if (!(s & 1u)) {          // BSY clear
+            return true;
+        }
+    }
+    return false;
+}
+
+// en: One 64-byte page of the BOOT area: erase, load the 16 words, program.
+// ja: BOOT領域の64バイトのページ1枚: 消して、16語を入れて、書く。
+static bool boot_page(uint32_t address, const uint32_t *words)
+{
+    REG(CTLR) |= 1u << 17;        // PAGE_ER (fast page erase)
+    REG(ADDR) = address;
+    REG(CTLR) |= 1u << 6;         // STRT
+    bool ok = idle();
+    REG(CTLR) &= ~(1u << 17);
+    REG(CTLR) |= 1u << 16;        // PAGE_PG (fast page program)
+    REG(CTLR) |= 1u << 19;        // BUF_RST
+    ok = idle() && ok;
+    for (unsigned i = 0; i < 16; i++) {
+        REG(address + 4u * i) = words[i];
+        REG(CTLR) |= 1u << 18;    // BUF_LOAD
+        ok = idle() && ok;
+    }
+    REG(ADDR) = address;
+    REG(CTLR) |= 1u << 6;         // STRT
+    ok = idle() && ok;
+    REG(CTLR) &= ~(1u << 16);
+    return ok;
+}
+
+static unsigned differing(const uint32_t *image)
+{
+    unsigned n = 0;
+    for (unsigned i = 0; i < WORDS; i++) {
+        n += REG(BOOT + 4u * i) != image[i];
+    }
+    return n;
+}
+
+static bool kept_present()
+{
+    for (unsigned i = 0; i < 16; i++) {
+        if (((const volatile uint32_t *)kept)[i] != CH32RV_FLASH_ERASED_WORD) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static const char *swap()
+{
+    const uint32_t *image = IMAGE;
+    if (image == IMAGE_BACKUP && !kept_present()) {
+        return "nothing kept to put back";
+    }
+    if (!differing(image)) {
+        return nullptr;                                      // already there
+    }
+    if (image != IMAGE_BACKUP && !kept_present()) {          // keep the one in place, once
+        for (unsigned p = 0; p < WORDS / 16; p++) {
+            if (!ch32rv_flash_rewrite_page(CH32RV_FLASH_OFFSET(kept) + 64u * p,
+                                           (const uint32_t *)(BOOT + 64u * p))) {
+                return "keeping the current bootloader failed";
+            }
+        }
+        if (memcmp((const void *)kept, (const void *)BOOT, 1920) != 0) {
+            return "the kept copy does not read back equal";
+        }
+    }
+    noInterrupts();
+    REG(KEYR) = KEY1;
+    REG(KEYR) = KEY2;
+    REG(MODEKEYR) = KEY1;
+    REG(MODEKEYR) = KEY2;
+    REG(BOOT_MODEKEYR) = KEY1;
+    REG(BOOT_MODEKEYR) = KEY2;
+    REG(STATR) = 0x30u;                                      // clear WRPRTERR, EOP
+    unsigned failed = 0;
+    for (unsigned p = 0; p < WORDS / 16; p++) {
+        failed += !boot_page(BOOT + 64u * p, image + 16u * p);
+    }
+    REG(CTLR) |= 0x8080u;                                    // lock again (FLOCK, LOCK)
+    interrupts();
+    if (failed || differing(image)) {
+        return "the BOOT area does not read back equal: write it with a debug probe";
+    }
+    return nullptr;
+}
+
+static const char *result;
+
+void setup()
+{
+    pinMode(LED_BUILTIN, OUTPUT);
+    SerialSoftUSB.begin();
+    result = swap();
+}
+
+void loop()
+{
+    static uint32_t said;
+    if (millis() - said >= 2000) {                           // for a host that opens the port later
+        said = millis();
+        SerialSoftUSB.println(result ? result : "the BOOT area holds the chosen bootloader");
+    }
+    if (result) {
+        digitalWrite(LED_BUILTIN, (millis() / 100) & 1);
+    } else {
+        digitalWrite(LED_BUILTIN, millis() < 1200 && ((millis() / 200) & 1));
+    }
+}

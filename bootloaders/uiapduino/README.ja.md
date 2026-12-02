@@ -2,15 +2,16 @@
 
 [English](README.md)
 
-UIAPduino Pro Micro CH32V003 V1.4 の BOOT 領域（0x1FFFF000、1920 バイト）に書く像を 3 つ置いています。IDE ではツール >
-Bootloader で選び、ツール > ブートローダを書き込むで書きます（下の「書き方」）。3 つとも約束事は同じ（1209:b803、
+UIAPduino Pro Micro CH32V003 V1.4 の BOOT 領域（0x1FFFF000、1920 バイト）に書く像を 3 つ置いています。入れ替えは、デバッグプローブ
+なしで基板だけでするなら例の [UIAPduinoBootloader](../../libraries/CH32RV/examples/08.Boards/UIAPduinoBootloader/README.ja.md)、
+プローブでするなら `ch32rv flash`（下の「書き方」）。IDE のツール > ブートローダを書き込むは、このコアのもの（softreboot）を書きます。3 つとも約束事は同じ（1209:b803、
 HID の報告 0xaa）で、スケッチの書き込みはどれでも今までどおりです。違うのは、いつブートローダーに留まるかです。
 
-| 像 | メニュー | 留まるとき |
+| 像 | 例の `IMAGE` | 留まるとき |
 |---|---|---|
-| `uiapduino-softreboot.bin` | Soft reset entry (this core)（既定） | RESET の端子でのリセットと、アプリが頼んだとき（下）。ほかはすぐアプリへ |
-| `uiapduino-factory-v1.41.bin` | Factory V1.41 (RESET pin only) | RESET の端子でのリセットだけ（出荷時のもの） |
-| `uiapduino-uiap-anyreset-v1.41.bin` | UIAP modified V1.41 (any reset) | どのリセットの後もしばらく（電源投入でも、host がいなければ待ってからアプリへ） |
+| `uiapduino-softreboot.bin` | `image_softreboot` | RESET の端子でのリセットと、アプリが頼んだとき（下）。ほかはすぐアプリへ |
+| `uiapduino-factory-v1.41.bin` | `image_factory` | RESET の端子でのリセットだけ（出荷時のもの） |
+| `uiapduino-uiap-anyreset-v1.41.bin` | `image_anyreset` | どのリセットの後もしばらく（電源投入でも、host がいなければ待ってからアプリへ） |
 
 - **出荷時 V1.41**: UIAP が公開している像（https://www.uiap.jp/doc/bootloader-commit-7ae2940676df0e1dcdad906ea7b1c9fff6c0b971.bin 、
   MD5 d1ca5bc3d0b303330d5fe35172694534、sha256 968da9139808dd1916cf2e8e39a1a3aa2faad7b7cdd345b906ed3042bac99f8f）。ベンチの板から
@@ -46,9 +47,10 @@ ch32rv read --range 0x1FFFF000+1920 -o factory-bootloader.bin      # 先に出�
 ch32rv flash uiapduino-softreboot.bin --format bin --at 0x1FFFF000
 ```
 
-IDE では、ツール > Bootloader で像を、ツール > 書き込み装置 > WCH-Link を選び、ツール > ブートローダを書き込む（`arduino-cli burn-bootloader -P wch-link`。
-ほかのプローブは `--upload-property upload.probe_args="--probe <address>"`。OEP のプローブで確かめた）。出荷時のものに戻すときは
-Factory V1.41 を選んで同じように書きます（控えた像を書いても同じ）。
+ほかの像も同じように `ch32rv flash <像> --format bin --at 0x1FFFF000` で書きます（出荷時に戻すなら
+`uiapduino-factory-v1.41.bin`。控えた像でも同じ）。IDE では、ツール > 書き込み装置 > WCH-Link を選び、ツール > ブートローダを
+書き込むで softreboot を書きます（`arduino-cli burn-bootloader -P wch-link`。ほかのプローブは
+`--upload-property upload.probe_args="--probe <address>"`。OEP のプローブで確かめた）。
 
 ## 作り方
 

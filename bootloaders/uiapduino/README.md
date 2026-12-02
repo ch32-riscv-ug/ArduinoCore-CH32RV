@@ -2,15 +2,17 @@
 
 [日本語](README.ja.md)
 
-Three images for the BOOT area (0x1FFFF000, 1920 bytes) of the UIAPduino Pro Micro CH32V003 V1.4. In the IDE, pick one
-in Tools > Bootloader and write it with Tools > Burn Bootloader ("Writing it" below). All three speak the same
+Three images for the BOOT area (0x1FFFF000, 1920 bytes) of the UIAPduino Pro Micro CH32V003 V1.4. Swap them from the board
+alone, without a debug probe, with the [UIAPduinoBootloader](../../libraries/CH32RV/examples/08.Boards/UIAPduinoBootloader/README.md)
+example, or with a probe through `ch32rv flash` ("Writing it" below). The IDE's Tools > Burn Bootloader writes this
+core's (softreboot). All three speak the same
 protocol (1209:b803, HID report 0xaa), so sketches upload the same with any of them; they differ in when they stay.
 
-| Image | Menu | Stays |
+| Image | The example's `IMAGE` | Stays |
 |---|---|---|
-| `uiapduino-softreboot.bin` | Soft reset entry (this core) (default) | after a RESET-pin reset and when the application asks (below); otherwise the application at once |
-| `uiapduino-factory-v1.41.bin` | Factory V1.41 (RESET pin only) | after a RESET-pin reset only (the factory one) |
-| `uiapduino-uiap-anyreset-v1.41.bin` | UIAP modified V1.41 (any reset) | a while after any reset (power-on too: without a host, the application after the wait) |
+| `uiapduino-softreboot.bin` | `image_softreboot` | after a RESET-pin reset and when the application asks (below); otherwise the application at once |
+| `uiapduino-factory-v1.41.bin` | `image_factory` | after a RESET-pin reset only (the factory one) |
+| `uiapduino-uiap-anyreset-v1.41.bin` | `image_anyreset` | a while after any reset (power-on too: without a host, the application after the wait) |
 
 - **Factory V1.41**: UIAP's published image (https://www.uiap.jp/doc/bootloader-commit-7ae2940676df0e1dcdad906ea7b1c9fff6c0b971.bin,
   MD5 d1ca5bc3d0b303330d5fe35172694534, sha256 968da9139808dd1916cf2e8e39a1a3aa2faad7b7cdd345b906ed3042bac99f8f), the same
@@ -47,9 +49,10 @@ ch32rv read --range 0x1FFFF000+1920 -o factory-bootloader.bin      # keep the fa
 ch32rv flash uiapduino-softreboot.bin --format bin --at 0x1FFFF000
 ```
 
-In the IDE: the image in Tools > Bootloader, Tools > Programmer > WCH-Link, then Tools > Burn Bootloader (`arduino-cli burn-bootloader -P wch-link`,
-with `--upload-property upload.probe_args="--probe <address>"` for another probe; checked with an OEP probe). To go back to the factory one, pick Factory V1.41
-and write it the same way (or the kept image).
+The other images go the same way, `ch32rv flash <image> --format bin --at 0x1FFFF000` (back to the factory one with
+`uiapduino-factory-v1.41.bin`, or the kept image). In the IDE, Tools > Programmer > WCH-Link, then Tools > Burn
+Bootloader writes softreboot (`arduino-cli burn-bootloader -P wch-link`, with
+`--upload-property upload.probe_args="--probe <address>"` for another probe; checked with an OEP probe).
 
 ## How it was built
 

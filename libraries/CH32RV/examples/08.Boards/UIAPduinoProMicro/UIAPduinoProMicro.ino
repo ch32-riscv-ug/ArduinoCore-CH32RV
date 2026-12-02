@@ -4,10 +4,11 @@
 // ja: 配線と操作: README.ja.md。
 /* board: UIAPDUINO_V003_V14 */
 
-// en: The board's USB is the bootloader's (it uploads over HID). While the sketch runs, the USB does
-// en: nothing: CH32V003 has no USB peripheral. So with USB alone, the LED is what you can see.
-// ja: 基板のUSBはブートローダーのもの（HIDで書き込む）。スケッチが動いている間、USBは何もしない
-// ja: （CH32V003にUSBの周辺機能は無い）。USBだけで目に見えるのはLEDだけ。
+// en: The board's USB is the bootloader's (it uploads over HID). CH32V003 has no USB peripheral: while the sketch
+// en: runs, the USB does nothing unless the sketch drives it (SerialSoftUSB). This sketch does not, so the LED is
+// en: what you can see.
+// ja: 基板のUSBはブートローダーのもの（HIDで書き込む）。CH32V003にUSBの周辺機能は無く、スケッチが動いている間、
+// ja: USBはスケッチが動かさない限り（SerialSoftUSB）何もしない。このスケッチは動かさないので、目に見えるのはLEDだけ。
 //
 // en: To see Serial, wire a USB-UART adapter to TX = 15 (PD5) and RX = 16 (PD6), and call
 // en: Serial.begin(115200). With a WCH-LinkE on SWIO (11 = PD1), SerialSDI or SerialDMSeq needs no wires.
