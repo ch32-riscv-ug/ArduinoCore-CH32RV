@@ -12,7 +12,17 @@ static uint16_t clamp_ep(uint16_t n)
 
 static CH32RVUsbDeviceVendor *vendors[VENDORS_MAX];
 
-static bool vendor_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep,
+struct CH32RVUsbDeviceVendorDescriptor {
+    /* A vendor request to the device for this interface (vendor_request() below). */
+    static bool request(CH32RVUsbDeviceVendor &v, CH32RVUsbControlStage stage, const CH32RVUsbSetup &setup)
+    {
+        return v.handleControlRequest(stage, setup);
+    }
+    static bool write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep,
+                                  uint8_t str, CH32RVUsbSpeed speed);
+};
+
+bool CH32RVUsbDeviceVendorDescriptor::write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep,
                                   uint8_t str, CH32RVUsbSpeed speed)
 {
     CH32RVUsbDeviceVendor &v = const_cast<CH32RVUsbDeviceVendor &>(static_cast<const CH32RVUsbDeviceVendor &>(self));
@@ -32,13 +42,13 @@ static bool vendor_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDesc
 }
 
 /* winusb 2: the compatible ID and DeviceInterfaceGUIDs. */
-static const CH32RVUsbFunctionType vendor_type = {vendor_descriptor, 1, VENDORS_MAX, nullptr, 2};
+static const CH32RVUsbFunctionType vendor_type = {CH32RVUsbDeviceVendorDescriptor::write, 1, VENDORS_MAX, nullptr, 2};
 
 /* Vendor requests to the device that the platform descriptors do not answer. */
 static bool vendor_request(CH32RVUsbControlStage stage, const CH32RVUsbSetup &setup)
 {
     for (uint8_t i = 0; i < VENDORS_MAX; i++) {
-        if (vendors[i] && vendors[i]->handleControlRequest(stage, setup)) {
+        if (vendors[i] && CH32RVUsbDeviceVendorDescriptor::request(*vendors[i], stage, setup)) {
             return true;
         }
     }

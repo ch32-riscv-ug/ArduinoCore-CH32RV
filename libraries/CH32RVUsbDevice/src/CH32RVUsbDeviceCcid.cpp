@@ -142,7 +142,12 @@ static uint16_t decided_size(uint16_t packet)
 /* One interface: bulk OUT/IN on endpoint n, interrupt IN on n + 1 (when the
  * reader is removable). One message size at every speed of the controller
  * begin() chose, decided by its largest packet. */
-static bool ccid_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
+struct CH32RVUsbDeviceCcidDescriptor {
+    static bool write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
+                            uint8_t *ep, uint8_t str, CH32RVUsbSpeed speed);
+};
+
+bool CH32RVUsbDeviceCcidDescriptor::write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
                             uint8_t *ep, uint8_t str, CH32RVUsbSpeed speed)
 {
     const uint16_t packet = self.device().maxPacketSize();
@@ -187,7 +192,7 @@ static bool ccid_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescri
     return true;
 }
 
-static const CH32RVUsbFunctionType ccid_type = {ccid_descriptor, 1, 1, nullptr, 0};
+static const CH32RVUsbFunctionType ccid_type = {CH32RVUsbDeviceCcidDescriptor::write, 1, 1, nullptr, 0};
 
 CH32RVUsbDeviceCcid::CH32RVUsbDeviceCcid(CH32RVUsbDevice &device)
     : CH32RVUsbDeviceFunction(device, ccid_type, CH32RV_USB_CCID_NAME)

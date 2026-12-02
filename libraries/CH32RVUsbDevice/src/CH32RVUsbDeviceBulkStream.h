@@ -81,11 +81,8 @@ public:
      * SuperSpeed OUT run at speed. */
     void onRxData(RxDataCallback cb);
 
-    /* For the USB stack's callbacks. */
-    void handleRx();
-    void handleTxComplete(size_t sentBytes);
-    void directEnded(CH32RVUsbTransferStatus status, size_t actual, bool known);
-    void directRxEnded(CH32RVUsbTransferStatus status, size_t actual, bool known);
+
+protected:
     /* The receive mode has the callback it needs (checked at begin()). */
     bool receiveReady() const
     {
@@ -95,8 +92,6 @@ public:
 
     /* The data endpoint pair, set while the descriptors are laid out. */
     uint8_t _ep = 0;
-
-protected:
     /* `terminate`: what streamTermination FunctionDefault means (CDC ends
      * write()'s data with a ZLP after whole packets, Vendor does not). */
     CH32RVUsbDeviceBulkStream(CH32RVUsbDevice &device, const CH32RVUsbFunctionType &type, const char *name,
@@ -122,6 +117,11 @@ protected:
     void push();
 
 private:
+    /* For the USB stack's callbacks. */
+    void handleRx();
+    void handleTxComplete(size_t sentBytes);
+    void directEnded(CH32RVUsbTransferStatus status, size_t actual, bool known);
+    void directRxEnded(CH32RVUsbTransferStatus status, size_t actual, bool known);
     /* The borrowed transfers and onRxData()'s path, reached through this
      * table: set by the calls that start them, so a sketch that never does
      * (most SerialUSB ones) links none of their code. */

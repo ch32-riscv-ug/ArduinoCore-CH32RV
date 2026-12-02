@@ -132,9 +132,11 @@ static bool declares_report_id(const uint8_t *desc, uint16_t length)
 static uint8_t hid_held;
 
 class CH32RVUsbDeviceHidInterface;
-static bool hid_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
+struct CH32RVUsbDeviceHidDescriptor {
+    static bool write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
                            uint8_t *ep, uint8_t str, CH32RVUsbSpeed speed);
-static const CH32RVUsbFunctionType hid_type = {hid_descriptor, 1, CH32RV_USB_DEVICE_HID_INTERFACES,
+};
+static const CH32RVUsbFunctionType hid_type = {CH32RVUsbDeviceHidDescriptor::write, 1, CH32RV_USB_DEVICE_HID_INTERFACES,
                                                &CH32RVUsbDeviceConfig::hidInterfaceName, 0};
 
 /* Control transfers come one at a time: the interfaces share their buffer. */
@@ -627,7 +629,7 @@ static CH32RVUsbDeviceHidInterface *own_interface(CH32RVUsbDevice &device)
     return nullptr;
 }
 
-static bool hid_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
+bool CH32RVUsbDeviceHidDescriptor::write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
                            uint8_t *ep, uint8_t str, CH32RVUsbSpeed speed)
 {
     CH32RVUsbDeviceHidInterface &h =

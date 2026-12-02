@@ -75,12 +75,6 @@ public:
     void onLineState(LineStateCallback cb) { _onLineState = cb; deliverWith(deliverThis); }
     void onLineCoding(LineCodingCallback cb) { _onLineCoding = cb; deliverWith(deliverThis); }
 
-    /* For the USB stack's callbacks. */
-    void handleLineCoding(uint32_t baud, uint8_t stopBits, uint8_t parity, uint8_t dataBits);
-    void handleLineState(bool dtr, bool rts);
-
-    /* The notification endpoint, set while the descriptors are laid out. */
-    uint8_t _epNotify = 0;
 
 protected:
     void usbReset() override;
@@ -88,6 +82,13 @@ protected:
     size_t usbDeliver() override;
 
 private:
+    friend struct CH32RVUsbDeviceCdcSerialDescriptor;   /* its descriptor, CH32RVUsbDeviceCdcSerial.cpp */
+    /* For the USB stack's callbacks. */
+    void handleLineCoding(uint32_t baud, uint8_t stopBits, uint8_t parity, uint8_t dataBits);
+    void handleLineState(bool dtr, bool rts);
+
+    /* The notification endpoint, set while the descriptors are laid out. */
+    uint8_t _epNotify = 0;
     uint8_t _coding[7] = {0, 0, 0, 0, 0, 0, 8};
     uint32_t _txTimeoutMs = 250;
     bool _bootTouch = true;

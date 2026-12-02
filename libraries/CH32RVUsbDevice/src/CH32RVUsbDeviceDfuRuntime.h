@@ -28,23 +28,21 @@ public:
     typedef CH32RVCallback<bool(void)> DetachCallback;
     void onDetach(DetachCallback cb) { _onDetach = cb; }
 
-    /* For the USB stack's callback: leave, once the request has been accepted. */
-    void detach();
-    /* The one CH32RVUsbDeviceConfig::dfuRuntime adds, unless the sketch
-     * declared its own. Best effort: a device with no room left goes without. */
-    static void attachDefault(CH32RVUsbDevice &device);
+    /* In DFU mode (after DFU_DETACH, CH32RV_FLASH_SELF_WRITE parts). */
+    bool inDfuMode() const { return _dfuMode; }
 
 protected:
     bool usbControl(CH32RVUsbControlStage stage, const CH32RVUsbSetup &setup) override;
 
-public:
-    /* In DFU mode (after DFU_DETACH, CH32RV_FLASH_SELF_WRITE parts). */
-    bool inDfuMode() const { return _dfuMode; }
-
+private:
+    friend class CH32RVUsbDevice;   /* attachDefault() from begin() */
+    /* Leave, once the request has been accepted (usbControl()'s DFU_DETACH). */
+    void detach();
+    /* The one CH32RVUsbDeviceConfig::dfuRuntime adds, unless the sketch
+     * declared its own. Best effort: a device with no room left goes without. */
+    static void attachDefault(CH32RVUsbDevice &device);
     /* For the device task (ch32rv_usb_deferred). */
     void usbTask();
-
-private:
     void setState(uint8_t state, uint8_t status);
     bool writeBlock(uint16_t length);
     DetachCallback _onDetach = nullptr;

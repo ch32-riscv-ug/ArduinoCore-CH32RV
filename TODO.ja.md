@@ -72,6 +72,14 @@
     スタック用（`buildConfiguration`・`restartWithOnly`・BulkStream の `handleRx` など・CDC の `handleLine*`・DfuRuntime の
     `attachDefault` / `usbTask`・HID の `hid*` のフック・Audio の `writeDescriptor`・Net の `onStackFrame`）を private に、
     UsbHost の `beginOn`・CDC の `rxBuffer` / `rxSize` を private に、Network の 10 を決める。
+    → 2026-12-02 済: 記述子を書く関数を各クラスの friend の struct（`CH32RVUsbDeviceXxxDescriptor`）の static に移し、
+    `_ep` / `_epNotify` / `receiveReady()` / スタック用の `handle*`・MSC の SCSI の受け口・HID のフック（ESP と同じ getter の
+    `hidReportId` / `hidReportDescriptor*` / `hidInEndpointSize` は公開のまま）・Audio の `writeDescriptor`・Net の
+    `onStackFrame`（friend は NetworkUsbNcm）・DfuRuntime の `detach` / `attachDefault` / `usbTask`・デバイスの
+    `buildConfiguration` / `restartWithOnly` を private / protected に。UsbHost の CDC の `rxBuffer()` / `rxSize()` は消して
+    引数で渡す（`beginOn` はもとから private）。MSC に getter の `mediaPresent()` を足し、試験の usb_classes は
+    `testUnitReady()` の代わりにそれを使う。Network の 10（ETH の設定と数、`dhcpServerRunning()`）は README に書いた。
+    X035・V307・H417 で USB の例と試験のスケッチ 16 をビルド。
   見直しで決めること（判断が要る）:
   - 公開の関数の引数・戻り値の型（UsbDevice・UsbHost のイベントや報告の構造体、UsbAudio の設定、`CH32RVUhsifState` など約 100）。
     「README に書いた型」の規則では内部になるが、使うには名前が要る。規則を「公開のものの形に出る型は公開」にするか、README に足すか。

@@ -73,14 +73,15 @@ public:
     uint8_t interfaceSubclass() const { return _subclass; }
     uint8_t interfaceProtocol() const { return _protocol; }
 
-    /* For the USB stack's callbacks. */
-    bool handleControlRequest(CH32RVUsbControlStage stage, const CH32RVUsbSetup &setup);
 
 protected:
     void usbConfigured(CH32RVUsbSpeed speed) override;
     bool usbControl(CH32RVUsbControlStage stage, const CH32RVUsbSetup &setup) override;
 
 private:
+    friend struct CH32RVUsbDeviceVendorDescriptor;   /* its descriptor, CH32RVUsbDeviceVendor.cpp */
+    /* For the USB stack's callbacks. */
+    bool handleControlRequest(CH32RVUsbControlStage stage, const CH32RVUsbSetup &setup);
     uint8_t _subclass = 0, _protocol = 0;
     uint16_t _endpointSize;
     ControlRequestCallback _onControl = nullptr;

@@ -1086,11 +1086,6 @@ private:
     uint8_t *_rxBuffer = nullptr;
     uint16_t _rxSize = 0;
     bool _rxOwned = false;          /* _rxBuffer came from setRxBufferSize() */
-
-public:
-    /* For the port it is bound to. */
-    uint8_t *rxBuffer() const { return _rxBuffer; }
-    uint16_t rxSize() const { return _rxSize; }
 };
 
 /* Printing helpers, EspUsbHost's espUsbHostPrint* under this library's name. */

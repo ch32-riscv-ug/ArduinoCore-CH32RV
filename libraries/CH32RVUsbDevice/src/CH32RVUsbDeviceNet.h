@@ -64,10 +64,6 @@ public:
      * held until then (the host waits), and the next one is received once
      * the last frame's call returns. */
     void onFrame(FrameCallback cb) { _onFrame = cb; deliverWith(deliverThis); }
-    /* For a network stack (the Network library): called inside the USB
-     * service as each frame arrives - copy it and return, never enter the
-     * stack from here. Takes the frames instead of onFrame(). */
-    void onStackFrame(FrameCallback cb) { _stackFrame = cb; }
     /* Flow control for a receiver that queues frames: after each block from
      * the host, gate() is asked whether another block (up to 2 KB of frames)
      * fits. When it says no, the endpoint is not re-armed and the host waits
@@ -125,6 +121,11 @@ protected:
     static size_t deliverThis(CH32RVUsbDeviceFunction &f) { return static_cast<CH32RVUsbDeviceNet &>(f).usbDeliver(); }
 
 private:
+    friend class NetworkUsbNcm;   /* onStackFrame() */
+    /* For a network stack (the Network library): called inside the USB
+     * service as each frame arrives - copy it and return, never enter the
+     * stack from here. Takes the frames instead of onFrame(). */
+    void onStackFrame(FrameCallback cb) { _stackFrame = cb; }
     void notify();
     size_t receiveBlock(const uint8_t *ntb, uint16_t length, const FrameCallback &to);
     void receiveNext();

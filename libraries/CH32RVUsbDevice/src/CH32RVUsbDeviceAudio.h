@@ -235,10 +235,6 @@ public:
     uint32_t droppedEvents() const;
     void clearEvents();
 
-    /* The configuration descriptor part (CH32RVUsbFunctionType::descriptor)
-     * at a speed. False when the function cannot be described. */
-    bool writeDescriptor(CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep, uint8_t str,
-                         CH32RVUsbSpeed speed) const;
 
 protected:
     void usbReset() override;
@@ -248,6 +244,11 @@ protected:
     void usbTransferred(uint8_t address, uint16_t length) override;
 
 private:
+    friend struct CH32RVUsbAudioDescriptor;   /* audio_type's writer, CH32RVUsbDeviceAudio.cpp */
+    /* The configuration descriptor part (CH32RVUsbFunctionType::descriptor)
+     * at a speed. False when the function cannot be described. */
+    bool writeDescriptor(CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep, uint8_t str,
+                         CH32RVUsbSpeed speed) const;
     friend class CH32RVUsbAudioPlaybackStream;
     friend class CH32RVUsbAudioCaptureStream;
 

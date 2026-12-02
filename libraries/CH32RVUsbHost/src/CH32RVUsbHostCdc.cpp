@@ -929,7 +929,8 @@ size_t CH32RVUsbHostCdcSerial::rxBufferSize() const
     return _rxBuffer ? _rxSize : CH32RV_USB_HOST_CDC_RX_BUFFER_SIZE;
 }
 
-static int bound_index(CH32RVUsbHostCdcSerial &s, uint8_t address, uint8_t port)
+/* The port's receive ring for `s`, bound to the sketch's buffer (rxBuffer, nullptr: the built-in one). */
+static int bound_index(CH32RVUsbHostCdcSerial &s, uint8_t address, uint8_t port, uint8_t *rxBuffer, uint16_t rxSize)
 {
     const int idx = index_of(address, port);
     if (idx >= 0 && rx[idx].owner != &s) {
@@ -942,8 +943,8 @@ static int bound_index(CH32RVUsbHostCdcSerial &s, uint8_t address, uint8_t port)
             Rx &r = rx[idx];
             r.owner = &s;
             ch32rv_usb_host_buffer_free(r.heap);
-            r.buf = s.rxBuffer() ? s.rxBuffer() : r.own;
-            r.size = s.rxBuffer() ? s.rxSize() : (uint16_t)sizeof r.own;
+            r.buf = rxBuffer ? rxBuffer : r.own;
+            r.size = rxBuffer ? rxSize : (uint16_t)sizeof r.own;
             r.head = r.tail = 0;
         }
     }
@@ -954,7 +955,7 @@ bool CH32RVUsbHostCdcSerial::begin(uint32_t baud)
 {
     _baud = baud;
     _begun = true;
-    const int idx = bound_index(*this, _address, _port);
+    const int idx = bound_index(*this, _address, _port, _rxBuffer, _rxSize);
     if (idx < 0) {
         return true;              /* applied when the port appears */
     }
@@ -984,14 +985,14 @@ int CH32RVUsbHostCdcSerial::available()
     if (!_begun) {
         return 0;
     }
-    const int idx = bound_index(*this, _address, _port);
+    const int idx = bound_index(*this, _address, _port, _rxBuffer, _rxSize);
     ch32rv_usb_host_task();
     return idx < 0 ? 0 : rx_count(rx[idx]);
 }
 
 int CH32RVUsbHostCdcSerial::read()
 {
-    const int idx = bound_index(*this, _address, _port);
+    const int idx = bound_index(*this, _address, _port, _rxBuffer, _rxSize);
     if (!_begun || idx < 0) {
         return -1;
     }
@@ -1009,7 +1010,7 @@ int CH32RVUsbHostCdcSerial::read()
 
 int CH32RVUsbHostCdcSerial::peek()
 {
-    const int idx = bound_index(*this, _address, _port);
+    const int idx = bound_index(*this, _address, _port, _rxBuffer, _rxSize);
     if (!_begun || idx < 0 || !rx_count(rx[idx])) {
         return -1;
     }

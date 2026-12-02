@@ -12,7 +12,12 @@
 #define PENDING_LINE_CODING 0x02
 
 /* Notification IN on endpoint n, data OUT and IN on n + 1. */
-static bool cdc_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep,
+struct CH32RVUsbDeviceCdcSerialDescriptor {
+    static bool write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep,
+                               uint8_t str, CH32RVUsbSpeed speed);
+};
+
+bool CH32RVUsbDeviceCdcSerialDescriptor::write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep,
                                uint8_t str, CH32RVUsbSpeed speed)
 {
     CH32RVUsbDeviceCdcSerial &cdc = const_cast<CH32RVUsbDeviceCdcSerial &>(
@@ -43,7 +48,7 @@ static bool cdc_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescrip
     return true;
 }
 
-static const CH32RVUsbFunctionType cdc_type = {cdc_descriptor, 2, CDC_PORTS_MAX, nullptr, 0};
+static const CH32RVUsbFunctionType cdc_type = {CH32RVUsbDeviceCdcSerialDescriptor::write, 2, CDC_PORTS_MAX, nullptr, 0};
 
 CH32RVUsbDeviceCdcSerial::CH32RVUsbDeviceCdcSerial(CH32RVUsbDevice &device, const char *name)
     : CH32RVUsbDeviceBulkStream(device, cdc_type, name ? name : CH32RV_USB_CDC_NAME, true)

@@ -4,6 +4,8 @@ IPv4 networking on lwIP, with the API of ESP32's Arduino core 3.x Network librar
 
 `ETH` is an object of type `NetworkEthernet`, `Network` of `NetworkManager` and `MDNS` of `NetworkMdns`, one each, which the library provides (do not make others). The USB host's `usb.networkInterface()` returns a `NetworkUsbHost` (a `NetworkInterface`).
 
+Before `begin()`, `ETH` takes `setMacAddress(mac)` (by default a locally administered address from the chip's unique ID) and, on V307 / V317, `setHseFrequency(hz)` (the crystal PLL3 makes the PHY clock from; 8 MHz by default). `linkSpeed()` (10 / 100, 0 without a link), `fullDuplex()` and the counts since `begin()` - `framesReceived()`, `framesSent()`, `receiveErrors()` (frames the MAC flagged and dropped), `transmitBusy()` (sends refused with every descriptor in use), `linkChanges()`, `phyResets()` (the EVT workarounds' resets), `clockRestarts()` (the PLL found off after a debugger) - show its state.
+
 ## Targets and status
 
 - Ethernet (`ETH`) is for the series with a MAC: CH32V208, V203RB, V307/V317, V407/V467, H415-H417.
@@ -86,7 +88,7 @@ Over TLS, connect by host name: the certificate is checked against it.
 - Not callable from an interrupt.
 - `NetworkClient` copies received data into a buffer of its own (the TCP window's size); the window opens as the sketch reads, so a slow reader slows the sender instead of losing data.
 - `write()` waits for room in the send buffer and gives up after 10 s without progress, returning what it wrote.
-- The DHCP server (`dhcpServer(true, leases)`) lends `leases` addresses after the static one, an hour each, the same one again to the same MAC. It offers a router (`dhcpAdvertiseGateway()`) and DNS (`dhcpDns()`) only when told to: a device that does not forward would otherwise take over the peer's default route.
+- The DHCP server (`dhcpServer(true, leases)`; `dhcpServerRunning()` says it runs) lends `leases` addresses after the static one, an hour each, the same one again to the same MAC. It offers a router (`dhcpAdvertiseGateway()`) and DNS (`dhcpDns()`) only when told to: a device that does not forward would otherwise take over the peer's default route.
 - `NetworkUDP` queues up to four received datagrams and drops the rest; one datagram sent is at most 1472 bytes.
 - IPv4 only. 127.0.0.1 and the interface's own address loop back inside the board (a gateway and its client on one chip).
 

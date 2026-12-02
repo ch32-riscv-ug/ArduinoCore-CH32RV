@@ -4,6 +4,8 @@ lwIP の上の IPv4 のネットワークです。API は ESP32 の Arduino コ�
 
 `ETH` は `NetworkEthernet` 型、`Network` は `NetworkManager` 型、`MDNS` は `NetworkMdns` 型のオブジェクトで、ライブラリが 1 つずつ用意します（自分では作りません）。USB ホストの `usb.networkInterface()` が返すのは `NetworkUsbHost` 型（`NetworkInterface` を継いだもの）です。
 
+`ETH` には、`begin()` の前に `setMacAddress(mac)`（既定はチップの固有 ID から作るローカルのアドレス）と、V307 / V317 の `setHseFrequency(hz)`（PHY のクロックの PLL3 を作る水晶の周波数。既定 8 MHz）があります。`linkSpeed()`（10 / 100、リンクが無いと 0）・`fullDuplex()` と、`begin()` からの数 `framesReceived()`・`framesSent()`・`receiveErrors()`（MAC が印を付けて捨てたフレーム）・`transmitBusy()`（記述子が埋まって断った送信）・`linkChanges()`・`phyResets()`（EVT の回避策のリセット）・`clockRestarts()`（デバッガの後に PLL が止まっていた回数）で状態を見られます。
+
 ## 対象と今の状態
 
 - Ethernet（`ETH`）は、MAC を持つ系列です: CH32V208、V203RB、V307 / V317、V407 / V467、H415〜H417。
@@ -86,7 +88,7 @@ TLS のときは、ホスト名で接続してください(証明書の名前と
 - 割り込みの中からは呼べません。
 - `NetworkClient` は、受けたデータを自分のバッファ(TCP の窓と同じ大きさ)に写します。スケッチが読むにつれて窓が開くので、読むのが遅いと相手の送信が遅くなり、データは失われません。
 - `write()` は、送信のバッファに空きができるまで待ちます。10 秒進まなければ諦めて、書けた分を返します。
-- DHCP サーバー(`dhcpServer(true, leases)`)は、固定アドレスの次から `leases` 個を、1 時間ずつ貸します。同じ MAC には同じアドレスを貸します。ゲートウェイ(`dhcpAdvertiseGateway()`)と DNS(`dhcpDns()`)は、指定したときだけ配ります。転送しない機器がゲートウェイを配ると、相手の PC の既定の経路を奪うからです。
+- DHCP サーバー(`dhcpServer(true, leases)`。動いているかは `dhcpServerRunning()`)は、固定アドレスの次から `leases` 個を、1 時間ずつ貸します。同じ MAC には同じアドレスを貸します。ゲートウェイ(`dhcpAdvertiseGateway()`)と DNS(`dhcpDns()`)は、指定したときだけ配ります。転送しない機器がゲートウェイを配ると、相手の PC の既定の経路を奪うからです。
 - `NetworkUDP` は、受けたデータグラムを 4 つまで溜めます。それ以上は捨てます。送れるのは 1 つ 1472 バイトまでです。
 - IPv4 だけです。127.0.0.1 と、インターフェースの自分のアドレスへ送ったものは、ボードの中で折り返します(同じチップの中のゲートウェイとクライアントなど)。
 

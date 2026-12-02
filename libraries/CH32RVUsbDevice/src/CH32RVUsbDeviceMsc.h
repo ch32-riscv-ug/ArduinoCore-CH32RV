@@ -53,6 +53,7 @@ public:
      * medium not present) - the block being read or written goes on to its
      * end, nothing is undone, and the change still waits to be told. */
     void mediaPresent(bool value);
+    bool mediaPresent() const { return _mediaPresent; }
     void isWritable(bool value) { _writable = value; }
     /* Providers: called inside the USB service while the host waits. They
      * return the bytes done; anything but `size` is an I/O error to the host. */
@@ -74,18 +75,6 @@ public:
      * declared in (0 for the first). */
     uint8_t lun() const { return _lun; }
 
-    /* For the USB stack's callbacks. */
-    uint8_t maxLun() const;          /* the units on the interface, less one */
-    void inquiry(uint8_t vendor[8], uint8_t product[16], uint8_t revision[4]) const;
-    bool testUnitReady() const { return _mediaPresent; }
-    void capacity(uint32_t *blockCount, uint16_t *blockSize) const;
-    bool startStop(uint8_t powerCondition, bool start, bool loadEject);
-    int32_t read10(uint32_t lba, uint32_t offset, void *buffer, uint32_t size);
-    int32_t write10(uint32_t lba, uint32_t offset, uint8_t *buffer, uint32_t size);
-    bool writable() const { return _writable && (_storage || _onWrite); }
-
-    /* The endpoint pair, set while the descriptors are laid out (LUN 0's). */
-    uint8_t _ep = 0;
 
 protected:
     void usbReset() override;
@@ -101,6 +90,19 @@ protected:
     }
 
 private:
+    friend struct CH32RVUsbDeviceMscDescriptor;   /* its descriptor, CH32RVUsbDeviceMsc.cpp */
+    /* For the USB stack's callbacks. */
+    uint8_t maxLun() const;          /* the units on the interface, less one */
+    void inquiry(uint8_t vendor[8], uint8_t product[16], uint8_t revision[4]) const;
+    bool testUnitReady() const { return _mediaPresent; }
+    void capacity(uint32_t *blockCount, uint16_t *blockSize) const;
+    bool startStop(uint8_t powerCondition, bool start, bool loadEject);
+    int32_t read10(uint32_t lba, uint32_t offset, void *buffer, uint32_t size);
+    int32_t write10(uint32_t lba, uint32_t offset, uint8_t *buffer, uint32_t size);
+    bool writable() const { return _writable && (_storage || _onWrite); }
+
+    /* The endpoint pair, set while the descriptors are laid out (LUN 0's). */
+    uint8_t _ep = 0;
     /* The bulk-only transport (a command block, its data, a status) is the
      * interface's, kept once in CH32RVUsbDeviceMsc.cpp; these run it for
      * the unit a command addresses (`this`). */

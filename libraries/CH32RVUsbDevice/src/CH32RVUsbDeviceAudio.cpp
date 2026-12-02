@@ -10,6 +10,14 @@
 
 #include <string.h>
 
+struct CH32RVUsbAudioDescriptor {
+    static bool write(const CH32RVUsbAudioFunction &audio, CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep,
+                      uint8_t str, CH32RVUsbSpeed speed)
+    {
+        return audio.writeDescriptor(w, itf, ep, str, speed);
+    }
+};
+
 namespace {
 
 CH32RVUsbAudioFunction *g_audio = nullptr;
@@ -55,7 +63,7 @@ uint8_t slot(CH32RVUsbAudioDirection d)
 bool audio_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep,
                       uint8_t str, CH32RVUsbSpeed speed)
 {
-    return static_cast<const CH32RVUsbAudioFunction &>(self).writeDescriptor(w, itf, ep, str, speed);
+    return CH32RVUsbAudioDescriptor::write(static_cast<const CH32RVUsbAudioFunction &>(self), w, itf, ep, str, speed);
 }
 
 /* Not const: the interface count follows the streams the sketch adds (one

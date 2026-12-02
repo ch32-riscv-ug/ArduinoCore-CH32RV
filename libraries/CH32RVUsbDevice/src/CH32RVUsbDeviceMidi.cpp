@@ -29,7 +29,12 @@ uint16_t CH32RVUsbDeviceMidi::descriptorLength() const
 /* Audio control + MIDI streaming (two interfaces), OUT and IN on endpoint n.
  * The bulk IN endpoint lists the embedded OUT jacks and the bulk OUT one the
  * embedded IN jacks - the class document names jacks from the device's side. */
-static bool midi_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
+struct CH32RVUsbDeviceMidiDescriptor {
+    static bool write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
+                            uint8_t *ep, uint8_t str, CH32RVUsbSpeed speed);
+};
+
+bool CH32RVUsbDeviceMidiDescriptor::write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
                             uint8_t *ep, uint8_t str, CH32RVUsbSpeed speed)
 {
     CH32RVUsbDeviceMidi &m = const_cast<CH32RVUsbDeviceMidi &>(static_cast<const CH32RVUsbDeviceMidi &>(self));
@@ -96,7 +101,7 @@ static bool midi_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescri
     return true;
 }
 
-static const CH32RVUsbFunctionType midi_type = {midi_descriptor, 2, 4, nullptr, 0};
+static const CH32RVUsbFunctionType midi_type = {CH32RVUsbDeviceMidiDescriptor::write, 2, 4, nullptr, 0};
 
 CH32RVUsbDeviceMidi::CH32RVUsbDeviceMidi(CH32RVUsbDevice &device, uint8_t cableCount)
     : CH32RVUsbDeviceMidi(device, cableCount, cableCount)

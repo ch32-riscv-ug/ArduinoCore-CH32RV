@@ -122,7 +122,12 @@ int32_t CH32RVUsbDeviceMsc::write10(uint32_t lba, uint32_t offset, uint8_t *buff
     return _storage ? _storage->write(lba, offset, buffer, size) : -1;
 }
 
-static bool msc_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep,
+struct CH32RVUsbDeviceMscDescriptor {
+    static bool write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep,
+                               uint8_t str, CH32RVUsbSpeed speed);
+};
+
+bool CH32RVUsbDeviceMscDescriptor::write(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf, uint8_t *ep,
                                uint8_t str, CH32RVUsbSpeed speed)
 {
     CH32RVUsbDeviceMsc &m = const_cast<CH32RVUsbDeviceMsc &>(static_cast<const CH32RVUsbDeviceMsc &>(self));
@@ -145,7 +150,7 @@ static bool msc_lun_descriptor(const CH32RVUsbDeviceFunction &, CH32RVUsbDescrip
     return true;
 }
 
-static const CH32RVUsbFunctionType msc_type = {msc_descriptor, 1, 1, nullptr, 0};
+static const CH32RVUsbFunctionType msc_type = {CH32RVUsbDeviceMscDescriptor::write, 1, 1, nullptr, 0};
 static const CH32RVUsbFunctionType msc_lun_type = {msc_lun_descriptor, 0, MSC_MAX_LUNS - 1, nullptr, 0};
 
 CH32RVUsbDeviceMsc::CH32RVUsbDeviceMsc(CH32RVUsbDevice &device)

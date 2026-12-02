@@ -431,12 +431,6 @@ public:
      * running inside a USB callback (a DFU_DETACH, a 1200 bps touch). */
     static void requestBootloader();
 
-    /* Leave the bus and come back with `only` as the device's one function -
-     * the DFU mode of CH32RVUsbDeviceDfuRuntime, which ends in a reset. The
-     * other functions are dropped for good. False if the device cannot begin
-     * again. */
-    bool restartWithOnly(CH32RVUsbDeviceFunction &only);
-
     /* CDC ports one device takes. */
     static uint8_t maxCdcPorts();
 
@@ -458,10 +452,6 @@ public:
     /* Interfaces in the configuration (after begin()). */
     uint8_t interfaceCount() const;
 
-    /* The configuration descriptor for one speed (CONFIGURATION or
-     * OTHER_SPEED_CONFIGURATION) to `w`; its length, 0 when it cannot be laid
-     * out (lastError()). For the USB stack. */
-    uint16_t buildConfiguration(CH32RVUsbDescriptorWriter &w, CH32RVUsbSpeed speed, uint8_t descriptorType);
     /* Answer a GET request with bytes produced as each EP0 packet goes out:
      * fill(context, offset, buffer, n) writes bytes [offset, offset + n) of a
      * `length`-byte answer. For descriptors that are not kept in RAM. */
@@ -545,6 +535,17 @@ public:
     uint32_t droppedControlRequests() const;
 
 private:
+    friend class CH32RVUsbDeviceDfuRuntime;   /* restartWithOnly() */
+    /* Leave the bus and come back with `only` as the device's one function -
+     * the DFU mode of CH32RVUsbDeviceDfuRuntime, which ends in a reset. The
+     * other functions are dropped for good. False if the device cannot begin
+     * again. */
+    bool restartWithOnly(CH32RVUsbDeviceFunction &only);
+
+    /* The configuration descriptor for one speed (CONFIGURATION or
+     * OTHER_SPEED_CONFIGURATION) to `w`; its length, 0 when it cannot be laid
+     * out (lastError()). For the USB stack. */
+    uint16_t buildConfiguration(CH32RVUsbDescriptorWriter &w, CH32RVUsbSpeed speed, uint8_t descriptorType);
     /* The class objects attach themselves (CH32RVUsbDeviceFunction's constructor). */
     bool attach(CH32RVUsbDeviceFunction &f);
     /* Take a function out again, before begin() (CH32RVUsbDeviceFunction::leaveDevice()). */

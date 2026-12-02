@@ -88,10 +88,6 @@ public:
      * beyond outCableCount(), or a transfer that is not whole packets. */
     uint32_t receiveErrors() const { return _receiveErrors; }
 
-    /* The endpoint pair, set while the descriptors are laid out. */
-    uint8_t _ep = 0;
-    /* rxMode Callback has onPacket() (checked at begin()). */
-    bool receiveReady() const;
 
     /* 4-byte event packets kept from the host by default: two full OUT
      * packets' worth; and to send. */
@@ -106,6 +102,11 @@ protected:
     static size_t deliverThis(CH32RVUsbDeviceFunction &f) { return static_cast<CH32RVUsbDeviceMidi &>(f).usbDeliver(); }
 
 private:
+    friend struct CH32RVUsbDeviceMidiDescriptor;   /* its descriptor, CH32RVUsbDeviceMidi.cpp */
+    /* The endpoint pair, set while the descriptors are laid out. */
+    uint8_t _ep = 0;
+    /* rxMode Callback has onPacket() (checked at begin()). */
+    bool receiveReady() const;
     bool send(uint8_t cin, uint8_t channel, uint8_t a, uint8_t b, uint8_t cable);
     void receive();
     void drain();

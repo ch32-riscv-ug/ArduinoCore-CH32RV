@@ -91,13 +91,6 @@ public:
     uint32_t apduCount() const { return _apduCount; }
     uint8_t lastMessageType() const { return _lastMessageType; }
 
-    /* For the USB stack's callbacks. */
-    void handleMessage(const uint8_t *message, size_t length);
-    void handleOverrun(uint8_t messageType, uint8_t slot, uint8_t sequence);
-    void handleAbort(uint8_t slot, uint8_t sequence);
-    void handleNotifyComplete();
-    void handleBusAttached();
-    void handleBusDetached();
 
 protected:
     void usbReset() override;
@@ -108,6 +101,14 @@ protected:
     static size_t deliverThis(CH32RVUsbDeviceFunction &f) { return static_cast<CH32RVUsbDeviceCcid &>(f).usbDeliver(); }
 
 private:
+    friend struct CH32RVUsbDeviceCcidDescriptor;   /* its descriptor, CH32RVUsbDeviceCcid.cpp */
+    /* For the USB stack's callbacks. */
+    void handleMessage(const uint8_t *message, size_t length);
+    void handleOverrun(uint8_t messageType, uint8_t slot, uint8_t sequence);
+    void handleAbort(uint8_t slot, uint8_t sequence);
+    void handleNotifyComplete();
+    void handleBusAttached();
+    void handleBusDetached();
     void writeHeader(uint8_t messageType, uint32_t dataLength, uint8_t slot, uint8_t sequence, uint8_t icc,
                      uint8_t commandStatus, uint8_t error, uint8_t parameter);
     void sendStatus(uint8_t messageType, uint8_t slot, uint8_t sequence, uint8_t commandStatus, uint8_t error,

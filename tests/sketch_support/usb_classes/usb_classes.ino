@@ -193,7 +193,7 @@ static void reply(const char *command)
         msc.onRead(nullptr);                     /* back to the disk */
         msc.mediaPresent(command[6] == '1');
         CONSOLE.print("MEDIA ");
-        CONSOLE.println(msc.testUnitReady() ? 1 : 0);
+        CONSOLE.println(msc.mediaPresent() ? 1 : 0);
     } else if (strcmp(command, "pull") == 0) {
         msc.onRead(readThenPull);
         pulledReads = 0;

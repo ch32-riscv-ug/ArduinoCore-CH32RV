@@ -58,6 +58,24 @@ public:
     virtual uint16_t hidReportDescriptorLength() const = 0;
     /* Interrupt IN packet this class wants, 0 for no preference. */
     virtual uint16_t hidInEndpointSize() const { return 0; }
+
+protected:
+    explicit CH32RVUsbDeviceHidClass(CH32RVUsbDevice &device);
+    /* The report ID this class's reports go out under: 0 when it is the only
+     * class (unless its descriptor declares one), hidReportId() when merged. */
+    uint8_t classReportId() const;
+    bool sendHidReport(uint8_t reportId, const void *data, size_t length, uint32_t timeoutMs);
+
+    CH32RVUsbDevice &_device;
+    bool _attached = false;
+    /* The host chose the boot protocol on this class's interface (only a
+     * class alone on its interface has it). */
+    bool bootProtocol() const;
+
+private:
+    friend class CH32RVUsbDeviceHidInterface;
+    friend struct CH32RVUsbDeviceHidDescriptor;   /* the HID interface's descriptor, CH32RVUsbDeviceHid.cpp */
+    /* The shared interface's hooks (CH32RVUsbDeviceHidInterface calls them). */
     /* HID boot protocol (1 keyboard, 2 mouse) when it is the only class. */
     virtual uint8_t hidBootProtocol() const { return 0; }
     /* An interrupt OUT endpoint, when it is the only class. */
@@ -80,22 +98,6 @@ public:
     /* From deliverEvents(): run the sketch's callbacks for what the hooks
      * above recorded; how many ran. */
     virtual size_t hidDeliver() { return 0; }
-
-protected:
-    explicit CH32RVUsbDeviceHidClass(CH32RVUsbDevice &device);
-    /* The report ID this class's reports go out under: 0 when it is the only
-     * class (unless its descriptor declares one), hidReportId() when merged. */
-    uint8_t classReportId() const;
-    bool sendHidReport(uint8_t reportId, const void *data, size_t length, uint32_t timeoutMs);
-
-    CH32RVUsbDevice &_device;
-    bool _attached = false;
-    /* The host chose the boot protocol on this class's interface (only a
-     * class alone on its interface has it). */
-    bool bootProtocol() const;
-
-private:
-    friend class CH32RVUsbDeviceHidInterface;
     CH32RVUsbDeviceHidInterface *_hidItf = nullptr;   /* the interface it is on */
     CH32RVUsbDeviceHidClass *_hidNext = nullptr;   /* that interface's next class */
     bool _ownInterface = false;
@@ -150,8 +152,10 @@ public:
     uint8_t hidReportId() const override { return CH32RV_USB_DEVICE_HID_REPORT_ID_KEYBOARD; }
     const uint8_t *hidReportDescriptor() const override;
     uint16_t hidReportDescriptorLength() const override;
-    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
     uint16_t hidInEndpointSize() const override { return _nkro ? 32 : 8; }
+
+private:
+    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
     uint8_t hidBootProtocol() const override { return 1; }
     void onHidSetReport(uint8_t reportId, uint8_t reportType, const uint8_t *data,
                         uint16_t length) override;
@@ -159,8 +163,6 @@ public:
     void onBusAttached() override;
     void onBusDetached() override;
     size_t hidDeliver() override;
-
-private:
     bool asciiToUsage(char key, uint8_t &usage, uint8_t &modifiers) const;
     bool sendNkroReport(uint32_t timeoutMs = 100);
 
@@ -193,11 +195,11 @@ public:
     uint8_t hidReportId() const override { return CH32RV_USB_DEVICE_HID_REPORT_ID_MOUSE; }
     const uint8_t *hidReportDescriptor() const override;
     uint16_t hidReportDescriptorLength() const override;
-    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
     uint16_t hidInEndpointSize() const override { return 8; }
-    uint8_t hidBootProtocol() const override { return 2; }
 
 private:
+    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
+    uint8_t hidBootProtocol() const override { return 2; }
     uint8_t _buttons = 0;
 };
 
@@ -259,15 +261,15 @@ public:
     uint8_t hidReportId() const override { return CH32RV_USB_DEVICE_HID_REPORT_ID_VENDOR; }
     const uint8_t *hidReportDescriptor() const override { return _desc; }
     uint16_t hidReportDescriptorLength() const override { return _descLength; }
-    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
     uint16_t hidInEndpointSize() const override;
+
+private:
+    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
     bool hidOutEndpoint() const override { return true; }
     void onHidSetReport(uint8_t reportId, uint8_t reportType, const uint8_t *data,
                         uint16_t length) override;
     size_t hidDeliver() override;
     void onBusDetached() override;
-
-private:
     void build();
     uint16_t _reportSize;
     uint16_t _usagePage = 0xff00;
@@ -301,10 +303,10 @@ public:
     uint8_t hidReportId() const override { return CH32RV_USB_DEVICE_HID_REPORT_ID_GAMEPAD; }
     const uint8_t *hidReportDescriptor() const override;
     uint16_t hidReportDescriptorLength() const override;
-    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
     uint16_t hidInEndpointSize() const override { return 16; }
 
 private:
+    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
     CH32RVUsbDeviceGamepadReport _report;
 };
 
@@ -324,10 +326,10 @@ public:
     uint8_t hidReportId() const override { return CH32RV_USB_DEVICE_HID_REPORT_ID_CONSUMER_CONTROL; }
     const uint8_t *hidReportDescriptor() const override;
     uint16_t hidReportDescriptorLength() const override;
-    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
     uint16_t hidInEndpointSize() const override { return 8; }
 
 private:
+    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
     uint16_t _usage = 0;
 };
 
@@ -346,9 +348,9 @@ public:
     uint8_t hidReportId() const override { return CH32RV_USB_DEVICE_HID_REPORT_ID_SYSTEM_CONTROL; }
     const uint8_t *hidReportDescriptor() const override;
     uint16_t hidReportDescriptorLength() const override;
-    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
     uint16_t hidInEndpointSize() const override { return 8; }
 
 private:
+    uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const override;
     uint8_t _usage = 0;
 };
