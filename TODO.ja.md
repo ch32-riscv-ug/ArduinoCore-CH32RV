@@ -285,8 +285,11 @@
       D- の EXTI の線は m_dm と同じ（−4 B）、J^K・SE0・CFGLR のクリアと出力は送信の始めで作る（−16 B）。グローバル変数
       448 → 376 B。V006 の送信の揺れ 15〜25 ns・WireSkein で全部 ok、UIAPduino の softusb・hid 合格。
       限界を探った残り（2026-12-02 夜）: スタックはライブラリの分で 276 B（1 バイトずつの echo、空きを塗って読む。SW_Handler
-      48・受け皿を埋める 36・組み立て 32 B など。HPE の退避は RAM を使わない）。UIAPduino の Stack Size は 512 B の 1 択なので、
-      下げられるようにするかはボードの設定として後で決める。ACK を待つ所を flash に（-DCH32RV_SOFTUSB_INWAIT_FLASH=1、
+      48・受け皿を埋める 36・組み立て 32 B など。HPE の退避は RAM を使わない）。Stack Size に 256・384 B を足した（239ee7b1）。
+      最も深いのは、SW_Handler の fill_slots → pack_frame の途中に EXTI が割り込み、su_decide → su_tx へ入ったとき（su_decide の
+      入口で sp と mepc を記録して確かめた、2026-12-02）。浅くする案を 2 つ試して戻した: 受けの処理を SW_Handler から別の関数に
+      分ける（静的には 144 → 96 B だが実測 276 → 280 B。元の 48 B のフレームは fill_slots を呼ぶ前に解放されていた）、pack_frame を
+      fill_slots に取り込む（288 B）。RV32E で退避できるのは ra・s0・s1 だけで、各段 12 B＋局所変数なので、今の作りではほぼ下限。ACK を待つ所を flash に（-DCH32RV_SOFTUSB_INWAIT_FLASH=1、
       RAM のコード −48 B、echo 約 8 % 減: ACK に気づくのが遅れて送り直しが出る）、既定は RAM のまま。EOP をセルのループで作る
       案は試して戻した（SE0 の最初のセルを専用にしないと最後のデータのビットが 8 サイクル延び、V006 で 170 ns。専用にすると
       −32 B しか減らず揺れ 53〜55 ns）。
