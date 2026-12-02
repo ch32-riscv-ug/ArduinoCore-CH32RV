@@ -322,6 +322,13 @@
     「HID serial 3-2.4.2」、upload 5 回、monitor の echo、開いたままの monitor で upload（書き込みの後も echo）、最初の CMD 'B' を
     捨てる改造版からの upload 3 回（送り直しが効く）、ベンチの softusb・hid 合格。残り: Arduino IDE の画面、Windows、macOS。ブートローダーが CMD 'B' で留まるかをアプリが答える命令（HID シリアルの約束事に足す。UIAPduino なら BOOT 領域を
     softreboot の像と比べて分かる）を足すか決める（今は ch32rv が「ブートローダーの無い板はプローブで」と案内する）。
+    8-1 のプローブ経由の書き込みが失敗する原因（2026-12-02、ユーザーの「深追いして」で調べた。usbmon でハブ 3-2.4 への要求と
+    口の状態を記録）: `ch32rv flash` の最初の reset(HaltAtReset) で D- が一瞬落ち、ハブが port2 の切断→再接続を報告し、カーネルの
+    hub ドライバーが列挙を試み（PORT_RESET を約 1 秒で 6 回）、止まったチップが答えないので口の電源を約 0.2 秒切る → USB の口が
+    電源の 8-1 は POR。電源断のあった 5 回は全部失敗（RSTSCKR に POR）、無かった 2 回は成功。口の claim と ENABLE を落とすこと
+    （tests/harness/uiapduino_upload.py）も usbhid を外すことも効かない。リセットせずに止めると（`dbg halt` 6 秒）ハブに何も
+    起きない。[ch32rv] に flash の「リセットせずに止めて書く」選択肢を依頼した。入ったら uiapduino_upload.py の回避（ゼロの像、
+    口の claim）をその選択肢に置き換える。
     V1772 の板（CH32V003F4P6、D+ PD5 / D- PD6 に直結で D- のプルアップ抵抗なし、VDD は VBUS からダイオードだけ）へのソフト USB の
     備えは、やめた（2026-12-02、ユーザー）。V1772 は普通の V003 の板として扱い、ソフト USB は UIAPduino で使う。
     残り: ch32rv の monitor の受け側、それが入った ch32rv を同梱した後に
