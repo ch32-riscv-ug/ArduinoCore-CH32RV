@@ -17,6 +17,8 @@ void setup() {
 }
 ```
 
+`Wire` and `Wire1` are objects of type `arduino::CH32RVTwoWire` (a `TwoWire`), which the library provides for I2C1 and I2C2. Use these rather than making your own.
+
 ## Which pins
 
 The bus takes whichever free I2C has the pins as a route. A name is not tied

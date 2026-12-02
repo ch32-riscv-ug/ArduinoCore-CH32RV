@@ -19,6 +19,8 @@ void setup() {
 }
 ```
 
+`SerialDMDATA` は `arduino::CH32RVSerialDMDATA` 型のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません。参照を渡すときの型に使えます）。
+
 ## host側での受け取り方
 
 ```

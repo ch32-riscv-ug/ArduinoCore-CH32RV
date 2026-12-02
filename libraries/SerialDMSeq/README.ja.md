@@ -17,6 +17,8 @@ void setup() {
 }
 ```
 
+`SerialDMSeq` は `arduino::CH32RVSerialDMSeq` 型のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません。参照を渡すときの型に使えます）。
+
 ## SerialDMDATAではだめな理由
 
 SerialDMDATAはminichlinkのframingで、通し番号がありません。probeの答えの書込みが黙って

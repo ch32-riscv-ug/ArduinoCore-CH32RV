@@ -22,6 +22,8 @@ void loop() {
 }
 ```
 
+`CAN`・`CAN1` は `arduino::CH32RVCan` 型（`HardwareCAN` を継いだもの）のオブジェクトで、ライブラリが用意します。自分では作らず、これらを使います。
+
 ## 対象
 
 V20x・V205・V30x・V4x7・L103 / M103・H41x の bxCAN（端子の経路は device-data から生成）。CAN の無い系列

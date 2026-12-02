@@ -19,6 +19,8 @@ void setup() {
 void loop() { }
 ```
 
+`SD_MMC` is the one object of type `fs::SDMMCFS` (an `fs::FS`), which the library provides (do not make another).
+
 ## Pins
 
 | Series | CK | CMD | D0 | D1 | D2 | D3 | D4-D7 (MMC's 8 bits) |

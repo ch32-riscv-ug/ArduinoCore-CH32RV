@@ -22,6 +22,8 @@ void setup() {
 }
 ```
 
+`SerialSDI` は `arduino::CH32RVSerialSDI` 型のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません。参照を渡すときの型に使えます）。
+
 ## 読み方
 
 **Arduino IDEのシリアルモニターで、そのまま読めます。** モニターの既定のAutoが、`Serial`（UART）と一緒に

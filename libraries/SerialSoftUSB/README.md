@@ -17,6 +17,8 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 **Experimental.** The convention (the frames) and the API may change as ch32rv's side is settled.
 
+`SerialSoftUSB` is the one object of type `CH32RVSerialSoftUSB`, which the library provides (do not make another; the type is for passing a reference).
+
 ## Boards and conditions
 
 - CH32V003, V002, V004, V005, V006, V007 and M007 at CPU Clock 48 MHz. Elsewhere `begin()` returns false.

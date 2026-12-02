@@ -22,6 +22,8 @@ void loop() {
 }
 ```
 
+`CAN` and `CAN1` are objects of type `arduino::CH32RVCan` (a `HardwareCAN`), which the library provides. Use these rather than making your own.
+
 ## Where it runs
 
 The bxCAN of V20x, V205, V30x, V4x7, L103 / M103 and H41x (pin routes generated from device-data). On a series

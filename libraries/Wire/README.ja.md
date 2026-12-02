@@ -17,6 +17,8 @@ void setup() {
 }
 ```
 
+`Wire`・`Wire1` は `arduino::CH32RVTwoWire` 型（`TwoWire` を継いだもの）のオブジェクトで、ライブラリが I2C1・I2C2 に用意します。自分では作らず、これらを使います。
+
 ## どのpinを使うか
 
 指定したpinをrouteに持つ、空いているI2Cが割り当てられます。名前とI2Cの番号は

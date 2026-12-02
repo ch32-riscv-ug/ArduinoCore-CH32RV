@@ -29,6 +29,8 @@ void loop() { }                             // begin()が接続とPPS契約を�
 [CycleVoltages](examples/CycleVoltages/README.ja.md)、Source の電源制御の骨格は
 [PowerSource](examples/PowerSource/README.ja.md)にあります。
 
+`USBPDSource` は `arduino::CH32RVUsbPdSource` 型のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません）。
+
 ## 実装範囲
 
 | 層 | 状態 |

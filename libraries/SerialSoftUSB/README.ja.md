@@ -17,6 +17,8 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 **実験的です。** 約束事（フレームの形）や API は、ch32rv の受け側と合わせて変わることがあります。
 
+`SerialSoftUSB` は `CH32RVSerialSoftUSB` 型のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません。参照を渡すときの型に使えます）。
+
 ## 使える板と条件
 
 - CH32V003・V002・V004・V005・V006・V007・M007、CPU Clock 48 MHz。ほかの系列・クロックでは `begin()` が false を返します。

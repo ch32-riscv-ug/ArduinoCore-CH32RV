@@ -19,6 +19,8 @@ void setup() {
 }
 ```
 
+`SerialDMSeq` is the one object of type `arduino::CH32RVSerialDMSeq`, which the library provides (do not make another; the type is for passing a reference).
+
 ## Why not SerialDMDATA
 
 SerialDMDATA speaks minichlink's framing, which has no sequence numbers. When

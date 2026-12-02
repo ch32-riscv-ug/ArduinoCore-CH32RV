@@ -19,6 +19,8 @@ void setup() {
 void loop() { }
 ```
 
+`SD` is the one object of type `fs::SDFS` (an `fs::FS`), which the library provides (do not make another).
+
 ## API
 
 | | |

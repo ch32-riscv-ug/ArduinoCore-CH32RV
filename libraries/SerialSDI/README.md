@@ -23,6 +23,8 @@ void setup() {
 }
 ```
 
+`SerialSDI` is the one object of type `arduino::CH32RVSerialSDI`, which the library provides (do not make another; the type is for passing a reference).
+
 ## Reading it
 
 **The Arduino IDE's serial monitor reads it as it is.** The monitor's default source, Auto, reads

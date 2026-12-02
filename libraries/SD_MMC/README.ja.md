@@ -19,6 +19,8 @@ void setup() {
 void loop() { }
 ```
 
+`SD_MMC` は `fs::SDMMCFS` 型（`fs::FS` を継いだもの）のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません）。
+
 ## ピン
 
 | 系列 | CK | CMD | D0 | D1 | D2 | D3 | D4〜D7（MMC の 8 ビット） |

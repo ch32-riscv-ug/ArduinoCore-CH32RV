@@ -20,6 +20,8 @@ void setup() {
 }
 ```
 
+`SerialDMDATA` is the one object of type `arduino::CH32RVSerialDMDATA`, which the library provides (do not make another; the type is for passing a reference).
+
 ## Reading it on the host
 
 ```
