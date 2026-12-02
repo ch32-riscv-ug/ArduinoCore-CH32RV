@@ -26,7 +26,7 @@ void loop() {
   （`outPin` -1）状態ビットも無い系列では -1 です。
 - 出力の変化は、出力端子の `attachInterrupt()` で受けます。
 - 入力の端子はスケッチが設定したまま（アナログ入力か、GPIO で駆動するか）。出力の端子は CMP のものに
-  なり、`end()` で入力に戻ります。
+  なり、`end()` で入力に戻ります。`isBegun()` は `begin()` から `end()` までの間に真です。
 - 内部の入力: `CH32RVComparator::OPA_OUTPUT` を + に（V205: 同じ番号の OPA の出力、H41x: OPA1 の出力）、
   `CH32RVComparator::REFERENCE` を - に（H41x: 電源の 1/4・2/4・3/4、`setReference(quarters)`、既定 2/4）。
 

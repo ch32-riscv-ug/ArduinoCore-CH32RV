@@ -110,11 +110,11 @@ if (const uint16_t *half = logic.readBuffer()) { ... }
   alone.
 - A continuous half `readBuffer()` returned is the sketch's until the next `readBuffer()`. Finish
   with it before the DMA comes back: half the samples / the rate. A half
-  filled again before the sketch took it counts in `overruns()`, and its data
+  filled again before the sketch took it counts in `overruns()` (`halvesFilled()` counts the halves filled), and its data
   is lost.
 - Keep the buffer in RAM the DMA reaches (globals and statics).
 - A deeper ring for streaming: `startRing(buf, samples, blocks)` cuts the
-  buffer into 2-16 blocks and `readBlock()` hands over each full block in
+  buffer into 2-16 blocks (`blockSamples()` samples each) and `readBlock()` hands over each full block in
   order (or nullptr). A block stays as it was until the capture comes round
   to it again; a reader that falls a whole ring behind skips to the oldest
   block still whole, and `blockOverruns()` counts the skipped ones.

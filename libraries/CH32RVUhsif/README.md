@@ -62,7 +62,7 @@ comparator looks at (with AFIO's UHSIF_PORT_RM at 0); their pins are fixed
 too.
 
 They are read whatever their pin mode (input, an alternate function or GPIO
-output); `begin()` leaves them alone. Inputs go up to the pin's own supply.
+output); `begin()` leaves them alone. `clockHz()` is the UHSIF's clock now, `CH32RVUhsif::sourceHz(source)` a clock source's frequency. Inputs go up to the pin's own supply.
 
 ## Use
 
@@ -84,7 +84,7 @@ The whole sketch is the [UhsifStates](examples/UhsifStates/README.md) example.
 
 ### Width
 
-Call `setBusWidth(8 / 16 / 32)` after `begin()` and before `start()`
+Call `setBusWidth(8 / 16 / 32)` (the width now: `busWidth()`) after `begin()` and before `start()`
 (`begin()` sets 16). A sample takes 1, 2 or 4 bytes; at 8 bits a word holds
 four samples, DATA0 in the low byte. The data counter counts samples
 whatever the width. The bandwidth grows with the width (at 200 MS/s: 200,
@@ -148,6 +148,7 @@ Rules of the hardware (measured):
 
 ### Rings of buffers
 
+- `bytesWritten(n)` counts the bytes thread n has written since `start()` (wrapping at 2^32).
 - `setRing(n, first, bytes, count, stride)` makes thread n write `count`
   buffers (buffer k at `first + k * stride`) in turn, round and round.
 - `bytes` is a multiple of 64 up to 65472. Keep the buffers in RAM the DMA

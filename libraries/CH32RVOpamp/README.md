@@ -19,7 +19,7 @@ void setup() {
 - `beginPga(plus, gain, out)` amplifies with the internal feedback (V4x7: 4, 8, 16, 32; no - pad). False where
   there is no PGA or for a gain it does not have.
 - Input pads stay as the sketch set them (an analog input, or a GPIO driving them); the output pad becomes the
-  op-amp's. `end()` stops it.
+  op-amp's. `end()` stops it. `isBegun()` is true from `begin()` / `beginPga()` to `end()`.
 - Without an output pin, `begin()` takes the op-amp's first output pad.
 
 ## Families

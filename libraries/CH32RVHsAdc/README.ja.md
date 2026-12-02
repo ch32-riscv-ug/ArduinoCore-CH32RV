@@ -44,7 +44,9 @@ if (const uint16_t *full = hsadc.readBuffer()) {   // loop() から
 - 2 つのバッファを交互に使います。`readBuffer()` が返したバッファは、次に `readBuffer()` を呼ぶまでスケッチのものです。
 - DMA は、もう一方のバッファを埋め終わると、そのバッファに戻って書き込みます。それまでに処理を済ませてください。
   時間は「サンプル数 ÷ サンプリング周波数」で、16384 サンプルを 20 Msps なら 819 µs です。
-- スケッチが受け取る前に次の回が来たバッファは、`overruns()` に数えます。そのバッファのデータは失われます。
+- スケッチが受け取る前に次の回が来たバッファは、`overruns()` に数えます。そのバッファのデータは失われます。`buffersFilled()` は
+  `startContinuous()` からいっぱいになったバッファの数です。`stop()` は DMA を止め（`begin()` の設定は残る）、`end()` は HSADC を
+  止めます。`CH32RVHsAdc::channelOf(pin)` は端子の入力チャネル（0〜6、HSADC の入力でなければ -1）です。
 - バッファはどの RAM でもかまいません。CPU Core = V5F ではグローバル変数は V5F の DTCM に入り、20 Msps でも共有 SRAM と同じく全部のバッファが埋まりました(2026-11-22)。`CH32RV_DMA_MEM` を付けると共有 SRAM に置き、V5F のデータの口と取り合いません(`HsAdcStream` はそうしています)。
 - USB の SuperSpeed で流す例は `HsAdcStream` です。20 Msps × 2 バイト = 40 MB/s を Vendor クラスの
   `writeDirect()` で送ります。PC 側は、libusb の非同期転送をいくつも並べて読んでください。同期で 1 回ずつ

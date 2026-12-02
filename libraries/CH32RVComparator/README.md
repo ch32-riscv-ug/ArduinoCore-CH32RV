@@ -26,7 +26,7 @@ void loop() {
   neither (no output pad, `outPin` -1).
 - The output's edges come from `attachInterrupt()` on the output pad.
 - Input pads stay as the sketch set them (an analog input, or a GPIO driving them); the output pad becomes the
-  comparator's and goes back to an input at `end()`.
+  comparator's and goes back to an input at `end()`. `isBegun()` is true from `begin()` to `end()`.
 - Inner inputs: `CH32RVComparator::OPA_OUTPUT` as + (V205: the op-amp of the same number; H41x: OPA1),
   `CH32RVComparator::REFERENCE` as - (H41x: 1/4, 2/4 or 3/4 of the supply, `setReference(quarters)`, 2/4 by
   default).

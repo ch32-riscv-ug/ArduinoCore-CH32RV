@@ -48,6 +48,8 @@ if (const uint16_t *full = hsadc.readBuffer()) {   // from loop()
   until the next `readBuffer()` call.
 - Finish with it within one buffer time (samples / rate: 819 us for 16384
   samples at 20 Msps). After that the DMA comes back to it.
+- `buffersFilled()` counts the buffers filled since `startContinuous()`; `stop()` stops the DMA (`begin()`'s settings stay), `end()`
+  the HSADC; `CH32RVHsAdc::channelOf(pin)` is a pin's input channel (0..6, -1 when it is no HSADC input).
 - A buffer filled again before the sketch took it counts in `overruns()`, and
   its data is lost.
 - The buffers can be any RAM. With CPU Core = V5F, globals are in the V5F's

@@ -24,6 +24,7 @@ void setup() {
 |---|---|
 | `begin(sck, cs, io0, io1, io2 = -1, io3 = -1)` | 端子。CS が SCSN の端子なら 1 つ目のフラッシュ（IO は SIO0〜3）、SCSXN なら 2 つ目（SIOX0〜3） |
 | `setClock(hz)` | HCLK ÷ 1〜256 のうち hz 以下で一番速いもの。実際の速さを返す |
+| `clock()` | 今の SCK の速さ（Hz） |
 | `setMode(0 / 3)` | SPI のモード（このコントローラーは 0 と 3） |
 | `command(cmd)` | データの段の無い命令（書き込み許可、アドレス付きの消去など） |
 | `write(cmd, data, n)` / `read(cmd, data, n)` | 命令に続けて n バイトを `cmd.dataLines` 本で送る／受ける |

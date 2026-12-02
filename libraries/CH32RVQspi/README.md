@@ -24,6 +24,7 @@ void setup() {
 |---|---|
 | `begin(sck, cs, io0, io1, io2 = -1, io3 = -1)` | The pins. CS on the SCSN pad: the first flash (IO on SIO0-3); on SCSXN: the second (SIOX0-3) |
 | `setClock(hz)` | The fastest HCLK / 1 .. 256 at or under hz; returns the rate |
+| `clock()` | The SCK rate now (Hz) |
 | `setMode(0 / 3)` | The SPI mode (this controller has 0 and 3) |
 | `command(cmd)` | A command with no data phase (write enable, an erase with its address) |
 | `write(cmd, data, n)` / `read(cmd, data, n)` | The command, then n bytes out / in on `cmd.dataLines` |
