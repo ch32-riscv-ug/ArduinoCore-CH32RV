@@ -74,6 +74,6 @@ A CMD frame's payload is a command, not data.
 ## Speed (for reference)
 
 On the UIAPduino (SerialSoftUSB, low-speed USB, behind a PC's USB 2.0 hub's transaction translator): 13-15 KB/s one
-way with the test's host, 10.2-15.1 KB/s with ch32rv's monitor (2026-12-02, SoftUsbEcho 1cc0fff0, over the USB node,
-20000 bytes each way matched in 8 runs of 8). A low-speed control transfer moves 8 bytes at a time: a frame takes about
+way with the test's host, with ch32rv's monitor 10.2-15.1 KB/s over the USB node (20000 bytes each way matched in 8 runs
+of 8) and 9.7-13.8 KB/s over hidraw (5 of 5 matched; opened by the udev rule) (2026-12-02, SoftUsbEcho 1cc0fff0). A low-speed control transfer moves 8 bytes at a time: a frame takes about
 1.6 ms by SET and 1.7 ms by GET.
