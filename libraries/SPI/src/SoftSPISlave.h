@@ -91,11 +91,10 @@ public:
      * was too late for (or a master that stopped mid-byte). */
     uint32_t overruns() const { return _overruns; }
 
-    /* For the pin-change handlers. */
+private:
+    friend struct SoftSPISlaveIrq;   /* the pin-change handlers, SoftSPISlave.cpp */
     void sckEdge();
     void csEdge();
-
-private:
     struct Slot {
         const uint8_t *tx;
         uint8_t *rx;

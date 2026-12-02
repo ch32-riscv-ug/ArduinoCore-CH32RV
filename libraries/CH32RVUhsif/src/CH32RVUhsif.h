@@ -170,10 +170,9 @@ public:
     CH32RVUhsifError lastError() const { return _error; }
     const char *lastErrorName() const;
 
-    /* For the interrupt handler. */
-    void isr();
-
 private:
+    friend struct CH32RVUhsifIrq;   /* UHSIF_IRQHandler, CH32RVUhsif.cpp */
+    void isr();
     bool fail(CH32RVUhsifError e)
     {
         _error = e;

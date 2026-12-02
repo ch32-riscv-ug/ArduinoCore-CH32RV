@@ -57,10 +57,9 @@ public:
     /* The input channel 0..6, or -1. */
     static int channelOf(pin_size_t pin);
 
-    /* For the interrupt handler. */
-    void isr();
-
 private:
+    friend struct CH32RVHsAdcIrq;   /* HSADC_IRQHandler, CH32RVHsAdc.cpp */
+    void isr();
     uint32_t _rate = 0;
     uint8_t _div = 3, _channel = 0;
     bool _begun = false, _running = false;

@@ -358,15 +358,15 @@ public:
      * the delivery (the interrupt's marks are one byte per port). */
     void onReceiveError(CH32RVCallback<void(hardwareSerial_error_t)> function);
 
-    /* For the shared interrupt handler and serialEvent() only. */
-    void irq(void);
-    uint8_t number(void) const { return _number; }
     /* The receive errors since the last call, cleared: STATR's ORE / NE / FE /
      * PE bits and CH32RV_SERIAL_MARK_BREAK / _FULL. */
     uint8_t takeErrors(void);
 
 private:
     friend struct CH32RVSerialMode;    /* HardwareSerialMode.cpp */
+    /* The shared interrupt handler's (through CH32RVSerialMode::serve()). */
+    void irq(void);
+    uint8_t number(void) const { return _number; }
     friend struct CH32RVSerialDmaRx;   /* HardwareSerialDmaRx.cpp */
     friend struct CH32RVSerialDmaTx;   /* HardwareSerialDmaTx.cpp */
 

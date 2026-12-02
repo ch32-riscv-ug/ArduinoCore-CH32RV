@@ -147,13 +147,13 @@ public:
     int availableForWrite() override;
     using Print::write;
 
-    /* The DMA's half / full interrupt: the I2S library's own. */
-    void dmaInterrupt();
-    /* The SAI's FIFO interrupt (the SAI library's own; CH32H417). */
-    void saiInterrupt();
-
 private:
     friend struct I2SPdm;
+    friend struct I2SIrq;   /* the DMA's and the SAI's interrupts, I2S.cpp */
+    /* The DMA's half / full interrupt. */
+    void dmaInterrupt();
+    /* The SAI's FIFO interrupt (CH32H417). */
+    void saiInterrupt();
     /* PDM_RX's (I2SPdm.cpp), set by setPinsPdmRx() */
     struct PdmOps {
         bool (*begin)(I2SClass &, uint32_t rate);

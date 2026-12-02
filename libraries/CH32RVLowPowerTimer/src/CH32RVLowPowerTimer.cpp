@@ -487,11 +487,15 @@ void CH32RVLowPowerTimer::isr()
     }
 }
 
+struct CH32RVLowPowerTimerIrq {
+    static void run(CH32RVLowPowerTimer *timer) { timer->isr(); }
+};
+
 namespace {
 void serve(uint8_t i)
 {
     if (owners[i]) {
-        owners[i]->isr();
+        CH32RVLowPowerTimerIrq::run(owners[i]);
     } else {
         ICR(instances[i].base) = 0x7Fu;
     }

@@ -56,6 +56,10 @@
 #define RCC_HB2PCENR CH32RV_REG32(0x4002101Cu)
 #define DFSDM_RCC_BIT (1u << 25)
 
+struct CH32RVDfsdmIrq {
+    static void run(void *arg) { static_cast<CH32RVDfsdm *>(arg)->onInterrupt(); }
+};
+
 namespace {
 struct Pad {
     uint8_t role;   /* 0 CKIN0, 1 CKIN1, 2 DATIN0, 3 DATIN1, 4 CKOUT */
@@ -68,7 +72,7 @@ uint8_t users;   /* bit x: filter x begun (the DFSDM and CKOUT stay on while eit
 
 void on_irq(void *arg)
 {
-    static_cast<CH32RVDfsdm *>(arg)->onInterrupt();
+    CH32RVDfsdmIrq::run(arg);
 }
 
 const Pad *find(int pin, uint8_t role)

@@ -29,7 +29,7 @@ void loop() {
 | `setBufferSize(bytes)` | DMA バッファーの半分の大きさ（既定 1024 バイト）。begin() の前に |
 | `begin(mode, rate, bits, slots, slot_mask = -1)` | mode は `I2S_MODE_STD`・`I2S_MODE_TDM`（SAI）・`I2S_MODE_SPDIF_TX`（SAI）・`I2S_MODE_PDM_RX`、bits は 16・24・32、slots は `I2S_SLOT_MODE_MONO` / `_STEREO` |
 | `write(buf, n)` / `availableForWrite()` | 出力 |
-| `readBytes(buf, n)` / `read()` / `available()` | 入力。readBytes() は `setTimeout()`（既定 1 秒）まで待つ |
+| `readBytes(buf, n)` / `read()` / `peek()` / `available()` | 入力（`Stream`）。readBytes() は `setTimeout()`（既定 1 秒）まで待つ |
 | `flush()` | 書いた音が出終わるまで待つ |
 | `sampleRate()` | 分周器で実際に出る速さ |
 | `underruns()` / `overruns()` | 出力が間に合わなかったバッファーの半分の数／入力で読み落とした数 |

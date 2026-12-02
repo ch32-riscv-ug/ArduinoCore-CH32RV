@@ -128,27 +128,29 @@ CDC, and troubleshooting. Every example has English and Japanese instructions.
 
 | Class | What it is |
 |---|---|
-| `CH32RVUsbDevice` | The device. `begin(config)`, `end()`, `started()` / `ready()`, `remoteWakeupEnabled()` / `remoteWakeup()` (declared with `config.remoteWakeupSupported`), `task()`, `sendHidReport()`, `lastErrorName()`, `enterBootloader()` |
-| `CH32RVUsbDeviceCdcSerial` | A virtual COM port (`Stream`). `connected()`, `lineCoding()`, `lineState()`, `onLineCoding()`, `onLineState()`, `onRx()`, the 1200 bps touch. `configure()`, `onRxData()`, `onTxComplete()`, `writeDirect()` / `readDirect()` and the rest are shared with Vendor (`CH32RVUsbDeviceBulkStream`) |
+| `CH32RVUsbDevice` | The device. `begin(config)`, `end()`, `started()` / `ready()`, `remoteWakeupEnabled()` / `remoteWakeup()` (declared with `config.remoteWakeupSupported`), `task()`, `sendHidReport()`, `lastErrorName()`, `enterBootloader()`, `requestBootloader()` (from inside a USB callback: it goes once the answer is out), `maxCdcPorts()`, `functionCount()` / `function(i)`, `droppedBusEvents()` / `droppedControlRequests()` (notifications that did not fit before a `deliverEvents()`) |
+| `CH32RVUsbDeviceCdcSerial` | A virtual COM port (`Stream`). `connected()`, `lineCoding()`, `lineState()`, `onLineCoding()`, `onLineState()`, `onRx()`, the 1200 bps touch (`setBootTouchEnabled(false)` turns it off; `bootTouchEnabled()`), `setDebugOutput(true)` (the log port, as on arduino-esp32). `configure()`, `onRxData()`, `onTxComplete()`, `writeDirect()` / `readDirect()` and the rest are shared with Vendor (`CH32RVUsbDeviceBulkStream`) |
 | `CH32RVUsbDeviceHidKeyboard` | A keyboard. `write()`, `tapKey()`, `tapUsage()`, `pressUsage()`, `releaseAll()`, `setLayout()`, `ledState()`, `enableNkro()` |
 | `CH32RVUsbDeviceHidMouse` | A mouse. `move()`, `wheel()`, `click()`, `press()` / `release()` |
 | `CH32RVUsbDeviceHidGamepad` | A gamepad (6 axes, a hat, 32 buttons). `send()`, `sendReport()` |
 | `CH32RVUsbDeviceHidConsumerControl` | Media keys. `click(CH32RV_USB_DEVICE_CONSUMER_CONTROL_VOLUME_UP)` and so on |
 | `CH32RVUsbDeviceHidSystemControl` | Power off, standby, waking the host |
-| `CH32RVUsbDeviceHidVendor` | A vendor-defined HID (data without a driver). `sendInput()`, `onOutputReport()`, `onFeatureReport()`, `setUsage()`. Reports up to 63 bytes on the full-speed-only series, 511 / 1023 bytes on the HS / SS series |
+| `CH32RVUsbDeviceHidVendor` | A vendor-defined HID (data without a driver). `sendInput()`, `onOutputReport()`, `onFeatureReport()`, `setFeatureReport()`, `setUsage()`, `droppedReports()` (reports dropped because the next came before the callback took one). Reports up to 63 bytes on the full-speed-only series, 511 / 1023 bytes on the HS / SS series |
 | `CH32RVUsbDeviceHidCustom` | A HID with your own report descriptor |
 | `CH32RVUsbDeviceMidi` | USB MIDI (up to 16 cables). `noteOn(channel, note, velocity, cable)`, `readPacket()`, `configure(CH32RVUsbMidiConfig)` (queue sizes, how events are taken and sent), `onPacket()` |
-| `CH32RVUsbDeviceVendor` | Vendor-defined bulk transfers (`Print`). `read()`, `peek()` (this core's own), `write()`, `flush()`, `configure()`, `waitWritable()`, `onRx()`, `onControlRequest()`, `writeDirect()`, `onDirectTxComplete()`, `readDirect()`, `onDirectRxComplete()`, `cancelDirectTx()`, `cancelDirectRx()`, `onTxComplete()`, `onRxData()`, `setInterfaceProtocol()`. WebUSB and Windows' WinUSB are on while this class is there |
+| `CH32RVUsbDeviceVendor` | Vendor-defined bulk transfers (`Print`). `read()`, `peek()` (this core's own), `write()`, `flush()`, `configure()`, `waitWritable()`, `onRx()`, `onControlRequest()`, `writeDirect()`, `onDirectTxComplete()`, `readDirect()`, `onDirectRxComplete()`, `cancelDirectTx()`, `cancelDirectRx()`, `onTxComplete()`, `onRxData()`, `setInterfaceProtocol()` / `interfaceSubclass()` / `interfaceProtocol()`. WebUSB and Windows' WinUSB are on while this class is there |
 | `CH32RVUsbDeviceMsc` | A USB drive. `begin(blocks, size)`, `onRead()` / `onWrite()`, `mediaPresent()` (a medium put in while running is reported to the host as changed), `isWritable()`, `vendorID()` and so on. Each object is one logical unit (as arduino-esp32's USBMSC): declare two for LUN 0 and 1 on one interface (`lun()`; 8 at most). `setSense(key, asc, ascq)` inside a failing `onRead()` / `onWrite()` sets the sense the host reads for it (default 03/11/00, 03/0C/00) |
 | `CH32RVUsbDeviceMscRamDisk` / `CH32RVUsbDeviceMscFatRamDisk` | Blocks in RAM / a FAT12 volume in RAM. `attach(msc)`, `addTextFile()`, `readFile()`, `onEject()` |
+| `CH32RVUsbDeviceMscStorage` | The disk type MSC reads. A disk of your own derives from it with `read()` / `write()` (and `startStop()`, and `deliver()` for notifications from `deliverEvents()`), handed over with `msc.setStorage(&disk)` |
+| `CH32RVUsbDeviceMscBlockStorage` | Shows an FS library `fs::BlockDevice` (RAM, SD, eMMC) as the MSC medium (`#include <CH32RVUsbDeviceMscBlock.h>`). `attach(msc)`, `onEject()`. Only one of the PC and the sketch has the volume at a time |
 | `CH32RVUsbDeviceCcid` | A smart card reader. `insertCard(atr)`, `removeCard()`, `onApdu()`, `onEscape()`, `onPower()`. `messageBytes` 0, the default, is 271 bytes or the chosen controller's bulk OUT packet (512 on USBHS, 1024 on USBSS), whichever is larger |
 | `CH32RVUsbDeviceMscFirmwareDisk` | A drive to copy a firmware onto (EspUsbDeviceMscFirmwareDisk): `.uf2` in any order, `.bin` in order. `begin()`, `attach(msc)`, `uf2FamilyId()`, `addTextFile()`, `onProgress()` / `onComplete()` / `onError()` / `onEject()`, `restartWhenComplete()` |
 | `CH32RVUsbDeviceMscSdCard` | An SPI SD card as the MSC's medium. `begin(cs, SPI)`, `attach(msc)` (`#include <CH32RVUsbDeviceMscSdCard.h>`) |
-| `CH32RVUsbDeviceNet` | A USB network adapter (CDC-NCM). `onFrame()`, `sendFrame()`, `macAddress()`, `linkUp()`, `configure()` (NTB sizes and buffer counts), `stats()`, `receiveGate()` / `resumeReceive()` for receive flow control. The IP layer: above |
+| `CH32RVUsbDeviceNet` | A USB network adapter (CDC-NCM). `onFrame()`, `sendFrame()`, `macAddress()`, `linkUp()`, `configure()` (NTB sizes and buffer counts), `stats()`, `receiveGate()` / `resumeReceive()` for receive flow control. The IP layer: above; `networkInterface()` is its Network `NetworkUsbNcm` (nullptr before `beginNetwork()` or the like) |
 | `CH32RVUsbAudioFunction` | Audio (UAC1 / UAC2). `addPlaybackStream()` / `addCaptureStream()`, `addFormat()` (up to 8 rates of one shape), `read()` / `write()`, mute and volume, `pollEvent()`. A full playback ring drops the oldest frames unless `playbackOverflowPolicy` says otherwise. The capture side's `availableForWrite()` is this library's addition |
 | `CH32RVUsbDeviceVideo` | A camera (UVC). `setFormat()`, `setFrameSize()`, `sendFrame()`, `onCommit()`. `onFillPayload()` / `sendGeneratedFrame()` (making the frame without holding it) are this library's additions |
-| `CH32RVUsbDeviceDfu` | DFU download (EspUsbDeviceDfu in Download mode): takes `dfu-util -a Firmware -D` while running, checks the image and restarts into it. No endpoint. `configure()`, `onProgress()` / `onComplete()` / `onError()`, `restartWhenComplete()` |
-| `CH32RVUsbDeviceDfuRuntime` | An update entry through DFU_DETACH; the next mode depends on the series. **Included by default** (`config.dfuRuntime = false` leaves it out); declare it to decide the transition in `onDetach()`. Its interface name, "CH32RV", marks a ch32rv upload port in discovery |
+| `CH32RVUsbDeviceDfu` | DFU download (EspUsbDeviceDfu in Download mode): takes `dfu-util -a Firmware -D` while running, checks the image and restarts into it. No endpoint. `configure()`, `onProgress()` / `onComplete()` / `onError()`, `restartWhenComplete()`, `downloading()`, `state()` / `status()` (the bState / bStatus the host reads) |
+| `CH32RVUsbDeviceDfuRuntime` | An update entry through DFU_DETACH; the next mode depends on the series. **Included by default** (`config.dfuRuntime = false` leaves it out); declare it to decide the transition in `onDetach()`. Its interface name, "CH32RV", marks a ch32rv upload port in discovery. `inDfuMode()` is true in the DFU mode after DFU_DETACH |
 
 Every default string and ID (VID/PID, manufacturer, product, interface names,
 MSC inquiry, FAT volume label of `format()`) is changed at run time - `CH32RVUsbDeviceConfig`,
@@ -171,6 +173,79 @@ before `begin()` (EspUsbDevice's name): 2^(b-1) x 125 us for b 1-16, 0 for the
 default; a shared interface takes the smallest of its classes' values (the
 default for a class that set none). Several HID devices on one high-speed root
 port can run a host out of periodic bandwidth; a longer interval reserves less.
+
+## Writing a class of your own
+
+An interface the provided classes do not cover can be added by deriving from `CH32RVUsbDeviceFunction`
+(EspUsbDevice v3 takes the descriptors only and keeps transfers internal; here a class does transfers and control
+requests too). The provided classes are written the same way.
+
+```cpp
+#include <CH32RVUsbDevice.h>
+#include <string.h>
+
+static bool beacon_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
+                              uint8_t *ep, uint8_t str, CH32RVUsbSpeed speed);
+// descriptor, interfaces, how many of the class a device takes, config field naming it, WinUSB
+static const CH32RVUsbFunctionType beacon_type = {beacon_descriptor, 1, 1, nullptr, 0};
+
+class Beacon : public CH32RVUsbDeviceFunction {
+public:
+    Beacon() : CH32RVUsbDeviceFunction(USBDevice, beacon_type, "Beacon") {}
+    uint8_t ep = 0;                       // set by the descriptor writer
+
+    bool send(const char *text)
+    {
+        const uint8_t in = (uint8_t)(0x80 | ep);
+        if (!_open || device().transferBusy(in)) {
+            return false;
+        }
+        const size_t n = strlen(text) < sizeof _buf ? strlen(text) : sizeof _buf;
+        memcpy(_buf, text, n);
+        return device().transfer(in, _buf, (uint16_t)n);   // _buf stays ours until usbTransferred()
+    }
+
+protected:
+    void usbReset() override { _open = false; }
+    void usbConfigured(CH32RVUsbSpeed) override { _open = true; }
+
+private:
+    bool _open = false;
+    char _buf[64];
+};
+
+static bool beacon_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
+                              uint8_t *ep, uint8_t str, CH32RVUsbSpeed speed)
+{
+    Beacon &b = const_cast<Beacon &>(static_cast<const Beacon &>(self));
+    b.ep = (*ep)++;
+    const uint16_t mps = speed == CH32RVUsbSpeed::Super ? 1024 : speed == CH32RVUsbSpeed::High ? 512 : 64;
+    const uint8_t interface[] = {9, 4, itf, 0, 1, 0xFF, 0, 0, str};   // vendor class, one endpoint
+    const uint8_t endpoint[] = {7, 5, (uint8_t)(0x80 | b.ep), 0x02, (uint8_t)mps, (uint8_t)(mps >> 8), 0};   // bulk IN
+    w.bytes(interface, sizeof interface);
+    w.bytes(endpoint, sizeof endpoint);
+    return true;
+}
+```
+
+- **`CH32RVUsbFunctionType`** (one constant): the descriptor writer, the number of interfaces, how many of the class
+  one device takes, the `CH32RVUsbDeviceConfig` field that overrides its name (nullptr for none), and WinUSB (1 the
+  compatible ID alone, 2 with DeviceInterfaceGUIDs too).
+- **The descriptor writer** writes the same bytes every time it is asked. Interface numbers start at `itf`, endpoint
+  numbers are taken from `*ep` (advancing it), and `speed` gives the form (bulk 64 / 512 / 1024). Write with the
+  `CH32RVUsbDescriptorWriter`'s `bytes()` / `put()` and `u8()` / `u16()` / `u24()` / `u32()`; for a periodic
+  SuperSpeed endpoint call `superSpeedBurst()` before it. Settings that cannot be laid out return
+  `self.refuseSettings()` (`begin()` fails with `InvalidArgument`).
+- **Hooks** (protected virtuals, run by the stack from `loop()` / `delay()`, never from the interrupt):
+  `usbReset()` (a reset, `end()` or unconfiguring: buffers in flight are free again), `usbConfigured(speed)`,
+  `usbControl(stage, setup)` (class and vendor requests: in the Setup stage answer with `device().controlIn()` /
+  `controlOut()` / `controlStatus()` and return true, or false to stall; `controlInGenerated()` makes a long answer as
+  it goes out; `controlActualBytes()` counts the data stage), `usbSetInterface()`, `usbTransferred(address, length)`,
+  `usbHaltCleared()`, `usbPoll()`. The sketch's callbacks run from the function given to `deliverWith()`, inside
+  `deliverEvents()`.
+- **Transfers**: `device().transfer(address, buffer, length)` (bit 7 for IN; the buffer stays untouched until
+  `usbTransferred()`), `transferBusy()`, `abort()`, `stall()` / `stalled()`, `speed()`.
+- `interfaceNumber()`, `interfaceName()` (the name the host sees), `winusb()` and `instance()` say where it is.
 
 ## Examples
 

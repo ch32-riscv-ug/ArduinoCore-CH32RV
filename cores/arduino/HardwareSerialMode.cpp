@@ -789,7 +789,7 @@ namespace {
  * is begin()'s again (M only for 8 bits and parity). */
 uint16_t address_word(CH32RVHardwareSerial &port, uint32_t base, uint16_t ctlr1)
 {
-    const Mode &m = modes[port.number()];
+    const Mode &m = modes[CH32RVSerialMode::number(port)];
     const uint16_t config = CH32RVSerialMode::config(port);
     ctlr1 &= (uint16_t)~(CH32RV_USART_CTLR1_WAKE | CH32RV_USART_CTLR1_RWU);
     if (has_parity(config)) {
@@ -809,7 +809,7 @@ uint16_t address_word(CH32RVHardwareSerial &port, uint32_t base, uint16_t ctlr1)
 bool address_receive(CH32RVHardwareSerial &port, uint32_t base, uint32_t status)
 {
     const uint16_t config = CH32RVSerialMode::config(port);
-    if (!addressing(modes[port.number()], config) || !(status & CH32RV_USART_STATR_RXNE) ||
+    if (!addressing(modes[CH32RVSerialMode::number(port)], config) || !(status & CH32RV_USART_STATR_RXNE) ||
         (status & (CH32RV_USART_STATR_FE | CH32RV_USART_STATR_PE))) {
         return false;
     }

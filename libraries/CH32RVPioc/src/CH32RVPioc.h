@@ -78,7 +78,6 @@ public:
      * gets the calls. */
     typedef CH32RVCallback<void(uint8_t)> DoneCallback;
     void onDone(DoneCallback callback);
-    void service();                    /* the interrupt's, for PIOC_IRQHandler */
 
     /* Bytes into the program SRAM past the image (offset in bytes from its
      * start; the program reads them with RDCODE, word offset / 2). The SRAM
@@ -112,6 +111,8 @@ public:
     }
 
 private:
+    friend struct CH32RVPiocIrq;       /* PIOC_IRQHandler, CH32RVPioc.cpp */
+    void service();
     bool route(int pin, uint8_t role);
     static constexpr uint8_t NO_PAD = 0xFF;
     uint8_t _pads[2] = {NO_PAD, NO_PAD};   /* pin numbers reach past 127 (CH32X035's PC7 is 135) */

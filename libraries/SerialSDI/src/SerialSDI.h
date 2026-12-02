@@ -90,10 +90,9 @@ public:
     /* True while the host takes what is left (within CH32RV_SDI_PRESENT_MS). */
     bool alive(void) { return _state == HOST_PRESENT; }
 
-    /* The SysTick hook's entry: one look at data0. */
-    void tick(void) { if (!_busy) { _busy = true; pump(); _busy = false; } }
-
 private:
+    friend struct SerialSDITick;   /* the SysTick hook, SerialSDI.cpp */
+    void tick(void) { if (!_busy) { _busy = true; pump(); _busy = false; } }
     uint8_t _tx[CH32RV_SDI_TX_BUFFER_SIZE];
     volatile uint8_t _tx_head = 0;
     volatile uint8_t _tx_tail = 0;

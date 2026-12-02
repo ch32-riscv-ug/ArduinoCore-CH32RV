@@ -29,7 +29,7 @@ void loop() {
 | `setBufferSize(bytes)` | Each half of the DMA buffer (default 1024 bytes). Before begin() |
 | `begin(mode, rate, bits, slots, slot_mask = -1)` | mode `I2S_MODE_STD`, `I2S_MODE_TDM` (SAI), `I2S_MODE_SPDIF_TX` (SAI) or `I2S_MODE_PDM_RX`; bits 16, 24 or 32; slots `I2S_SLOT_MODE_MONO` / `_STEREO` |
 | `write(buf, n)` / `availableForWrite()` | Output |
-| `readBytes(buf, n)` / `read()` / `available()` | Input. readBytes() waits up to `setTimeout()` (1 s by default) |
+| `readBytes(buf, n)` / `read()` / `peek()` / `available()` | Input (a `Stream`). readBytes() waits up to `setTimeout()` (1 s by default) |
 | `flush()` | Waits until what was written has played |
 | `sampleRate()` | The rate the divider actually gives |
 | `underruns()` / `overruns()` | Halves of the output buffer not filled in time / input lost by reading late |

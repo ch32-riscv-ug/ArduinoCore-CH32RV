@@ -847,11 +847,20 @@ void CH32RVUsbPd::irq()
     /* A GoodCRC is in flight; TX_END puts the receiver back on. */
 }
 
+struct CH32RVUsbPdIrq {
+    static void run();
+};
+
 }  // namespace arduino
+
+void arduino::CH32RVUsbPdIrq::run()
+{
+    USBPD.irq();
+}
 
 static void sink_irq(void)
 {
-    USBPD.irq();
+    arduino::CH32RVUsbPdIrq::run();
 }
 
 #else  /* no USBPD block on this part, or not brought up yet - see usbpd_hw.h */

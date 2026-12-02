@@ -162,9 +162,15 @@ void CH32RVSerialSDI::pump_call(void)
     _busy = false;
 }
 
+namespace arduino {
+struct SerialSDITick {
+    static void run() { SerialSDI.tick(); }
+};
+}  // namespace arduino
+
 static void sdi_tick(void)
 {
-    SerialSDI.tick();
+    arduino::SerialSDITick::run();
 }
 
 void CH32RVSerialSDI::begin(unsigned long baudrate, uint16_t config)

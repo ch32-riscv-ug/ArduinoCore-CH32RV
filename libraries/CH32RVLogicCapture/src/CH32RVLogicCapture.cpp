@@ -309,10 +309,14 @@ uint32_t CH32RVLogicCapture::captureBurst(uint16_t *buffer, uint16_t samples)
     return done && us ? (uint32_t)((uint64_t)samples * 1000000u / us) : 0;
 }
 
+struct CH32RVLogicCaptureIrq {
+    static void run(CH32RVLogicCapture *capture) { capture->isr(); }
+};
+
 extern "C" CH32RV_INTERRUPT void LC_HANDLER(void)
 {
     if (active) {
-        active->isr();
+        CH32RVLogicCaptureIrq::run(active);
     } else {
         DMA_INTFCR = CH_ALL;
     }

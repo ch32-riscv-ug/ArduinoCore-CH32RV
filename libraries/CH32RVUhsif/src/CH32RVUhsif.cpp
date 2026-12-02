@@ -464,10 +464,14 @@ void CH32RVUhsif::isr()
     }
 }
 
+struct CH32RVUhsifIrq {
+    static void run(CH32RVUhsif *uhsif) { uhsif->isr(); }
+};
+
 extern "C" CH32RV_INTERRUPT void UHSIF_IRQHandler(void)
 {
     if (active) {
-        active->isr();
+        CH32RVUhsifIrq::run(active);
     } else {
         GPIF_INTR = 0xFFFFFFFFu;
     }

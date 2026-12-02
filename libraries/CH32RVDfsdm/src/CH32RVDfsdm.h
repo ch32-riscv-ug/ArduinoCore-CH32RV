@@ -81,10 +81,9 @@ public:
     int32_t fullScale() const { return _full; }
     uint32_t overruns() const { return _overruns; }
 
-    /* For the interrupt. */
-    void onInterrupt();
-
 private:
+    friend struct CH32RVDfsdmIrq;   /* the filter's interrupt, CH32RVDfsdm.cpp */
+    void onInterrupt();
     bool pad(int pin, uint8_t role, bool output);
 
     uint8_t _filter;

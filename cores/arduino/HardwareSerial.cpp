@@ -529,7 +529,7 @@ extern "C" CH32RV_INTERRUPT void ch32rv_usart_irq(void)
 {
     if (USART_COUNT == 1) {          /* one vector, so no need to ask which */
         if (owner[0]) {
-            owner[0]->irq();
+            CH32RVSerialMode::serve(*owner[0]);
         }
         return;
     }
@@ -539,7 +539,7 @@ extern "C" CH32RV_INTERRUPT void ch32rv_usart_irq(void)
     for (uint8_t i = 0; i < USART_COUNT; i++) {
         if (usarts[i].irqn == irqn) {
             if (owner[i]) {
-                owner[i]->irq();
+                CH32RVSerialMode::serve(*owner[i]);
             }
             return;
         }
@@ -1076,7 +1076,7 @@ void serialEventRun(void)
         if (!port || port->available() <= 0) {
             continue;
         }
-        if (void (*const event)(void) = events[port->number()]) {
+        if (void (*const event)(void) = events[CH32RVSerialMode::number(*port)]) {
             event();
         }
     }

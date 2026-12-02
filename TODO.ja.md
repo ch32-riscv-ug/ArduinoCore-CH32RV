@@ -42,9 +42,16 @@
     Network 61 は ESP32 と同じ API を持つライブラリ）。分け方と扱い:
     (a) 割り込み・別ファイルから呼ぶための内部（`isr`・`irq`・`service`・`tick`・`er_irq` / `ev_irq`・`dmaInterrupt`・
         `onInterrupt`・`csEdge`・SoftSPI の `follow` / `follow_block` / `peripheral_mode`・`hwcs_release`・`peripheral_transfer`・
-        `startEdge`・`Lines` など）: private にして friend で呼ぶ。
+        `startEdge`・`Lines` など）: private にして friend で呼ぶ。→ 2026-12-02 済: 各 .cpp に `XxxIrq` などの friend の
+        struct を置き、割り込みの入口からそれを通して呼ぶ（AdcStream・AdcInjected・Dfsdm・Dma・HsAdc・LogicCapture・
+        LowPowerTimer・Pioc・SPISlave・SoftSPISlave・Uhsif・UsbPd・UsbPdSource・I2S・SPI の peripheral / hwcs・SoftSPI の
+        follow・Wire の ev / er・SoftWire の startEdge・DMSeq / DMDATA / SDI の tick、コアの HardwareSerial の `irq()` /
+        `number()`）。`HardwareSerial::takeErrors()` は試験のスケッチも使う同期の読み方なので公開とし、docs/public-api に
+        ビットを書いた。18 の例を 6 系列でビルド。
     (b) Arduino の標準の Stream / Print（`available`・`peek`・`availableForWrite`・`operator bool`・`end`・`flush`・`read`）:
         公開。README に Stream であることを書く。
+        → 2026-12-02 済: DMSeq・DMDATA・SDI・Wire・I2S の README に書いた（SDI は送るだけ、`availableForWrite()` は host が
+        居ない間 0）。UsartSPI の `clockHz()` も。
     (c) 機能なのに README に無い（CH32RV の `clearLowVoltageDetect`・`debugPinsReleased`・`disableWakeup`・`getCpuFreqMHz`・
         `isOnV3F`・`isV3FRunning`、Comparator / Opamp の `isBegun`、HSADC の `buffersFilled`・`channelOf`・`end`・`stop`、
         LogicCapture の `blockSamples`・`halvesFilled`、QSPI の `clock`、UHSIF の `busWidth`・`bytesWritten`・`clockHz`・`sourceHz`、
@@ -58,6 +65,13 @@
         コードの中の名前だけを見る（"Lines" という英単語を構造体と取り違えていた）。
     UsbDevice・UsbHost・Network は ESP32 側の API の写しで、README の書き方（全部を並べるか、対応表と違いだけか）を先に決めて
     から同じ扱いにする。
+    → 2026-12-02 決めた: 今の形（ESP 側と同じ名前は向こうの説明に任せ、置き換えの表・違い・このライブラリだけのものを書く）を
+    保つ。ESP 側に無く README にも無いものを洗い出した（UsbDevice 60・UsbHost 10・Network 10）。自前の USB クラスを書く部品は、
+    protected のフックを持つ拡張の形で試験のスケッチ（usb_ss_iso、peer_ch32rv）も使うので、前の「内部」をやめて公開とし、
+    README に「自前のクラスを書く」節を足した。UsbHost の 10 と UsbDevice の getter は README に書いた。残り: UsbDevice の
+    スタック用（`buildConfiguration`・`restartWithOnly`・BulkStream の `handleRx` など・CDC の `handleLine*`・DfuRuntime の
+    `attachDefault` / `usbTask`・HID の `hid*` のフック・Audio の `writeDescriptor`・Net の `onStackFrame`）を private に、
+    UsbHost の `beginOn`・CDC の `rxBuffer` / `rxSize` を private に、Network の 10 を決める。
   見直しで決めること（判断が要る）:
   - 公開の関数の引数・戻り値の型（UsbDevice・UsbHost のイベントや報告の構造体、UsbAudio の設定、`CH32RVUhsifState` など約 100）。
     「README に書いた型」の規則では内部になるが、使うには名前が要る。規則を「公開のものの形に出る型は公開」にするか、README に足すか。

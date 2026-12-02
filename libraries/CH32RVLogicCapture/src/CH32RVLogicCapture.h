@@ -116,11 +116,10 @@ public:
      * capture first. */
     uint32_t captureBurst(uint16_t *buffer, uint16_t samples);
 
-    /* For the interrupt handler. */
-    void isr();
-
 private:
     friend struct CH32RVLogicUhsifBackend;
+    friend struct CH32RVLogicCaptureIrq;   /* the DMA's interrupt, CH32RVLogicCapture.cpp */
+    void isr();
     struct Backend {
         bool (*start)(CH32RVLogicCapture &, uint16_t *, uint32_t);
         void (*stop)(CH32RVLogicCapture &);

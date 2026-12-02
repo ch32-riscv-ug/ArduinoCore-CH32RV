@@ -61,10 +61,9 @@ public:
     uint32_t rounds() const { return _rounds; }
     uint8_t bits() const;
 
-    /* The ADC's interrupt (CH32RVAdcInjected.cpp). */
-    void service();
-
 private:
+    friend struct CH32RVAdcInjectedIrq;   /* the ADC's interrupt, CH32RVAdcInjected.cpp */
+    void service();
     const CH32RVTimerOwner _owner = {this, nullptr, nullptr};
     CH32RVTimerLease _lease = {};
     uint8_t _channels[4] = {};

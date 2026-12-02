@@ -5,23 +5,27 @@
  * it - the buses only test a pointer and a flag. */
 #include "SPI.h"
 
-namespace {
+namespace arduino {
 
-const CH32RVSPIPeripheralOps ops = {
-    [](arduino::CH32RVSPIClass &bus, bool on) { bus.peripheral_mode(on); },
-    [](arduino::CH32RVSPIClass &bus, uint8_t data) { return bus.peripheral_transfer(data); },
-    [](arduino::SoftSPI &bus, bool on) { bus.peripheral_mode(on); },
-    [](arduino::SoftSPI &bus, uint8_t data) { return bus.follow(data); },
-    [](arduino::SoftSPI &bus, const uint8_t *tx, uint8_t *rx, size_t count) { bus.follow_block(tx, rx, count); },
+struct CH32RVSPIPeripheralHooks {
+    static const CH32RVSPIPeripheralOps ops;
 };
 
-}  // namespace
+const CH32RVSPIPeripheralOps CH32RVSPIPeripheralHooks::ops = {
+    [](CH32RVSPIClass &bus, bool on) { bus.peripheral_mode(on); },
+    [](CH32RVSPIClass &bus, uint8_t data) { return bus.peripheral_transfer(data); },
+    [](SoftSPI &bus, bool on) { bus.peripheral_mode(on); },
+    [](SoftSPI &bus, uint8_t data) { return bus.follow(data); },
+    [](SoftSPI &bus, const uint8_t *tx, uint8_t *rx, size_t count) { bus.follow_block(tx, rx, count); },
+};
+
+}  // namespace arduino
 
 namespace arduino {
 
 void ch32rv_spi_peripheral_linked(void)
 {
-    ch32rv_spi_peripheral = &ops;
+    ch32rv_spi_peripheral = &CH32RVSPIPeripheralHooks::ops;
 }
 
 }  // namespace arduino

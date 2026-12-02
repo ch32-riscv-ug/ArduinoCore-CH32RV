@@ -20,6 +20,7 @@ void setup() {
 ```
 
 `SerialDMSeq` is the one object of type `arduino::CH32RVSerialDMSeq`, which the library provides (do not make another; the type is for passing a reference).
+It is a `Stream` (a `HardwareSerial`), so `available()`, `peek()`, `read()`, `write()`, `print()` / `printf()`, `flush()` and `end()` work as on `Serial`. `availableForWrite()` is the room in the send queue (0 while no host); `if (SerialDMSeq)` says whether `begin()` claimed the mailbox (whether a host listens is `alive()`); `setDebugOutput(true)` makes this the log port, as on arduino-esp32.
 
 ## Why not SerialDMDATA
 

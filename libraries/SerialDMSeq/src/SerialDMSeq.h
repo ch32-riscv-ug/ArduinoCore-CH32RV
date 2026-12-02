@@ -109,10 +109,9 @@ public:
      * CH32RV_DMSEQ_PRESENT_MS). Re-read it; it changes by itself. */
     bool alive(void) { return _state == HOST_PRESENT; }
 
-    /* The SysTick hook's entry: one look at the mailbox. Public for the hook. */
-    void tick(void) { if (!_busy) { _busy = true; pump(); _busy = false; } }
-
 private:
+    friend struct SerialDMSeqTick;   /* the SysTick hook, SerialDMSeq.cpp */
+    void tick(void) { if (!_busy) { _busy = true; pump(); _busy = false; } }
     uint8_t _rx[CH32RV_DMSEQ_RX_BUFFER_SIZE];
     uint8_t _tx[CH32RV_DMSEQ_TX_BUFFER_SIZE];
     volatile uint8_t _rx_head = 0;   /* read() takes from here */

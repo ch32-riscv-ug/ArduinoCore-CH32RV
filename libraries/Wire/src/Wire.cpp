@@ -1025,6 +1025,13 @@ bool CH32RVTwoWire::clearBus(void)
 }
 
 /* ------------------------------------------------------- interrupts */
+namespace arduino {
+struct CH32RVWireIrq {
+    static void ev(CH32RVTwoWire *bus) { bus->ev_irq(); }
+    static void er(CH32RVTwoWire *bus) { bus->er_irq(); }
+};
+}  // namespace arduino
+
 /* Called by the vectors in WireIrq.cpp, which only a target links. */
 void ch32rv_wire_dispatch(uint32_t cause)
 {
@@ -1034,11 +1041,11 @@ void ch32rv_wire_dispatch(uint32_t cause)
             continue;
         }
         if (wires[i].ev_irqn == irqn) {
-            owner[i]->ev_irq();
+            CH32RVWireIrq::ev(owner[i]);
             return;
         }
         if (wires[i].er_irqn == irqn) {
-            owner[i]->er_irq();
+            CH32RVWireIrq::er(owner[i]);
             return;
         }
     }

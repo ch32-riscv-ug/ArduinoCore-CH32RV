@@ -194,9 +194,15 @@ void CH32RVSerialDMDATA::pump_call(void)
     _busy = false;
 }
 
+namespace arduino {
+struct SerialDMDATATick {
+    static void run() { SerialDMDATA.tick(); }
+};
+}  // namespace arduino
+
 static void dmdata_tick(void)
 {
-    SerialDMDATA.tick();
+    arduino::SerialDMDATATick::run();
 }
 
 void CH32RVSerialDMDATA::begin(unsigned long baudrate, uint16_t config)

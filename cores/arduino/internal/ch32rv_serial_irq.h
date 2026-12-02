@@ -39,6 +39,10 @@ struct CH32RVSerialMode {
      * and a received frame's errors and byte (-1: none) into its buffer. */
     static uint16_t config(CH32RVHardwareSerial &port);
     static void received(CH32RVHardwareSerial &port, uint8_t errors, int c);
+    /* The port's number (Serial 0, Serial1 1 ...) and its interrupt, for
+     * HardwareSerial.cpp's handler and serialEventRun(). */
+    static uint8_t number(const CH32RVHardwareSerial &port) { return port.number(); }
+    static void serve(CH32RVHardwareSerial &port) { port.irq(); }
 };
 
 __attribute__((always_inline)) inline void CH32RVHardwareSerial::serviceRx(uint32_t base,

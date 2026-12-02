@@ -23,6 +23,11 @@
 #define CTLR2_TXEIE   (1u << 7)
 #define SPI_RSTR(c)   CH32RV_REG32((c).clken_addr - 0x0Cu)
 
+struct CH32RVSPISlaveIrq {
+    static void spi(CH32RVSPISlave *slave) { slave->isr(); }
+    static void cs(CH32RVSPISlave *slave) { slave->csEdge(); }
+};
+
 namespace {
 
 /* By SPI number, for the handlers and deliverEvents(). */
@@ -32,7 +37,7 @@ ch32rv_delivery_t delivery;
 
 void cs_isr(void *arg)
 {
-    static_cast<CH32RVSPISlave *>(arg)->csEdge();
+    CH32RVSPISlaveIrq::cs(static_cast<CH32RVSPISlave *>(arg));
 }
 
 int irqn_of(uint8_t number)
@@ -325,7 +330,7 @@ uint8_t CH32RVSPISlave::available() const
     extern "C" CH32RV_INTERRUPT void SPI##n##_IRQHandler(void)       \
     {                                                                          \
         if (by_number[n]) {                                                    \
-            by_number[n]->isr();                                               \
+            CH32RVSPISlaveIrq::spi(by_number[n]);                              \
         }                                                                      \
     }
 #ifdef CH32RV_IRQN_SPI1

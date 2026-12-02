@@ -46,11 +46,15 @@ extern void (*softwire_target_stop)(SoftWire *bus);   /* SoftWire.cpp */
 
 using namespace softwire_target;
 
+struct SoftWireTargetIrq {
+    static void start(SoftWire *bus) { bus->startEdge(); }
+};
+
 namespace {
 
 void start_isr(void *bus)
 {
-    static_cast<SoftWire *>(bus)->startEdge();
+    SoftWireTargetIrq::start(static_cast<SoftWire *>(bus));
 }
 
 }  // namespace

@@ -162,8 +162,8 @@ public:
      * return of loop(). Kept for a sketch that wants to step it explicitly. */
     void maintain();
 
-    /* Interrupt entry point for the USBPD vector. Public the way
-     * HardwareSerial::irq() is; not part of the sketch-facing API. */
+private:
+    friend struct CH32RVUsbPdIrq;   /* the USBPD vector, CH32RVUsbPd.cpp */
     void irq();
 };
 

@@ -91,9 +91,9 @@ public:
      * none. */
     uint8_t wakeLine() const;
 
-    void isr();
-
 private:
+    friend struct CH32RVLowPowerTimerIrq;   /* the timer's interrupt, CH32RVLowPowerTimer.cpp */
+    void isr();
     bool open(uint32_t cfgr);
     bool pad(int pin, uint8_t role);
     void write_arr(uint32_t v);

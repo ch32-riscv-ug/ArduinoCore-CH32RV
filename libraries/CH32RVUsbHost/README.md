@@ -200,7 +200,7 @@ is what defines the API.
 | `begin()` / `end()` | Start / stop the controller and the host stack. Check the result and `lastErrorName()` |
 | `ready()` | The host has started; not that a device has enumerated |
 | `task()` | Moves the host along explicitly, inside long computations |
-| `onDeviceConnected()` / `onDeviceDisconnected()` | A device connected / disconnected |
+| `onDeviceConnected()` / `onDeviceDisconnected()` | A device connected / disconnected (`droppedDeviceEvents()`: those that did not fit before a `deliverEvents()`) |
 | `deviceCount()` / `getDevices()` / `getDevice()` | The connected devices and their addresses |
 
 Each `on*()` is one slot; registering again replaces it. A lambda may capture
@@ -281,7 +281,7 @@ own VBUS, and a hub may not implement per-port power.
 
 | API | For |
 |---|---|
-| `onKeyboard()` / `setKeyboardLayout()` / `setKeyboardLeds()` | Keys, the character layout, the Lock LEDs. The keys' place in the report is learned from the report descriptor: a key array (the boot layout and most 6-key keyboards) or an NKRO bitmap; a report of ErrorRollOver keeps the last state |
+| `onKeyboard()` / `setKeyboardLayout()` / `setKeyboardLeds()` | Keys, the character layout, the Lock LEDs (`getKeyboardNumLock()` and the like read them back). `hidReady()` says a HID device is mounted. The keys' place in the report is learned from the report descriptor: a key array (the boot layout and most 6-key keyboards) or an NKRO bitmap; a report of ErrorRollOver keeps the last state |
 | `onKeyboardState()` / `addKeyboardStateListener()` | The whole keyboard after each report that changed it, boot and NKRO alike as one 256-key map (`CH32RVUsbHostKeyboardState`: `bitmap`, `changedBitmap`, `isDown()` / `wasPressed()` / `wasReleased()`; the modifiers are keys E0 .. E7) |
 | `keyboardUsesBitmapReport()` | Whether the keyboard reports an NKRO bitmap |
 | `onMouse()` / `onGamepad()` | Input decoded from the descriptor |
@@ -378,7 +378,8 @@ void loop() {
 ### Vendor bulk and CCID
 
 `vendorOpen()` opens a class `0xff` interface; `vendorWrite()`, `vendorRead()`
-/ `onVendorData()` talk through it. `getVendorInterface()` shows the actual
+/ `onVendorData()` talk through it (`vendorReady()` says it is open,
+`vendorAvailable()` what is waiting, `vendorClose()` closes it). `getVendorInterface()` shows the actual
 endpoints. The bulk byte stream has no application message boundaries.
 
 CCID has `ccidOpen()`, `ccidPowerOn()`, `ccidApdu()`, `ccidEscape()` and card
@@ -410,7 +411,7 @@ stream with one rate) and keep the isochronous endpoint busy, one packet per
 service interval. Received PCM waits in a ring
 (`CH32RV_USB_HOST_AUDIO_RING_SIZE`, 2048 bytes by default) for
 `onAudioData()` (from `deliverEvents()`). The output sends what `audioSend()`
-queued, as much as the rate gives each interval (a fraction carried over),
+queued (the room left: `audioOutputAvailableForWrite()`), as much as the rate gives each interval (a fraction carried over),
 and silence when it runs dry, counted by `audioOutputUnderruns()`. One input
 and one output at a time. An output alternate with an explicit feedback
 endpoint (an asynchronous device) has it read while the output runs, and the

@@ -3,6 +3,7 @@
 CH32のI2Cペリフェラルを使うmaster/slave実装です。pinはESP32と同じ形で
 指定します: `Wire.begin(sda, scl)`、`Wire.begin(sda, scl, 400000)`。
 ライブラリには`TwoWire *`(`&Wire`)で渡し、`SoftWire`もそこへ渡せます。
+`TwoWire`は`Stream`で、`requestFrom()`で受けたバイトとtargetの`onReceive()`に来たバイトを、ArduinoのWireと同じく`available()`・`read()`・`peek()`で読みます(`flush()`は何もしません)。
 
 ```cpp
 #include <Wire.h>

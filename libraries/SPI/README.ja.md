@@ -124,7 +124,7 @@ bus.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
 ```
 
 `begin(sck, miso, mosi)`のMISOとMOSIはそのSerialのroute(RXとTX)を選び、SCKはそのrouteのCKでなければなりません。
-クロックはSPISettingsの値以下に丸め、上限はUSARTのクロック÷16です。USARTは下位ビットから送るので、
+クロックはSPISettingsの値以下に丸め、上限はUSARTのクロック÷16です(実際の値は`clockHz()`、閉じている間は0)。USARTは下位ビットから送るので、
 MSBFIRSTはライブラリがビットを反転します。ペリフェラルのモード(SPI_PERIPHERAL)はありません。
 開いている間、そのSerialはUARTではありません(`bus.end()`の後の`Serial1.begin()`で戻ります)。
 CKの端子はvariantの`CH32RV_SERIALn_CK_ROUTES`にあります。V00x・M007には同期モードが無く(CTLR2にCLKENが無い)、

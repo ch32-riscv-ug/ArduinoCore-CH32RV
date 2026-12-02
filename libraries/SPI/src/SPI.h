@@ -104,12 +104,6 @@ public:
     void setDataMode(uint8_t mode);
     void setClockDivider(uint32_t divider);
 
-    /* Peripheral mode's two halves, called through ch32rv_spi_peripheral
-     * (SPIClass.h). Public for the reason ev_irq() is on Wire; not part of
-     * the sketch-facing API. */
-    void peripheral_mode(bool on);
-    uint8_t peripheral_transfer(uint8_t data);
-
     /* arduino-pico's asynchronous transfer, by DMA: transferAsync() starts
      * it and returns at once, the sketch runs on, and finishedAsync() is true
      * once the last byte is through (and then lets the DMA channels go).
@@ -182,10 +176,12 @@ private:
     void nss_connect(bool on);
     uint32_t route_value(void) const;
     uint8_t slot_index(void) const;
-public:
-    /* For SPIHwCs.cpp; not part of the sketch-facing API. */
+    friend struct CH32RVSPIPeripheralHooks;   /* SPIPeripheral.cpp */
+    friend struct CH32RVSPIHwCsHooks;         /* SPIHwCs.cpp */
+    /* Peripheral mode's two halves, called through ch32rv_spi_peripheral (SPIClass.h). */
+    void peripheral_mode(bool on);
+    uint8_t peripheral_transfer(uint8_t data);
     void hwcs_release();
-private:
     /* A peripheral (SPI_PERIPHERAL) until endTransaction(): 0 no, 1 MSB
      * first, 2 LSB first; 3 after it, the SPI off and the pads inputs until
      * the next controller use. */

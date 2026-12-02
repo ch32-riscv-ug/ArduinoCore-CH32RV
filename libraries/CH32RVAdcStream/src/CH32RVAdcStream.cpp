@@ -281,10 +281,14 @@ __attribute__((weak)) bool CH32RVAdcStream::triggerControl(uint8_t op)
     return false;
 }
 
+struct CH32RVAdcStreamIrq {
+    static void run(CH32RVAdcStream *stream) { stream->isr(); }
+};
+
 extern "C" void ch32rv_adc_stream_irq(void)
 {
     if (active) {
-        active->isr();
+        CH32RVAdcStreamIrq::run(active);
     } else {
         CH32RV_ADC_DMA_INTFCR = CH32RV_ADC_DMA_ALL;
     }

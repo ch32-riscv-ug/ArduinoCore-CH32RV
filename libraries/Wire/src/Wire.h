@@ -108,13 +108,6 @@ public:
     void setGeneralCall(bool enable);
     bool getGeneralCall(void) const { return _general_call; }
 
-    /* Interrupt entry points, called by the I2Cn_EV/I2Cn_ER vectors in
-     * Wire.cpp. Public for the same reason HardwareSerial::irq() is: the
-     * vector is a free function and a friend declaration would only dress
-     * that up. Not part of the sketch-facing API. */
-    void ev_irq(void);
-    void er_irq(void);
-
     /* Move this bus onto another of its pin routes.
      *
      * false, and nothing changed, when the route does not exist on this
@@ -152,6 +145,9 @@ protected:
 
 private:
     friend bool wire_start10(CH32RVTwoWire &bus, uint16_t address, bool read);
+    friend struct CH32RVWireIrq;   /* the I2Cn_EV / I2Cn_ER vectors, Wire.cpp */
+    void ev_irq(void);
+    void er_irq(void);
     void targetStart(uint16_t address);  /* Wire.cpp: begin(address) after begin() */
     /* The target's registers and its share of a controller transfer, in
      * WireTarget.cpp. Weak references from Wire.cpp (the library is an

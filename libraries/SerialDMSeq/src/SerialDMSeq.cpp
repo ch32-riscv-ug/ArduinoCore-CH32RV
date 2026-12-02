@@ -225,9 +225,15 @@ void CH32RVSerialDMSeq::pump_call(void)
     _busy = false;
 }
 
+namespace arduino {
+struct SerialDMSeqTick {
+    static void run() { SerialDMSeq.tick(); }
+};
+}  // namespace arduino
+
 static void dmseq_tick(void)
 {
-    SerialDMSeq.tick();
+    arduino::SerialDMSeqTick::run();
 }
 
 void CH32RVSerialDMSeq::begin(unsigned long baudrate, uint16_t config)

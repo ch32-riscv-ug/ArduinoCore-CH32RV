@@ -86,11 +86,10 @@ public:
      * too late; that byte is lost and the rest of the transfer shifts). */
     uint32_t overruns() const { return _overruns; }
 
-    /* For the interrupt handlers. */
+private:
+    friend struct CH32RVSPISlaveIrq;   /* the SPI's and the chip select's interrupts, CH32RVSPISlave.cpp */
     void isr();
     void csEdge();
-
-private:
     struct Slot {
         const uint8_t *tx;
         uint8_t *rx;

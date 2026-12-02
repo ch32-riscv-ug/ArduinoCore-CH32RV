@@ -7,6 +7,11 @@
 #include "internal/ch32rv_deliver.h"
 #include "internal/ch32rv_gpio.h"
 
+struct SoftSPISlaveIrq {
+    static void sck(SoftSPISlave *slave) { slave->sckEdge(); }
+    static void cs(SoftSPISlave *slave) { slave->csEdge(); }
+};
+
 namespace {
 
 /* The begun slaves, for deliverEvents(). */
@@ -15,12 +20,12 @@ ch32rv_delivery_t delivery;
 
 void sck_isr(void *arg)
 {
-    static_cast<SoftSPISlave *>(arg)->sckEdge();
+    SoftSPISlaveIrq::sck(static_cast<SoftSPISlave *>(arg));
 }
 
 void cs_isr(void *arg)
 {
-    static_cast<SoftSPISlave *>(arg)->csEdge();
+    SoftSPISlaveIrq::cs(static_cast<SoftSPISlave *>(arg));
 }
 
 }  // namespace

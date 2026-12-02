@@ -105,16 +105,14 @@ public:
     void setGeneralCall(bool enable);
     bool getGeneralCall(void) const { return _general_call; }
 
-    /* The target's START interrupt (SoftWireTarget.cpp). Public for the
-     * reason Wire's ev_irq() is; not part of the sketch-facing API. */
-    void startEdge(void);
-
 protected:
     uint8_t transmit(bool stop) override;
     size_t receive(uint16_t address, size_t len, bool stop) override;
 
 private:
     friend bool softwire_send10(SoftWire &bus, uint16_t address, bool read);
+    friend struct SoftWireTargetIrq;   /* the target's START interrupt, SoftWireTarget.cpp */
+    void startEdge(void);
     void hold(uint8_t pin);            /* drive low                     */
     void release(uint8_t pin);         /* let the pull-up take it high  */
     bool scl_high(void);               /* release SCL, honour stretching */

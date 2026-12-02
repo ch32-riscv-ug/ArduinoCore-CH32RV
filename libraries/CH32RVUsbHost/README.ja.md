@@ -154,7 +154,7 @@ API の語彙は共有しますが、現行 EspUsbHost のすべての機能と�
 | `begin()` / `end()` | controller と Host stack の開始/停止。戻り値と `lastErrorName()` を確認 |
 | `ready()` | Host が開始している。周辺機器の列挙完了を意味しない |
 | `task()` | Host の処理を明示的に進める。長い計算ループで使用 |
-| `onDeviceConnected()` / `onDeviceDisconnected()` | 機器の接続/切断を通知 |
+| `onDeviceConnected()` / `onDeviceDisconnected()` | 機器の接続/切断を通知（`deliverEvents()` までに入りきらなかった数は `droppedDeviceEvents()`） |
 | `deviceCount()` / `getDevices()` / `getDevice()` | 接続機器と address を取得 |
 
 `on*()` はそれぞれ 1 枠です。再登録すると置き換わります。ラムダはポインター 2 つ（`[this]` など）まで取り込めます。
@@ -222,7 +222,7 @@ hub に個別電源制御の実装がない場合もあります。
 
 | API | 用途 |
 |---|---|
-| `onKeyboard()` / `setKeyboardLayout()` / `setKeyboardLeds()` | キー入力、文字配列、Lock LED。キーがレポートのどこにあるかは、レポート記述子から読む（キーの配列: ブートの形とたいていの 6 キーのもの、または NKRO のビットマップ）。ErrorRollOver のレポートでは前の状態のまま |
+| `onKeyboard()` / `setKeyboardLayout()` / `setKeyboardLeds()` | キー入力、文字配列、Lock LED（`getKeyboardNumLock()` などで今の状態）。HID の機器が使えるかは `hidReady()`。キーがレポートのどこにあるかは、レポート記述子から読む（キーの配列: ブートの形とたいていの 6 キーのもの、または NKRO のビットマップ）。ErrorRollOver のレポートでは前の状態のまま |
 | `onKeyboardState()` / `addKeyboardStateListener()` | 状態が変わったレポートごとのキーボード全体。ブートも NKRO も 256 キーの表で渡す（`CH32RVUsbHostKeyboardState`: `bitmap`・`changedBitmap`・`isDown()` / `wasPressed()` / `wasReleased()`。修飾キーは E0〜E7 のキー） |
 | `keyboardUsesBitmapReport()` | キーボードが NKRO のビットマップで報告するか |
 | `onMouse()` / `onGamepad()` | descriptor を解析した入力 |
@@ -299,7 +299,7 @@ void loop() {
 
 ### Vendor bulk と CCID
 
-`vendorOpen()` で class `0xff` の interface を開き、`vendorWrite()`、`vendorRead()` / `onVendorData()` で通信します。
+`vendorOpen()` で class `0xff` の interface を開き、`vendorWrite()`、`vendorRead()` / `onVendorData()` で通信します（`vendorReady()` で開いているか、`vendorAvailable()` で受けて待っている量、`vendorClose()` で閉じる）。
 `getVendorInterface()` で実際の endpoint を確認できます。bulk の byte列にアプリケーションのメッセージ境界はありません。
 
 CCID は `ccidOpen()`、`ccidPowerOn()`、`ccidApdu()`、`ccidEscape()`、カード状態通知を用意します。
@@ -321,7 +321,7 @@ usb.audioSend(pcm, sizeof pcm);          // 出す PCM をためる（フレー�
 `audioInputStart()` / `audioOutputStart()` は、alternate を選び、レートを設定し（UAC1 は端点、UAC2 はクロックに SET_CUR。
 レートが 1 つのストリームには送らない）、等時の端点をサービス間隔ごとに 1 パケットずつ動かし続けます。受けた PCM は
 リング（`CH32RV_USB_HOST_AUDIO_RING_SIZE`、既定 2048 バイト）で待ち、`onAudioData()`（`deliverEvents()` から）に渡ります。
-出力は `audioSend()` でためた PCM を、レートから決まる量（端数は持ち越し）ずつ送り、足りないときは無音を送って
+出力は `audioSend()` でためた PCM（待ち行列の空きは `audioOutputAvailableForWrite()`）を、レートから決まる量（端数は持ち越し）ずつ送り、足りないときは無音を送って
 `audioOutputUnderruns()` を数えます。同時に動かせるのは入力 1 つ・出力 1 つです。出力の alternate に明示の
 フィードバックの端点（非同期の機器）があれば、出力の間それを読み、機器が求めるレート（`audioOutputFeedbackRate()`、
 名目から 1/8 以上ずれた値は捨てる）で送ります（`audioOutputRate()`）。ミュートと音量は Feature Unit への

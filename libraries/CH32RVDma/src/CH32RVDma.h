@@ -50,10 +50,9 @@ public:
     /* Stops a job; what it moved stays. */
     void abort();
 
-    /* Run from the channel's interrupt (internal). */
-    void service();
-
 private:
+    friend struct CH32RVDmaIrq;   /* the channel's interrupt, CH32RVDma.cpp */
+    void service();
     bool start(void *dst, const void *src, size_t bytes, bool fill, uint8_t value);
     bool run(void *dst, const void *src, size_t bytes, bool fill, uint8_t value);
     void next();

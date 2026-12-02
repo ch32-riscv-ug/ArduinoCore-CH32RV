@@ -9,6 +9,10 @@
 #error "CH32RVDma: this series has no DMA channel table (CH32RV_DMA_CHANNELS in its variant)"
 #endif
 
+struct CH32RVDmaIrq {
+    static void run(void *self) { static_cast<CH32RVDma *>(self)->service(); }
+};
+
 namespace {
 
 struct Channel {
@@ -29,7 +33,7 @@ constexpr size_t PART = 65535u;     /* CNTR's 16 bits */
 
 void onInterrupt(void *self)
 {
-    static_cast<CH32RVDma *>(self)->service();
+    CH32RVDmaIrq::run(self);
 }
 
 }  // namespace

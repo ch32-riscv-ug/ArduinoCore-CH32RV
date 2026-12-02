@@ -114,7 +114,8 @@ public:
     CH32RVUsbPdSourceError lastError() const;
     const char *lastErrorName() const;
 
-    /* For the interrupt. */
+private:
+    friend struct CH32RVUsbPdSourceIrq;   /* the USBPD vector, CH32RVUsbPdSource.cpp */
     void irq();
 };
 

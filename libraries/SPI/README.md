@@ -131,7 +131,7 @@ bus.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
 ```
 
 In `begin(sck, miso, mosi)`, MISO and MOSI choose the Serial's route (its RX and TX) and SCK must be that route's
-CK. The clock is rounded down from SPISettings', at most the USART's clock / 16. The USART sends the least
+CK. The clock is rounded down from SPISettings', at most the USART's clock / 16 (`clockHz()` is the one in use, 0 while closed). The USART sends the least
 significant bit first, so the library reverses the bits for MSBFIRST. There is no peripheral mode
 (SPI_PERIPHERAL). While open, that Serial is no UART (`Serial1.begin()` after `bus.end()` takes it back). The CK pads are the
 variant's `CH32RV_SERIALn_CK_ROUTES`. V00x and M007 have no synchronous mode (no CLKEN in CTLR2) and `begin()`

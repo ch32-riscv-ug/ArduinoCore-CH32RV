@@ -43,6 +43,11 @@
 #error "CH32RV_CLOCK_SYSCLK_HZ is required: the I2S clock is SYSCLK"
 #endif
 
+struct I2SIrq {
+    static void dma(I2SClass *i2s) { i2s->dmaInterrupt(); }
+    static void sai(I2SClass *i2s) { i2s->saiInterrupt(); }
+};
+
 namespace {
 
 /* The variant's CH32RV_I2Sn_PADS rows. */
@@ -836,7 +841,7 @@ namespace {
 inline void port_irq(uint8_t i)
 {
     if (owners[i]) {
-        owners[i]->dmaInterrupt();
+        I2SIrq::dma(owners[i]);
     }
 }
 }   // namespace
@@ -908,7 +913,7 @@ void sai_irq(void *)
 {
     for (I2SClass *o : sai_owners) {
         if (o) {
-            o->saiInterrupt();
+            I2SIrq::sai(o);
         }
     }
 }

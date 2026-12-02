@@ -24,6 +24,7 @@ void setup() {
 ```
 
 `SerialSDI` is the one object of type `arduino::CH32RVSerialSDI`, which the library provides (do not make another; the type is for passing a reference).
+It is a `Stream` (a `HardwareSerial`) that only sends (`available()`, `peek()`, `read()` give 0 / -1); `write()`, `print()` / `printf()`, `flush()` and `end()` are as on `Serial`. `availableForWrite()` is the room in the send queue (0 while no host); `if (SerialSDI)` says whether `begin()` claimed the mailbox (whether a host listens is `alive()`); `setDebugOutput(true)` makes this the log port, as on arduino-esp32.
 
 ## Reading it
 

@@ -33,10 +33,14 @@ void source(uint32_t value)
 
 }  // namespace
 
+struct CH32RVAdcInjectedIrq {
+    static void run(CH32RVAdcInjected *adc) { adc->service(); }
+};
+
 extern "C" void ch32rv_adc_injected_irq(void)
 {
     if (active) {
-        active->service();
+        CH32RVAdcInjectedIrq::run(active);
     }
 }
 

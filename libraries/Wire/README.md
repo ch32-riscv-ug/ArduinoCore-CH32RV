@@ -3,6 +3,7 @@
 Master/slave I2C on the CH32's own peripheral. Name the pins as on an ESP32:
 `Wire.begin(sda, scl)` or `Wire.begin(sda, scl, 400000)`.
 Libraries take the bus as `TwoWire *` (`&Wire`), and a `SoftWire` passes there too.
+`TwoWire` is a `Stream`: the bytes `requestFrom()` brought in, and those a target gets in `onReceive()`, are read with `available()`, `read()` and `peek()`, as on Arduino's Wire (`flush()` does nothing).
 
 ```cpp
 #include <Wire.h>

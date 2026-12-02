@@ -819,11 +819,20 @@ void CH32RVUsbPdSource::irq()
     on_message(count);
 }
 
+struct CH32RVUsbPdSourceIrq {
+    static void run();
+};
+
 }  // namespace arduino
+
+void arduino::CH32RVUsbPdSourceIrq::run()
+{
+    USBPDSource.irq();
+}
 
 static void source_irq(void)
 {
-    USBPDSource.irq();
+    arduino::CH32RVUsbPdSourceIrq::run();
 }
 
 #else  /* no USBPD block brought up on this part - see usbpd_hw.h */

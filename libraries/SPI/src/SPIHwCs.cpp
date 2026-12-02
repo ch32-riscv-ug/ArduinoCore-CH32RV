@@ -8,6 +8,12 @@
 
 using namespace arduino;
 
+namespace arduino {
+struct CH32RVSPIHwCsHooks {
+    static void release(CH32RVSPIClass &bus) { bus.hwcs_release(); }
+};
+}  // namespace arduino
+
 /* The SPIs in the table, in SPI.cpp's order (ch32rv_instances.h). */
 #if CH32RV_SPI_HW_1
 #define CH32RV_SPI_HAS_1 1
@@ -70,7 +76,7 @@ const SpiNss spi_nss[1] = { { nullptr, 0 } };
 /* endTransaction(): SPE off takes NSS high, once the last byte is out. */
 void hwcs_end(CH32RVSPIClass &bus)
 {
-    bus.hwcs_release();
+    CH32RVSPIHwCsHooks::release(bus);
 }
 
 }  // namespace

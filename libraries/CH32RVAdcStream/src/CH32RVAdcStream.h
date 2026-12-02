@@ -146,10 +146,9 @@ public:
     bool watchdogTripped();
     void clearWatchdog();
 
-    /* For the interrupt handler. */
-    void isr();
-
 private:
+    friend struct CH32RVAdcStreamIrq;   /* the DMA's interrupt, CH32RVAdcStream.cpp */
+    void isr();
     enum : uint8_t { TRIGGER_STOP, TRIGGER_START, TRIGGER_END };
     bool configure(uint8_t step);
     uint32_t measure(uint8_t step);

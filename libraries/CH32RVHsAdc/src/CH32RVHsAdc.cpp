@@ -217,10 +217,14 @@ void CH32RVHsAdc::isr()
     _filled++;
 }
 
+struct CH32RVHsAdcIrq {
+    static void run(CH32RVHsAdc *adc) { adc->isr(); }
+};
+
 extern "C" CH32RV_INTERRUPT void HSADC_IRQHandler(void)
 {
     if (active) {
-        active->isr();
+        CH32RVHsAdcIrq::run(active);
     } else {
         HSADC_STATR = 7u;
     }

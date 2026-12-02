@@ -67,11 +67,15 @@ CH32RVPioc *serving;
 }  // namespace
 
 #if defined(CH32RV_PIOC_READY) && defined(CH32RV_PIOC_IRQN)
+struct CH32RVPiocIrq {
+    static void run(CH32RVPioc *pioc) { pioc->service(); }
+};
+
 /* The vector table's PIOC entry (weak there): linked with this file. */
 extern "C" CH32RV_INTERRUPT void PIOC_IRQHandler(void)
 {
     if (serving) {
-        serving->service();
+        CH32RVPiocIrq::run(serving);
     } else {
         (void)take_result();           /* nobody to tell: the request taken down */
     }

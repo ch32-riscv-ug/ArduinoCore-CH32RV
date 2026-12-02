@@ -23,6 +23,7 @@ void setup() {
 ```
 
 `SerialSDI` は `arduino::CH32RVSerialSDI` 型のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません。参照を渡すときの型に使えます）。
+`HardwareSerial` を継いだ `Stream` で、送るだけです（`available()`・`peek()`・`read()` は 0 / -1）。`write()`・`print()` / `printf()`・`flush()`・`end()` は `Serial` と同じです。`availableForWrite()` は送りの待ち行列の空き（host が居ない間は 0）、`if (SerialSDI)` は `begin()` が郵便受けを取ったか（host が聞いているかは `alive()`）、`setDebugOutput(true)` はここをログの出力にします（arduino-esp32 と同じ）。
 
 ## 読み方
 

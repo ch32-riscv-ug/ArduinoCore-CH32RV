@@ -105,27 +105,29 @@ void loop() {
 
 | クラス | 内容 |
 |---|---|
-| `CH32RVUsbDevice` | デバイス本体。`begin(config)`、`end()`、`started()` / `ready()`、`remoteWakeupEnabled()` / `remoteWakeup()`（`config.remoteWakeupSupported` で宣言）、`task()`、`sendHidReport()`、`lastErrorName()`、`enterBootloader()` |
-| `CH32RVUsbDeviceCdcSerial` | 仮想 COM ポート（`Stream`）。`connected()`、`lineCoding()`、`lineState()`、`onLineCoding()`、`onLineState()`、`onRx()`、1200bps タッチ。`configure()`、`onRxData()`、`onTxComplete()`、`writeDirect()` / `readDirect()` などは Vendor と共通（`CH32RVUsbDeviceBulkStream`） |
+| `CH32RVUsbDevice` | デバイス本体。`begin(config)`、`end()`、`started()` / `ready()`、`remoteWakeupEnabled()` / `remoteWakeup()`（`config.remoteWakeupSupported` で宣言）、`task()`、`sendHidReport()`、`lastErrorName()`、`enterBootloader()`、`requestBootloader()`（USB の callback の中から。答えが出てから入る）、`maxCdcPorts()`、`functionCount()` / `function(i)`、`droppedBusEvents()` / `droppedControlRequests()`（`deliverEvents()` までに入りきらなかった通知の数） |
+| `CH32RVUsbDeviceCdcSerial` | 仮想 COM ポート（`Stream`）。`connected()`、`lineCoding()`、`lineState()`、`onLineCoding()`、`onLineState()`、`onRx()`、1200bps タッチ（`setBootTouchEnabled(false)` で切る。`bootTouchEnabled()`）、`setDebugOutput(true)`（ログの出力に。arduino-esp32 と同じ）。`configure()`、`onRxData()`、`onTxComplete()`、`writeDirect()` / `readDirect()` などは Vendor と共通（`CH32RVUsbDeviceBulkStream`） |
 | `CH32RVUsbDeviceHidKeyboard` | キーボード。`write()`、`tapKey()`、`tapUsage()`、`pressUsage()`、`releaseAll()`、`setLayout()`、`ledState()`、`enableNkro()` |
 | `CH32RVUsbDeviceHidMouse` | マウス。`move()`、`wheel()`、`click()`、`press()` / `release()` |
 | `CH32RVUsbDeviceHidGamepad` | ゲームパッド（6 軸、ハット、32 ボタン）。`send()`、`sendReport()` |
 | `CH32RVUsbDeviceHidConsumerControl` | メディアキー。`click(CH32RV_USB_DEVICE_CONSUMER_CONTROL_VOLUME_UP)` など |
 | `CH32RVUsbDeviceHidSystemControl` | 電源オフ・スタンバイ・ホストの起床 |
-| `CH32RVUsbDeviceHidVendor` | ベンダー定義の HID（ドライバ不要のデータ通信）。`sendInput()`、`onOutputReport()`、`onFeatureReport()`、`setUsage()`。レポートは FS だけの系列で 63 バイト、HS / SS の系列で 511 / 1023 バイトまで |
+| `CH32RVUsbDeviceHidVendor` | ベンダー定義の HID（ドライバ不要のデータ通信）。`sendInput()`、`onOutputReport()`、`onFeatureReport()`、`setFeatureReport()`、`setUsage()`、`droppedReports()`（受け取る前に次が来て捨てた報告の数）。レポートは FS だけの系列で 63 バイト、HS / SS の系列で 511 / 1023 バイトまで |
 | `CH32RVUsbDeviceHidCustom` | 自分のレポートディスクリプタの HID |
 | `CH32RVUsbDeviceMidi` | USB MIDI（最大 16 ケーブル）。`noteOn(channel, note, velocity, cable)`、`readPacket()`、`configure(CH32RVUsbMidiConfig)`（キューの大きさ、受け方、送り方）、`onPacket()` |
-| `CH32RVUsbDeviceVendor` | ベンダー定義のバルク転送（`Print`）。`read()`、`peek()`（このコアの独自）、`write()`、`flush()`、`configure()`、`waitWritable()`、`onRx()`、`onControlRequest()`、`writeDirect()`、`onDirectTxComplete()`、`readDirect()`、`onDirectRxComplete()`、`cancelDirectTx()`、`cancelDirectRx()`、`onTxComplete()`、`onRxData()`、`setInterfaceProtocol()`。WebUSB と Windows の WinUSB はこのクラスがあると有効 |
+| `CH32RVUsbDeviceVendor` | ベンダー定義のバルク転送（`Print`）。`read()`、`peek()`（このコアの独自）、`write()`、`flush()`、`configure()`、`waitWritable()`、`onRx()`、`onControlRequest()`、`writeDirect()`、`onDirectTxComplete()`、`readDirect()`、`onDirectRxComplete()`、`cancelDirectTx()`、`cancelDirectRx()`、`onTxComplete()`、`onRxData()`、`setInterfaceProtocol()` / `interfaceSubclass()` / `interfaceProtocol()`。WebUSB と Windows の WinUSB はこのクラスがあると有効 |
 | `CH32RVUsbDeviceMsc` | USB メモリ。`begin(blocks, size)`、`onRead()` / `onWrite()`、`mediaPresent()`（稼働中に挿すとホストに媒体の交換を知らせる）、`isWritable()`、`vendorID()` など。1 つのオブジェクトが 1 つの論理ユニット（arduino-esp32 の USBMSC と同じ）で、2 つ宣言すると 1 つのインタフェースの LUN 0 と 1 になる（`lun()`。8 まで）。失敗を返す `onRead()` / `onWrite()` の中で `setSense(key, asc, ascq)` を呼ぶと、ホストが読む sense をそれにする（既定は 03/11/00、03/0C/00） |
 | `CH32RVUsbDeviceMscRamDisk` / `CH32RVUsbDeviceMscFatRamDisk` | RAM 上のブロック / FAT12 のボリューム。`attach(msc)`、`addTextFile()`、`readFile()`、`onEject()` |
+| `CH32RVUsbDeviceMscStorage` | MSC が読みに行くディスクの型。自分のディスクはこれを継いで `read()` / `write()`（と `startStop()`、`deliverEvents()` で通知を出す `deliver()`）を書き、`msc.setStorage(&disk)` で渡す |
+| `CH32RVUsbDeviceMscBlockStorage` | FS ライブラリの `fs::BlockDevice`（RAM・SD・eMMC）を MSC の中身にする（`#include <CH32RVUsbDeviceMscBlock.h>`）。`attach(msc)`、`onEject()`。ボリュームは PC とスケッチの片方だけが持つ |
 | `CH32RVUsbDeviceCcid` | スマートカードリーダー。`insertCard(atr)`、`removeCard()`、`onApdu()`、`onEscape()`、`onPower()`。メッセージの大きさ（`messageBytes`）の既定 0 は自動で、271 バイトか、選んだ controller の Bulk-OUT のパケット（USBHS 512、USBSS 1024）の大きい方 |
 | `CH32RVUsbDeviceMscFirmwareDisk` | ファームウェアを入れるドライブ（EspUsbDeviceMscFirmwareDisk）。`.uf2` は順不同、`.bin` は順に。`begin()`、`attach(msc)`、`uf2FamilyId()`、`addTextFile()`、`onProgress()` / `onComplete()` / `onError()` / `onEject()`、`restartWhenComplete()` |
 | `CH32RVUsbDeviceMscSdCard` | SPI の SD カードを MSC の中身にする。`begin(cs, SPI)`、`attach(msc)`（`#include <CH32RVUsbDeviceMscSdCard.h>`） |
-| `CH32RVUsbDeviceNet` | USB ネットワーク（CDC-NCM）。`onFrame()`、`sendFrame()`、`macAddress()`、`linkUp()`、`configure()`（NTB の大きさとバッファの数）、`stats()`、受信の流量制御の `receiveGate()` / `resumeReceive()`。IP 層は上記 |
+| `CH32RVUsbDeviceNet` | USB ネットワーク（CDC-NCM）。`onFrame()`、`sendFrame()`、`macAddress()`、`linkUp()`、`configure()`（NTB の大きさとバッファの数）、`stats()`、受信の流量制御の `receiveGate()` / `resumeReceive()`。IP 層は上記で、`networkInterface()` がその Network の `NetworkUsbNcm`（`beginNetwork()` などの前は nullptr） |
 | `CH32RVUsbAudioFunction` | オーディオ（UAC1 / UAC2）。`addPlaybackStream()` / `addCaptureStream()`、`addFormat()`（同じ形でレート違いを 8 つまで）、`read()` / `write()`、ミュート・音量、`pollEvent()`。再生のリングがあふれたときの扱いは `playbackOverflowPolicy`（既定は古い方を捨てる）。録音側の `availableForWrite()` はこのライブラリの追加 |
 | `CH32RVUsbDeviceVideo` | カメラ（UVC）。`setFormat()`、`setFrameSize()`、`sendFrame()`、`onCommit()`。`onFillPayload()` / `sendGeneratedFrame()`（フレームを持たずに作る）はこのライブラリの追加 |
-| `CH32RVUsbDeviceDfu` | DFU のダウンロード（EspUsbDeviceDfu の Download mode）。動いたまま `dfu-util -a Firmware -D` を受け、確かめて再起動で入れ替える。エンドポイントを使わない。`configure()`、`onProgress()` / `onComplete()` / `onError()`、`restartWhenComplete()` |
-| `CH32RVUsbDeviceDfuRuntime` | DFU_DETACH による更新への入口。移行先は系列依存。**既定で付きます**（`config.dfuRuntime = false` で外す）。明示宣言は `onDetach()` で移行を判定するとき等に使用。インターフェース名 "CH32RV" は ch32rv の discovery の目印 |
+| `CH32RVUsbDeviceDfu` | DFU のダウンロード（EspUsbDeviceDfu の Download mode）。動いたまま `dfu-util -a Firmware -D` を受け、確かめて再起動で入れ替える。エンドポイントを使わない。`configure()`、`onProgress()` / `onComplete()` / `onError()`、`restartWhenComplete()`、`downloading()`、`state()` / `status()`（host が読む bState / bStatus） |
+| `CH32RVUsbDeviceDfuRuntime` | DFU_DETACH による更新への入口。移行先は系列依存。**既定で付きます**（`config.dfuRuntime = false` で外す）。明示宣言は `onDetach()` で移行を判定するとき等に使用。インターフェース名 "CH32RV" は ch32rv の discovery の目印。`inDfuMode()` は DFU_DETACH の後の DFU mode の間 true |
 
 HID のクラスは、いくつ宣言しても1つの HID インターフェースにまとまります（EspUsbDevice と同じ）。1つだけなら
 そのまま（キーボードとマウスは BIOS でも使えるブートデバイス）、2つ以上ならレポート ID で区別します。
@@ -138,6 +140,75 @@ HID の割り込みのエンドポイントの間隔は、どの速さでも既�
 HS と SS では、`begin()` の前に `setHighSpeedInterval(b)`（EspUsbDevice と同じ名前）を呼ぶと、2^(b-1) × 125 µs（b は 1〜16、
 0 で既定）になります。まとめたインターフェースでは、各クラスの値（指定の無いクラスは既定）の最小を使います。HS の 1 つの
 ルートポートに HID の機器をいくつもつなぐとホストの周期の帯域が足りなくなることがあり、間隔を長くすると予約が減ります。
+
+## 自前のクラスを書く
+
+用意したクラスに無いインターフェースは、`CH32RVUsbDeviceFunction` を継いだクラスで足せます（EspUsbDevice v3 は
+記述子だけで、転送は内部の API です。ここでは転送と制御要求まで書けます）。用意したクラスも同じ形で書いてあります。
+
+```cpp
+#include <CH32RVUsbDevice.h>
+#include <string.h>
+
+static bool beacon_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
+                              uint8_t *ep, uint8_t str, CH32RVUsbSpeed speed);
+// descriptor, interfaces, how many of the class a device takes, config field naming it, WinUSB
+static const CH32RVUsbFunctionType beacon_type = {beacon_descriptor, 1, 1, nullptr, 0};
+
+class Beacon : public CH32RVUsbDeviceFunction {
+public:
+    Beacon() : CH32RVUsbDeviceFunction(USBDevice, beacon_type, "Beacon") {}
+    uint8_t ep = 0;                       // set by the descriptor writer
+
+    bool send(const char *text)
+    {
+        const uint8_t in = (uint8_t)(0x80 | ep);
+        if (!_open || device().transferBusy(in)) {
+            return false;
+        }
+        const size_t n = strlen(text) < sizeof _buf ? strlen(text) : sizeof _buf;
+        memcpy(_buf, text, n);
+        return device().transfer(in, _buf, (uint16_t)n);   // _buf stays ours until usbTransferred()
+    }
+
+protected:
+    void usbReset() override { _open = false; }
+    void usbConfigured(CH32RVUsbSpeed) override { _open = true; }
+
+private:
+    bool _open = false;
+    char _buf[64];
+};
+
+static bool beacon_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDescriptorWriter &w, uint8_t itf,
+                              uint8_t *ep, uint8_t str, CH32RVUsbSpeed speed)
+{
+    Beacon &b = const_cast<Beacon &>(static_cast<const Beacon &>(self));
+    b.ep = (*ep)++;
+    const uint16_t mps = speed == CH32RVUsbSpeed::Super ? 1024 : speed == CH32RVUsbSpeed::High ? 512 : 64;
+    const uint8_t interface[] = {9, 4, itf, 0, 1, 0xFF, 0, 0, str};   // vendor class, one endpoint
+    const uint8_t endpoint[] = {7, 5, (uint8_t)(0x80 | b.ep), 0x02, (uint8_t)mps, (uint8_t)(mps >> 8), 0};   // bulk IN
+    w.bytes(interface, sizeof interface);
+    w.bytes(endpoint, sizeof endpoint);
+    return true;
+}
+```
+
+- **`CH32RVUsbFunctionType`**（定数で 1 つ）: 記述子を書く関数、インターフェースの数、1 つのデバイスに置ける数、
+  名前を上書きする `CH32RVUsbDeviceConfig` の項目（無ければ nullptr）、WinUSB（1 は互換 ID だけ、2 は DeviceInterfaceGUIDs も）。
+- **記述子を書く関数**は、記述子が要るたびに同じものを書きます。インターフェース番号は `itf` から、エンドポイントの番号は
+  `*ep` から取って進めます。`speed` で形が変わります（バルクは 64 / 512 / 1024）。`CH32RVUsbDescriptorWriter` の `bytes()` /
+  `put()`、`u8()` / `u16()` / `u24()` / `u32()` で書き、SuperSpeed の周期のエンドポイントは、その前に `superSpeedBurst()` で
+  バーストを指定します。書けない設定なら `self.refuseSettings()` を返します（`begin()` が `InvalidArgument` で失敗）。
+- **フック**（protected の virtual。スタックが `loop()` / `delay()` から呼ぶ。割り込みからは呼ばない）: `usbReset()`（リセット・
+  `end()`・構成の解除。転送中のバッファは返る）、`usbConfigured(speed)`、`usbControl(stage, setup)`（クラス・ベンダーの要求。
+  Setup で `device().controlIn()` / `controlOut()` / `controlStatus()` で答えて true、false でストール。長い答えは
+  `controlInGenerated()` で送りながら作る。`controlActualBytes()` はデータの段の数）、`usbSetInterface()`、
+  `usbTransferred(address, length)`、`usbHaltCleared()`、`usbPoll()`。スケッチの callback は `deliverWith()` で渡した関数から
+  `deliverEvents()` の中で呼びます。
+- **転送**: `device().transfer(address, buffer, length)`（bit 7 が IN。バッファは `usbTransferred()` まで触らない）、
+  `transferBusy()`、`abort()`、`stall()` / `stalled()`、`speed()`。
+- `interfaceNumber()`、`interfaceName()`（host に見せる名前）、`winusb()`、`instance()` で自分の位置を読めます。
 
 ## 例
 
