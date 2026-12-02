@@ -272,7 +272,7 @@ case は今の usb-peer-host・-classes・-input・-storage のまま。どの�
 
 | 何を | DUT の口 | 相手 | 記録（例） | BOOT_HOLD |
 |---|---|---|---|---|
-| V103 の USB（旧 IP）のホスト | V103 の台の PA11 / PA12（USB の口） | Pico（FS）。S3 でも可 | `--usb rp2040,port=<Pico の口>` | 不要 |
+| V103 の USB（旧 IP）のホスト | V103 の台の PA11 / PA12（USB の口） | Pico（FS）。S3 でも可 | `--usb rp2040,port=<Pico port>` | 不要 |
 | 第 1 世代 USBHS のホスト（HS） | V307 の USBHS（PB6 / PB7、HSE の板） | ESP32-P4 の OTG HS | `--usb esp32-p4,serial=...,mac=... --usb-port high_speed` | 不要 |
 | H41x の USBHS のホスト（HS） | H417 の SS の口の USB 2.0 の線（PB8 / PB9 = SWD） | ESP32-P4 の OTG HS | `--usb esp32-p4,... --usb-port high_speed` | 要る（`begin()` で SWD が外れる。単発、常駐しない） |
 | HS ハブの先の FS（split） | V407 の USBHS1 | USB2 の PPPS ハブ（マルチ TT）→ Pico | `--usb rp2040,port=<Pico>,hub=hs-mtt --usb-port high_speed` | 不要 |
@@ -311,17 +311,16 @@ HSE 付きの板の USBHS の口、P4 をもう 1 台か付け替え。HS の sp
 ## 実機待ち・落ちている試験
 
 2026-11-05 の表に並べた試験（wire.slave、adc-stream、dac、system、Serial の経路、SPI スレーブ、TaskKit）は、
-2026-11-14 までに常駐ベンチの系列で流れています。残りは次のとおりです。系列ごとの最新の結果は coverage.py の報告で見ます。
+2026-11-14 までに常駐ベンチの系列で流れています（hid は 2026-12-02 に UIAPduino の台で合格）。残りは次のとおりです。系列ごとの最新の結果は coverage.py の報告で見ます。
 
 | 試験 | 状態 | 要るもの |
 |---|---|---|
-| periph.hsadc | H417 で流れて落ちる。常駐の H417 は HSADC の端子に線が無い | PF8〜PF10 のどれかに`<口>@<端子>`の線（PC0〜PC3 は VIO18 側なので使わない）。TODO |
+| periph.hsadc | H417 で流れて落ちる。常駐の H417 は HSADC の端子に線が無い | PF8〜PF10 のどれかに`<port>@<pad>`の線（PC0〜PC3 は VIO18 側なので使わない）。TODO |
 | periph.adc-timer-trigger / analog-continuous | 未実行（2026-11-17 に追加、ビルドのみ） | adc と同じ ADC の線 1 本 |
-| periph.adc-external-trigger | 未実行（2026-11-17 に追加、ビルドのみ） | ADC の線に加え、ADC のトリガの端子への`<口>@<端子>`の線（多くの系列はビット 11 の端子、X305/X315 はビット 12、V00x は PD3 か PC2、M030 は PA14 か PB6。DUT が tcaps で答える）。今のラベルにあるかは未確認 |
+| periph.adc-external-trigger | 未実行（2026-11-17 に追加、ビルドのみ） | ADC の線に加え、ADC のトリガの端子への`<port>@<pad>`の線（多くの系列はビット 11 の端子、X305/X315 はビット 12、V00x は PD3 か PC2、M030 は PA14 か PB6。DUT が tcaps で答える）。今のラベルにあるかは未確認 |
 | pd | どの台でも未実行 | 常駐ベンチの PD の配線。TODO |
 | wire.repeated-start（ハードの Wire、H417） | 6-2 で落ちる（H417 の SDA の保持とプローブの入力）。SoftWire は通る | TODO |
 | USBSS の対向 | 試験が無い | ホストの実装と対向の配線。TODO |
-| hid | 常駐ベンチでは流していない | UIAPduino の台 |
 | selfexti（ピンでない EXTI の線と PVD） | ビルドのみ（2026-11-17）。自動の自己検査で、配線なし。wake は休止するので CH32_TEST_BOOT_HOLD_MS を付けて流す | 常駐ベンチの各系列 |
 | PVD の本当の低下（単発） | 試験が無い。自己検査（selfexti.pvd）は閾値を VDD の上と下に置くだけで、VDD が下がる道は見ない。3.3 V の板で閾値を VDD の上に置けるのは V003・V103・X035 だけ | 可変電源で DUT の VDD を閾値の上から下へ（例: 3.3 V → 2.6 V。系列の動作範囲の中で）。`LowVoltageDetect` の例で `Low voltage #1` が出る電圧と、戻すときの電圧（ヒステリシス）を記録し、日付と条件を libraries/CH32RV/README に書く。AWU の系列（V00x・X035・M030）の線での起床も、ここで PVD を `enableExtiLineWakeup()` にして見る |
 | sd.sdio の DMA・CPU・1 ビット・フロー制御なし・high speed（test_sd_sdio_transfer、test_sd_sdio_high_speed） | 未実行（2026-11-17 に追加、ビルドのみ）。1 MB を FatFS で書いて読み、CRC-32 をホストの値と比べ、DMA と CPU が動かしたブロック数と速さ（KB/s）を記録する。フロー制御なしは記録だけ | 今の sd.sdio と同じ（nanoH417 の SD の口、SDHC か SDXC のカード）。最終的には P4 プローブのダミー SD |
