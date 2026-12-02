@@ -241,12 +241,13 @@
   自己検査（selfcheck・selfbus・selfsys）は別の表。place.py は同じ相手の 2 つ目の口を not_chosen に書く。
   TEST_PLAN・tests/README・docs/test-coverage の古い記述（2026-11-05 の実機待ちの表、「新 suite では未整備」の列など）。
   残り:
-  - [ ] USB の項目に controller（full_speed …）と対向（S3 / P4 / Pico / PC）の軸。junit に record_property で残し、
+  - [x] USB の項目に controller（full_speed …）と対向（S3 / P4 / Pico / PC）の軸。junit に record_property で残し、
     coverage の欄を分ける。同じ相手の口が複数ある記録で、口ごとに case を流す。→ 2026-11-20: coverage.py に「USB, by controller
     and peer」の表を足した（places.json の記録から、case が流れた口の `<controller> -> <peer>`、ハブと SS だけの線も）。残り:
     同じ相手の口が複数ある記録で口ごとに case を流すこと → 2026-12-02: 入れた。2 本目以降の口（ホスト向け・ピア向けそれぞれ）は
     `<台>-<口>` の台として解決し、その種類の case だけを流す（place.usb_more_ports、resolve の usb_port、coverage は台の選んだ口）。
-    単体試験で確かめた。そういう記録の台はまだ無く、実機では未。
+    単体試験で確かめた。そういう記録の台はまだ無く、実機では未。（2026-12-02: 軸の表と口ごとの流しの両方が入ったので閉じる。2 つ目の口を持つ
+    記録ができたら、最初の流しで確かめる。）
   - [ ] 計画にあって試験の無い契約: USB のコアとの共存（何との共存かを決めてから）。STALL の解除と相手のリセット後の
     再通信は 2026-11-20 に usb-ss-iso::test_usb_vendor_halt・test_usb_vendor_after_reset（PC の libusb、H417 の SS）を足して
     通った。FS / HS の DCD は PC につながる口が無く未確認（ピアの Pico / P4 にはホストの CLEAR_FEATURE とポートのリセットの
