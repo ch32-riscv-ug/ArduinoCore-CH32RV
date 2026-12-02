@@ -71,7 +71,6 @@ CMD のフレームの中身は、データでなく命令です。
 ## 速さ（参考）
 
 UIAPduino（SerialSoftUSB、低速の USB、PC の USB 2.0 ハブの TT の先）で片方向 13〜15 KB/s（試験の host）、ch32rv の monitor で
-USB の node 経由で
-10.2〜15.1 KB/s（20000 バイトの往復が 8 回とも一致）、hidraw 経由で 9.7〜13.8 KB/s（5 回とも一致。udev の規則で開けたとき）
-（2026-12-02、SoftUsbEcho 1cc0fff0）。低速の USB の制御転送 1 回は 8 バイトずつなので、
-1 フレームは SET で約 1.6 ms、GET で約 1.7 ms かかります。
+USB の node 経由で 10.2〜15.1 KB/s（20000 バイトの往復が 8 回とも一致）、hidraw 経由で 9.7〜13.8 KB/s（5 回とも一致。udev の
+規則で開けたとき）（2026-12-02、SoftUsbEcho 1cc0fff0）。低速の USB の制御転送 1 回は 8 バイトずつなので、1 フレームは SET で
+約 1.6 ms、GET で約 1.7 ms かかります。
