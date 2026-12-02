@@ -56,19 +56,25 @@
     .equ ST_TEOP, 72
     .equ ST_NKA, 76
     .equ ST_RING, 80                /* RING_N slots of 20: raw[4] words, bits (16), the SETUP's number (8) */
-    .equ RING_N, 4
+#ifndef CH32RV_SOFTUSB_OUT_SLOTS
+#define CH32RV_SOFTUSB_OUT_SLOTS 4
+#endif
+#ifndef CH32RV_SOFTUSB_IN_SLOTS
+#define CH32RV_SOFTUSB_IN_SLOTS 3
+#endif
+    .equ RING_N, CH32RV_SOFTUSB_OUT_SLOTS
     /* the pins, set by begin(): GPIO port base (CFGLR; INDR at +8, BSHR at +0x10), INDR masks, BSHR words, CFGLR */
-    .equ ST_PORT, 160
-    .equ ST_MDM, 164                /* D- */
-    .equ ST_MBOTH, 168              /* D+ and D- */
-    .equ ST_BJ, 172                 /* J: D- high, D+ low */
-    .equ ST_BJK, 176                /* J ^ K */
-    .equ ST_BSE0, 180               /* both low */
-    .equ ST_CFGCLR, 184             /* CFGLR with the two pins' fields cleared ... */
-    .equ ST_CFGOUT, 188             /* ... and these or-ed in: push-pull outputs */
-    .equ ST_CFGIN, 192              /* ... or these: floating inputs */
-    .equ ST_EXTI, 196               /* D-'s EXTI line bit */
-    .equ IN_N, 3
+    .equ ST_PORT, ST_RING + 20 * RING_N
+    .equ ST_MDM, ST_PORT + 4        /* D- */
+    .equ ST_MBOTH, ST_PORT + 8      /* D+ and D- */
+    .equ ST_BJ, ST_PORT + 12        /* J: D- high, D+ low */
+    .equ ST_BJK, ST_PORT + 16       /* J ^ K */
+    .equ ST_BSE0, ST_PORT + 20      /* both low */
+    .equ ST_CFGCLR, ST_PORT + 24    /* CFGLR with the two pins' fields cleared ... */
+    .equ ST_CFGOUT, ST_PORT + 28    /* ... and these or-ed in: push-pull outputs */
+    .equ ST_CFGIN, ST_PORT + 32     /* ... or these: floating inputs */
+    .equ ST_EXTI, ST_PORT + 36      /* D-'s EXTI line bit */
+    .equ IN_N, CH32RV_SOFTUSB_IN_SLOTS
 #ifndef DSTEP
 #define DSTEP 32
 #endif

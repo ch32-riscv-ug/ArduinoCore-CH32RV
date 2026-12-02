@@ -32,6 +32,13 @@ struct TxShort { uint32_t w[2]; };
 static_assert(sizeof(TxPacket) == 20, "SerialSoftUSB_v003.S");
 
 /* The state the assembly shares (its ST_* offsets). */
+#ifndef CH32RV_SOFTUSB_OUT_SLOTS
+#define CH32RV_SOFTUSB_OUT_SLOTS 4   /* OUT DATA packets the handler can hold for the task (SerialSoftUSB_v003.S) */
+#endif
+#ifndef CH32RV_SOFTUSB_IN_SLOTS
+#define CH32RV_SOFTUSB_IN_SLOTS 3    /* EP0's IN chunks made ahead (at most 3: in_bufs) */
+#endif
+static_assert(CH32RV_SOFTUSB_IN_SLOTS >= 2 && CH32RV_SOFTUSB_IN_SLOTS <= 3, "in_bufs holds 3");
 struct OutSlot { uint32_t raw[4]; uint16_t bits; uint8_t seq, pad; };
 struct SuState {
     volatile uint8_t addr, in_rdy, stall0, sent_ep, in_done, expect, expect_ep, dpend;      // 0..7
@@ -44,14 +51,15 @@ struct SuState {
     volatile uint32_t draw[4];                                                              // 56: a SETUP's DATA
     volatile uint32_t teop;                                                                 // 72
     volatile uint8_t nka, pad[3];                                                           // 76
-    volatile OutSlot ring[4];                                                               // 80: OUT DATA, in order
+    volatile OutSlot ring[CH32RV_SOFTUSB_OUT_SLOTS];                                        // 80: OUT DATA, in order
     /* the pins (begin()): the GPIO port's base, INDR masks, BSHR words, CFGLR fields, D-'s EXTI line */
     uint32_t port, m_dm, m_both, b_j, b_jk, b_se0, cfg_clr, cfg_out, cfg_in, exti;         // 160..196
 };
 static_assert(offsetof(SuState, rbits) == 16 && offsetof(SuState, lastka) == 20 && offsetof(SuState, in_bufs) == 28 &&
               offsetof(SuState, raw) == 40 && offsetof(SuState, draw) == 56 && offsetof(SuState, teop) == 72 &&
               offsetof(SuState, nka) == 76 && offsetof(SuState, ring) == 80 && sizeof(OutSlot) == 20 &&
-              offsetof(SuState, port) == 160 && offsetof(SuState, exti) == 196,
+              offsetof(SuState, port) == 80 + 20 * CH32RV_SOFTUSB_OUT_SLOTS &&
+              offsetof(SuState, exti) == offsetof(SuState, port) + 36,
               "SerialSoftUSB_v003.S's offsets");
 
 extern "C" {
@@ -73,7 +81,7 @@ void ch32rv_su_bus_reset(void)
 
 namespace {
 
-TxPacket c_in[3];                 /* EP0's three IN slots */
+TxPacket c_in[CH32RV_SOFTUSB_IN_SLOTS];   /* EP0's IN slots */
 /* x * 5 by a shift and an add: RV32EC has no multiply, and the compiler folds a plain (x << 2) + x back into a call
  * to __mulsi3 (about 100 cycles) - the barrier keeps the shift. */
 inline uint32_t times5(uint32_t x)
@@ -464,7 +472,7 @@ void fill_slots()
             ch32rv_su_st.in_rdy |= (uint8_t)(1u << ctl_slot);
         }
         ch32rv_irq_restore(irq2);
-        ctl_slot = (uint8_t)(ctl_slot + 1u >= 3u ? 0u : ctl_slot + 1u);
+        ctl_slot = (uint8_t)(ctl_slot + 1u >= CH32RV_SOFTUSB_IN_SLOTS ? 0u : ctl_slot + 1u);
     }
 }
 
@@ -581,7 +589,7 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
         const volatile OutSlot &o = *(const volatile OutSlot *)((const volatile uint8_t *)st.ring + (times5(ot) << 2));
         if (ot != st.oh && o.seq == cur_seq) {
             take_out(o);
-            st.ot = (uint8_t)(ot + 1u >= 4u ? 0u : ot + 1u);
+            st.ot = (uint8_t)(ot + 1u >= CH32RV_SOFTUSB_OUT_SLOTS ? 0u : ot + 1u);
             continue;
         }
         if (st.dpend) {
@@ -621,7 +629,7 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
             continue;
         }
         if (ot != st.oh) {
-            st.ot = (uint8_t)(ot + 1u >= 4u ? 0u : ot + 1u);
+            st.ot = (uint8_t)(ot + 1u >= CH32RV_SOFTUSB_OUT_SLOTS ? 0u : ot + 1u);
             continue;
         }
         break;
@@ -704,9 +712,9 @@ bool CH32RVSerialSoftUSB::begin(uint16_t vid, uint16_t pid)
     dev_desc[9] = (uint8_t)(vid >> 8);
     dev_desc[10] = (uint8_t)pid;
     dev_desc[11] = (uint8_t)(pid >> 8);
-    st.in_bufs[0] = &c_in[0];
-    st.in_bufs[1] = &c_in[1];
-    st.in_bufs[2] = &c_in[2];
+    for (unsigned i = 0; i < CH32RV_SOFTUSB_IN_SLOTS; i++) {
+        st.in_bufs[i] = &c_in[i];
+    }
     st.trim = (uint8_t)((REG32(0x40021000) >> 3) & 0x1f);
     pack(ch32rv_su_c_ack.w, PID_ACK, nullptr, 0, false);
     pack(ch32rv_su_c_nak.w, PID_NAK, nullptr, 0, false);
