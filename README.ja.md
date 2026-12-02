@@ -56,7 +56,9 @@ Arduino IDE で使うときや、port を一覧から選ぶときは、ボード
 3. **例を書き込む。** ファイル > スケッチ例 > CH32RV > 01.Basics > Blink を開いて書き込みます。Generic のボードは LED の端子を
    知らないので、スケッチの先頭に `#define LED_BUILTIN PA1`（LED をつないだ端子）を足します。
 4. **出力を見る。** `Serial` の出力は、同じ `wchlink://…` のポートでシリアルモニタを開くと見えます（LinkE の UART。TX / RX の線が
-   要ります）。線を足さずに見る方法は [デバッグ出力](docs/debug-output.ja.md)。
+   要ります）。石の側の既定の端子は、たとえば V00x が PD5（TX）/ PD6（RX）、V20x・V30x が PA9 / PA10、X035 が PB10 / PB11 です。
+   品によって変わるので、正確には選んだ系列の variant の `pins_arduino.h`（`CH32RV_SERIAL1_TX` / `_RX`）を見てください。
+   線を足さずに見る方法は [デバッグ出力](docs/debug-output.ja.md)。
 
 止まったときは [困ったとき](docs/troubleshooting.ja.md)（読み出し保護、BOOT キー、Linux の権限、デバッグの端子を手放したとき）。
 

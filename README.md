@@ -60,7 +60,10 @@ build and upload support (Japanese).
 3. **Upload an example.** File > Examples > CH32RV > 01.Basics > Blink, then Upload. A Generic board does not know
    where an LED is: add `#define LED_BUILTIN PA1` (the pad your LED is on) at the top of the sketch.
 4. **See the output.** `Serial` shows in the Serial Monitor opened on the same `wchlink://...` port (the LinkE's UART,
-   with its TX / RX lines wired). Ways without extra lines: [debug output](docs/debug-output.ja.md) (Japanese).
+   with its TX / RX lines wired). The chip's default pins are, for example, PD5 (TX) / PD6 (RX) on V00x, PA9 / PA10 on
+   V20x and V30x, PB10 / PB11 on X035; they change with the part, so the series' variant `pins_arduino.h`
+   (`CH32RV_SERIAL1_TX` / `_RX`) has the exact ones. Ways without extra lines: [debug output](docs/debug-output.ja.md)
+   (Japanese).
 
 When something stops you: [troubleshooting](docs/troubleshooting.ja.md) (Japanese; read protection, the BOOT key,
 Linux permissions, debug pins released).
