@@ -25,6 +25,10 @@
 // ja: image_anyreset（UIAPの変更版V1.41。どのリセットの後もしばらく留まる）、IMAGE_BACKUP（控えたもの）。
 #define IMAGE image_factory
 
+// en: The on-board LED by its printed number: 2 is D2 is PC0 (High lights it).
+// ja: 基板のLEDを印刷の番号で: 2 = D2 = PC0（Highで点灯）。
+static const int LED_PIN = 2;
+
 static const uint32_t BOOT = 0x1FFFF000u;
 static const unsigned WORDS = 480;   // 1920 bytes
 // en: The replaced bootloader, kept against the end of flash (outside the uploaded image), and after it a page
@@ -161,7 +165,7 @@ static const char *result;
 
 void setup()
 {
-    pinMode(LED_BUILTIN, OUTPUT);
+    pinMode(LED_PIN, OUTPUT);
     SerialSoftUSB.begin();
     result = swap();
 }
@@ -174,8 +178,8 @@ void loop()
         SerialSoftUSB.println(result ? result : "the BOOT area holds the chosen bootloader");
     }
     if (result) {
-        digitalWrite(LED_BUILTIN, (millis() / 100) & 1);
+        digitalWrite(LED_PIN, (millis() / 100) & 1);
     } else {
-        digitalWrite(LED_BUILTIN, millis() < 1200 && ((millis() / 200) & 1));
+        digitalWrite(LED_PIN, millis() < 1200 && ((millis() / 200) & 1));
     }
 }
