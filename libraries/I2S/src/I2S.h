@@ -152,6 +152,8 @@ public:
     /* The SAI's FIFO interrupt (the SAI library's own; CH32H417). */
     void saiInterrupt();
 
+private:
+    friend struct I2SPdm;
     /* PDM_RX's (I2SPdm.cpp), set by setPinsPdmRx() */
     struct PdmOps {
         bool (*begin)(I2SClass &, uint32_t rate);
@@ -159,9 +161,6 @@ public:
         bool (*fill)(I2SClass &);
         size_t (*frames)(I2SClass &);
     };
-
-private:
-    friend struct I2SPdm;
     bool rxBegun() const { return (_port >= 0 && !_tx) || _pdm_on; }
     size_t frameBytes() const;
     size_t hwPerFrame() const;

@@ -25,6 +25,7 @@ struct Pdm {
 }   // namespace
 
 struct I2SPdm {
+    static const I2SClass::PdmOps ops;   /* (the type is I2SClass's private: I2SPdm is its friend) */
     static Pdm &pdm(I2SClass &i2s) { return *static_cast<Pdm *>(i2s._pdm); }
 
     static bool begin(I2SClass &i2s, uint32_t rate)
@@ -116,16 +117,14 @@ struct I2SPdm {
     }
 };
 
-namespace {
-const I2SClass::PdmOps ops = {I2SPdm::begin, I2SPdm::end, I2SPdm::fill, I2SPdm::frames};
-}
+const I2SClass::PdmOps I2SPdm::ops = {I2SPdm::begin, I2SPdm::end, I2SPdm::fill, I2SPdm::frames};
 
 void I2SClass::setPinsPdmRx(int clk, int din0, int din1, int din2, int din3)
 {
     _pdm_clk = clk;
     _pdm_din = din0;
     /* more lines than one: not here (two filters, both on din0) */
-    _pdm_ops = (din1 < 0 && din2 < 0 && din3 < 0) ? &ops : nullptr;
+    _pdm_ops = (din1 < 0 && din2 < 0 && din3 < 0) ? &I2SPdm::ops : nullptr;
 }
 
 #elif CH32RV_HAS_I2S
