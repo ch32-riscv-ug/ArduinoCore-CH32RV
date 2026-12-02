@@ -118,9 +118,11 @@ frame) then GET_REPORT (the device's). Both ways the same layout:
   reports: SET 1.5-1.6 ms, GET 1.3-1.4 ms, 18.7-20.7 KB/s each way (63 bytes of payload); with 255-byte reports
   25.3 KB/s. A SET (10 transactions) is as fast, about 155 us a transaction (rv003usb about 147 us). The difference
   is a GET's start: the host's first IN comes about 20 us after its SETUP, before the first 8 bytes - the room among
-  them - can be ready, and gets one NAK (about 65 us to the next IN). Making them ahead tells an old room (tried: the
-  host could send 4-6 bytes a frame, 9.3-9.7 KB/s); doing better means moving the length and the room to the frame's
-  end, in the convention.
+  them - can be ready, and gets one NAK (about 65 us to the next IN). Making them ahead told an old room (tried: the
+  host could send 4-6 bytes a frame, 9.3-9.7 KB/s). A convention with the length and the room at the frame's end, its
+  first chunk made while idle, was tried too (with [ch32rv], 2026-12-02): that NAK went, the GET stayed at 1.7 ms,
+  12.5-13.4 KB/s; with two chunks made ahead the NAKs moved on, 8.9-9.7 KB/s. That NAK is not what sets the speed;
+  the convention stays.
 - Before the NRZI and stuffing were made as the cells go out (the morning of 2026-12-02): 8.5-11 KB/s each way, about
   nine NAKs a GET. Against the build before that (1105-1288 B/s, a few percent of control transfers failing with
   Pipe) the changes are the steady cells, how the toggle is followed and the number of slots.
