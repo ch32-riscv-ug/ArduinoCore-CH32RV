@@ -6,6 +6,8 @@ import pathlib
 import re
 import sys
 
+import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from host_peer import Peer, check_path, device, dut_ready, host, settings, wait_device
 
@@ -26,6 +28,12 @@ def test_usb_peer_host_media(dut, peers):
     assert int(block.group(2)) >= 2, streams
     assert any(s[0] == b"1" and s[1:4] == (b"1", b"16", b"48000") for s in streams), streams   # capture
     assert any(s[0] == b"0" and s[1:4] == (b"1", b"16", b"48000") for s in streams), streams   # playback
+    # The host's port takes packets up to what the DUT says (USBFS: 64 bytes, its reference manual); a full-speed
+    # 48 kHz stream's are 96-98 (X035 + S3: audioInputStart() TransferFailed, 2026-12-02).
+    largest = int(host(dut, "hostpkt", rb"HOSTPKT (\d+)").group(1))
+    need = min(int(s[8]) for s in streams if s[1:4] == (b"1", b"16", b"48000"))
+    if need > largest:
+        pytest.skip(f"the DUT's USB host port takes packets of up to {largest} bytes; the streams' are {need}")
 
     # Capture: a second of the device's counter, in order (one break allowed: the start).
     m = host(dut, "audin 1000", rb"AUDIN (\d) (\d+) (\d+)", timeout=10)

@@ -1,6 +1,6 @@
 /* The ESP32-S3 (or the ESP32-P4 on its OTG HS port) as a USB audio and video device for tests/peer/usb/host/media:
  * a UAC1 headset (EspUsbAudioFunction), 48000 Hz, mono, 16-bit, both ways, and a UVC camera (EspUsbDeviceVideo,
- * YUY2 160x120 at 15 fps, isochronous, 512-byte payloads) whose frame N starts with bytes N, ~N, 0x5A, 0xA5 and is
+ * YUY2 160x120 at 15 fps, isochronous, 512-byte payloads - 480 on the S3, 12.5 fps) whose frame N starts with bytes N, ~N, 0x5A, 0xA5 and is
  * colour bars after them. The DUT (CH32RVUsbHost) is the host.
  *
  * Capture (to the host) carries a counter, one 16-bit sample after another, so the host can tell a lost packet.
@@ -69,7 +69,14 @@ void setup()
   if (audio.configure(ac) != ESP_OK) Serial.println("S3D AUDIO_CONFIG_FAILED");
   EspUsbVideoConfig vc;
   vc.transport = EspUsbVideoTransport::Isochronous;
+#if CONFIG_IDF_TARGET_ESP32P4
   vc.payloadBytes = 512;
+#else
+  /* The S3's OTG FIFO is 256 words (242 to place in): EP0, the audio IN, the receive FIFO and a 512-byte video
+   * packet came to about 247 and begin() failed with ESP_ERR_INVALID_SIZE (2026-12-02). 480 fits, 12.5 frames a
+   * second (the test asks for 10). */
+  vc.payloadBytes = 480;
+#endif
   if (camera.configure(vc) != ESP_OK || !camera.setFormat(EspUsbDeviceVideoFormat::Yuy2) ||
       !camera.setFrameSize(VW, VH) || !camera.setFrameRate(15))
     Serial.println("S3D VIDEO_CONFIG_FAILED");

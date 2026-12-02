@@ -599,10 +599,16 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   配線の台が無い。WeAct の X035F8U6（oep-1451 の先）は常設の外の一時的な機材で、ISP に入れる線も無い（[oep]、2026-11-25）。
   常設の機材でどう組むか（どの台の USB を PC に出し、BOOT / NRST をどの線で操るか）をユーザーと決める。V003 の USB の
   書き込み（UIAPduino の HID）は常設の v003f4u6-uia で流している。
-- [ ] **X035（x035c8t6-s3）の usb-peer-host-media が通らない**（2026-11-25、この組み合わせで初めて流した）: S3 が USB の
+- [x] **X035（x035c8t6-s3）の usb-peer-host-media が通らない**（2026-11-25、この組み合わせで初めて流した）: S3 が USB の
   機能（UAC / UVC）を出さず、DUT からは S3 の USB JTAG/serial（303a:1001）だけが見え、S3 の出力も 1 行も無い。esp32 4.0.0 /
   EspUsbDevice 3.4.0 でも、3.3.13 / 3.3.0 でも同じなので、依存の更新ではない。同じスケッチの P4 の profile（V407）は通る。
   S3 の側のスケッチが起動で止まっているかから見る（S3 の UART0 の出力が取れるか）。
+  → 2026-12-02: 原因は 2 つ。(1) S3 のスケッチの device.begin() が ESP_ERR_INVALID_SIZE（S3 の口を開いてリセットして読んだ）:
+  S3 の OTG の FIFO は 256 語（置けるのは 242）で、EP0・音声の IN・受けの FIFO と 512 バイトの映像で約 247 語。S3 だけ映像の
+  パケットを 480 バイトにした（12.5 fps、試験は 10 以上）。(2) X035 の USBFS のホストはパケットが 64 バイトまで（RM、ハードの
+  限界）で、FS の 48 kHz の音声の 98 バイトを開けない（audioInputStart() が TransferFailed）。DUT のスケッチに `hostpkt`
+  （CH32RV_USB_HOST_MAX_PACKET）を足し、試験は流れのパケットが入らなければ理由を付けて skip する。X035+S3 は SKIP、
+  V407+P4 は合格。
 - [ ] **tests/unit/network の DHCP の試験がまれに落ちる**（2026-11-25）: 単体試験の全体の実行で test_dhcp_client が 1 回、
   test_dhcp_server が 1 回（別の実行）。どちらも全体の出力の末尾しか残しておらず、どの確認が落ちたかは分からない。その後、
   ベンチの試験で負荷がかかる中で dhcpc / dhcps を 12 回ずつ（scratch の dhcp_loop.py: 一度だけビルドして net_driver を

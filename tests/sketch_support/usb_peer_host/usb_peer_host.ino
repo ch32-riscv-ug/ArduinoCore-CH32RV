@@ -84,9 +84,11 @@
  *                        H NETIP 2 - where the Network library does not build)
  *   tcpecho <ip> <port> <hex>   H TCPECHO <ok> <hex back within 3 s>   (NetworkClient over the device)
  * Built with USB_HOST_AUDIO (case usb-peer-host-media) only, the same way - USB audio streams:
+ *   hostpkt              H HOSTPKT <bytes>  (CH32RV_USB_HOST_MAX_PACKET: the largest packet the default port takes)
  *   audstreams           H AUDSTREAM <in 1/out 0> <channels> <bits> <rate> <rates listed> <itf> <alt> <ep> <mps> <protocol>
  *                        per stream / H AUDEND <n>
- *   audin <ms>           H AUDIN <ok> <bytes> <breaks in the device's counter> (audioInputStart(1, 16, 48000), ms of it)
+ *   audin <ms>           H AUDIN <ok> <bytes> <breaks in the device's counter> [the error when not ok]
+ *                        (audioInputStart(1, 16, 48000), ms of it)
  *   audout <ms>          H AUDOUT <ok> <bytes queued> <underruns> <feedback 0/1> <rate> (audioOutputStart(1, 16,
  *                        48000), a counter for ms)
  *   audfu                H AUDFU <unit> <source> <channels> <master controls hex> <protocol> per Feature Unit / H AUDFUEND <n>
@@ -613,7 +615,8 @@ static void cmd_audin(char *arg)
         delay(1);
     }
     usb.audioInputStop();
-    CONSOLE.printf("H AUDIN %u %lu %lu\n", ok ? 1 : 0, (unsigned long)audBytes, (unsigned long)audBreaks);
+    CONSOLE.printf("H AUDIN %u %lu %lu%s%s\n", ok ? 1 : 0, (unsigned long)audBytes, (unsigned long)audBreaks,
+                   ok ? "" : " ", ok ? "" : usb.lastErrorName());
 }
 
 static void cmd_audout(char *arg)
@@ -1128,6 +1131,8 @@ static void reply(char *cmd)
         CONSOLE.println((usb.ccidReady() || usb.ccidOpen()) && usb.ccidAbort() ? 1 : 0);
 #endif
 #if defined(USB_HOST_AUDIO)
+    } else if (strcmp(cmd, "hostpkt") == 0) {
+        CONSOLE.printf("H HOSTPKT %u\n", (unsigned)CH32RV_USB_HOST_MAX_PACKET);
     } else if (strcmp(cmd, "audstreams") == 0) {
         cmd_audstreams();
     } else if (strcmp(cmd, "audin") == 0) {
