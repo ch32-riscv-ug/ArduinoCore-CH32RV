@@ -19,6 +19,10 @@
 - [ ] 公開 API の一覧を作り、見直す（`CH32RV.*`、`setPins()`、`releaseDebugPins()`、`digitalPinToName()`、同梱ライブラリのクラスと
   メソッド。ESP32 にそろえたものは向きが正しいか）。
   2026-12-02 の下調べ（`python3 tools/docs/api_inventory.py`）: src/ の直下のヘッダーにあって README に名前の無いものが 135。
+  `--signatures` で分けると、そのうち 109 は公開の関数の宣言（引数・戻り値・コールバック）に出る型や関数で、使う人に名前が要る
+  （UsbDevice 46・UsbHost 41 が大半）。残り 26 はどの宣言にも出ない: オブジェクトの具体的なクラス名（`CH32RVSerialDMSeq` など
+  4、`NetworkEthernet` / `Manager` / `Mdns`、`SDFS` / `SDMMCFS`、`CH32RVUsbPdSource`）と内部の部品（`Slot`・`Bytes`・`PdmOps`・
+  `CH32RVSPIPeripheralOps`・`Extra` など）。下の「決めること」の 1 つ目（型を公開とするか）はこの 109 の扱い。
   見直しで決めること（判断が要る）:
   - 公開の関数の引数・戻り値の型（UsbDevice・UsbHost のイベントや報告の構造体、UsbAudio の設定、`CH32RVUhsifState` など約 100）。
     「README に書いた型」の規則では内部になるが、使うには名前が要る。規則を「公開のものの形に出る型は公開」にするか、README に足すか。

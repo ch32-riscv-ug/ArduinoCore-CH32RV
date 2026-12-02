@@ -3,11 +3,15 @@
 objects) that its README.md does not mention, and src/*.h headers the README does not name.
 
 docs/public-api.ja.md makes a library's public API what its README names; this lists the rest for review.
-  python3 tools/docs/api_inventory.py   (from the repository root)
+  python3 tools/docs/api_inventory.py               (from the repository root)
+  python3 tools/docs/api_inventory.py --signatures  (also: which of those appear in a function's declaration - a type a
+                                                      sketch needs the name of to use a public function - and which not)
 """
 import re,pathlib,sys
 root=pathlib.Path('libraries')
+SIGS='--signatures' in sys.argv
 tot=0
+sig_tot=0
 for lib in sorted(root.iterdir()):
     src=lib/'src'
     if not src.is_dir(): continue
@@ -28,6 +32,16 @@ for lib in sorted(root.iterdir()):
         tot+=len(miss)
         print(f'## {lib.name}: {len(names)} names')
         if hdrs: print('  headers not in README:',hdrs)
-        if miss: print('  not in README:',miss)
+        if miss and SIGS:
+            text='\n'.join(re.sub(r'//.*','',re.sub(r'/\*.*?\*/','',h.read_text(errors='ignore'),flags=re.S))
+                          for h in sorted(src.glob('*.h')))
+            lines=[l for l in text.splitlines() if '(' in l and not l.lstrip().startswith('#')]
+            insig=[n for n in miss if any(re.search(r'\b'+re.escape(n)+r'\b',l) for l in lines)]
+            other=[n for n in miss if n not in insig]
+            sig_tot+=len(insig)
+            if insig: print('  not in README, in a declaration with arguments:',insig)
+            if other: print('  not in README, in none:',other)
+        elif miss: print('  not in README:',miss)
         if missja: print('  in README but not README.ja:',missja)
 print('total missing',tot)
+if SIGS: print('of them in a declaration',sig_tot)
