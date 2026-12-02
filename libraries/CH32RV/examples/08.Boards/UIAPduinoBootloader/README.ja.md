@@ -26,7 +26,7 @@ USB（HID のブートローダー）を選びます。
    出します。
 
 控えたものに戻すときは `IMAGE_BACKUP` を選んで書き込み直します。スケッチを書き換えても、控え（フラッシュの最後の
-1920 バイト）は消えません。フラッシュ全体を消す書き込み（デバッグプローブの Erase All）をすると消えます。
+1984 バイト。1920 バイトの像と、印と CRC の 1 ページ。印と CRC が合うときだけ控えとみなす）は消えません。フラッシュ全体を消す書き込み（デバッグプローブの Erase All）をすると消えます。
 
 ## 気をつけること
 
@@ -36,4 +36,6 @@ USB（HID のブートローダー）を選びます。
   （CMD `B`）は `image_softreboot` のときだけです。
 - 書き方は [ch32_user_bootloader_flasher](https://github.com/monte-monte/ch32_user_bootloader_flasher)（MIT）と同じで、
   FLASH の BOOT_MODEKEYR で BOOT 領域の鍵を外し、64 バイトのページで消して書きます。
+- ベンチの UIAPduino で確かめた（2026-12-02）: softreboot の板で `image_factory` を動かすと BOOT 領域が出荷時の像と一致し、
+  控えは softreboot と一致（印と CRC 付き）。`IMAGE_BACKUP` で softreboot に戻り、2 回読んで一致。書き込みはプローブ経由。
 - `images.h` は `tools/generate/uiapduino_bootloader_images.py` が bootloaders/uiapduino の像から作ります（手で変えない）。

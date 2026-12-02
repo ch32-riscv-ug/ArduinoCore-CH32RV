@@ -27,9 +27,12 @@
 
 static const uint32_t BOOT = 0x1FFFF000u;
 static const unsigned WORDS = 480;   // 1920 bytes
-// en: The replaced bootloader, kept against the end of flash (outside the uploaded image).
-// ja: 置き換えたブートローダーの控え。フラッシュの最後（書き込むイメージの外）に置く。
-CH32RV_FLASH_STORE(kept, 1920);
+// en: The replaced bootloader, kept against the end of flash (outside the uploaded image), and after it a page
+// en: with a mark and the copy's CRC: an earlier sketch's leftovers there are not taken for a kept copy.
+// ja: 置き換えたブートローダーの控え。フラッシュの最後（書き込むイメージの外）に置き、後ろの1ページに印と控えの
+// ja: CRCを置く: 前のスケッチがそこに残したものを控えと取り違えない。
+CH32RV_FLASH_STORE(kept, 1920 + 64);
+static const uint32_t KEPT_MARK = 0x4B425355u;   // "USBK"
 
 #define IMAGE_BACKUP ((const uint32_t *)kept)
 
@@ -87,14 +90,22 @@ static unsigned differing(const uint32_t *image)
     return n;
 }
 
-static bool kept_present()
+static uint32_t crc32(const uint8_t *p, unsigned n)
 {
-    for (unsigned i = 0; i < 16; i++) {
-        if (((const volatile uint32_t *)kept)[i] != CH32RV_FLASH_ERASED_WORD) {
-            return true;
+    uint32_t c = 0xFFFFFFFFu;
+    while (n--) {
+        c ^= *p++;
+        for (int k = 0; k < 8; k++) {
+            c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
         }
     }
-    return false;
+    return ~c;
+}
+
+static bool kept_present()
+{
+    const volatile uint32_t *tail = (const volatile uint32_t *)(kept + 1920);
+    return tail[0] == KEPT_MARK && tail[1] == crc32(kept, 1920);
 }
 
 static const char *swap()
@@ -115,6 +126,15 @@ static const char *swap()
         }
         if (memcmp((const void *)kept, (const void *)BOOT, 1920) != 0) {
             return "the kept copy does not read back equal";
+        }
+        uint32_t tail[16];
+        for (unsigned i = 0; i < 16; i++) {
+            tail[i] = CH32RV_FLASH_ERASED_WORD;
+        }
+        tail[0] = KEPT_MARK;
+        tail[1] = crc32(kept, 1920);
+        if (!ch32rv_flash_rewrite_page(CH32RV_FLASH_OFFSET(kept) + 1920u, tail) || !kept_present()) {
+            return "marking the kept copy failed";
         }
     }
     noInterrupts();

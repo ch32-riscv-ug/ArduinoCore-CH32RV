@@ -27,7 +27,8 @@ USB (its HID bootloader).
    failed, and SerialSoftUSB says why.
 
 To go back to the kept one, upload again with `IMAGE_BACKUP`. Uploading other sketches leaves the kept copy (the last
-1920 bytes of flash) alone; erasing the whole flash (a debug probe's Erase All) clears it.
+1984 bytes of flash: the 1920-byte image and a page with a mark and its CRC, taken for a kept copy only when they
+match) alone; erasing the whole flash (a debug probe's Erase All) clears it.
 
 ## Things to know
 
@@ -37,5 +38,8 @@ To go back to the kept one, upload again with `IMAGE_BACKUP`. Uploading other sk
   upload (CMD `B`) needs `image_softreboot`.
 - It writes the way [ch32_user_bootloader_flasher](https://github.com/monte-monte/ch32_user_bootloader_flasher) (MIT)
   does: FLASH's BOOT_MODEKEYR unlocks the BOOT area, then 64-byte pages are erased and programmed.
+- Checked on the bench's UIAPduino (2026-12-02): on a board with softreboot, `image_factory` left the BOOT area equal to the
+  factory image and the kept copy equal to softreboot (with its mark and CRC); `IMAGE_BACKUP` put softreboot back, read
+  twice equal. The sketch went on through the probe.
 - `images.h` is made by `tools/generate/uiapduino_bootloader_images.py` from bootloaders/uiapduino's images (do not
   edit it).
