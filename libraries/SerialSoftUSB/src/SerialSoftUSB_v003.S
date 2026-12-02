@@ -39,8 +39,8 @@
     .equ ST_EXPECT_EP, 6
     .equ ST_DPEND, 7                /* a SETUP's DATA in draw for the task */
     .equ ST_TOG, 8                  /* the OUT DATA PID expected next (0xc3 / 0x4b) */
-    .equ ST_OH, 9                   /* OUT ring: the next slot the handler fills */
-    .equ ST_OT, 10                  /* OUT ring: the next slot the task takes */
+    .equ ST_OH, 9                   /* OUT ring: packets the handler has put (counts on; slot = count & (RING_N - 1)) */
+    .equ ST_OT, 10                  /* OUT ring: packets the task has taken (likewise) */
     .equ ST_IN_CUR, 11              /* the IN slot sent next */
     .equ ST_SEQ, 12                 /* SETUPs taken (counts up) */
     .equ ST_DSEQ, 13                /* the number of the SETUP in draw */
@@ -50,12 +50,11 @@
     .equ ST_DBITS, 18
     .equ ST_LASTKA, 20
     .equ ST_RESETS, 24
-    .equ ST_IN_BUFS, 28             /* EP0's three IN slots */
-    .equ ST_RAW, 40
-    .equ ST_DRAW, 56
-    .equ ST_TEOP, 72
-    .equ ST_NKA, 76
-    .equ ST_RING, 80                /* RING_N slots of 20: raw[4] words, bits (16), the SETUP's number (8) */
+    .equ ST_RAW, 28
+    .equ ST_DRAW, 44
+    .equ ST_TEOP, 60
+    .equ ST_NKA, 64
+    .equ ST_RING, 68                /* RING_N slots of 20: raw[4] words, bits (16), the SETUP's number (8) */
 #ifndef CH32RV_SOFTUSB_OUT_SLOTS
 #define CH32RV_SOFTUSB_OUT_SLOTS 2
 #endif
@@ -67,13 +66,9 @@
     .equ ST_PORT, ST_RING + 20 * RING_N
     .equ ST_MDM, ST_PORT + 4        /* D- */
     .equ ST_MBOTH, ST_PORT + 8      /* D+ and D- */
-    .equ ST_BJ, ST_PORT + 12        /* J: D- high, D+ low */
-    .equ ST_BJK, ST_PORT + 16       /* J ^ K */
-    .equ ST_BSE0, ST_PORT + 20      /* both low */
-    .equ ST_CFGCLR, ST_PORT + 24    /* CFGLR with the two pins' fields cleared ... */
-    .equ ST_CFGOUT, ST_PORT + 28    /* ... and these or-ed in: push-pull outputs */
-    .equ ST_CFGIN, ST_PORT + 32     /* ... or these: floating inputs */
-    .equ ST_EXTI, ST_PORT + 36      /* D-'s EXTI line bit */
+    .equ ST_BJ, ST_PORT + 12        /* J: D- high, D+ low (J ^ K and SE0 are made from MBOTH) */
+    .equ ST_CFGIN, ST_PORT + 16     /* the two pins' CFGLR fields as floating inputs (4 in each; the rest made from it) */
+    .equ ST_EXTI, ST_MDM            /* D-'s EXTI line bit: the pin's bit (lines follow the pins' bits) */
     .equ IN_N, CH32RV_SOFTUSB_IN_SLOTS
 #ifndef DSTEP
 #define DSTEP 32
@@ -335,9 +330,11 @@ isin:
     beqz    a3, innak
     li      a3, 1
     sb      a3, ST_SENT_EP(a5)
+    slli    a0, t2, 4
     slli    t2, t2, 2
-    add     a0, a5, t2
-    lw      a0, ST_IN_BUFS(a0)
+    add     a0, a0, t2              /* the slot * 20 */
+    la      t2, ch32rv_su_c_in
+    add     a0, a0, t2
     call    ch32rv_su_tx
     /* the host's ACK comes 2 to 7.5 cells after: wait for it here, as an
      * interrupt taken again could come too late for its SYNC */
@@ -383,20 +380,20 @@ isdata:
     bne     t1, t2, ret0
     lbu     t2, ST_TOG(a5)
     bne     t0, t2, ackonly         /* the toggle we have had: sent again, as our ACK was lost */
-    lbu     t1, ST_OH(a5)
-    addi    t2, t1, 1
+    lbu     t1, ST_OH(a5)           /* OH / OT count on (mod 256): the slot is the count's low bits */
+    lbu     a3, ST_OT(a5)
+    sub     t2, t1, a3
+    andi    t2, t2, 0xff
     li      a3, RING_N
-    bltu    t2, a3, 1f
-    li      t2, 0
-1:  lbu     a3, ST_OT(a5)
-    bne     t2, a3, 2f
+    bltu    t2, a3, 2f
     j       nak                     /* the ring is full: the host sends it again */
 2:  la      a0, ch32rv_su_c_ack     /* the handshake first: it has a deadline */
     call    ch32rv_su_tx
     la      a5, ch32rv_su_st
     lbu     t1, ST_OH(a5)
-    slli    a3, t1, 4
-    slli    t2, t1, 2
+    andi    t2, t1, RING_N - 1      /* the slot */
+    slli    a3, t2, 4
+    slli    t2, t2, 2
     add     a3, a3, t2              /* the slot * 20 */
     add     a1, a5, a3
     lw      t0, ST_RAW(a5)
@@ -412,10 +409,7 @@ isdata:
     lbu     t0, ST_SEQ(a5)
     sb      t0, ST_RING+18(a1)
     addi    t1, t1, 1
-    li      t2, RING_N
-    bltu    t1, t2, 3f
-    li      t1, 0
-3:  sb      t1, ST_OH(a5)
+    sb      t1, ST_OH(a5)
     lbu     t0, ST_TOG(a5)
     xori    t0, t0, 0x88            /* DATA0 <-> DATA1 */
     sb      t0, ST_TOG(a5)
@@ -508,12 +502,22 @@ ch32rv_su_tx:
     lw      a5, ST_PORT(t2)       /* CFGLR */
     addi    a2, a5, 0x10          /* BSHR */
     lw      a3, ST_BJ(t2)
-    lw      a4, ST_BJK(t2)
+    lw      a4, ST_MBOTH(t2)
+    slli    s0, a4, 16
+    or      a4, a4, s0            /* J ^ K: both pins' set and reset bits */
     sw      a3, 0(a2)
+    lw      s1, ST_CFGIN(t2)      /* 4 in each pin's CFGLR field (floating input) */
+    srli    s1, s1, 2             /* 1 in each field */
+    slli    s0, s1, 4
+    sub     s0, s0, s1            /* 0xf in each field */
+    not     s0, s0
     lw      t1, 0(a5)
-    lw      s0, ST_CFGCLR(t2)
-    and     t1, t1, s0
-    lw      s0, ST_CFGOUT(t2)
+    and     t1, t1, s0            /* the fields cleared */
+#ifdef CH32RV_SERIES_CH32V003
+    slli    s0, s1, 1             /* push-pull, 2 MHz (MODE 10) */
+#else
+    mv      s0, s1                /* push-pull (V00x: MODE is one bit) */
+#endif
     or      s0, t1, s0
     sw      s0, 0(a5)             /* the pins drive */
     lw      s0, ST_CFGIN(t2)
@@ -559,7 +563,8 @@ nextw:
     addi    a0, a0, 4
     bnez    a5, nbit
     la      t1, ch32rv_su_st
-    lw      t1, ST_BSE0(t1)
+    lw      t1, ST_MBOTH(t1)
+    slli    t1, t1, 16            /* SE0: both pins reset */
     /* the EOP on the cells' cycle too: written after a plain wait, the last cell came out 1..5 cycles short and
      * hosts behind a hub refused most packets (2026-12-02) */
     la      s1, we1_sled

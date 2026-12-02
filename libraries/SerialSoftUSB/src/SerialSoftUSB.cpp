@@ -38,7 +38,9 @@ static_assert(sizeof(TxPacket) == 20, "SerialSoftUSB_v003.S");
 #ifndef CH32RV_SOFTUSB_IN_SLOTS
 #define CH32RV_SOFTUSB_IN_SLOTS 2    /* EP0's IN chunks made ahead (at most 3: in_bufs) */
 #endif
-static_assert(CH32RV_SOFTUSB_IN_SLOTS >= 2 && CH32RV_SOFTUSB_IN_SLOTS <= 3, "in_bufs holds 3");
+static_assert(CH32RV_SOFTUSB_IN_SLOTS >= 1 && CH32RV_SOFTUSB_IN_SLOTS <= 3, "in_bufs holds 3");
+static_assert((CH32RV_SOFTUSB_OUT_SLOTS & (CH32RV_SOFTUSB_OUT_SLOTS - 1)) == 0 && CH32RV_SOFTUSB_OUT_SLOTS <= 4,
+              "the OUT ring's slot is its count's low bits: 1, 2 or 4");
 struct OutSlot { uint32_t raw[4]; uint16_t bits; uint8_t seq, pad; };
 struct SuState {
     volatile uint8_t addr, in_rdy, stall0, sent_ep, in_done, expect, expect_ep, dpend;      // 0..7
@@ -46,26 +48,33 @@ struct SuState {
     volatile uint16_t rbits, dbits;                                                         // 16, 18
     volatile uint32_t lastka;                                                               // 20
     volatile uint32_t resets;                                                               // 24
-    const void *in_bufs[3];                                                                 // 28: EP0's three IN slots
-    volatile uint32_t raw[4];                                                               // 40
-    volatile uint32_t draw[4];                                                              // 56: a SETUP's DATA
-    volatile uint32_t teop;                                                                 // 72
-    volatile uint8_t nka, pad[3];                                                           // 76
-    volatile OutSlot ring[CH32RV_SOFTUSB_OUT_SLOTS];                                        // 80: OUT DATA, in order
-    /* the pins (begin()): the GPIO port's base, INDR masks, BSHR words, CFGLR fields, D-'s EXTI line */
-    uint32_t port, m_dm, m_both, b_j, b_jk, b_se0, cfg_clr, cfg_out, cfg_in, exti;         // 160..196
+    volatile uint32_t raw[4];                                                               // 28
+    volatile uint32_t draw[4];                                                              // 44: a SETUP's DATA
+    volatile uint32_t teop;                                                                 // 60
+    volatile uint8_t nka, pad[3];                                                           // 64
+    volatile OutSlot ring[CH32RV_SOFTUSB_OUT_SLOTS];                                        // 68: OUT DATA, in order
+    /* the pins (begin()): the GPIO port's base, INDR masks (D-'s is its EXTI line too: the line is the pin's bit),
+     * BSHR words, CFGLR fields */
+    uint32_t port, m_dm, m_both, b_j, cfg_in;
 };
-static_assert(offsetof(SuState, rbits) == 16 && offsetof(SuState, lastka) == 20 && offsetof(SuState, in_bufs) == 28 &&
-              offsetof(SuState, raw) == 40 && offsetof(SuState, draw) == 56 && offsetof(SuState, teop) == 72 &&
-              offsetof(SuState, nka) == 76 && offsetof(SuState, ring) == 80 && sizeof(OutSlot) == 20 &&
-              offsetof(SuState, port) == 80 + 20 * CH32RV_SOFTUSB_OUT_SLOTS &&
-              offsetof(SuState, exti) == offsetof(SuState, port) + 36,
+static_assert(offsetof(SuState, rbits) == 16 && offsetof(SuState, lastka) == 20 && offsetof(SuState, raw) == 28 &&
+              offsetof(SuState, draw) == 44 && offsetof(SuState, teop) == 60 && offsetof(SuState, nka) == 64 &&
+              offsetof(SuState, ring) == 68 && sizeof(OutSlot) == 20 &&
+              offsetof(SuState, port) == 68 + 20 * CH32RV_SOFTUSB_OUT_SLOTS &&
+              offsetof(SuState, cfg_in) == offsetof(SuState, port) + 16,
               "SerialSoftUSB_v003.S's offsets");
 
 extern "C" {
 void ch32rv_exti_configure(pin_size_t pin, PinStatus mode);   /* the core (wiring_interrupts.c) */
 SuState ch32rv_su_st;
-TxShort ch32rv_su_c_ack, ch32rv_su_c_nak, ch32rv_su_c_stall;
+TxPacket ch32rv_su_c_in[CH32RV_SOFTUSB_IN_SLOTS];   /* EP0's IN slots, in a row (the handler takes slot n at 20 n) */
+/* The handshakes never change: SYNC, PID and the word's end mark (Packer's form), then the 0 word. In flash: the
+ * transmitter reads their first word before the cells and the 0 at a word's end, both within the cells' slack. */
+#define CH32RV_SU_HANDSHAKE(pid) {{0x80u | ((uint32_t)(pid) << 8) | (1u << 16), 0u}}
+extern const TxShort ch32rv_su_c_ack, ch32rv_su_c_nak, ch32rv_su_c_stall;   /* external: the assembly takes them */
+__attribute__((used)) const TxShort ch32rv_su_c_ack = CH32RV_SU_HANDSHAKE(0xD2);
+__attribute__((used)) const TxShort ch32rv_su_c_nak = CH32RV_SU_HANDSHAKE(0x5A);
+__attribute__((used)) const TxShort ch32rv_su_c_stall = CH32RV_SU_HANDSHAKE(0x1E);
 void EXTI7_0_IRQHandler(void);
 void ch32rv_su_bus_reset(void)
 {
@@ -81,7 +90,7 @@ void ch32rv_su_bus_reset(void)
 
 namespace {
 
-TxPacket c_in[CH32RV_SOFTUSB_IN_SLOTS];   /* EP0's IN slots */
+
 /* x * 5 by a shift and an add: RV32EC has no multiply, and the compiler folds a plain (x << 2) + x back into a call
  * to __mulsi3 (about 100 cycles) - the barrier keeps the shift. */
 inline uint32_t times5(uint32_t x)
@@ -90,7 +99,7 @@ inline uint32_t times5(uint32_t x)
     __asm__("" : "+r"(y));
     return y + x;
 }
-uint32_t *slot_words(uint8_t i) { return (uint32_t *)ch32rv_su_st.in_bufs[i]; }   /* (c_in + i: a multiply) */
+uint32_t *slot_words(uint8_t i) { return (uint32_t *)((uint8_t *)ch32rv_su_c_in + (times5(i) << 2)); }   /* (no multiply) */
 
 /* CRC-16/USB a byte at a time: a byte table (512 bytes of flash). The task makes a chunk's CRC and the frame's as
  * the bytes go into the slot, while the host's next IN is on its way. */
@@ -184,7 +193,9 @@ int unstuff(const volatile uint32_t *w, int nbits, uint8_t *out, int max)
 }
 
 /* ---- descriptors ---- */
-uint8_t dev_desc[18] = {18, 1, 0x10, 0x01, 0, 0, 0, 8, 0x09, 0x12, 0x01, 0x00, 0x00, 0x01, 1, 2, 0, 1};
+/* In flash; the VID and PID (bytes 8 to 11) begin() was given are put in as the chunk that holds them is made. */
+const uint8_t dev_desc[18] = {18, 1, 0x10, 0x01, 0, 0, 0, 8, 0x09, 0x12, 0x01, 0x00, 0x00, 0x01, 1, 2, 0, 1};
+uint16_t dev_vid = 0x1209, dev_pid = 0x0001;
 const uint8_t hid_report[] = {
     0x06, 0x32, 0xff, 0x09, 0x52, 0xa1, 0x01,   /* usage page 0xFF32 ("CH32"), usage 0x52 ("R"): the ch32rv serial.
                                                  * Keep 06 32 ff 09 52 as these bytes, in this order: ch32rv finds the
@@ -230,9 +241,15 @@ uint8_t get_setup[CH32RV_SOFTUSB_GET_BITS ? 8 : 1];
 [[noreturn]] void reboot_to_bootloader()
 {
     noInterrupts();
-    REG32(0x40010400) &= ~ch32rv_su_st.exti;       /* EXTI_INTENR: D-'s line off */
-    REG32(ch32rv_su_st.port) = (REG32(ch32rv_su_st.port) & ch32rv_su_st.cfg_clr) | ch32rv_su_st.cfg_out;
-    REG32(ch32rv_su_st.port + 0x10u) = ch32rv_su_st.b_se0;  /* both low: the host sees a detach */
+    REG32(0x40010400) &= ~ch32rv_su_st.m_dm;       /* EXTI_INTENR: D-'s line off */
+    const uint32_t one = ch32rv_su_st.cfg_in >> 2;  /* 1 in each pin's CFGLR field */
+#ifdef CH32RV_SERIES_CH32V003
+    const uint32_t out = one << 1;                 /* push-pull, 2 MHz (MODE 10) */
+#else
+    const uint32_t out = one;                      /* push-pull (V00x: MODE is one bit) */
+#endif
+    REG32(ch32rv_su_st.port) = (REG32(ch32rv_su_st.port) & ~((one << 4) - one)) | out;
+    REG32(ch32rv_su_st.port + 0x10u) = ch32rv_su_st.m_both << 16;   /* both low: the host sees a detach */
     for (volatile uint32_t n = F_CPU / 400u; n; n--) {
     }                                              /* about 10 ms of SE0 */
     REG32(0x20000780) = 0xB007B007u;               /* the request: above the RAM the bootloader clears */
@@ -459,6 +476,15 @@ void fill_slots()
             n = ctl_left > 8 ? 8 : (uint8_t)ctl_left;
             if (ctl_frame) {
                 pack_frame(w, pid, (uint8_t)ctl_off, n);
+            } else if (ctl_p == dev_desc && ctl_off < 12 && ctl_off + n > 8) {
+                uint8_t b[8];                      /* the device descriptor's idVendor and idProduct (bytes 8 to 11) */
+                const uint8_t ids[4] = {(uint8_t)dev_vid, (uint8_t)(dev_vid >> 8), (uint8_t)dev_pid,
+                                        (uint8_t)(dev_pid >> 8)};
+                for (uint8_t i = 0; i < n; i++) {
+                    const uint16_t k = (uint16_t)(ctl_off + i);
+                    b[i] = k >= 8 && k < 12 ? ids[k - 8] : dev_desc[k];
+                }
+                pack(w, pid, b, n, true);
             } else {
                 pack(w, pid, ctl_p + ctl_off, n, true);
             }
@@ -589,10 +615,11 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
         /* In the order they came: the OUT DATA of the request being handled, then a newer SETUP, then what is left
          * of an older request (dropped). */
         const uint8_t ot = st.ot;
-        const volatile OutSlot &o = *(const volatile OutSlot *)((const volatile uint8_t *)st.ring + (times5(ot) << 2));
+        const volatile OutSlot &o = *(const volatile OutSlot *)((const volatile uint8_t *)st.ring +
+                                                                (times5(ot & (CH32RV_SOFTUSB_OUT_SLOTS - 1u)) << 2));
         if (ot != st.oh && o.seq == cur_seq) {
             take_out(o);
-            st.ot = (uint8_t)(ot + 1u >= CH32RV_SOFTUSB_OUT_SLOTS ? 0u : ot + 1u);
+            st.ot = (uint8_t)(ot + 1u);
             continue;
         }
         if (st.dpend) {
@@ -633,7 +660,7 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
             continue;
         }
         if (ot != st.oh) {
-            st.ot = (uint8_t)(ot + 1u >= CH32RV_SOFTUSB_OUT_SLOTS ? 0u : ot + 1u);
+            st.ot = (uint8_t)(ot + 1u);
             continue;
         }
         break;
@@ -700,29 +727,10 @@ bool CH32RVSerialSoftUSB::begin(uint16_t vid, uint16_t pid)
     st.m_dm = dmb;
     st.m_both = dpb | dmb;
     st.b_j = dmb | (dpb << 16);                    /* low speed J: D- high, D+ low */
-    st.b_jk = (dpb | dmb) | ((dpb | dmb) << 16);
-    st.b_se0 = (dpb | dmb) << 16;
-    const uint32_t f = (0xfu << (CH32RV_PIN_BIT(_dp) * 4u)) | (0xfu << (CH32RV_PIN_BIT(_dm) * 4u));
-#ifdef CH32RV_SERIES_CH32V003
-    const uint32_t out = 0x2u;                     /* push-pull, 2 MHz (MODE 10) */
-#else
-    const uint32_t out = 0x1u;                     /* push-pull (V00x: MODE is one bit) */
-#endif
-    st.cfg_clr = ~f;
-    st.cfg_out = (out << (CH32RV_PIN_BIT(_dp) * 4u)) | (out << (CH32RV_PIN_BIT(_dm) * 4u));
     st.cfg_in = (0x4u << (CH32RV_PIN_BIT(_dp) * 4u)) | (0x4u << (CH32RV_PIN_BIT(_dm) * 4u));   /* floating */
-    st.exti = dmb;
-    dev_desc[8] = (uint8_t)vid;
-    dev_desc[9] = (uint8_t)(vid >> 8);
-    dev_desc[10] = (uint8_t)pid;
-    dev_desc[11] = (uint8_t)(pid >> 8);
-    for (unsigned i = 0; i < CH32RV_SOFTUSB_IN_SLOTS; i++) {
-        st.in_bufs[i] = &c_in[i];
-    }
+    dev_vid = vid;
+    dev_pid = pid;
     st.trim = (uint8_t)((REG32(0x40021000) >> 3) & 0x1f);
-    pack(ch32rv_su_c_ack.w, PID_ACK, nullptr, 0, false);
-    pack(ch32rv_su_c_nak.w, PID_NAK, nullptr, 0, false);
-    pack(ch32rv_su_c_stall.w, PID_STALL, nullptr, 0, false);
     rx_h = rx_t = tx_h = tx_t = 0;
     posted_n = posted_d = s_bit = fixed = 0;
     last_h = syn = 1;
@@ -753,9 +761,9 @@ bool CH32RVSerialSoftUSB::begin(uint16_t vid, uint16_t pid)
 
 void CH32RVSerialSoftUSB::end()
 {
-    if (ch32rv_su_st.exti) {
+    if (ch32rv_su_st.m_dm) {
         ch32rv_irq_disable(CH32RV_IRQN_EXTI7_0);
-        REG32(0x40010400) &= ~ch32rv_su_st.exti;
+        REG32(0x40010400) &= ~ch32rv_su_st.m_dm;
     }
     if (_dm >= 0) {
         pinMode(_dp, OUTPUT);                      /* detached */
