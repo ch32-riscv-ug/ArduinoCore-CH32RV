@@ -41,6 +41,9 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
   動かしておかないと、次は基板の BOOT / DOWNLOAD キーでしか書き直せません。
 - USB の書き込みが無い石（V00x など）は、電源を入れ直して、起動待ちの間に書き込みます。危ない試しの像には
   `-DCH32RV_BOOT_HOLD_MS=1000` を付けておくと、リセット直後に捕まえられます。
+- それでも捕まえられないときは `ch32rv recover` です。引数なしで何が起きているかを診断して直し方を勧め、`--method auto`
+  でそれを実行します（WCH-LinkE の電源を切って消す `power-off`、NRST をつないだ OEP probe の `nrst`）。コードの flash は
+  消えます。
 
 詳しくは [CH32RV の README](../libraries/CH32RV/README.ja.md)「デバッグの端子を使う」。
 
