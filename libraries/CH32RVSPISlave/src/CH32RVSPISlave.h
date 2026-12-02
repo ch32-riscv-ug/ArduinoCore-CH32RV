@@ -37,7 +37,7 @@
 #include <CH32RVCallback.h>
 
 #include "internal/ch32rv_deliver.h"
-#include "ch32rv_spi_claim.h"
+#include "internal/ch32rv_spi_claim.h"
 
 class CH32RVSPISlave {
 public:

@@ -5,7 +5,7 @@
 
 #include <string.h>
 
-#include "CH32RVUsbHostHidLayout.h"
+#include "internal/CH32RVUsbHostHidLayout.h"
 
 #if CH32RV_USB_HOST_STACK
 
