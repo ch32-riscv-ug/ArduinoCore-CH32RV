@@ -33,10 +33,10 @@ static_assert(sizeof(TxPacket) == 20, "SerialSoftUSB_v003.S");
 
 /* The state the assembly shares (its ST_* offsets). */
 #ifndef CH32RV_SOFTUSB_OUT_SLOTS
-#define CH32RV_SOFTUSB_OUT_SLOTS 4   /* OUT DATA packets the handler can hold for the task (SerialSoftUSB_v003.S) */
+#define CH32RV_SOFTUSB_OUT_SLOTS 2   /* OUT DATA packets the handler can hold for the task (SerialSoftUSB_v003.S) */
 #endif
 #ifndef CH32RV_SOFTUSB_IN_SLOTS
-#define CH32RV_SOFTUSB_IN_SLOTS 3    /* EP0's IN chunks made ahead (at most 3: in_bufs) */
+#define CH32RV_SOFTUSB_IN_SLOTS 2    /* EP0's IN chunks made ahead (at most 3: in_bufs) */
 #endif
 static_assert(CH32RV_SOFTUSB_IN_SLOTS >= 2 && CH32RV_SOFTUSB_IN_SLOTS <= 3, "in_bufs holds 3");
 struct OutSlot { uint32_t raw[4]; uint16_t bits; uint8_t seq, pad; };
@@ -217,9 +217,12 @@ uint16_t frame_crc;
 volatile uint8_t dropped;
 volatile uint32_t set_stk, frames_in;   /* SysTick (cycles) at the last frame taken: the host's presence */
 uint8_t boot_request;
-uint32_t get_raw[4];                /* the GET_REPORT(feature) SETUP's bits, as the handler took them */
+#ifndef CH32RV_SOFTUSB_GET_BITS
+#define CH32RV_SOFTUSB_GET_BITS 0       /* 1: the host's GET recognised by its bits (26 bytes of RAM; little gain with 2 IN slots) */
+#endif
+uint32_t get_raw[CH32RV_SOFTUSB_GET_BITS ? 4 : 1];   /* the GET_REPORT(feature) SETUP's bits, as the handler took them */
 uint16_t get_bits = 0xffffu;
-uint8_t get_setup[8];
+uint8_t get_setup[CH32RV_SOFTUSB_GET_BITS ? 8 : 1];
 
 /* A software reset into the BOOT area with 0xB007B007 left at 0x20000780: the bootloader built for the UIAPduino
  * (rv003usb's, with that check; docs) stays on it, and clears it. The factory one, which stays only on a RESET-pin
@@ -605,15 +608,16 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
             /* The host's GET of the posted frame comes again and again, the same bits each time (its CRC with them):
              * known bits skip the unpacking and the CRC, and the first chunk is ready for the host's first IN about
              * 20 us after the SETUP. */
-            if (bits == get_bits && raw[0] == get_raw[0] && raw[1] == get_raw[1] && raw[2] == get_raw[2] &&
-                raw[3] == get_raw[3]) {
+            if (CH32RV_SOFTUSB_GET_BITS && bits == get_bits && raw[0] == get_raw[0] && raw[1] == get_raw[1] &&
+                raw[2] == get_raw[2] && raw[3] == get_raw[3]) {
                 handle_setup(get_setup);
                 continue;
             }
             uint8_t b[12];
             const int n = unstuff(raw, bits, b, sizeof b);
             if (n == 11 && crc16(b + 1, 8) == (uint16_t)(b[9] | (b[10] << 8))) {
-                if (b[1] == 0xa1 && b[2] == 0x01 && b[4] == 3 && (b[7] | (b[8] << 8)) >= 64) {  /* GET_REPORT(feature) */
+                if (CH32RV_SOFTUSB_GET_BITS && b[1] == 0xa1 && b[2] == 0x01 && b[4] == 3 &&
+                    (b[7] | (b[8] << 8)) >= 64) {                     /* GET_REPORT(feature) */
                     for (int i = 0; i < 4; i++) {
                         get_raw[i] = raw[i];
                     }

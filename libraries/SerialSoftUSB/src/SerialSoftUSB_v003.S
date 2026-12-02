@@ -57,10 +57,10 @@
     .equ ST_NKA, 76
     .equ ST_RING, 80                /* RING_N slots of 20: raw[4] words, bits (16), the SETUP's number (8) */
 #ifndef CH32RV_SOFTUSB_OUT_SLOTS
-#define CH32RV_SOFTUSB_OUT_SLOTS 4
+#define CH32RV_SOFTUSB_OUT_SLOTS 2
 #endif
 #ifndef CH32RV_SOFTUSB_IN_SLOTS
-#define CH32RV_SOFTUSB_IN_SLOTS 3
+#define CH32RV_SOFTUSB_IN_SLOTS 2
 #endif
     .equ RING_N, CH32RV_SOFTUSB_OUT_SLOTS
     /* the pins, set by begin(): GPIO port base (CFGLR; INDR at +8, BSHR at +0x10), INDR masks, BSHR words, CFGLR */

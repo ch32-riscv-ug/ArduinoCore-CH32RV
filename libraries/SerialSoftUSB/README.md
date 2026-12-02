@@ -91,9 +91,10 @@ a full queue waits until there is room (as SerialDMSeq does).
 - Bit stuffing is undone inside the receive loop too (the bit after six 1s is not stored): the bits arrive as bytes
   and the work's unstuffing (about 1170 cycles) is gone. SET 1.8 ms (2.0-2.5 before), the bench's softusb 10917 B/s
   (2026-12-02, UIAPduino). Whether this loop fits a bit's budget on V00x and others is not checked (receiving is not).
-- RAM: about 900 bytes of time-critical code (receive, send, the wait for an ACK) run from RAM; deciding, the
-  keep-alive and the bus reset from flash. With Stack Size's default 512 B that is 1988 of a V003's 2048 B
-  (2026-12-02); with counters added the echo ran on a 320 B stack.
+- RAM: 632 bytes of time-critical code (receiving, the cells and the EOP of sending, the wait for an ACK) run from
+  RAM; deciding, the interrupt's way out, the start and end of sending, the keep-alive and the bus reset from flash.
+  With .data 24, .bss 424 and Stack Size's default 512 B that is 1592 of a V003's 2048 B (the evening of 2026-12-02;
+  1988 B that morning). The echo's stack went 316 B deep at most.
 
 ## The convention (frames)
 
@@ -148,4 +149,7 @@ frame) then GET_REPORT (the device's). Both ways the same layout:
   nine NAKs a GET. Against the build before that (1105-1288 B/s, a few percent of control transfers failing with
   Pipe) the changes are the steady cells, how the toggle is followed and the number of slots.
 - The receive and send queues are 64 bytes each (`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`, powers of
-  two); a frame carries up to one less.
+  two); a frame carries up to one less. At 32 they take 64 B less RAM and the echo runs at about 8 KB/s.
+- The defaults favour RAM (2026-12-02). For speed, `build_opt.h` with `-DCH32RV_SOFTUSB_OUT_SLOTS=4`
+  `-DCH32RV_SOFTUSB_IN_SLOTS=3` `-DCH32RV_SOFTUSB_GET_BITS=1` (92 B more RAM, the echo a few percent faster: the ring
+  that holds OUT DATA, the IN chunks made ahead, and the copy that recognises a GET's SETUP by its bits).
