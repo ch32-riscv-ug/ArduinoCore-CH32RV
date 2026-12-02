@@ -52,19 +52,21 @@ static const CH32RVTimerOwner ch32rv_pwm_owner = {
  * does), pinMode() or digitalWrite() on the pad. The timer stops when none of
  * its channels is held (ch32rv_timer_release), and tone(), Servo or a capture
  * can take it again. Until 2026-11-05 a lease was never given back: one
- * analogWrite() kept the timer from them until a reset. A slot's timer 0 is
- * an empty slot. */
-CH32RVTimerLease ch32rv_pwm_lease[CH32RV_TIMER_COUNT][4];
+ * analogWrite() kept the timer from them until a reset. A slot keeps the
+ * lease's generations only (4 B, not the lease's 12: on V003 the two timers'
+ * slots went from 96 B to 32); the lease is made again from the slot's place
+ * when it is given back. */
+CH32RVPwmSlot ch32rv_pwm_slot[CH32RV_TIMER_COUNT][4];
 static uint8_t ch32rv_pwm_held;
 
 /* The slot of the pad's PWM: its default timer channel. wiring_pwm_any.c,
  * where pads have PWM on other routes too, replaces this with a search of
  * the pads it records. */
-__attribute__((weak)) CH32RVTimerLease *ch32rv_pwm_slot_of(pin_size_t pin)
+__attribute__((weak)) CH32RVPwmSlot *ch32rv_pwm_slot_of(pin_size_t pin)
 {
     const uint8_t channel = (uint8_t)CH32RV_PWM_PIN_TO_CHANNEL(pin);
     const int index = ch32rv_timer_index((uint8_t)CH32RV_PWM_PIN_TO_TIMER(pin));
-    return index >= 0 && channel != 0u ? &ch32rv_pwm_lease[index][channel - 1u] : 0;
+    return index >= 0 && channel != 0u ? &ch32rv_pwm_slot[index][channel - 1u] : 0;
 }
 
 bool ch32rv_pwm_stop(pin_size_t pin)
@@ -72,12 +74,18 @@ bool ch32rv_pwm_stop(pin_size_t pin)
     if (ch32rv_pwm_held == 0u) {
         return false;      /* the common case, cheap for digitalWrite() */
     }
-    CH32RVTimerLease *lease = ch32rv_pwm_slot_of(pin);
-    if (!lease || lease->timer == 0u) {
+    CH32RVPwmSlot *slot = ch32rv_pwm_slot_of(pin);
+    if (!slot || slot->channel_generation == 0u) {
         return false;
     }
+    const size_t at = (size_t)(slot - &ch32rv_pwm_slot[0][0]);
+    CH32RVTimerLease lease = {
+        ch32rv_timer_capability(at / 4u)->number, (uint8_t)(at % 4u + 1u),
+        slot->base_generation, slot->channel_generation, &ch32rv_pwm_owner_identity
+    };
     /* A lease another owner took over is only forgotten here. */
-    ch32rv_timer_release(lease);
+    ch32rv_timer_release(&lease);
+    slot->channel_generation = 0u;
     ch32rv_pwm_held--;
     return true;
 }
@@ -243,10 +251,12 @@ void ch32rv_pwm_start(pin_size_t pin, int value, const CH32RVTimerPad *padp, int
               digitalPinToName(pin), (unsigned)pad.timer);
         return;
     }
-    if (ch32rv_pwm_lease[index][channel - 1u].timer == 0u) {
+    CH32RVPwmSlot *slot = &ch32rv_pwm_slot[index][channel - 1u];
+    if (slot->channel_generation == 0u) {
         ch32rv_pwm_held++;
     }
-    ch32rv_pwm_lease[index][channel - 1u] = lease;
+    slot->base_generation = lease.base_generation;
+    slot->channel_generation = lease.channel_generation;
     /* The pad to the channel: its alternate function (per-pin families) or
      * the timer's route, then an alternate-function output. */
     ch32rv_gpio_clock_enable((uint8_t)CH32RV_PIN_PORT(pin));

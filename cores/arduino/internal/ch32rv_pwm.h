@@ -10,11 +10,16 @@ extern "C" {
 #endif
 
 extern uint8_t ch32rv_pwm_write_bits;
-/* Each timer channel's PWM lease and the pad it drives; a lease's timer 0 is
- * an empty slot. */
-extern CH32RVTimerLease ch32rv_pwm_lease[CH32RV_TIMER_COUNT][4];
-/* The lease of the pad's PWM, or 0 (weak in wiring_pwm.c). */
-CH32RVTimerLease *ch32rv_pwm_slot_of(pin_size_t pin);
+/* Each timer channel's PWM lease, kept as its generations only: the timer
+ * and channel are the slot's place, the owner is analogWrite()'s. A channel
+ * generation of 0 (the timer never hands one out) is an empty slot. */
+typedef struct {
+    uint16_t base_generation;
+    uint16_t channel_generation;
+} CH32RVPwmSlot;
+extern CH32RVPwmSlot ch32rv_pwm_slot[CH32RV_TIMER_COUNT][4];
+/* The slot of the pad's PWM, or 0 (weak in wiring_pwm.c). */
+CH32RVPwmSlot *ch32rv_pwm_slot_of(pin_size_t pin);
 
 bool ch32rv_pwm_dac(pin_size_t pin, int value);
 void ch32rv_pwm_level(pin_size_t pin, int high);

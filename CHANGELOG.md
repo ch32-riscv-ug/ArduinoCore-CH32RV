@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) analogWrite() keeps each channel's lease as its two generation numbers (4 B, not 12), the timer and channel being the slot's place, and the timer manager keeps a channel's owner and generation in separate arrays (48 B a timer, was 56): 80 B less RAM on a V003 using analogWrite() (its two timers), more on parts with more timers.
+- (JA) analogWrite() が持つチャンネルごとの lease を世代番号 2 つ（12 B でなく 4 B）にし、タイマーとチャンネルは置き場所から決める。タイマーの管理も、チャンネルの持ち主と世代を別の配列に置く（1 タイマー 56 → 48 B）。analogWrite() を使う V003（タイマー 2 つ）で RAM 80 B 減、タイマーの多い石ではもっと減る。
 - (EN) SerialSoftUSB has arduino-esp32's `printf()`, as the other serial ports do.
 - (JA) SerialSoftUSB に、ほかのシリアルと同じく arduino-esp32 の `printf()` を足した。
 - (EN) Stack Size offers 256 B and 384 B on parts with 4 KB of RAM or less (V002, V003, V006, the UIAPduino): a sketch that keeps its large data global gives the reservation to its globals. 512 B stays the default; SerialSoftUSB goes about 276 B deep and runs on 384 B.

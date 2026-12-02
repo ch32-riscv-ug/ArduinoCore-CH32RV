@@ -139,6 +139,10 @@
     基準に判定、servo は幅の 3% を許容に足す。残る test_pwm・test_pwm_route・test_pwm_complementary は、WireSkein の duty の判定が
     公称の周期を基準にしているため（High 740 µs / 987 µs で比は合っている）。[wireskein] に送った（2026-12-02）。
     [wireskein] が main で直した（634788e1、周期ごとの duty で判定）。0.1.1 の後の版が出たら上げて、v003f4p6 の signals を流し直す。
+  - v003f4p6 の signals::test_pulse_in で、pulseInLong(HIGH) の 1 kHz が 1 回だけ 265 µs（期待 253.5 ± 6.6）だった（2026-12-02、
+    core-20261202T073950Z-bc266dd6）。同じ回の pulseIn と、すぐ後の流し直し（075245Z）は 253 µs。測る PWM はプローブが出し、
+    DUT は micros() のループで読むだけなので、PWM の lease の変更とは関係しない。ループの途中に割り込みが 1 回入ったと見るが、
+    どの割り込みかは未確認。再び出たら、そのときの割り込み（SysTick・コンソール）を調べる。
   - ユニット試験の例: `unit/network/test_network_host.py::test_lossy_link[4]`（パケットの欠けと入れ替わりを模した線で TCP）。
     2026-12-01 の全体の実行で 1 回落ち、その後の 11 回は通った。2026-12-02 に DHCP の 2 つと lossy_link を全出力つきで 15 回（60 件）流して全部通り、再現しない。1 回の時間が 1〜7 分とばらつき、ほかのセッションのビルドで
     PC が重いときの時間切れとみる。落ちたときの詳しい出力は残っていない（次に落ちたら -x と全出力で取る）。

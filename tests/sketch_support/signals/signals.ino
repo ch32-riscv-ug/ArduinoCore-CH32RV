@@ -206,8 +206,10 @@ static bool timer_reply(int argc, char **argv, pin_size_t pin)
         CONSOLE.print(found && ((CH32RV_PWM_TIMER_MASK >> p.timer) & 1u) ? 1 : 0);
         CONSOLE.print("\r\n");
     } else if (!strcmp(argv[0], "pwmof") && argc == 2) {
-        const CH32RVTimerLease *lease = ch32rv_pwm_slot_of((pin_size_t)pin);
-        say("PWMOF", 1, lease ? (long)lease->timer : 0L);
+        /* The timer is the slot's place in the table (one row of 4 channels a timer). */
+        const CH32RVPwmSlot *slot = ch32rv_pwm_slot_of((pin_size_t)pin);
+        const size_t at = slot ? (size_t)(slot - &ch32rv_pwm_slot[0][0]) : 0u;
+        say("PWMOF", 1, slot && slot->channel_generation ? (long)ch32rv_timer_capability(at / 4u)->number : 0L);
     } else if (!strcmp(argv[0], "route") && argc == 2) {
         say("ROUTE", 1, ch32rv_timer_route((uint8_t)pin));
     } else if (!strcmp(argv[0], "now")) {

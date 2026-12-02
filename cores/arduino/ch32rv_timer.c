@@ -15,14 +15,12 @@
  * header's contract), and a pointer is a quarter of a copy - on V003, two
  * timers' states went from 216 B to under 100. */
 typedef struct {
-    const CH32RVTimerOwner *owner;
-    uint16_t generation;
-} ChannelOwner;
-
-typedef struct {
     CH32RVTimerBaseConfig base;
     const CH32RVTimerOwner *whole_owner;
-    ChannelOwner channel[4];
+    /* Each channel's owner and generation, in two arrays: a pair of a pointer
+     * and a 16-bit number pads to 8 B, the arrays take 6 (56 -> 48 B a timer). */
+    const CH32RVTimerOwner *channel_owner[4];
+    uint16_t channel_generation[4];
     uint16_t base_generation;
     uint16_t applied_generation;
     bool configured;
@@ -95,7 +93,7 @@ static bool same_base(const CH32RVTimerBaseConfig *a,
 static bool any_channel_owner(const TimerState *state)
 {
     for (unsigned i = 0; i < 4; i++) {
-        if (state->channel[i].owner) {
+        if (state->channel_owner[i]) {
             return true;
         }
     }
@@ -135,12 +133,12 @@ static void invalidate_channel(size_t index, uint8_t channel)
 {
     TimerState *state = &timer_states[index];
     const CH32RVTimerCapability *cap = &ch32rv_timer_caps[index];
-    const CH32RVTimerOwner *old = state->channel[channel - 1u].owner;
+    const CH32RVTimerOwner *old = state->channel_owner[channel - 1u];
 
     disable_channel(cap, channel);
-    state->channel[channel - 1u].owner = 0;
-    state->channel[channel - 1u].generation =
-        next_generation(state->channel[channel - 1u].generation);
+    state->channel_owner[channel - 1u] = 0;
+    state->channel_generation[channel - 1u] =
+        next_generation(state->channel_generation[channel - 1u]);
     if (old) {
         ch32rv_timer_update_forget(index, old->identity);
         ch32rv_timer_channel_forget(index, old->identity);
@@ -161,7 +159,7 @@ static void invalidate_all(size_t index)
         count++;
     }
     for (unsigned i = 0; i < 4; i++) {
-        const CH32RVTimerOwner *owner = state->channel[i].owner;
+        const CH32RVTimerOwner *owner = state->channel_owner[i];
         if (!owner) {
             continue;
         }
@@ -180,9 +178,9 @@ static void invalidate_all(size_t index)
 
     state->whole_owner = 0;
     for (unsigned i = 0; i < 4; i++) {
-        state->channel[i].owner = 0;
-        state->channel[i].generation =
-            next_generation(state->channel[i].generation);
+        state->channel_owner[i] = 0;
+        state->channel_generation[i] =
+            next_generation(state->channel_generation[i]);
     }
     ch32rv_timer_update_forget(index, 0);
     ch32rv_timer_channel_forget(index, 0);
@@ -246,8 +244,9 @@ static CH32RVTimerLease acquire_at(size_t index, const CH32RVTimerRequest *reque
         invalidate_all(index);
     }
 
-    ChannelOwner *slot = &state->channel[channel - 1u];
-    if (slot->owner && slot->owner->identity != owner->identity) {
+    const CH32RVTimerOwner **slot_owner = &state->channel_owner[channel - 1u];
+    uint16_t *slot_generation = &state->channel_generation[channel - 1u];
+    if (*slot_owner && (*slot_owner)->identity != owner->identity) {
         if (!takeover) {
             return invalid_lease();
         }
@@ -260,12 +259,12 @@ static CH32RVTimerLease acquire_at(size_t index, const CH32RVTimerRequest *reque
         state->base_generation = next_generation(state->base_generation);
         state->applied_generation = 0;
     }
-    if (!slot->owner) {
-        slot->generation = next_generation(slot->generation);
+    if (!*slot_owner) {
+        *slot_generation = next_generation(*slot_generation);
     }
-    slot->owner = owner;
+    *slot_owner = owner;
     return (CH32RVTimerLease){cap->number, channel, state->base_generation,
-                            slot->generation, owner->identity};
+                            *slot_generation, owner->identity};
 }
 
 static CH32RVTimerLease acquire(const CH32RVTimerRequest *request,
@@ -344,7 +343,7 @@ bool ch32rv_timer_get_status(uint8_t timer, CH32RVTimerStatus *status)
         state->whole_owner ? state->whole_owner->identity : 0;
     for (unsigned i = 0; i < 4; i++) {
         status->channel_owner_identity[i] =
-            state->channel[i].owner ? state->channel[i].owner->identity : 0;
+            state->channel_owner[i] ? state->channel_owner[i]->identity : 0;
     }
     irq_restore(irq_state);
     return true;
@@ -378,9 +377,9 @@ bool ch32rv_timer_lease_valid(const CH32RVTimerLease *lease)
         valid = state->whole_owner &&
                 state->whole_owner->identity == lease->owner_identity;
     } else if (valid && lease->channel >= 1u && lease->channel <= 4u) {
-        const ChannelOwner *slot = &state->channel[lease->channel - 1u];
-        valid = slot->owner && slot->owner->identity == lease->owner_identity &&
-                slot->generation == lease->channel_generation;
+        const CH32RVTimerOwner *owner = state->channel_owner[lease->channel - 1u];
+        valid = owner && owner->identity == lease->owner_identity &&
+                state->channel_generation[lease->channel - 1u] == lease->channel_generation;
     } else {
         valid = false;
     }
@@ -410,9 +409,9 @@ void ch32rv_timer_release(CH32RVTimerLease *lease)
         state->applied_generation = 0;
     } else {
         disable_channel(cap, lease->channel);
-        ChannelOwner *slot = &state->channel[lease->channel - 1u];
-        slot->owner = 0;
-        slot->generation = next_generation(slot->generation);
+        state->channel_owner[lease->channel - 1u] = 0;
+        state->channel_generation[lease->channel - 1u] =
+            next_generation(state->channel_generation[lease->channel - 1u]);
         if (!any_channel_owner(state)) {
             stop_hardware(cap);
             state->configured = false;

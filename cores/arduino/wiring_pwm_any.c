@@ -41,7 +41,7 @@ static __attribute__((noinline)) bool pwm_displaces(const CH32RVTimerPad *pad, i
     bool any = false;
     for (unsigned c = 0; c < 4u; c++) {
         const uint8_t other = pwm_pin[index][c];
-        if (ch32rv_pwm_lease[index][c].timer != 0u && other != pad->pin &&
+        if (ch32rv_pwm_slot[index][c].channel_generation != 0u && other != pad->pin &&
             (c == pad->channel - 1u
 #if !CH32RV_GPIO_PER_PIN_AF
              || pwm_route[index] != pad->route
@@ -97,12 +97,12 @@ void ch32rv_pwm_make_room(const CH32RVTimerPad *pad, int index)
 }
 
 /* Replaces wiring_pwm.c's weak one: a pad's PWM may be on any route. */
-CH32RVTimerLease *ch32rv_pwm_slot_of(pin_size_t pin)
+CH32RVPwmSlot *ch32rv_pwm_slot_of(pin_size_t pin)
 {
     for (size_t i = 0; i < CH32RV_TIMER_COUNT * 4u; i++) {
-        CH32RVTimerLease *lease = &ch32rv_pwm_lease[0][0] + i;
-        if (lease->timer != 0u && (&pwm_pin[0][0])[i] == pin) {
-            return lease;
+        CH32RVPwmSlot *slot = &ch32rv_pwm_slot[0][0] + i;
+        if (slot->channel_generation != 0u && (&pwm_pin[0][0])[i] == pin) {
+            return slot;
         }
     }
     return 0;
