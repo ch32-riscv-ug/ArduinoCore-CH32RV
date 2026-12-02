@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) Stack Size offers 256 B and 384 B on parts with 4 KB of RAM or less (V002, V003, V006, the UIAPduino): a sketch that keeps its large data global gives the reservation to its globals. 512 B stays the default; SerialSoftUSB goes about 276 B deep and runs on 384 B.
+- (JA) RAM が 4 KB 以下の石（V002・V003・V006・UIAPduino）で、Stack Size に 256 B と 384 B を足した。大きなデータをグローバル変数に置くスケッチは、予約をグローバル変数に回せる。既定は 512 B のまま。SerialSoftUSB は約 276 B 使い、384 B で動く。
 - (EN) SerialSoftUSB's RAM / speed settings live in one header (src/internal/softusb_config.h) read by its C++ and its assembly alike, set from the sketch's build_opt.h; the README's "RAM and speed" lists each (OUT / IN slots, the ACK wait in flash, the GET bits, the queues) with what it costs, measured on the UIAPduino: from 376 B of globals and 632 B of RAM code at about 15 KB/s down to 240 B and 584 B at about 3.5 KB/s.
 - (JA) SerialSoftUSB の RAM と速さの設定を、C++ とアセンブリが同じに読む 1 つのヘッダー（src/internal/softusb_config.h）にまとめ、スケッチの build_opt.h で変えるようにした。README の「RAM と速さ」に、それぞれ（OUT / IN の受け皿、ACK 待ちを flash に、GET のビット、待ち行列）の費用を UIAPduino で測った値で載せた: グローバル変数 376 B・RAM のコード 632 B で約 15 KB/s から、240 B・584 B で約 3.5 KB/s まで。
 - (EN) SerialSoftUSB's defaults favour RAM: two OUT slots (were 4) and two IN slots (were 3), and no copy of the GET's SETUP bits - 92 B less RAM for about 2.5 % of the echo's speed (15.5 -> 15.1 KB/s median over 15 runs each). `-DCH32RV_SOFTUSB_OUT_SLOTS=4 -DCH32RV_SOFTUSB_IN_SLOTS=3 -DCH32RV_SOFTUSB_GET_BITS=1` bring them back. With the code moved to flash, a V003 sketch has 456 B more RAM than this morning (1592 of 2048 B used with the 512 B stack).

@@ -71,7 +71,8 @@ Disabled にすると、`Serial`、`Serial1` … の名前が詰まります（�
 
 ### Stack Size・Stack Check
 
-Stack Size は RAM の予約で、flash は変わりません。Stack Check（On）は、あふれを見張る処理のぶん flash が
+Stack Size は RAM の予約で、flash は変わりません。RAM が 4 KB 以下の石では 256 B と 384 B も選べます。大きなデータを
+グローバル変数に置くスケッチは、予約を減らしたぶんをグローバル変数に回せます（ローカル変数を深く使うなら減らせません）。Stack Check（On）は、あふれを見張る処理のぶん flash が
 増えます（`Serial` のスケッチで V003・X035 とも +240 / +4）。小さくしたいときは既定の Off のままにします。
 
 ## 出力の経路
