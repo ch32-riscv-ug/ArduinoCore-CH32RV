@@ -123,6 +123,12 @@ frame) then GET_REPORT (the device's). Both ways the same layout:
   first chunk made while idle, was tried too (with [ch32rv], 2026-12-02): that NAK went, the GET stayed at 1.7 ms,
   12.5-13.4 KB/s; with two chunks made ahead the NAKs moved on, 8.9-9.7 KB/s. That NAK is not what sets the speed;
   the convention stays.
+- Timed inside the interrupt (2026-12-02): a transaction is mostly the low-speed wire's time (8 bytes of DATA alone
+  about 67 us; an OUT about 135 us, an IN about 130 us), and a NAKed IN costs about 216 us to the next. A GET's SETUP
+  comes about 190 us after the SET's status stage; what the sketch gets done in that time a byte at a time (reading
+  the 59 bytes it took, writing the next ones), with 64-byte queues, sets what a round trip carries: one way alone,
+  host to device 16.4 KB/s, device to host 13.7-13.9 KB/s (about 50 bytes a frame). rv003usb's demo echoes inside
+  its interrupt, with no such wait.
 - Before the NRZI and stuffing were made as the cells go out (the morning of 2026-12-02): 8.5-11 KB/s each way, about
   nine NAKs a GET. Against the build before that (1105-1288 B/s, a few percent of control transfers failing with
   Pipe) the changes are the steady cells, how the toggle is followed and the number of slots.
