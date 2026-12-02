@@ -322,12 +322,38 @@ void frame_chunk(const uint8_t *b8)
     }
 }
 
+/* An 8-byte DATA packet's 12 bytes from the SYNC as 4 full words, its CRC given. */
+inline void pack_words(uint32_t *w, uint8_t pid, const uint8_t *b, uint16_t c)
+{
+    const uint32_t end = 1u << 24;
+    w[0] = 0x80u | ((uint32_t)pid << 8) | ((uint32_t)b[0] << 16) | end;
+    w[1] = b[1] | ((uint32_t)b[2] << 8) | ((uint32_t)b[3] << 16) | end;
+    w[2] = b[4] | ((uint32_t)b[5] << 8) | ((uint32_t)b[6] << 16) | end;
+    w[3] = b[7] | ((uint32_t)(c & 0xffu) << 8) | ((uint32_t)(c >> 8) << 16) | end;
+    w[4] = 0;
+}
+
 /* A chunk of the posted frame into a slot: its header, the queued bytes in place (they stay until acknowledged),
  * zeros, the frame's CRC; then the chunk's own CRC, and the 12 bytes from the SYNC as 4 full words. */
 __attribute__((noinline)) void pack_frame(uint32_t *w, uint8_t pid, uint8_t off, uint8_t n)
 {
     uint8_t b[8];
     const uint8_t pn = posted_n, tt = tx_t;
+    if (n == 8 && off >= 3 && off + 8 <= 62) {
+        /* payload only (chunks 1 to 6): one pass, both CRCs - the task has about 1200 cycles between two INs */
+        uint16_t fc = frame_crc, c = 0xffff;
+        const uint8_t k0 = (uint8_t)(off - 3u);
+        for (uint8_t i = 0; i < 8; i++) {
+            const uint8_t k = (uint8_t)(k0 + i);
+            const uint8_t v = k < pn ? txq[(uint8_t)(tt + k) & TX_MASK] : 0u;
+            fc = crc_byte(fc, v);
+            c = crc_byte(c, v);
+            b[i] = v;
+        }
+        frame_crc = fc;
+        pack_words(w, pid, b, (uint16_t)~c);
+        return;
+    }
     for (uint8_t i = 0; i < n; i++) {
         const uint8_t idx = (uint8_t)(off + i), k = (uint8_t)(idx - 3u);
         b[i] = idx < 3 ? (idx == 0 ? frame_hdr : idx == 1 ? pn : frame_room)
@@ -353,13 +379,7 @@ __attribute__((noinline)) void pack_frame(uint32_t *w, uint8_t pid, uint8_t off,
     for (uint8_t i = 0; i < 8; i++) {
         c = crc_byte(c, b[i]);
     }
-    c = (uint16_t)~c;
-    const uint32_t end = 1u << 24;
-    w[0] = 0x80u | ((uint32_t)pid << 8) | ((uint32_t)b[0] << 16) | end;
-    w[1] = b[1] | ((uint32_t)b[2] << 8) | ((uint32_t)b[3] << 16) | end;
-    w[2] = b[4] | ((uint32_t)b[5] << 8) | ((uint32_t)b[6] << 16) | end;
-    w[3] = b[7] | ((uint32_t)(c & 0xffu) << 8) | ((uint32_t)(c >> 8) << 16) | end;
-    w[4] = 0;
+    pack_words(w, pid, b, (uint16_t)~c);
 }
 
 void make_frame()
