@@ -15,6 +15,7 @@ CH32RV.restart();                        // software reset (does not return)
 CH32RV.getResetReason();                    // CH32RVResetReason::Software / _WATCHDOG / _PANIC (Stack Check reset on a stack overflow) / _DEEPSLEEP (woke from deepSleep()'s standby) ...
 CH32RV.getResetReasonName();                // "software" and so on, for printing
 CH32RV.releaseDebugPins();               // the debug pads (X035 PC18 / PC19, V003 PD1, ...) as ordinary pads until reset
+CH32RV.debugPinsReleased();              // whether releaseDebugPins() has run since reset
 CH32RV.wdtEnable(2000);                  // reset unless fed every 2 s
 CH32RV.wdtFeed();                        // call it in loop()
 CH32RV.wwdgEnable(20000, 10000);         // window watchdog: feed 10-20 ms after the last feed
@@ -33,6 +34,7 @@ CH32RV.getFreeHeap();
 CH32RV.getStackSize();                   // the stack reserved (Stack Size menu) and what was left at its deepest
 CH32RV.getMinFreeStack();                // (the latter with the Stack Check menu on; 0 when off)
 CH32RV.getChipModel();                   // "CH32V003": the series built for
+CH32RV.getCpuFreqMHz();                  // the CPU clock in MHz (F_CPU; as arduino-esp32's ESP.getCpuFreqMHz())
 CH32RV.getSketchSize();                  // flash used, and what is left of the part's
 CH32RV.getFreeSketchSpace();
 CH32RV.getFlashChipSize();               // the silicon's flash, from its signature
@@ -136,6 +138,7 @@ CH32RV.deepSleep();                        // starts again from setup() (a softw
 CH32RV.enableAlarmWakeup();                // or at setAlarm()'s time (RTC families)
 CH32RV.enableExtiLineWakeup(CH32RV_EXTI_PVD); // or on an EXTI line that is not a pin (below)
 CH32RV.getWakeupCause();                      // CH32RVWakeupCause::Timer / _PIN / _ALARM / _EXTI_LINE / _UNDEFINED
+CH32RV.disableWakeup();                       // removes every wake source set
 CH32RV.getTimeDomain();                       // moves on whenever unmeasured time was skipped
 ```
 
@@ -220,6 +223,7 @@ CH32RV.triggerExtiLine(CH32RV_EXTI_USBFS_WAKEUP);          // the same interrupt
 CH32RV.enableExtiLineWakeup(CH32RV_EXTI_USBFS_WAKEUP);     // and it ends a sleep (CH32RVWakeupCause::ExtiLine)
 CH32RV.detachExtiLine(CH32RV_EXTI_USBFS_WAKEUP);
 CH32RV.setLowVoltageDetect(3000, onLow);                   // VDD fell below the threshold at or above 3000 mV
+CH32RV.clearLowVoltageDetect();                            // stops the PVD
 CH32RV.isLowVoltage();                                     // below it now
 ```
 
@@ -337,7 +341,8 @@ ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // ch32rv_priority.h
 
 With CPU Core = V5F (the default) the sketch runs on the V5F and the V3F is a second core (`setup1()` / `loop1()`,
 `CH32RV.startV3F()`, example [DualCoreV3F](examples/07.Chips/CH32H417/DualCoreV3F/README.md)). Exclusion and notification between the
-two, called the same way from either core (the C functions are in `ch32rv_multicore.h`):
+two, called the same way from either core (the C functions are in `ch32rv_multicore.h`). `CH32RV.isV3FRunning()` is true while the
+V3F has a function running (not returned yet), `CH32RV.isOnV3F()` when the call itself runs on the V3F:
 
 ```cpp
 CH32RV.hsemTake(0);                 // take hardware semaphore (HSEM) channel 0, waiting for it

@@ -13,6 +13,7 @@ CH32RV.restart();                        // ソフトウェアリセット(戻�
 CH32RV.getResetReason();                    // CH32RVResetReason::Software / _WATCHDOG / _PANIC（Stack Check がスタックのあふれでリセットした）/ _DEEPSLEEP（deepSleep() のスタンバイから起きた）...
 CH32RV.getResetReasonName();                // "software" など、印字用
 CH32RV.releaseDebugPins();               // デバッグの端子（X035 の PC18 / PC19、V003 の PD1 など）をリセットまで普通の端子にする
+CH32RV.debugPinsReleased();              // リセットの後に releaseDebugPins() を呼んだか
 CH32RV.wdtEnable(2000);                  // 2秒ごとに餌をやらないとリセット
 CH32RV.wdtFeed();                        // loop()で呼ぶ
 CH32RV.wwdgEnable(20000, 10000);         // 窓ウォッチドッグ: 前の餌から10〜20 msの間に餌
@@ -31,6 +32,7 @@ CH32RV.getFreeHeap();
 CH32RV.getStackSize();                   // スタックの確保（メニュー Stack Size）と、いちばん深く使ったときの残り
 CH32RV.getMinFreeStack();                // （残りはメニュー Stack Check が On のときだけ。Off では 0）
 CH32RV.getChipModel();                   // "CH32V003": ビルドした系列
+CH32RV.getCpuFreqMHz();                  // CPU のクロック（MHz。F_CPU。arduino-esp32 の ESP.getCpuFreqMHz() と同じ）
 CH32RV.getSketchSize();                  // スケッチが使う flash と、その部品の残り
 CH32RV.getFreeSketchSpace();
 CH32RV.getFlashChipSize();               // シリコンの flash の大きさ(電子署名から)
@@ -114,6 +116,7 @@ CH32RV.deepSleep();                        // 起きたら setup() から（ソ�
 CH32RV.enableAlarmWakeup();                // または setAlarm() の時刻に（RTC の系列）
 CH32RV.enableExtiLineWakeup(CH32RV_EXTI_PVD); // またはピンでない EXTI の線で（下）
 CH32RV.getWakeupCause();                      // CH32RVWakeupCause::Timer / _PIN / _ALARM / _EXTI_LINE / _UNDEFINED
+CH32RV.disableWakeup();                       // 付けた起こし方を全部外す
 CH32RV.getTimeDomain();                       // 測れない時間を飛ばすたびに増える
 ```
 
@@ -181,6 +184,7 @@ CH32RV.triggerExtiLine(CH32RV_EXTI_USBFS_WAKEUP);          // 同じ割込みを
 CH32RV.enableExtiLineWakeup(CH32RV_EXTI_USBFS_WAKEUP);     // 休止もこの線で終わる（CH32RVWakeupCause::ExtiLine）
 CH32RV.detachExtiLine(CH32RV_EXTI_USBFS_WAKEUP);
 CH32RV.setLowVoltageDetect(3000, onLow);                   // VDD が 3000 mV 以上の最も低い閾値を下回った
+CH32RV.clearLowVoltageDetect();                            // PVD を止める
 CH32RV.isLowVoltage();                                     // 今その下にある
 ```
 
@@ -292,7 +296,8 @@ ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // ch32rv_priority.h
 
 CPU Core = V5F（既定）では、スケッチは V5F で動き、V3F を 2 つ目のコアとして使えます（`setup1()` / `loop1()`、
 `CH32RV.startV3F()`、例 [DualCoreV3F](examples/07.Chips/CH32H417/DualCoreV3F/README.ja.md)）。2 つのコアの間の排他と通知は次の API です
-（C の関数は `ch32rv_multicore.h`）。どちらのコアからも同じ呼び方です。
+（C の関数は `ch32rv_multicore.h`）。どちらのコアからも同じ呼び方です。`CH32RV.isV3FRunning()` は V3F が関数を走らせている間（まだ戻っていない間）に真、
+`CH32RV.isOnV3F()` はその呼び出しが V3F の上で動いているときに真です。
 
 ```cpp
 CH32RV.hsemTake(0);                 // ハードウェアのセマフォ（HSEM）のチャネル 0 を取る（待つ）
