@@ -1,6 +1,7 @@
 /* SerialSoftUSB: the control requests, the HID descriptors and the serial frames (SerialSoftUSB.h). The bus side -
  * receiving, the handshakes and replies, the HSI trim from the keep-alives - is SerialSoftUSB_v003.S. */
 #include "SerialSoftUSB.h"
+#include "internal/softusb_config.h"
 
 #ifdef CH32RV_SOFTUSB_SUPPORTED
 
@@ -32,13 +33,7 @@ struct TxShort { uint32_t w[2]; };
 static_assert(sizeof(TxPacket) == 20, "SerialSoftUSB_v003.S");
 
 /* The state the assembly shares (its ST_* offsets). */
-#ifndef CH32RV_SOFTUSB_OUT_SLOTS
-#define CH32RV_SOFTUSB_OUT_SLOTS 2   /* OUT DATA packets the handler can hold for the task (SerialSoftUSB_v003.S) */
-#endif
-#ifndef CH32RV_SOFTUSB_IN_SLOTS
-#define CH32RV_SOFTUSB_IN_SLOTS 2    /* EP0's IN chunks made ahead (at most 3: in_bufs) */
-#endif
-static_assert(CH32RV_SOFTUSB_IN_SLOTS >= 1 && CH32RV_SOFTUSB_IN_SLOTS <= 3, "in_bufs holds 3");
+static_assert(CH32RV_SOFTUSB_IN_SLOTS >= 1 && CH32RV_SOFTUSB_IN_SLOTS <= 3, "CH32RV_SOFTUSB_IN_SLOTS: 1 to 3");
 static_assert((CH32RV_SOFTUSB_OUT_SLOTS & (CH32RV_SOFTUSB_OUT_SLOTS - 1)) == 0 && CH32RV_SOFTUSB_OUT_SLOTS <= 4,
               "the OUT ring's slot is its count's low bits: 1, 2 or 4");
 struct OutSlot { uint32_t raw[4]; uint16_t bits; uint8_t seq, pad; };
@@ -228,9 +223,6 @@ uint16_t frame_crc;
 volatile uint8_t dropped;
 volatile uint32_t set_stk, frames_in;   /* SysTick (cycles) at the last frame taken: the host's presence */
 uint8_t boot_request;
-#ifndef CH32RV_SOFTUSB_GET_BITS
-#define CH32RV_SOFTUSB_GET_BITS 0       /* 1: the host's GET recognised by its bits (26 bytes of RAM; little gain with 2 IN slots) */
-#endif
 uint32_t get_raw[CH32RV_SOFTUSB_GET_BITS ? 4 : 1];   /* the GET_REPORT(feature) SETUP's bits, as the handler took them */
 uint16_t get_bits = 0xffffu;
 uint8_t get_setup[CH32RV_SOFTUSB_GET_BITS ? 8 : 1];

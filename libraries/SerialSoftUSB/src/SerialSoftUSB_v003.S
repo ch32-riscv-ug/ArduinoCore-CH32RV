@@ -2,6 +2,7 @@
  * one port (begin() puts the port, masks and words in ch32rv_su_st) - the receiver, the replies and the HSI trim. The
  * time-critical parts run from RAM (CH32RV_RAMFUNC's .highcode), deciding from flash. The C++ side
  * (SerialSoftUSB.cpp) answers the control requests and carries the serial frames. Experimental. */
+#include "internal/softusb_config.h"
 #if (defined(CH32RV_SERIES_CH32V003) || defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) || \
      defined(CH32RV_SERIES_CH32V005) || defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) || \
      defined(CH32RV_SERIES_CH32M007)) && F_CPU == 48000000L
@@ -55,15 +56,6 @@
     .equ ST_TEOP, 60
     .equ ST_NKA, 64
     .equ ST_RING, 68                /* RING_N slots of 20: raw[4] words, bits (16), the SETUP's number (8) */
-#ifndef CH32RV_SOFTUSB_INWAIT_FLASH
-#define CH32RV_SOFTUSB_INWAIT_FLASH 0
-#endif
-#ifndef CH32RV_SOFTUSB_OUT_SLOTS
-#define CH32RV_SOFTUSB_OUT_SLOTS 2
-#endif
-#ifndef CH32RV_SOFTUSB_IN_SLOTS
-#define CH32RV_SOFTUSB_IN_SLOTS 2
-#endif
     .equ RING_N, CH32RV_SOFTUSB_OUT_SLOTS
     /* the pins, set by begin(): GPIO port base (CFGLR; INDR at +8, BSHR at +0x10), INDR masks, BSHR words, CFGLR */
     .equ ST_PORT, ST_RING + 20 * RING_N

@@ -58,6 +58,39 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 host が居ない間の `write()` は待たずに捨て、次のデータのフレームに D（捨てた印）を立てます。居る間に送りの置き場が
 あふれたら、空くまで待ちます（SerialDMSeq と同じ）。
 
+## RAM と速さ（build_opt.h）
+
+スケッチのフォルダの `build_opt.h` に、1 行に 1 つ書きます。ライブラリの C++ とアセンブリの両方に効きます（設定の正本は
+`src/internal/softusb_config.h`）。たとえば RAM を一番減らすなら:
+
+```
+-DCH32RV_SOFTUSB_OUT_SLOTS=1
+-DCH32RV_SOFTUSB_IN_SLOTS=1
+-DCH32RV_SOFTUSB_INWAIT_FLASH=1
+-DCH32RV_SOFTUSB_RX_BUFFER_SIZE=32
+-DCH32RV_SOFTUSB_TX_BUFFER_SIZE=32
+```
+
+| 設定 | 既定 | RAM | 速さ |
+|---|---|---|---|
+| `CH32RV_SOFTUSB_OUT_SLOTS` | 2 | 1 つ 20 B（1・2・4） | 1 で約 5 % 落ちる |
+| `CH32RV_SOFTUSB_IN_SLOTS` | 2 | 1 つ 20 B（1〜3） | 1 で約 5 % 落ちる |
+| `CH32RV_SOFTUSB_INWAIT_FLASH` | 0 | 1 で RAM のコード −48 B | 約 8 % 落ちる（IN の ACK に気づくのが遅れる） |
+| `CH32RV_SOFTUSB_GET_BITS` | 0 | 1 で +26 B | IN の受け皿が 2 つでは差がほとんど無い |
+| `CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE` | 64 / 64 | 2 の累乗 | 半分にするたびに速さもほぼ半分（1 フレームが運ぶ量が減る） |
+
+UIAPduino（V003）で測った値（2026-12-02、echo、スタック 512 B は別）:
+
+| 組み合わせ | グローバル変数 | RAM のコード | echo |
+|---|---|---|---|
+| 既定 | 376 B | 632 B | 約 15 KB/s |
+| OUT 1・IN 1 | 336 B | 632 B | 約 14 KB/s |
+| ＋ACK 待ちを flash | 336 B | 584 B | 約 13 KB/s |
+| ＋待ち行列 32 / 32（上の例） | 272 B | 584 B | 約 7〜8 KB/s |
+| ＋待ち行列 16 / 16 | 240 B | 584 B | 約 3.5 KB/s |
+
+ライブラリが使うスタックの深さは約 276 B（1 バイトずつの echo で測った）です。
+
 ## 仕組み
 
 - 受信: D- の立ち下がりで EXTI の割り込みに入り、SYNC の変化の時刻から各ビットの中央を SysTick の絶対時刻で読みます
@@ -143,6 +176,4 @@ HID の 64 バイトの Feature 報告 1 つ（report ID なし）。usage page 
   （1105〜1288 B/s、制御転送の数 % が Pipe で失敗）からの違いは、送るセルの揺れ・トグルの追い方・受け皿の数です。
 - 受けと送りの置き場は 64 バイトずつ（`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`、2 の累乗）。1 つのフレームはその
   1 つ少ない数まで運びます。32 にすると RAM が 64 B 減り、echo は約 8 KB/s になります。
-- 既定は RAM を優先しています（2026-12-02）。速さを優先するなら `build_opt.h` で `-DCH32RV_SOFTUSB_OUT_SLOTS=4`
-  `-DCH32RV_SOFTUSB_IN_SLOTS=3` `-DCH32RV_SOFTUSB_GET_BITS=1`（RAM +92 B、echo は数 % 速い。OUT の DATA を貯める輪・
-  先に組む IN のチャンク・GET の SETUP をビットで見分ける控え）。
+- RAM と速さの釣り合いは、スケッチの `build_opt.h` で変えられます（下の「RAM と速さ」）。
