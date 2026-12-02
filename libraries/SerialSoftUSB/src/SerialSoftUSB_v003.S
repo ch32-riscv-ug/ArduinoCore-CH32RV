@@ -55,6 +55,9 @@
     .equ ST_TEOP, 60
     .equ ST_NKA, 64
     .equ ST_RING, 68                /* RING_N slots of 20: raw[4] words, bits (16), the SETUP's number (8) */
+#ifndef CH32RV_SOFTUSB_INWAIT_FLASH
+#define CH32RV_SOFTUSB_INWAIT_FLASH 0
+#endif
 #ifndef CH32RV_SOFTUSB_OUT_SLOTS
 #define CH32RV_SOFTUSB_OUT_SLOTS 2
 #endif
@@ -454,9 +457,14 @@ ret0:
     addi    sp, sp, 4
     ret
 
+/* su_inwait: after an IN's DATA, the host's ACK comes 2 to 7.5 cells later: wait for it here rather than leave the
+ * interrupt, which could be taken again too late for its SYNC. In RAM by default; CH32RV_SOFTUSB_INWAIT_FLASH=1 puts
+ * it in flash (48 B less RAM; the ACK is seen later and about 8 % of the echo's speed goes, 2026-12-02). */
+#if CH32RV_SOFTUSB_INWAIT_FLASH
+    .section .text.ch32rv_su_inwait,"ax",@progbits
+#else
     SU_SECTION
-/* su_inwait: after an IN's DATA, the host's ACK comes 2 to 7.5 cells later: wait for it here (RAM), as an interrupt
- * taken again could come too late for its SYNC. */
+#endif
     .align 2
 su_inwait:
     la      a0, ch32rv_su_st
@@ -467,11 +475,15 @@ su_inwait:
     addi    a2, a2, 512             /* 16 cells */
 1:  lw      t0, 0(a0)
     and     t1, t0, s1
-    bne     t1, s0, rx_go           /* anything but J: a packet */
+    beq     t1, s0, 2f
+    jump    rx_go, t1               /* anything but J: a packet (its SYNC is timed by its own edges) */
+2:
     lw      t1, 0(a3)
     sub     t1, t1, a2
     bltz    t1, 1b
-    j       exit
+    jump    exit, t1
+
+    SU_SECTION
 
 /* ch32rv_su_tx(words): send a packet from its bytes - SYNC, PID, data, CRC - doing the NRZI and the bit stuffing as
  * the cells go out (a 0 flips the line, a 1 keeps it, one more 0 after six 1s), then SE0 for two cells and J for one,
