@@ -205,9 +205,13 @@ recipe.objcopy.bin.pattern="{compiler.path}{compiler.objcopy.cmd}" -O binary "{b
 
 recipe.size.pattern="{compiler.path}{compiler.size.cmd}" -A "{build.path}/{build.project_name}.elf"
 # .reset / .image: CH32RV_LOADCODE (sections_loadcode.ld) - the image is stored
-# in flash and runs from RAM, so it counts on both sides.
-recipe.size.regex=^(?:\.init|\.vector|\.text|\.rodata|\.data|\.init_array|\.preinit_array|\.fini_array|\.reset|\.image|\.itcm)\s+([0-9]+).*
-recipe.size.regex.data=^(?:\.data|\.bss|\.image)\s+([0-9]+).*
+# in flash and runs from RAM, so it counts on both sides. .highcode (code that
+# runs from RAM: SerialSoftUSB's 632 B, the flash routines) is stored in flash
+# and copied to RAM at start, so it counts on both sides too; until 2026-12-02
+# it counted on neither, and a SerialSoftUSB sketch on V003 was told it had
+# 632 B more RAM and flash than it had.
+recipe.size.regex=^(?:\.init|\.vector|\.text|\.rodata|\.highcode|\.data|\.init_array|\.preinit_array|\.fini_array|\.reset|\.image|\.itcm)\s+([0-9]+).*
+recipe.size.regex.data=^(?:\.highcode|\.data|\.bss|\.image)\s+([0-9]+).*
 
 # ---------------------------------------------------------------- upload
 # ch32rv (ADR-0008). `flash --reset run --confirm-run` writes the image, starts

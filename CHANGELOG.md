@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) The size the IDE reports after a build counts the code that runs from RAM (.highcode) on both sides, flash and RAM: it is stored in flash and copied to RAM at start, and was counted on neither. A SerialSoftUSB sketch on the UIAPduino was told it had 632 B more RAM and flash than it had (for example "752 B of globals, 1296 B left" for 1384 B used and 664 B left).
+- (JA) ビルド後に IDE が出す大きさに、RAM で動くコード（.highcode）を flash と RAM の両方で数えるようにした。flash に置いて起動時に RAM へ写すものなのに、どちらにも数えていなかった。UIAPduino の SerialSoftUSB のスケッチは、RAM と flash が実際より 632 B 多く残っていると表示されていた（例えば、実際は 1384 B 使用・残り 664 B のところ「グローバル変数 752 B、残り 1296 B」）。
 - (EN) analogWrite() keeps each channel's lease as its two generation numbers (4 B, not 12), the timer and channel being the slot's place, and the timer manager keeps a channel's owner and generation in separate arrays (48 B a timer, was 56): 80 B less RAM on a V003 using analogWrite() (its two timers), more on parts with more timers.
 - (JA) analogWrite() が持つチャンネルごとの lease を世代番号 2 つ（12 B でなく 4 B）にし、タイマーとチャンネルは置き場所から決める。タイマーの管理も、チャンネルの持ち主と世代を別の配列に置く（1 タイマー 56 → 48 B）。analogWrite() を使う V003（タイマー 2 つ）で RAM 80 B 減、タイマーの多い石ではもっと減る。
 - (EN) SerialSoftUSB has arduino-esp32's `printf()`, as the other serial ports do.
