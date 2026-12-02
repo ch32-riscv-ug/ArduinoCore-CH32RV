@@ -237,7 +237,14 @@ tools.ch32rv.cmd.windows=ch32rv.exe
 #   wchlink  wchlink://<serial>, from ch32rv's discovery
 #   oep      oep://<probe>/<port>, from ch32rv's discovery (<port> is the
 #            name the probe's saved pin labels give, S of S.swdio / S.swio)
-#   ch32rv-hid  ch32rv-hid://<topology>, the UIAPduino bootloader
+#   ch32rv-hid  ch32rv-hid://<topology>, the board's own HID port at that USB
+#            position (ch32rv 0.47.0): a sketch speaking HID Serial (docs/
+#            hid-serial.md; SerialSoftUSB) or an rv003usb-style HID bootloader
+#            (UIAPduino's b803, rv003usb's b003, or any by its report
+#            descriptor). Uploading from the sketch asks it for its bootloader
+#            (CMD 'B', again while it stays) and writes once it shows up at the
+#            same position, else the RESET hint; the address stays, so the IDE
+#            keeps the port across an upload
 #   ch32rv-app  ch32rv-app://<USB serial>, a running sketch with CH32RVUsbDevice's
 #            DFU runtime (its interface named "CH32RV"); written over USB alone
 #   ch32rv-isp  ch32rv-isp://<USB position>, the factory USB bootloader (1a86:55e0)
@@ -341,8 +348,9 @@ tools.ch32rv_hid.upload.pattern="{path}/{cmd}" --non-interactive --progress none
 # ---------------------------------------------------------------- discovery
 # ch32rv lists what a plain serial scan cannot see or name: every WCH-Link as
 # wchlink://<serial>, every labelled port of an OEP probe as oep://<probe>/<port> (a device
-# with the OEP project USB ID 1209:4F45), and the UIAPduino
-# bootloader as ch32rv-hid://, a running CH32RVUsbDevice sketch as ch32rv-app:// and
+# with the OEP project USB ID 1209:4F45), a HID Serial sketch or an rv003usb-style HID
+# bootloader as ch32rv-hid://<topology> (label "HID serial ..." / "HID bootloader ...",
+# properties.mode app / bootloader), a running CH32RVUsbDevice sketch as ch32rv-app:// and
 # the factory USB bootloader as ch32rv-isp://. It never opens an ordinary
 # serial port. Declaring one
 # discovery means the built-in ones have to be named too.
@@ -362,9 +370,11 @@ pluggable_monitor.pattern.serial="{runtime.tools.ch32rv.path}/ch32rv" arduino mo
 pluggable_monitor.pattern.wchlink="{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol wchlink
 pluggable_monitor.pattern.oep="{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol oep
 # ch32rv-app opens the sketch's own CDC port (none: the monitor says so);
-# ch32rv-isp, ch32rv-hid and ch32rv-bootloader have nothing to show and refuse, saying so
-# ("the HID bootloader has no console to monitor") - without a pattern the IDE only says
-# "No monitor available for the port protocol".
+# ch32rv-hid opens the HID Serial at that position (its only source, hid) and waits for it
+# again while the bootloader is up or the board is unplugged, so a monitor left open
+# across an upload carries on (ch32rv 0.47.0; checked on the UIAPduino with arduino-cli);
+# ch32rv-isp and ch32rv-bootloader have nothing to show and refuse, saying so - without a
+# pattern the IDE only says "No monitor available for the port protocol".
 pluggable_monitor.pattern.ch32rv-app="{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-app
 pluggable_monitor.pattern.ch32rv-isp="{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-isp
 pluggable_monitor.pattern.ch32rv-hid="{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-hid

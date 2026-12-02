@@ -318,8 +318,9 @@
     アプリもブートローダー（b803 / b003）と同じ `ch32rv-hid://<topology>` で出し（label「HID serial」/「HID bootloader」、
     properties.mode = app|bootloader）、書き込みはアプリに CMD 'B' → 同じ位置の b803 を待って書く、monitor はその位置の
     HID シリアルを開き、ブートローダーの間や消えた間は待ち直す。Windows / macOS は同じ VID:PID が 1 台ずつのときだけ位置を対応させる。
-    残り（コア）: その ch32rv を同梱したら platform.txt の discovery・ch32rv-hid の注釈を直し、UIAPduino で IDE の書き込み → monitor を
-    確かめる。ブートローダーが CMD 'B' で留まるかをアプリが答える命令（HID シリアルの約束事に足す。UIAPduino なら BOOT 領域を
+    ch32rv 0.47.0 で入り、同梱を上げて platform.txt の注釈を直した（2026-12-02）。UIAPduino で arduino-cli により確かめた: board list に
+    「HID serial 3-2.4.2」、upload 5 回、monitor の echo、開いたままの monitor で upload（書き込みの後も echo）、最初の CMD 'B' を
+    捨てる改造版からの upload 3 回（送り直しが効く）、ベンチの softusb・hid 合格。残り: Arduino IDE の画面、Windows、macOS。ブートローダーが CMD 'B' で留まるかをアプリが答える命令（HID シリアルの約束事に足す。UIAPduino なら BOOT 領域を
     softreboot の像と比べて分かる）を足すか決める（今は ch32rv が「ブートローダーの無い板はプローブで」と案内する）。
     V1772 の板（CH32V003F4P6、D+ PD5 / D- PD6 に直結で D- のプルアップ抵抗なし、VDD は VBUS からダイオードだけ）へのソフト USB の
     備えは、やめた（2026-12-02、ユーザー）。V1772 は普通の V003 の板として扱い、ソフト USB は UIAPduino で使う。
