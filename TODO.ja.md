@@ -23,6 +23,18 @@
   （UsbDevice 46・UsbHost 41 が大半）。残り 26 はどの宣言にも出ない: オブジェクトの具体的なクラス名（`CH32RVSerialDMSeq` など
   4、`NetworkEthernet` / `Manager` / `Mdns`、`SDFS` / `SDMMCFS`、`CH32RVUsbPdSource`）と内部の部品（`Slot`・`Bytes`・`PdmOps`・
   `CH32RVSPIPeripheralOps`・`Extra` など）。下の「決めること」の 1 つ目（型を公開とするか）はこの 109 の扱い。
+  → 2026-12-02 ユーザー: 公開 API は自分で深掘りして個別に決める。決めたこと（同日、作業中）:
+  - 内部のまま（数えない）: private の入れ子（`Slot` 2 つ・`Extra`）、detail 名前空間（`Bytes`、HID の `GlobalItems` /
+    `LocalUsage`）、公開の表に載る `ch32rv_hsem_*()` / `ch32rv_ipc_*()` / CRC（道具が README しか見ていなかった。直した: 123 件）。
+  - 内部の補助（公開のヘッダーの inline が使う。規則どおり内部、変えない）: `ch32rv_adc_pin_trigger_valid`・
+    `ch32rv_usb_series_can`・`ch32rv_usb_at`・`ch32rv_usbpd_profile`。
+  - src/internal/ へ移す（ライブラリの中でしか読まない）: `CH32RVUsbHostHidLayout.h`、Wire の `softwire_lines.h`、SPI の
+    `ch32rv_spi_claim.h`。I2S の `PdmOps` は private へ。
+  - 公開の型名として README に書く: オブジェクトの具体的なクラス（`CH32RVSerialDMSeq` / `DMDATA` / `SDI` / `SoftUSB`、
+    `CH32RVTwoWire`、`CH32RVCan`、`CH32RVUsbPdSource`、`NetworkEthernet` / `Manager` / `Mdns` / `UsbHost`、`SDFS`、
+    `SDMMCFS`）。`FatFSImpl` は FS の実装で内部。
+  - 公開の関数の引数・戻り値の型（約 100、UsbDevice・UsbHost が大半）は公開として、各 README に型の一覧を足す。README に
+    無い関数から使う型は、その関数ごとに公開か内部かを決める。
   見直しで決めること（判断が要る）:
   - 公開の関数の引数・戻り値の型（UsbDevice・UsbHost のイベントや報告の構造体、UsbAudio の設定、`CH32RVUhsifState` など約 100）。
     「README に書いた型」の規則では内部になるが、使うには名前が要る。規則を「公開のものの形に出る型は公開」にするか、README に足すか。
