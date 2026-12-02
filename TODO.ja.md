@@ -313,7 +313,15 @@
     ブートローダーへの移し方は CMD 'B' と自前のブートローダー（下）。[ch32rv] が実装して 8-1 で確かめた（2026-12-02、ch32rv
     の未リリース）: boot hid flash は b803 が無ければ SerialSoftUSB に CMD 'B' を送り、RESET なしで 10 回とも書けた（2.3〜3.2 秒。
     1209:0001 の hidraw は root しか開けないので、HID の interface を外して制御転送で送る）。flash の --reset run の前に RMVF を書き、
-    PINRSTF が立っていても BL に留まらずアプリへ戻る（3 回とも）。残り: ch32rv の monitor の受け側、それが入った ch32rv を同梱した後に
+    PINRSTF が立っていても BL に留まらずアプリへ戻る（3 回とも）。
+    IDE で書き込みからシリアルモニターまで自動でつなぐ形（2026-12-02、ユーザーの依頼、[ch32rv] が実装中）: discovery は HID シリアルの
+    アプリもブートローダー（b803 / b003）と同じ `ch32rv-hid://<topology>` で出し（label「HID serial」/「HID bootloader」、
+    properties.mode = app|bootloader）、書き込みはアプリに CMD 'B' → 同じ位置の b803 を待って書く、monitor はその位置の
+    HID シリアルを開き、ブートローダーの間や消えた間は待ち直す。Windows / macOS は同じ VID:PID が 1 台ずつのときだけ位置を対応させる。
+    残り（コア）: その ch32rv を同梱したら platform.txt の discovery・ch32rv-hid の注釈を直し、UIAPduino で IDE の書き込み → monitor を
+    確かめる。ブートローダーが CMD 'B' で留まるかをアプリが答える命令（HID シリアルの約束事に足す。UIAPduino なら BOOT 領域を
+    softreboot の像と比べて分かる）を足すか決める（今は ch32rv が「ブートローダーの無い板はプローブで」と案内する）。
+    残り: ch32rv の monitor の受け側、それが入った ch32rv を同梱した後に
     uiapduino_upload.py の RMVF を外せるか、送り直しの原因（ハブを通らない口で確かめる: 配線の変更）、ほかの V00x や端子（板が無く、
     ビットバングの時間は端子と石ごとに作り直し。対象はユーザーと決める）。
   - 試作の経緯（2026-12-01）: UIAPduino で列挙・hid-generic の結合が初回で通り（リセット 3 回とも）、EP1 IN と
