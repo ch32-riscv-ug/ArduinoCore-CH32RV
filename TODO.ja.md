@@ -290,6 +290,21 @@
     flash 側の USB のコード（SW_Handler 1150 B ほか）は約 2.4 KB。消し書きの間は flash から読めないので、ベクタ表（flash）と
     SW_Handler も RAM に要り、入らない。書き換えの間も自分のコードを残すには、flash の終わりに USB と書き込みのコードを固定して
     スケッチが触れない領域にする形（＝ユーザー領域のブートローダー）になり、BOOT 領域の自前の BL より劣る。
+  - [ ] **UIAPduino のブートローダーを出荷時の版・UIAP の変更版・自前（softreboot）のどれにも入れ替えられるように（2026-12-02
+    ユーザー）。** 書き込み装置（IDE の「ブートローダを書き込む」）と、装置なしで板だけで（アプリが BOOT 域を書く）の両方。
+    - 出荷時: V1.41（2025-08-24）、https://www.uiap.jp/doc/bootloader-commit-7ae2940676df0e1dcdad906ea7b1c9fff6c0b971.bin 、
+      ソースは YuukiUmeta-UIAP/rv003usb の 7ae2940 の bootloader（submodule も）。取ってきた像（1920 B、MD5 d1ca5bc3…、
+      sha256 968da913…）は台から読んだ控え（work/uiapduino）と 1 バイトも違わない。
+    - UIAP の変更版（V1.41 もと）: https://www.uiap.jp/doc/bootloader-md5sum-2a028642169a94897eb96066520e1411.bin（MD5 一致、
+      sha256 fb4bdfb6…）。1920 B のうち 1563 B が違う（作り直し）。記述子は同じ（1209:b803、bcdDevice 1.41）。何を変えたかは
+      公開の記述が見つからない（フォークの 7ae2940 の後はキーボード向けの変更だけ）。7ae2940 を作って出荷時の像と一致させてから、
+      変更版と合う設定を探して違いを確かめる。
+    - 板だけで書き換えるアプリの例: monte-monte/ch32_user_bootloader_flasher（MIT、2026-12-02 に読んだ）。ブートローダー経由で
+      アプリとして書き、BOOT_MODEKEYR で BOOT 域の鍵を外して 64 B のページで書く（前の BlInstall と同じやり方）。書く前に今の像を
+      ユーザー域の 0x08003800 に控え、同じなら書かない・控えから戻せる。端末は DMDATA（minichlink の USB 端末か WebLink）で、
+      DMDATA を使えるようにするため自分の SWIO（PD1）を自分でビットバングしてデバッグモジュールの設定を書く。
+      こちらでは: 像を選べる書き換えのスケッチ（控え・照合・戻し付き、操作は SerialSoftUSB か ch32rv の HID）を例として置き、
+      ch32rv の boot hid flash で書けるようにする。IDE の「ブートローダを書き込む」は像をメニューで選べるように。
 
 ## デバッグの経路を待たない作りに（2026-12-01 ユーザーが決定）
 
