@@ -33,7 +33,7 @@ host は SET_REPORT（自分のフレームを送る）、続けて GET_REPORT�
   捨てる）。中身はいつも丸ごと受け取ります（host は受けの空きより多くは送りません）。
 - CRC が合わない SET は捨てます。host は A が進まないことで送り直します。CRC が合わない GET は host が捨て、もう一度 GET します。
 - 何も無いときは長さ 0 のフレームを置きます。
-- host は接続の初めに GET を 1 回して、自分の S をデバイスの A の反対に、自分の A をデバイスの S の反対に合わせます（置かれて
+- host は接続の初め（最初の CRC が合う GET）に、自分の S をデバイスの A の反対に、自分の A をデバイスの S の反対に合わせます（置かれて
   いたフレームを新しいものとして受け取る）。SYN が立ったフレームを受けたとき（デバイスが起動し直した）も同じように合わせ直します。
 - D は、デバイスが host の居ない間に `write()` されたバイトを捨てたことを示します。
 
@@ -59,13 +59,17 @@ CMD のフレームの中身は、データでなく命令です。
 
 ## host の道具
 
-- ch32rv の `monitor --source hid`（作業中。`--port` で VID:PID か hidraw のパスを決め打ちできる）。
+- ch32rv の `monitor --source hid [--port VID:PID|<HID のパス>]`（同梱の版に入るまでは作業中）。`--port` を省くと上の usage を
+  持つ 1 台を探す。パスは hidapi の示すもの（Linux なら `/dev/hidrawN`）。`CH32RV_HID_STATS` で poll と失敗の数、
+  `CH32RV_HID_TRACE` でフレームを出す。IDE の Serial Monitor（pluggable monitor）にはまだ出ない。
 - ch32rv の `boot hid flash` は、ブートローダーが見つからなければ CMD `B` を送ってから書き込みます。
 - Linux では hidraw を開く権限が要ります。ch32rv の udev の規則（`doctor --emit-udev`）は、VID:PID ではなく上の usage で
-  `uaccess` を付けます。hidraw が開けないときは、USB の node の HID の class の制御要求で同じことができます（node の権限が要る）。
+  `uaccess` を付けます。hidraw が開けないとき（規則が無い）は、USB の node から HID の interface をカーネルから外し、class の
+  制御要求で同じことをします（node の権限が要る）。ch32rv はそのとき Ctrl-C / SIGTERM でループを終え、ドライバーを戻してから
+  終わります。SIGKILL などで殺すと hidraw が無いまま残り、挿し直すまで見つかりません。
 
 ## 速さ（参考）
 
 UIAPduino（SerialSoftUSB、低速の USB、PC の USB 2.0 ハブの TT の先）で片方向 13〜15 KB/s（試験の host）、ch32rv の monitor で
-11.9〜14.5 KB/s（2026-12-02、20000 バイトの往復が 5 回とも一致）。低速の USB の制御転送 1 回は 8 バイトずつなので、
+10.2〜15.1 KB/s（2026-12-02、SoftUsbEcho 1cc0fff0、USB の node 経由、20000 バイトの往復が 8 回とも一致）。低速の USB の制御転送 1 回は 8 バイトずつなので、
 1 フレームは SET で約 1.6 ms、GET で約 1.7 ms かかります。
