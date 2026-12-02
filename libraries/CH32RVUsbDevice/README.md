@@ -9,7 +9,7 @@ adapter (CDC-NCM), audio (UAC1/UAC2), a camera (UVC) and a DFU runtime
 interface (an upload entry), combined by declaring them. The API follows
 [EspUsbDevice](https://github.com/tanakamasayuki/EspUsbDevice); migration also
 requires checking API differences, pins, RAM, endpoints and bandwidth below. Built on its own device stack, not
-TinyUSB ([ADR-0012](../../docs/adr/0012-usb-stack.md)). The full guide (Japanese) is
+TinyUSB ([ADR-0012](../../docs/adr/0012-usb-stack.ja.md)). The full guide (Japanese) is
 [docs/usb.ja.md](../../docs/usb.ja.md).
 
 ```cpp
