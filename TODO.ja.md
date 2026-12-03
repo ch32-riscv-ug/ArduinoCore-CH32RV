@@ -335,6 +335,11 @@
     書き込み中の POR か、分けられていない。板の取り替えはユーザーと決める。
     V1772 の板（CH32V003F4P6、D+ PD5 / D- PD6 に直結で D- のプルアップ抵抗なし、VDD は VBUS からダイオードだけ）へのソフト USB の
     備えは、やめた（2026-12-02、ユーザー）。V1772 は普通の V003 の板として扱い、ソフト USB は UIAPduino で使う。
+    Windows で HID シリアルがほとんど「居ない」になった件（2026-12-03、ユーザーの PC、USBPcap と診断用スケッチ）: 壊れた SETUP にも
+    DATA0 で ACK し、後の段を NAK し続けて Windows が 5 秒待っていた。壊れた SETUP は STALL で返すように直した。残り: ユーザーの PC では
+    受信の誤りがベンチよりずっと多い（183 秒で壊れた PID 248、SETUP の CRC 誤り 3931 回中 35 回。ベンチは 8 秒で PID 3、SETUP 0）。
+    trim は 13〜16 で正常、ハブ経由でも直結でも同じ。受信のセルの取り方（SYNC からの合わせ、host の送信の揺れへの余裕）を、相手の
+    host を変えて調べる。修正の版でユーザーの Windows で「---」と 5 秒の止まりが消えるかを確かめる（診断用スケッチ SoftUsbDiag2）。
     UIAPduino の V006 の板が出たら（2026-12-03、ユーザー: LED は PC3 に変わった）: ボードの定義（LED_BUILTIN、USB の端子）を足す。
     例は LED_BUILTIN と variant の USB の端子で書いてあるので、そのまま使える。例の生成（sync_example_profiles.py）は `board:` を
     1 つしか持てないので、UIAPduino の例を V003 と V006 の両方でビルドする宣言を足す。UIAPduinoBootloader は V003 の板専用で
