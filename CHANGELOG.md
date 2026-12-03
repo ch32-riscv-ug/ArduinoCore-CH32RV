@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+
+## 0.30.0
 - (EN) ch32rv 0.49.0: on Windows a HID Serial sketch shows up as its `ch32rv-hid://` port even when another device with the same test VID:PID (1209:0001) is plugged in (its USB position is taken from the OS, as on Linux); `ch32rv monitor list` lists the HID serials and says why one has no port.
 - (JA) ch32rv 0.49.0: Windows で、同じ試験用の VID:PID（1209:0001）のほかの機器がつながっていても、HID シリアルのスケッチが `ch32rv-hid://` の port として出るようになった（Linux と同じく OS から USB の位置を引く）。`ch32rv monitor list` が HID シリアルを並べ、port が無いものはその理由を出す。
 - (EN) New example SerialSoftUSB / SoftUsbOledMonitor: a UIAPduino as a small USB display - lines from the PC on an SH1106 OLED, numbers on a bar graph, through the TinyGFX library (0.3.0): the text by TinyGFXText (5x8, no frame buffer), the graph's three rows through a 128-byte band, with a `build_opt.h` that fits SerialSoftUSB into the V003's RAM. SoftUsbEcho's README now says how the PC reads it (the IDE's HID serial port, `ch32rv monitor --source hid`).
