@@ -537,7 +537,9 @@ CH32RV_INTERRUPT void CH32RV_SYSTICK_HANDLER(void)
 /* From the counter, as micros(): the tick is the least urgent interrupt, so
  * a handler that runs long holds it back, and millis() still moves meanwhile
  * (the whole milliseconds since the last tick added here). */
-unsigned long millis(void)
+/* The milliseconds and the SysTick ticks since, read as one; millis() and micros() share it (one copy: a sketch
+ * using both is 16 B smaller on CH32V003, 2026-12-03). */
+static __attribute__((noinline)) uint32_t ms_and_ticks(uint32_t *ticks_out)
 {
     uint32_t ms, ticks;
 
@@ -551,7 +553,14 @@ unsigned long millis(void)
         ticks -= CH32RV_TICKS_PER_MS;
         ms++;
     }
+    *ticks_out = ticks;
     return ms;
+}
+
+unsigned long millis(void)
+{
+    uint32_t ticks;
+    return ms_and_ticks(&ticks);
 }
 
 /* For the low-power code (ch32rv_power.c): SysTick, and so millis(), stops
@@ -617,17 +626,8 @@ _Static_assert(CH32RV_US_FROM_TICKS_CONST(CH32RV_TICKS_PER_US * 500u - 1u) == 49
  * stay correct across the wrap because the arithmetic is modulo 2^32. */
 unsigned long micros(void)
 {
-    uint32_t ms, ticks;
-
-    do {
-        ms = ch32rv_millis_counter;
-        ticks = CH32RV_SYSTICK_CNT - ch32rv_systick_base;
-    } while (ms != ch32rv_millis_counter);
-    while (ticks >= CH32RV_TICKS_PER_MS) {     /* a tick held back (see millis()) */
-        __asm__("" : "+r"(ticks));
-        ticks -= CH32RV_TICKS_PER_MS;
-        ms++;
-    }
+    uint32_t ticks;
+    const uint32_t ms = ms_and_ticks(&ticks);   /* a tick held back counts too (see millis()) */
 
     /* ms * 1000 spelled out the same way: the plain form calls __mulsi3 on rv32ec. */
     return CH32RV_MULC(ms, 1000u) + CH32RV_US_FROM_TICKS(ticks);

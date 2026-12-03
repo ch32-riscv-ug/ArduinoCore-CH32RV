@@ -11,6 +11,9 @@ extern "C" {
 extern const CH32RVTimerCapability ch32rv_timer_caps[];
 /* The index of timer `timer` in ch32rv_timer_caps, -1 when there is none. */
 int ch32rv_timer_index(uint8_t timer);
+/* ch32rv_timer_release() by the timer's index and the lease's parts (analogWrite() keeps only the generations). */
+void ch32rv_timer_release_at(size_t index, uint8_t channel, uint16_t base_generation,
+                             uint16_t channel_generation, const void *identity);
 /* Drop the update interrupt's owner: the one with `identity`, or whoever it
  * is with 0. Weak no-ops in ch32rv_timer.c when ch32rv_timer_irq.c is not
  * linked. */

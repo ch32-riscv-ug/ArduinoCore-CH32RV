@@ -6,7 +6,6 @@
  * ch32rv_rtc_alarm_line_hook). */
 #include "Arduino.h"
 #include "internal/ch32rv_exti_line.h"
-#include "internal/ch32rv_bits.h"
 #include "internal/ch32rv_interrupt.h"
 
 #ifdef CH32RV_EXTI_LINE_MASK
@@ -25,11 +24,11 @@ static int served(uint8_t line)
 void ch32rv_exti_line_deliver(uint32_t pending)
 {
     ch32rv_exti_seen |= pending;
-    while (pending) {
-        const unsigned line = ch32rv_ctz32(pending);
-        pending &= ~(1u << line);
-        void (*const cb)(void) = line_cb[line - CH32RV_EXTI_LINE_FIRST];
-        if (cb) {
+    /* Bit by bit, as the pins' dispatch (wiring_interrupts.c): RV32EC has no count-trailing-zeros. */
+    pending >>= CH32RV_EXTI_LINE_FIRST;
+    for (unsigned i = 0; pending; i++, pending >>= 1) {
+        void (*const cb)(void) = line_cb[i];
+        if ((pending & 1u) && cb) {
             cb();
         }
     }

@@ -361,9 +361,28 @@ CH32RVTimerLease ch32rv_timer_takeover(const CH32RVTimerRequest *request,
     return acquire(request, owner, true);
 }
 
+/* A lease, by the timer's index, still held as it was given: interrupts off around it. */
+static bool held_at(size_t index, uint8_t channel, uint16_t base_generation,
+                    uint16_t channel_generation, const void *identity)
+{
+    const TimerState *state = &timer_states[index];
+    if (!identity || state->base_generation != base_generation) {
+        return false;
+    }
+    if (channel == CH32RV_TIMER_WHOLE) {
+        return state->whole_owner && state->whole_owner->identity == identity;
+    }
+    if (channel < 1u || channel > 4u) {
+        return false;
+    }
+    const CH32RVTimerOwner *owner = state->channel_owner[channel - 1u];
+    return owner && owner->identity == identity &&
+           state->channel_generation[channel - 1u] == channel_generation;
+}
+
 bool ch32rv_timer_lease_valid(const CH32RVTimerLease *lease)
 {
-    if (!lease || !lease->owner_identity) {
+    if (!lease) {
         return false;
     }
     int index = ch32rv_timer_index(lease->timer);
@@ -371,56 +390,57 @@ bool ch32rv_timer_lease_valid(const CH32RVTimerLease *lease)
         return false;
     }
     uint32_t irq_state = irq_save();
-    TimerState *state = &timer_states[index];
-    bool valid = state->base_generation == lease->base_generation;
-    if (valid && lease->channel == CH32RV_TIMER_WHOLE) {
-        valid = state->whole_owner &&
-                state->whole_owner->identity == lease->owner_identity;
-    } else if (valid && lease->channel >= 1u && lease->channel <= 4u) {
-        const CH32RVTimerOwner *owner = state->channel_owner[lease->channel - 1u];
-        valid = owner && owner->identity == lease->owner_identity &&
-                state->channel_generation[lease->channel - 1u] == lease->channel_generation;
-    } else {
-        valid = false;
-    }
+    bool valid = held_at((size_t)index, lease->channel, lease->base_generation,
+                         lease->channel_generation, lease->owner_identity);
     irq_restore(irq_state);
     return valid;
 }
 
-void ch32rv_timer_release(CH32RVTimerLease *lease)
+/* Give a lease back by the timer's index and its parts (ch32rv_timer_internal.h): for a holder that keeps only its
+ * generations (analogWrite()'s slots), with no lease to make and no timer number to look up again. Checked and given
+ * back with interrupts off throughout; one taken over since is left alone. */
+void ch32rv_timer_release_at(size_t index, uint8_t channel, uint16_t base_generation,
+                             uint16_t channel_generation, const void *identity)
 {
-    if (!ch32rv_timer_lease_valid(lease)) {
-        if (lease) {
-            *lease = invalid_lease();
-        }
-        return;
-    }
     uint32_t irq_state = irq_save();
-    int index = ch32rv_timer_index(lease->timer);
-    TimerState *state = &timer_states[index];
-    const CH32RVTimerCapability *cap = &ch32rv_timer_caps[index];
-    if (lease->channel == CH32RV_TIMER_WHOLE) {
-        stop_hardware(cap);
-        state->whole_owner = 0;
-        ch32rv_timer_update_forget((size_t)index, 0);
-        ch32rv_timer_channel_forget((size_t)index, 0);
-        state->configured = false;
-        state->base_generation = next_generation(state->base_generation);
-        state->applied_generation = 0;
-    } else {
-        disable_channel(cap, lease->channel);
-        state->channel_owner[lease->channel - 1u] = 0;
-        state->channel_generation[lease->channel - 1u] =
-            next_generation(state->channel_generation[lease->channel - 1u]);
-        if (!any_channel_owner(state)) {
+    if (held_at(index, channel, base_generation, channel_generation, identity)) {
+        TimerState *state = &timer_states[index];
+        const CH32RVTimerCapability *cap = &ch32rv_timer_caps[index];
+        if (channel == CH32RV_TIMER_WHOLE) {
             stop_hardware(cap);
+            state->whole_owner = 0;
+            ch32rv_timer_update_forget(index, 0);
+            ch32rv_timer_channel_forget(index, 0);
             state->configured = false;
             state->base_generation = next_generation(state->base_generation);
             state->applied_generation = 0;
+        } else {
+            disable_channel(cap, channel);
+            state->channel_owner[channel - 1u] = 0;
+            state->channel_generation[channel - 1u] =
+                next_generation(state->channel_generation[channel - 1u]);
+            if (!any_channel_owner(state)) {
+                stop_hardware(cap);
+                state->configured = false;
+                state->base_generation = next_generation(state->base_generation);
+                state->applied_generation = 0;
+            }
         }
     }
-    *lease = invalid_lease();
     irq_restore(irq_state);
+}
+
+void ch32rv_timer_release(CH32RVTimerLease *lease)
+{
+    if (!lease) {
+        return;
+    }
+    int index = ch32rv_timer_index(lease->timer);
+    if (index >= 0) {
+        ch32rv_timer_release_at((size_t)index, lease->channel, lease->base_generation,
+                                lease->channel_generation, lease->owner_identity);
+    }
+    *lease = invalid_lease();
 }
 
 bool ch32rv_timer_apply_base(const CH32RVTimerLease *lease)

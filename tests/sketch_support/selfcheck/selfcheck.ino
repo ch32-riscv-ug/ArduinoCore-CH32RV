@@ -67,6 +67,19 @@ static int32_t hsi_error(uint32_t ms)
 }
 #endif
 
+/* The commands' numbers: decimal, a leading '-' allowed. Not the C library's atoi / atol / strtoul, which bring
+ * strtol and strtoul in (about 590 bytes): the CH32V003F4P6 build stopped fitting its 16 KB (2026-12-03). */
+static long num(const char *p)
+{
+    const bool negative = *p == '-';
+    p += negative;
+    unsigned long v = 0;
+    while (*p >= '0' && *p <= '9') {
+        v = v * 10u + (unsigned long)(*p++ - '0');
+    }
+    return negative ? -(long)v : (long)v;
+}
+
 #ifndef BENCH_BUILD_ID
 #error BENCH_BUILD_ID must identify this compilation
 #endif
@@ -518,7 +531,7 @@ static void reply(char *command)
     } else if (!strcmp(argv[0], "rtccal") && argc == 3) {
         /* setRtcCalibration(ppm), then the RTC against micros() over ms:
          * RTCCAL <ok> <ppm the RTC runs off micros()> */
-        const bool ok = CH32RV.setRtcCalibration((int32_t)atol(argv[1]));
+        const bool ok = CH32RV.setRtcCalibration((int32_t)num(argv[1]));
         uint32_t s0, u0, s1, u1;
         /* A new prescaler counts from the next second on: two go by first. */
         ch32rv_rtc_raw_us(&s0, &u0);
@@ -529,7 +542,7 @@ static void reply(char *command)
         ch32rv_rtc_raw_us(&s0, &u0);
         const uint32_t t0 = micros();
         ch32rv_irq_restore(irq);
-        while (micros() - t0 < (uint32_t)atol(argv[2]) * 1000u) {
+        while (micros() - t0 < (uint32_t)num(argv[2]) * 1000u) {
         }
         irq = ch32rv_irq_save();
         ch32rv_rtc_raw_us(&s1, &u1);
@@ -561,16 +574,16 @@ static void reply(char *command)
 #endif
     } else if (!strcmp(argv[0], "ports")) {
         CONSOLE.printf("PORTS %d\r\n", PORT_COUNT);
-    } else if (!strcmp(argv[0], "tx") && argc == 4 && atoi(argv[1]) < PORT_COUNT) {
-        transmit(atoi(argv[1]), strtoul(argv[2], nullptr, 10), atoi(argv[3]));
-    } else if (!strcmp(argv[0], "rx") && argc == 3 && atoi(argv[1]) < PORT_COUNT) {
-        receive(atoi(argv[1]), atoi(argv[2]));
+    } else if (!strcmp(argv[0], "tx") && argc == 4 && num(argv[1]) < PORT_COUNT) {
+        transmit(num(argv[1]), (unsigned long)num(argv[2]), num(argv[3]));
+    } else if (!strcmp(argv[0], "rx") && argc == 3 && num(argv[1]) < PORT_COUNT) {
+        receive(num(argv[1]), num(argv[2]));
     } else if (!strcmp(argv[0], "spi") && argc == 3) {
 #if SELFCHECK_SPI
         static uint8_t buf[256];
-        const int n = atoi(argv[2]) < (int)sizeof buf ? atoi(argv[2]) : (int)sizeof buf;
+        const int n = num(argv[2]) < (int)sizeof buf ? num(argv[2]) : (int)sizeof buf;
         SPI.begin();
-        SPI.beginTransaction(SPISettings(strtoul(argv[1], nullptr, 10), MSBFIRST, SPI_MODE0));
+        SPI.beginTransaction(SPISettings((unsigned long)num(argv[1]), MSBFIRST, SPI_MODE0));
         const uint32_t t0 = micros();
         SPI.transfer(buf, (size_t)n);
         const uint32_t took = micros() - t0;
@@ -592,12 +605,12 @@ static void reply(char *command)
 #endif
     } else if (!strcmp(argv[0], "allpins")) {
         all_pins();
-    } else if (!strcmp(argv[0], "rxpin") && argc == 2 && atoi(argv[1]) < PORT_COUNT) {
-        rx_pin_of(atoi(argv[1]));
+    } else if (!strcmp(argv[0], "rxpin") && argc == 2 && num(argv[1]) < PORT_COUNT) {
+        rx_pin_of(num(argv[1]));
     } else if (!strcmp(argv[0], "pwm") && argc == 4) {
-        pwm(atoi(argv[1]), atoi(argv[2]), strtoul(argv[3], nullptr, 10));
+        pwm(num(argv[1]), num(argv[2]), (unsigned long)num(argv[3]));
     } else if (!strcmp(argv[0], "gpio") && argc == 2) {
-        gpio(atoi(argv[1]));
+        gpio(num(argv[1]));
     } else if (!strcmp(argv[0], "time")) {
         noInterrupts();
         const uint32_t ms = millis();

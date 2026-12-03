@@ -79,12 +79,9 @@ bool ch32rv_pwm_stop(pin_size_t pin)
         return false;
     }
     const size_t at = (size_t)(slot - &ch32rv_pwm_slot[0][0]);
-    CH32RVTimerLease lease = {
-        ch32rv_timer_capability(at / 4u)->number, (uint8_t)(at % 4u + 1u),
-        slot->base_generation, slot->channel_generation, &ch32rv_pwm_owner_identity
-    };
     /* A lease another owner took over is only forgotten here. */
-    ch32rv_timer_release(&lease);
+    ch32rv_timer_release_at(at / 4u, (uint8_t)(at % 4u + 1u), slot->base_generation,
+                            slot->channel_generation, &ch32rv_pwm_owner_identity);
     slot->channel_generation = 0u;
     ch32rv_pwm_held--;
     return true;

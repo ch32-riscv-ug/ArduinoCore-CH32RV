@@ -40,10 +40,10 @@ static void ch32rv_exti_call_plain(void *fn)
 
 static void ch32rv_exti_call(uint32_t pending)
 {
-    while (pending) {
-        const uint32_t bit = ch32rv_ctz32(pending);
-        pending &= ~(1u << bit);
-        if (ch32rv_exti_callback[bit]) {
+    /* Bit by bit, not by count-trailing-zeros: RV32EC has no instruction for that, and the software one made this
+     * 126 B on CH32V003 (2026-12-03). At most 24 lines; the loop stops past the highest one pending. */
+    for (uint32_t bit = 0; pending; bit++, pending >>= 1) {
+        if ((pending & 1u) && ch32rv_exti_callback[bit]) {
             ch32rv_exti_callback[bit](ch32rv_exti_param[bit]);
         }
     }

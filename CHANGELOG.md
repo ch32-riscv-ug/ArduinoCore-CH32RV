@@ -6,6 +6,10 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) The udev rules (60-ch32rv.rules) are ch32rv 0.48.0's: a HID Serial sketch (SerialSoftUSB) and an rv003usb-style HID bootloader are opened by their HID usage / report descriptor, whatever their VID:PID, so `ch32rv monitor --source hid` and uploads through `ch32rv-hid://` need no root on Linux once the rules are installed.
+- (JA) udev の規則（60-ch32rv.rules）を ch32rv 0.48.0 のものにした。HID シリアルのスケッチ（SerialSoftUSB）と rv003usb 形式の HID ブートローダーを、VID:PID に依らず HID の usage や報告記述子で開けるようにする。規則を入れれば、Linux で `ch32rv monitor --source hid` と `ch32rv-hid://` からの書き込みに root が要らない。
+- (EN) Smaller on CH32V003 where the last days had grown it: analogWrite() gives a channel back by the timer's index (no lease made again from its generations: 48 B less), millis() and micros() share their counter read (16 B), and the pin interrupts' dispatch walks the pending bits instead of counting trailing zeros in software (80 B; the other EXTI lines' too). A test sketch that had stopped fitting a CH32V003F4P6 (selfcheck, 16,616 B) is 15,800 B.
+- (JA) ここ数日で大きくなった CH32V003 での大きさを減らした: analogWrite() はチャンネルをタイマーの添字のまま返す（世代番号から lease を作り直さない。48 B 減）、millis() と micros() はカウンターの読み取りを共有する（16 B 減）、端子の割り込みの振り分けは、ソフトで末尾の 0 を数えずにビットを順に見る（80 B 減。ほかの EXTI の線も同じ）。CH32V003F4P6 に入らなくなっていた試験のスケッチ（selfcheck、16,616 B）が 15,800 B になった。
 - (EN) print(number) uses less stack: Print::printNumber keeps a 12-byte buffer for base 8 and up (decimal, hex), and only bases 2 to 7 (up to 32 digits) go to a function with the 33-byte one. On a CH32V003 its frame is 28 B instead of 52, and it was the deepest step of printing a number (a TinyGFXText sketch's text path). Output unchanged: checked against upstream's for every base 1-36 on the host.
 - (JA) print(数) のスタックを減らした: Print::printNumber は 8 進以上（10 進・16 進）を 12 バイトのバッファで処理し、2〜7 進（最大 32 桁）だけを 33 バイトのバッファの関数に回す。CH32V003 でフレームが 52 B から 28 B になる（数を表示する経路で一番深い段だった。TinyGFXText のスケッチの文字の経路など）。出力は変わらない（ホストで 1〜36 進すべてを上流の実装と比べた）。
 
