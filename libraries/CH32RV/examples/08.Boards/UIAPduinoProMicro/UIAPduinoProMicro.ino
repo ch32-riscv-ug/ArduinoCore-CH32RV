@@ -1,5 +1,5 @@
-// en: Blink the UIAPduino Pro Micro's LED by its printed pin number, with USB alone.
-// ja: UIAPduino Pro MicroのLEDを、基板に印刷された番号で点滅させる（USBだけで動く）。
+// en: Blink the UIAPduino Pro Micro's LED (LED_BUILTIN), with USB alone.
+// ja: UIAPduino Pro MicroのLED（LED_BUILTIN）を点滅させる（USBだけで動く）。
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
 /* board: UIAPDUINO_V003_V14 */
@@ -15,9 +15,17 @@
 // ja: Serialを見るには、USB-UARTの変換器をTX = 15（PD5）とRX = 16（PD6）につなぎ、
 // ja: Serial.begin(115200)を呼ぶ。WCH-LinkEをSWIO（11 = PD1）につなげば、SerialSDIかSerialDMSeqで配線なしに読める。
 
-// en: The printed numbers reach the pads: 2 is D2 is PC0, the on-board LED (High lights it).
-// ja: 印刷の番号がそのまま端子になる: 2 = D2 = PC0 が基板のLED（Highで点灯）。
-static const int LED_PIN = 2;
+// en: LED_BUILTIN is the board's own LED, as the board definition names it: on the UIAPduino Pro Micro CH32V003 V1.4
+// en: it is PC0, the pin printed 2 (D2), and High lights it. A UIAPduino with another chip names its own (the LED
+// en: moved to PC3 on the V006 boards), so a sketch written with LED_BUILTIN runs on each unchanged. The printed
+// en: numbers work too: digitalWrite(2, HIGH) reaches the same PC0 here.
+// ja: LED_BUILTINは、ボードの定義が決める基板のLED: UIAPduino Pro Micro CH32V003 V1.4ではPC0（印刷の2 = D2）で、Highで
+// ja: 点灯する。ほかの石のUIAPduinoは自分のLEDを決める（V006の板ではPC3に変わった）ので、LED_BUILTINで書けばどの板でも
+// ja: そのまま動く。印刷の番号でも書ける: ここではdigitalWrite(2, HIGH)も同じPC0になる。
+#ifndef LED_BUILTIN
+#error "Pick a UIAPduino board: it names its LED (LED_BUILTIN)"
+#endif
+static const int LED_PIN = LED_BUILTIN;
 
 // en: Pads the board keeps for itself: 13 / 14 (PD3 / PD4) are the bootloader's USB, 11 (PD1) is SWIO,
 // en: 17 (PD7) is RESET. Leave them alone so the board can still be uploaded to and recovered.

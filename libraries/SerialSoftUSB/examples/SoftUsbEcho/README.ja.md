@@ -4,4 +4,9 @@ host が SerialSoftUSB に送ったものが、そのまま返ります。UIAPdu
 
 1. スケッチを書き込む（板のいつもの経路: HID のブートローダーか、SWIO のデバッグプローブ）。
 2. 板は USB に `1209:0001`「SerialSoftUSB」として現れる。ドライバーの要らない HID です。
-3. host はライブラリの README のとおりに問い合わせる。同梱の ch32rv の monitor が読めるようにする予定です（作業中）。
+3. IDE の port に `ch32rv-hid://<USB の位置>`「HID serial」が出るので、そこでシリアルモニターを開いて文字を送る。
+   PC から直接なら `ch32rv monitor --source hid`。約束事は [HID シリアル](../../../../docs/hid-serial.ja.md) です。
+   Linux で開けないときは ch32rv の udev の規則を入れ直す（`ch32rv doctor --emit-udev | sudo tee /etc/udev/rules.d/60-ch32rv.rules`
+   の後、`sudo udevadm control --reload-rules && sudo udevadm trigger`、挿し直す）。
+
+OLED に表示する例は [SoftUsbOledMonitor](../SoftUsbOledMonitor/README.ja.md) です。

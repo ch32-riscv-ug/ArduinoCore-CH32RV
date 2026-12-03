@@ -19,6 +19,12 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 `SerialSoftUSB` is the one object of type `CH32RVSerialSoftUSB`, which the library provides (do not make another; the type is for passing a reference).
 
+## Examples
+
+- [SoftUsbEcho](examples/SoftUsbEcho/README.md): what you send comes back; the smallest example.
+- [SoftUsbOledMonitor](examples/SoftUsbOledMonitor/README.md): lines you send on an SH1106 OLED, numbers on a bar graph
+  (uses the TinyGFX library; with a `build_opt.h` fitted to the V003's RAM).
+
 ## Boards and conditions
 
 - CH32V003, V002, V004, V005, V006, V007 and M007 at CPU Clock 48 MHz. Elsewhere `begin()` returns false.

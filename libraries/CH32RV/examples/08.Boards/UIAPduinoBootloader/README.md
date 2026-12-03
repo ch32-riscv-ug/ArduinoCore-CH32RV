@@ -24,7 +24,7 @@ USB (its HID bootloader).
 2. At start, if the BOOT area already holds it, nothing happens. Otherwise it keeps the one in place at the end of
    flash (`CH32RV_FLASH_STORE`, outside the uploaded image; only when nothing is kept yet), writes the chosen one and
    reads it back, in about a second.
-3. The LED (2 = PC0) blinks a few times and goes off: the chosen one is in place. Fast blinking that goes on: it
+3. The LED (`LED_BUILTIN`: PC0, printed 2) blinks a few times and goes off: the chosen one is in place. Fast blinking that goes on: it
    failed, and SerialSoftUSB says why.
 
 To go back to the kept one, upload again with `IMAGE_BACKUP`. Uploading other sketches leaves the kept copy (the last
@@ -33,6 +33,8 @@ match) alone; erasing the whole flash (a debug probe's Erase All) clears it.
 
 ## Things to know
 
+- For the UIAPduino Pro Micro CH32V003 V1.4 only. The images are CH32V003 code for its BOOT area and this board's USB
+  pins; a UIAPduino with another chip (V006 and later) has a BOOT area of another size. Any other board stops the build.
 - Power lost while it writes (about 0.2 s) leaves a broken BOOT area and no USB uploads. Write a bootloader back with
   a debug probe (`ch32rv flash`, or the IDE's Tools > Burn Bootloader; [bootloaders/uiapduino](../../../../../bootloaders/uiapduino/README.md)).
 - Back on the factory one (`image_factory`), the board enters its bootloader only with RESET; the IDE's automatic

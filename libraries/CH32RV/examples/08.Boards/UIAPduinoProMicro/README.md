@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-Blink the UIAPduino Pro Micro's LED by its printed pin number (2 = PC0). Upload over USB alone and it runs.
+Blink the UIAPduino Pro Micro's LED through `LED_BUILTIN`, which the board definition names (PC0, printed 2, on the CH32V003 V1.4; a UIAPduino with another chip names its own, such as PC3 on the V006 boards). Upload over USB alone and it runs.
 
 ## Hardware and connections
 

@@ -19,6 +19,12 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 `SerialSoftUSB` は `CH32RVSerialSoftUSB` 型のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません。参照を渡すときの型に使えます）。
 
+## 例
+
+- [SoftUsbEcho](examples/SoftUsbEcho/README.ja.md): 送ったものがそのまま返る、最小の例。
+- [SoftUsbOledMonitor](examples/SoftUsbOledMonitor/README.ja.md): 送った行を SH1106 の OLED に出し、数を棒グラフにする
+  （ライブラリ TinyGFX を使う。V003 の RAM に合わせた `build_opt.h` つき）。
+
 ## 使える板と条件
 
 - CH32V003・V002・V004・V005・V006・V007・M007、CPU Clock 48 MHz。ほかの系列・クロックでは `begin()` が false を返します。

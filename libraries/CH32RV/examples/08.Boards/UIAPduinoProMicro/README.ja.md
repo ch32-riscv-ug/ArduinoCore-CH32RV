@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-UIAPduino Pro Micro の LED を、基板に印刷された番号（2 = PC0）で点滅させます。USB をつなぐだけで書き込んで、そのまま動きます。
+UIAPduino Pro Micro の LED を、ボードの定義が決める `LED_BUILTIN`（CH32V003 V1.4 では PC0 = 印刷の 2。ほかの石の UIAPduino は自分の LED を決める。V006 の板では PC3）で点滅させます。USB をつなぐだけで書き込んで、そのまま動きます。
 
 ## 必要なものと配線
 

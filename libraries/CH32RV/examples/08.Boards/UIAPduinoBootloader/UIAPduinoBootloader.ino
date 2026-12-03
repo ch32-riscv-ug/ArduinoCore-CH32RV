@@ -10,9 +10,9 @@
 // ja: いつもどおり（今のブートローダーで）書き込む。起動すると、置き換えるブートローダーをフラッシュの最後のページに
 // ja: 控え（最初の1回だけ）、下で選んだものを書いて読み戻す。IMAGE_BACKUPで書き込み直すと、控えたものに戻す。
 //
-// en: The LED (2 = PC0): a few short blinks, then off - the chosen one is in place; fast blinking - it failed (the
+// en: The LED (LED_BUILTIN, PC0 = printed 2): a few short blinks, then off - the chosen one is in place; fast blinking - it failed (the
 // en: reason on SerialSoftUSB). With a broken BOOT area, write a bootloader with a debug probe (bootloaders/uiapduino).
-// ja: LED（2 = PC0）: 短く数回点滅して消える - 選んだものになった。速い点滅 - 失敗（理由はSerialSoftUSBに出す）。
+// ja: LED（LED_BUILTIN、PC0 = 印刷の2）: 短く数回点滅して消える - 選んだものになった。速い点滅 - 失敗（理由はSerialSoftUSBに出す）。
 // ja: BOOT領域が壊れたら、デバッグプローブで書く（bootloaders/uiapduino）。
 #include <SerialSoftUSB.h>
 #include <ch32rv_flash.h>
@@ -27,9 +27,22 @@
 // ja: どのリセットの後も約5秒留まる）、IMAGE_BACKUP（控えたもの）。
 #define IMAGE image_factory
 
-// en: The on-board LED by its printed number: 2 is D2 is PC0 (High lights it).
-// ja: 基板のLEDを印刷の番号で: 2 = D2 = PC0（Highで点灯）。
-static const int LED_PIN = 2;
+// en: These images are the UIAPduino Pro Micro CH32V003 V1.4's: CH32V003 code for its BOOT area and its USB pins. A
+// en: UIAPduino with another chip (V006 and later) has a BOOT area of another size and needs its own; written there,
+// en: these would leave it with no USB bootloader. So any other board stops the build here.
+// ja: これらの像はUIAPduino Pro Micro CH32V003 V1.4のもの: そのBOOT領域とUSBの端子のためのCH32V003のコード。ほかの石の
+// ja: UIAPduino（V006以降）はBOOT領域の大きさが違い、自分の像が要る。そこへ書くとUSBのブートローダーが無くなるので、
+// ja: ほかの板ではここでビルドを止める。
+#if !defined(ARDUINO_UIAPDUINO_V003_V14)
+#error "UIAPduinoBootloader holds the UIAPduino Pro Micro CH32V003 V1.4's bootloaders: pick that board"
+#endif
+
+// en: The board's LED (LED_BUILTIN: PC0, printed 2, on this board; High lights it).
+// ja: 基板のLED（LED_BUILTIN: この板ではPC0、印刷の2。Highで点灯）。
+#ifndef LED_BUILTIN
+#error "the board names no LED_BUILTIN"
+#endif
+static const int LED_PIN = LED_BUILTIN;
 
 static const uint32_t BOOT = 0x1FFFF000u;
 static const unsigned WORDS = 480;   // 1920 bytes
