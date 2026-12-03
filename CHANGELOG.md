@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+
+## 0.31.0
 - (EN) ch32rv 0.50.0: `ch32rv monitor --source hid` (and the IDE's HID serial port) no longer gives up when the OS times out a single transfer (Windows' 5-second timeout): "stopped answering" now also needs three polls in a row without a valid frame. `CH32RV_HID_TRACE` gives each transfer's start, duration and the OS's error text.
 - (JA) ch32rv 0.50.0: `ch32rv monitor --source hid`（と IDE の HID シリアルの port）が、OS の 1 回の時間切れ（Windows の 5 秒）であきらめなくなった。「応答なし」は、有効なフレームの無い問い合わせが 3 回続くことも条件になった。`CH32RV_HID_TRACE` が、転送ごとの開始時刻・かかった時間・OS のエラーの文を出す。
 - (EN) SerialSoftUSB: a SETUP whose bits did not come in whole now STALLs its transfer, so the host fails it at once and asks again. Its DATA0 is ACKed before the CRC can be checked, and the transfer used to be left NAKed: Windows waited out its 5-second timeout each time (a user's PC: 35 of 3931 SETUPs with a bad CRC, the HID serial port mostly shown as absent; none on the bench). With one SETUP in 50 made bad on purpose, `ch32rv monitor` went on (2707 polls in 15 s) where it had stopped.
