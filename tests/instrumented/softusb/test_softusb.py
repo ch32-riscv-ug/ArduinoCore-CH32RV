@@ -66,8 +66,22 @@ class Link:
 def test_softusb_echo(dut, record_property):
     dev = _find(time.monotonic() + 15)
     assert dev is not None, "no USB device named SerialSoftUSB came within 15 s"
-    if dev.is_kernel_driver_active(0):
+    detached = dev.is_kernel_driver_active(0)
+    if detached:
         dev.detach_kernel_driver(0)
+    try:
+        _echo(dev, record_property)
+    finally:
+        # The HID driver back: without it the board has no hidraw node, and ch32rv (its monitor, the IDE's port
+        # list) does not see the HID serial until it is plugged in again (2026-12-03).
+        if detached:
+            # pyusb claimed the interface for the class requests: released first, or the kernel will not take it.
+            import usb.util
+            usb.util.dispose_resources(dev)
+            dev.attach_kernel_driver(0)
+
+
+def _echo(dev, record_property):
     link = Link(dev)
     # Start from the device's numbers (the posted frame counts as new), then drain what it held.
     for _ in range(100):
