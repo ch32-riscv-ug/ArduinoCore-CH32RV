@@ -52,4 +52,5 @@ Adafruit のライブラリはコアに同梱していません。ライブラ�
 ## 関連資料
 
 - [スケッチ](PPVisionCH32X035.ino)
+- [PPVisionCH32X035TinyGFX](../PPVisionCH32X035TinyGFX/README.ja.md)：TinyGFX で描く版
 - [ppvision/CH32X035](https://github.com/ppvision/CH32X035)：基板のソースと写真

@@ -41,5 +41,6 @@ U8g2 はコアに同梱していません。ライブラリマネージャで「
 ## 関連資料
 
 - [スケッチ](WeActCH32X035OledSH1106.ino)
+- [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.ja.md)：TinyGFX で描く版
 - [WeActCH32X035](../WeActCH32X035/README.ja.md)：この基板の小さい出発点と端子の対応
 - [デバッグの端子を使う（`releaseDebugPins()`）](../../../README.ja.md)

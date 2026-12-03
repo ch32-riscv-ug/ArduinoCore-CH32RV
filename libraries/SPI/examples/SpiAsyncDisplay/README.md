@@ -30,3 +30,7 @@ Pick the board and the exact Part Number and check the sketch's pins against the
 `Serial` at 115200 baud, 8N1. The generated `sketch.yaml` has the build profiles; a successful build is not a check
 of the wiring or of the hardware. See also the [build rules](../../../../docs/examples-build-rules.ja.md) and the
 [upload routes](../../../../docs/upload-routes.ja.md).
+
+## Related
+
+- [SpiDisplayTinyGFX](../SpiDisplayTinyGFX/README.md): the same display drawn with the TinyGFX library

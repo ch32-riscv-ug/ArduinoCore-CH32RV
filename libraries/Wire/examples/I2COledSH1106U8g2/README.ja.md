@@ -37,5 +37,6 @@ U8g2 は、このコア（ESP32 以外）では引数なしの `Wire.begin()` �
 
 - [スケッチ](I2COledSH1106U8g2.ino)
 - [I2COledSH1106](../I2COledSH1106/README.ja.md)：表示のライブラリを使わない版
+- [I2COledSH1106TinyGFX](../I2COledSH1106TinyGFX/README.ja.md)：TinyGFX で描く版
 - [I2CScanner](../I2CScanner/README.ja.md)：モジュールのアドレスを調べる
 - [ライブラリの API](../../README.ja.md)

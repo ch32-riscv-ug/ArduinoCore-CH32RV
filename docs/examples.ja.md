@@ -10,9 +10,9 @@
 | 用途 | ライブラリ・案内 | 最初に試す例 |
 |---|---|---|
 | 基本の入出力 | [CH32RV](../libraries/CH32RV/examples/README.ja.md) | PinCapabilities → Blink / SerialEcho → Timing |
-| ハードウェア I2C | [Wire](../libraries/Wire/examples/I2CScanner/README.ja.md) | I2CScanner → I2CRegisterRead / I2CSlaveRegister → I2CTimeoutRecovery、I2COledSH1106 / I2COledSH1106U8g2（OLED の表示） |
+| ハードウェア I2C | [Wire](../libraries/Wire/examples/I2CScanner/README.ja.md) | I2CScanner → I2CRegisterRead / I2CSlaveRegister → I2CTimeoutRecovery、I2COledSH1106 / I2COledSH1106U8g2 / I2COledSH1106TinyGFX（OLED の表示） |
 | GPIO による I2C | [SoftWire](../libraries/Wire/examples/SoftI2CScanner/README.ja.md) | SoftI2CScanner |
-| ハードウェア SPI | [SPI](../libraries/SPI/examples/SPILoopback/README.ja.md) | SPILoopback → SpiFlashId |
+| ハードウェア SPI | [SPI](../libraries/SPI/examples/SPILoopback/README.ja.md) | SPILoopback → SpiFlashId、SpiAsyncDisplay / SpiDisplayTinyGFX（ST7789 の表示器） |
 | Ethernet、TCP / UDP、HTTP、mDNS、NTP | [Network](../libraries/Network/README.ja.md) | EthernetStatus → TcpEchoServer / UdpEcho → HttpGet → MdnsWebServer / NetworkTime |
 | HTTPS（TLS、証明書を確かめる） | [NetworkClientSecure](../libraries/NetworkClientSecure/examples/HttpsGet/README.ja.md) | HttpGet → HttpsGet |
 | FAT 上のファイル（RAM ディスク、USB で PC と共有） | [FS](../libraries/FS/README.ja.md) | RamDisk → MSCFileSystem（CH32RVUsbDevice） |

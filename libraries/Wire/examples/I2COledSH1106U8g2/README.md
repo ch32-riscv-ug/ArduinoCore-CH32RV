@@ -40,5 +40,6 @@ the `firstPage()` / `nextPage()` loop. It fits V003 (2 KB of RAM): 13.2 KB of fl
 
 - [Sketch](I2COledSH1106U8g2.ino)
 - [I2COledSH1106](../I2COledSH1106/README.md): the version without a display library
+- [I2COledSH1106TinyGFX](../I2COledSH1106TinyGFX/README.md): the TinyGFX version
 - [I2CScanner](../I2CScanner/README.md): find the module's address
 - [Library API](../../README.md)

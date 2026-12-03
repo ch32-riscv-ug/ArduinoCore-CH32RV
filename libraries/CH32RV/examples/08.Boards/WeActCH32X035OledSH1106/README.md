@@ -42,5 +42,6 @@ ordinary pads with `CH32RV.releaseDebugPins()`, so no WCH-Link or OEP probe can 
 ## Related documentation
 
 - [Sketch](WeActCH32X035OledSH1106.ino)
+- [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.md): the TinyGFX version
 - [WeActCH32X035](../WeActCH32X035/README.md): the board's small start and its pins
 - [The debug pads (`releaseDebugPins()`)](../../../README.md)

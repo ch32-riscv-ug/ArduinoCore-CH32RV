@@ -27,3 +27,7 @@ ST7789（240×240、16 bit カラー）の表示器に、帯の模様を描き�
 ボードと正確な Part Number を選び、スケッチの端子を回路図と照合します。ログはハードウェア `Serial` の 115200 baud・8N1 です。
 生成された `sketch.yaml` にビルド profile があります。ビルド成功は配線や実機動作の確認とは別です。
 [ビルド規則](../../../../docs/examples-build-rules.ja.md)と[書き込み経路](../../../../docs/upload-routes.ja.md)も参照してください。
+
+## 関連資料
+
+- [SpiDisplayTinyGFX](../SpiDisplayTinyGFX/README.ja.md)：同じ表示器を TinyGFX のライブラリで描く版

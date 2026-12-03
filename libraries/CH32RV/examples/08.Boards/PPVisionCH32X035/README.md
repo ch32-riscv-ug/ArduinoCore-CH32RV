@@ -54,4 +54,5 @@ profile installs those versions by itself).
 ## Related
 
 - [Sketch](PPVisionCH32X035.ino)
+- [PPVisionCH32X035TinyGFX](../PPVisionCH32X035TinyGFX/README.md): the TinyGFX version
 - [ppvision/CH32X035](https://github.com/ppvision/CH32X035): the board's own sources and pictures

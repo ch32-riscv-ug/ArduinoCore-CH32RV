@@ -279,6 +279,7 @@ SPI.endTransaction();                                              // 最後のb
   クロック・データ線・フレーミングをまとめて確認できます。
 - **SoftSPILoopback** — 同じことを`SoftSPI`で、選んだ3 padに対して行います。
 - **SpiAsyncDisplay** — ST7789の表示器に、DMA(`transferAsync()`)で送る間に次の行を描きます。
+- **SpiDisplayTinyGFX** — 同じST7789の表示器に、TinyGFXのライブラリで文字（Google Fontsのフォント）と図形を描きます。
 
 ## サンプルの詳しい使い方
 
@@ -286,3 +287,4 @@ SPI.endTransaction();                                              // 最後のb
 - [SoftSPILoopback](examples/SoftSPILoopback/README.ja.md)：`SoftSPI`で任意の3 padの往復を確かめます。
 - [SpiFlashId](examples/SpiFlashId/README.ja.md): 外部SPI Flashを消去・書き換えせずJEDEC IDを読みます。
 - [SpiAsyncDisplay](examples/SpiAsyncDisplay/README.ja.md): `transferAsync()`で送る間に描く、ST7789の表示器。LVGLのflushでの使い方も。
+- [SpiDisplayTinyGFX](examples/SpiDisplayTinyGFX/README.ja.md): TinyGFXで描く、ST7789の表示器。フレームバッファなしでRAMが少ない。

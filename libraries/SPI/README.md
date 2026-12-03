@@ -303,6 +303,7 @@ SPI.endTransaction();                                              // high once 
   line and the framing in one go.
 - **SoftSPILoopback** - the same with `SoftSPI`, on three pads you choose.
 - **SpiAsyncDisplay** - an ST7789 display drawn while the previous lines go out by DMA (`transferAsync()`).
+- **SpiDisplayTinyGFX** - the same ST7789 display drawn with the TinyGFX library (text in a Google Fonts font, shapes).
 
 ## Detailed example guides
 
@@ -310,3 +311,4 @@ SPI.endTransaction();                                              // high once 
 - [SoftSPILoopback](examples/SoftSPILoopback/README.md): check a loopback on three pads of your choice with `SoftSPI`.
 - [SpiFlashId](examples/SpiFlashId/README.md): Read an external SPI Flash JEDEC ID without erase or programming.
 - [SpiAsyncDisplay](examples/SpiAsyncDisplay/README.md): an ST7789 display drawn while `transferAsync()` sends; LVGL's flush too.
+- [SpiDisplayTinyGFX](examples/SpiDisplayTinyGFX/README.md): an ST7789 display drawn with TinyGFX; no frame buffer, little RAM.
