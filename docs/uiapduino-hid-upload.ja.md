@@ -31,6 +31,23 @@ HID route は ELF ではなく Arduino build が生成した `.bin` を使いま
 拒否され、書き込み後は read-back verify を行います。成功後は application が起動するため、HID device が USB から
 消えるのが正常です。
 
+## RESET なしで書く（自動の書き込み）
+
+出荷時の bootloader は RESET pin による reset の後にしか留まらないので、そのままでは毎回上の手順が要ります。IDE の Upload だけで
+書くには、次の 2 つがそろう必要があります。
+
+1. **bootloader をこのコアのもの（softreboot）に更新する。** 例の
+   [UIAPduinoBootloader](../libraries/CH32RV/examples/08.Boards/UIAPduinoBootloader/README.ja.md) で `IMAGE` を
+   `image_softreboot` にして 1 回書き込みます（このときは上の通常の手順）。debug probe があれば、ツール > ブートローダを
+   書き込むでも入ります（[bootloaders/uiapduino](../bootloaders/uiapduino/README.ja.md)）。書き込みの約束事（`1209:b803`、
+   HID の報告）は出荷時と同じで、RESET の手順もそのまま使えます。
+2. **動いている sketch が [SerialSoftUSB](../libraries/SerialSoftUSB/README.ja.md) を動かしている。** IDE の port に出る
+   `ch32rv-hid://<USB の位置>`「HID serial」を選んで Upload を押すと、ch32rv が sketch に CMD `B` を送り、sketch が
+   bootloader へ software reset し、bootloader がそれを見て留まり、そのまま書きます（0.3〜0.6 秒で bootloader が出る）。
+
+USB を動かさない sketch（[UIAPduinoProMicro](../libraries/CH32RV/examples/08.Boards/UIAPduinoProMicro/README.ja.md) の点滅
+など）が動いている間は、softreboot でも RESET の手順が要ります。
+
 ## Application 実行中の USB 表示
 
 この board は USB D- に固定 pull-up を持ちます。USB stack を使わない application が D- を解放すると、host には

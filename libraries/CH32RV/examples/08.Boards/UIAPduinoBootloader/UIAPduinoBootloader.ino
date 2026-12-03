@@ -4,6 +4,12 @@
 // ja: 配線と操作: README.ja.md。
 /* board: UIAPDUINO_V003_V14 */
 
+// en: For uploads from the IDE with no RESET, pick image_softreboot below: the factory bootloader stays only after
+// en: a RESET-pin reset (and the running sketch must drive SerialSoftUSB, which asks the bootloader in).
+// ja: IDEからRESETなしで書き込むには、下でimage_softrebootを選ぶ。出荷時のブートローダーはRESETの端子での
+// ja: リセットでしか留まらない（さらに、動いているスケッチがSerialSoftUSBを動かしている必要がある。それがブート
+// ja: ローダーに入るよう頼む）。
+//
 // en: Upload it the usual way (through the bootloader in place). At start it keeps the bootloader it replaces in
 // en: the last flash pages (the first time only), writes the one chosen below and reads it back. Upload it again
 // en: with IMAGE_BACKUP to put the kept one back.

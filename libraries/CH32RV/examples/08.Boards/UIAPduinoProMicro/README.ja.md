@@ -2,12 +2,27 @@
 
 [English](README.md)
 
-UIAPduino Pro Micro の LED を、ボードの定義が決める `LED_BUILTIN`（CH32V003 V1.4 では PC0 = 印刷の 2。ほかの石の UIAPduino は自分の LED を決める。V006 の板では PC3）で点滅させます。USB をつなぐだけで書き込んで、そのまま動きます。
+UIAPduino Pro Micro の LED を、ボードの定義が決める `LED_BUILTIN`（CH32V003 V1.4 では PC0 = 印刷の 2。ほかの石の UIAPduino は自分の LED を決める。V006 の板では PC3）で点滅させます。USB ケーブルだけで書き込めます。
 
 ## 必要なものと配線
 
 UIAPduino Pro Micro CH32V003 V1.4 と USB ケーブルだけです。ボードは「UIAPduino Pro Micro CH32V003 V1.4」、port は基板の
 USB（HID のブートローダー）を選んで書き込みます。
+
+## 書き込み
+
+- **出荷時のブートローダーでは毎回手で入れます:** port に `ch32rv-bootloader://WAIT_FOR_BOOT` を選んで「書き込み」を押し、
+  待ちに入ってから、RESET を押したまま USB をつなぎ、つないだらすぐ離します。ブートローダー（`1209:b803`）が出たところへ
+  書きます（[UIAPduino の HID の書き込み](../../../../../docs/uiapduino-hid-upload.ja.md)）。出荷時のブートローダーは RESET の
+  端子でのリセットでしか留まらないので、IDE から RESET なしで入れることはできません。
+- **自動で書く（RESET なし）には、ブートローダーの更新が要ります:** 例の [UIAPduinoBootloader](../UIAPduinoBootloader/README.ja.md)
+  で `IMAGE` を `image_softreboot` にして 1 回書き込み（このときは上の手順）、ブートローダーをこのコアのもの（softreboot）に
+  入れ替えます（デバッグプローブがあれば、ツール > ブートローダを書き込むでも入ります）。そのうえで、動いているスケッチが
+  [SerialSoftUSB](../../../../SerialSoftUSB/README.ja.md) を動かしていれば、port に出る `ch32rv-hid://<USB の位置>`
+  「HID serial」を選んで「書き込み」を押すだけで書けます（ch32rv がスケッチにブートローダーへ入るよう頼み、そのまま書く）。
+- **このスケッチは USB を動かしません。** ブートローダーを更新しても、このスケッチが動いている板への次の書き込みは、上の
+  RESET の手順が要ります。いつも自動で書きたいスケッチには SerialSoftUSB を入れます（例:
+  [SoftUsbEcho](../../../../SerialSoftUSB/examples/SoftUsbEcho/README.ja.md)）。
 
 ## 操作と期待する結果
 

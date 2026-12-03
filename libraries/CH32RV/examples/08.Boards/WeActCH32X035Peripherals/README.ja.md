@@ -8,6 +8,18 @@ WeAct CH32X035 Core Board の端子名を明示して、USB・PD・UART 2 本・
 
 対象基板を用意し、使用する UART・SPI 等をスケッチ冒頭の端子表へ合わせます。USB CDC を使うならデータ接続、PD を試すなら対応電源を使います。
 
+## 書き込み
+
+- **最初の 1 回（手で入れる）:** port に `ch32rv-bootloader://WAIT_FOR_BOOT` を選んで「書き込み」を押し、待ちに入ってから、
+  DOWNLOAD キーを押したまま USB をつなぎます（factory USB ISP は、書き込みが来ないと約 10 秒でアプリに戻るため、書き込みを
+  押した後に入れます）。
+- **2 回目から（自動）:** このスケッチは `SerialUSB` を動かすので、port の一覧に出る `ch32rv-app://...` か、その USB の
+  シリアルポートを選んで「書き込み」を押すだけで、DOWNLOAD キーなしで書けます。
+- **USB を動かさないスケッチを書いた後:** 次の書き込みは、また最初の手順（DOWNLOAD キー）になります。自動で書き続けるには、
+  スケッチで `CH32RVUsbDevice` の USB（`SerialUSB.begin()` など）を動かしておきます。
+
+詳しくは [WeActCH32X035](../WeActCH32X035/README.ja.md) と [書き込み経路](../../../../../docs/upload-routes.ja.md) を見てください。
+
 ## 操作と期待する結果
 
 LED と PWM が変化し、`Serial` と接続時の `SerialUSB` へ ADC・PD 等の状態が出ます。不要な機能を一つずつ外して用途へ合わせます。

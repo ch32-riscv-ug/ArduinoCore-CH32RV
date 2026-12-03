@@ -25,9 +25,14 @@ TinyGFX はコアに同梱していません。ライブラリマネージャで
 この基板の I2C は、デバッグの端子 PC18 / PC19（か USB の端子 PC16 / PC17）にしか出ていません。スケッチは
 `CH32RV.releaseDebugPins()` で PC18 / PC19 を普通の端子にするので、次のリセットまで WCH-Link や OEP の probe から接続できません。
 
-- **書き込みは USB で:** スケッチは USB のデバイス（`SerialUSB`）を動かすので、次の書き込みは基板の USB の `ch32rv-app://` の口か
-  シリアルポートでできます。最初の 1 回は [WeActCH32X035](../WeActCH32X035/README.ja.md) と同じく、`WAIT_FOR_BOOT` を選んで
-  書き込みを押してから、DOWNLOAD キーを押したまま USB をつなぎます。
+- **最初の 1 回（手で入れる）:** [WeActCH32X035](../WeActCH32X035/README.ja.md) と同じく、port に
+  `ch32rv-bootloader://WAIT_FOR_BOOT` を選んで「書き込み」を押し、待ちに入ってから、DOWNLOAD キーを押したまま USB を
+  つなぎます。
+- **2 回目から（自動）:** スケッチは USB のデバイス（`SerialUSB`）を動かすので、port の一覧に出る `ch32rv-app://...` か、その
+  USB のシリアルポートを選んで「書き込み」を押すだけで、DOWNLOAD キーなしで書けます。デバッグの端子は手放しているので、
+  このスケッチが動いている間はプローブから書けません。
+- **USB を動かさないスケッチを書いた後:** 次の書き込みは、また最初の手順（DOWNLOAD キー）になります。自動で書き続けるには、
+  スケッチで `CH32RVUsbDevice` の USB（`SerialUSB.begin()` など）を動かしておきます。
 - **期待する表示:** `HELLO, SH1106!`、`WEACT CH32X035`、`UPTIME <seconds> S` が出て、下の棒が 10 秒かけて伸びては、また始まります
   （フォントの Silkscreen は、どの文字も大文字の形で描きます）。
 

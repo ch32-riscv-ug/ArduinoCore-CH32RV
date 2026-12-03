@@ -2,7 +2,10 @@
 
 What a host sends over SerialSoftUSB comes back. For the UIAPduino Pro Micro CH32V003 V1.4 (CPU Clock 48 MHz).
 
-1. Upload the sketch (the board's usual route: its HID bootloader, or a debug probe on SWIO).
+1. Upload the sketch (the board's usual route: its HID bootloader, or a debug probe on SWIO). The factory bootloader is
+   entered by plugging the USB in with RESET held. With the bootloader updated to softreboot (the example
+   [UIAPduinoBootloader](../../../CH32RV/examples/08.Boards/UIAPduinoBootloader/README.md), `image_softreboot`), the next
+   sketch goes in through the `ch32rv-hid://` port below with no RESET while this one runs.
 2. The board appears on the USB as `1209:0001` "SerialSoftUSB", a HID with no driver to install.
 3. The IDE lists the port `ch32rv-hid://<USB position>`, "HID serial": open the Serial Monitor on it and type. From a
    terminal: `ch32rv monitor --source hid`. The convention is [HID Serial](../../../../docs/hid-serial.md). If it does not

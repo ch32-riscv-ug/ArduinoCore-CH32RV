@@ -2,7 +2,10 @@
 
 host が SerialSoftUSB に送ったものが、そのまま返ります。UIAPduino Pro Micro CH32V003 V1.4（CPU Clock 48 MHz）用です。
 
-1. スケッチを書き込む（板のいつもの経路: HID のブートローダーか、SWIO のデバッグプローブ）。
+1. スケッチを書き込む（板のいつもの経路: HID のブートローダーか、SWIO のデバッグプローブ）。出荷時のブートローダーでは、
+   RESET を押したまま USB をつないで入れます。ブートローダーを softreboot に更新しておくと（例の
+   [UIAPduinoBootloader](../../../CH32RV/examples/08.Boards/UIAPduinoBootloader/README.ja.md) で `image_softreboot`）、
+   このスケッチが動いている間は、下の `ch32rv-hid://` の port のまま RESET なしで次のスケッチを書けます。
 2. 板は USB に `1209:0001`「SerialSoftUSB」として現れる。ドライバーの要らない HID です。
 3. IDE の port に `ch32rv-hid://<USB の位置>`「HID serial」が出るので、そこでシリアルモニターを開いて文字を送る。
    PC から直接なら `ch32rv monitor --source hid`。約束事は [HID シリアル](../../../../docs/hid-serial.ja.md) です。

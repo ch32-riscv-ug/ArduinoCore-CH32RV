@@ -13,6 +13,12 @@ UIAPduino Pro Micro の USB のブートローダー（BOOT 領域、0x1FFFF000�
 | `image_rv003usb` | rv003usb のブートローダーそのまま（1209:b003）。どのリセットの後も約 5 秒留まる（電源投入でも） |
 | `IMAGE_BACKUP` | このスケッチが最初に動いたときに控えたもの |
 
+**IDE から自動で（RESET なしで）書き込むには、ブートローダーを `image_softreboot` に更新します。** 出荷時のもの（既定の
+`image_factory`）は RESET の端子でのリセットでしか留まらないので、毎回 RESET を押したまま USB をつなぐ必要があります。
+softreboot にすると、SerialSoftUSB を動かしているスケッチ（[SoftUsbEcho](../../../../SerialSoftUSB/examples/SoftUsbEcho/README.ja.md)
+など）へは、その `ch32rv-hid://` の「HID serial」の port のまま RESET なしで書けます。USB を動かさないスケッチ（[UIAPduinoProMicro](../UIAPduinoProMicro/README.ja.md)
+の点滅など）が動いているときは、softreboot でも RESET が要ります。
+
 ## 必要なものと配線
 
 UIAPduino Pro Micro CH32V003 V1.4 と USB ケーブルだけです。ボードは「UIAPduino Pro Micro CH32V003 V1.4」、port は基板の

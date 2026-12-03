@@ -17,7 +17,10 @@ the Part Number CH32X035F8U6.
   10 s without an upload, so enter it after pressing Upload).
 - **From then on:** while this sketch runs, the port list shows `ch32rv-app://...` (labelled
   "CH32X035F8U6 <USB serial> (COM6)" or the like). Pick it and press Upload: no DOWNLOAD key. Picking the same USB's
-  serial port (`COMx`, `/dev/ttyACM...`) uploads the same way.
+  serial port (`COMx`, `/dev/ttyACM...`) uploads the same way: ch32rv asks the sketch over USB (its DFU runtime, or a
+  1200 bps touch) to go into the factory USB ISP, then writes.
+- **After a sketch that does not drive the USB:** the next upload takes the first-time steps again (the DOWNLOAD key).
+  To keep uploading automatically, have the sketch keep a `CH32RVUsbDevice` USB device up (`SerialUSB.begin()` or the like).
 
 See [upload routes (Japanese)](../../../../../docs/upload-routes.ja.md).
 

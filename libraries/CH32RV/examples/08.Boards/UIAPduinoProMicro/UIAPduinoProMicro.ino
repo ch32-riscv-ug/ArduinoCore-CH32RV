@@ -10,6 +10,15 @@
 // ja: 基板のUSBはブートローダーのもの（HIDで書き込む）。CH32V003にUSBの周辺機能は無く、スケッチが動いている間、
 // ja: USBはスケッチが動かさない限り（SerialSoftUSB）何もしない。このスケッチは動かさないので、目に見えるのはLEDだけ。
 //
+// en: Uploading: with the factory bootloader, every upload needs RESET held while the USB is plugged in. The IDE
+// en: uploads with no RESET only after the bootloader is updated to this core's (the example UIAPduinoBootloader,
+// en: IMAGE image_softreboot) and only while the running sketch drives SerialSoftUSB - this one does not, so even
+// en: then its next upload needs RESET. README.md has the steps.
+// ja: 書き込み: 出荷時のブートローダーでは、毎回RESETを押したままUSBをつなぐ。IDEがRESETなしで書けるのは、
+// ja: ブートローダーをこのコアのもの（例のUIAPduinoBootloader、IMAGEはimage_softreboot）に更新したうえで、
+// ja: 動いているスケッチがSerialSoftUSBを動かしているときだけ。このスケッチは動かさないので、更新した後も次の
+// ja: 書き込みはRESETが要る。手順はREADME.ja.md。
+//
 // en: To see Serial, wire a USB-UART adapter to TX = 15 (PD5) and RX = 16 (PD6), and call
 // en: Serial.begin(115200). With a WCH-LinkE on SWIO (11 = PD1), SerialSDI or SerialDMSeq needs no wires.
 // ja: Serialを見るには、USB-UARTの変換器をTX = 15（PD5）とRX = 16（PD6）につなぎ、

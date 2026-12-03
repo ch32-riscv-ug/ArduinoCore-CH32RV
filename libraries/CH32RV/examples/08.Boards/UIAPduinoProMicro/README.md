@@ -2,12 +2,28 @@
 
 [日本語](README.ja.md)
 
-Blink the UIAPduino Pro Micro's LED through `LED_BUILTIN`, which the board definition names (PC0, printed 2, on the CH32V003 V1.4; a UIAPduino with another chip names its own, such as PC3 on the V006 boards). Upload over USB alone and it runs.
+Blink the UIAPduino Pro Micro's LED through `LED_BUILTIN`, which the board definition names (PC0, printed 2, on the CH32V003 V1.4; a UIAPduino with another chip names its own, such as PC3 on the V006 boards). A USB cable alone uploads it.
 
 ## Hardware and connections
 
 A UIAPduino Pro Micro CH32V003 V1.4 and a USB cable. Select the board "UIAPduino Pro Micro CH32V003 V1.4"
 and the board's USB port (the HID bootloader), then upload.
+
+## Uploading
+
+- **The factory bootloader is entered by hand every time:** pick the port `ch32rv-bootloader://WAIT_FOR_BOOT`, press
+  Upload, and once it waits, plug the USB in with RESET held and let go as soon as it is in. The upload goes to the
+  bootloader (`1209:b803`) when it appears ([UIAPduino HID uploads, Japanese](../../../../../docs/uiapduino-hid-upload.ja.md)).
+  The factory bootloader stays only after a reset on the RESET pin, so the IDE cannot enter it without RESET.
+- **Uploading automatically (no RESET) needs the bootloader updated:** upload the example
+  [UIAPduinoBootloader](../UIAPduinoBootloader/README.md) once with `IMAGE` set to `image_softreboot` (by the steps above)
+  to replace the bootloader with this core's (softreboot); with a debug probe, Tools > Burn Bootloader puts it in too.
+  Then, while the running sketch drives [SerialSoftUSB](../../../../SerialSoftUSB/README.md), pick the port
+  `ch32rv-hid://<USB position>` "HID serial" and press Upload (ch32rv asks the sketch to go into its bootloader, then
+  writes).
+- **This sketch does not drive the USB.** Even with the bootloader updated, the next upload to a board running it needs
+  the RESET steps above. A sketch you want to keep uploading automatically carries SerialSoftUSB (for instance
+  [SoftUsbEcho](../../../../SerialSoftUSB/examples/SoftUsbEcho/README.md)).
 
 ## Steps and expected results
 

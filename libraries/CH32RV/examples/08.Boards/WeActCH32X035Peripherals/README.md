@@ -8,6 +8,18 @@ Combine USB, PD, two UARTs, SPI, ADC and PWM on the WeAct CH32X035 Core Board, w
 
 Use the target board and match UART/SPI wiring to the sketch pin table. USB CDC requires a data connection; PD tests require a suitable supply.
 
+## Uploading
+
+- **The first time (by hand):** pick the port `ch32rv-bootloader://WAIT_FOR_BOOT`, press Upload, and once it waits, plug
+  the USB in while holding the DOWNLOAD key (the factory USB ISP returns to the app after about 10 s without an upload,
+  so enter it after pressing Upload).
+- **From then on (automatic):** this sketch keeps `SerialUSB` up, so picking its `ch32rv-app://...` port or the same
+  USB's serial port and pressing Upload is enough: no DOWNLOAD key.
+- **After a sketch that does not drive the USB:** the next upload takes the first-time steps again (the DOWNLOAD key).
+  To keep uploading automatically, have the sketch keep a `CH32RVUsbDevice` USB device up (`SerialUSB.begin()` or the like).
+
+See [WeActCH32X035](../WeActCH32X035/README.md) and [upload routes (Japanese)](../../../../../docs/upload-routes.ja.md).
+
 ## Steps and expected results
 
 Observe LED/PWM changes and ADC/PD status on `Serial` and connected `SerialUSB`. Remove unused features one at a time.

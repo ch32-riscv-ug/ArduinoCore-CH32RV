@@ -26,9 +26,13 @@ sketch.yaml's profile installs that version).
 On this board I2C is only on the debug pads PC18 / PC19 (or the USB pads PC16 / PC17). The sketch makes PC18 / PC19
 ordinary pads with `CH32RV.releaseDebugPins()`, so no WCH-Link or OEP probe can attach until the next reset.
 
-- **Upload over USB:** the sketch keeps a USB device up (`SerialUSB`), so the next upload goes through the board's USB, its
-  `ch32rv-app://` port or serial port. The first time, as in [WeActCH32X035](../WeActCH32X035/README.md): pick
-  `WAIT_FOR_BOOT`, press Upload, then plug the USB in with the DOWNLOAD key held.
+- **The first time (by hand):** as in [WeActCH32X035](../WeActCH32X035/README.md): pick the port
+  `ch32rv-bootloader://WAIT_FOR_BOOT`, press Upload, and once it waits, plug the USB in with the DOWNLOAD key held.
+- **From then on (automatic):** the sketch keeps a USB device up (`SerialUSB`), so picking its `ch32rv-app://...` port or
+  the same USB's serial port and pressing Upload is enough: no DOWNLOAD key. The debug pads are given away, so no probe
+  can upload while this sketch runs.
+- **After a sketch that does not drive the USB:** the next upload takes the first-time steps again (the DOWNLOAD key).
+  To keep uploading automatically, have the sketch keep a `CH32RVUsbDevice` USB device up (`SerialUSB.begin()` or the like).
 - **What you should see:** `HELLO, SH1106!`, `WEACT CH32X035` and `UPTIME <seconds> S`, and the bar at the bottom growing over
   10 seconds and starting again (the Silkscreen font draws every letter as a capital).
 
