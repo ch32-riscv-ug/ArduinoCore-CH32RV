@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+
+## 0.29.0
 - (EN) ch32rv 0.48.0: `ch32rv flash --before halt` writes through a debug probe without resetting the target first (halted where it runs, the watchdogs frozen meanwhile). A board powered by a USB port whose reset the PC sees as an unplug - the UIAPduino with a SerialSoftUSB sketch - no longer has its port's power switched off by the PC halfway through the write. The default (`--before reset-halt`) is unchanged.
 - (JA) ch32rv 0.48.0: `ch32rv flash --before halt` で、デバッグプローブでの書き込みを、先に target をリセットせずに行える（走っている所で止め、その間は watchdog を止める）。リセットを PC が抜き差しと見る、USB の口から電源を取る板（SerialSoftUSB のスケッチが動いている UIAPduino）で、書き込みの途中に PC が口の電源を切ることがなくなる。既定（`--before reset-halt`）は変わらない。
 - (EN) ch32rv 0.47.0: a UIAPduino running a SerialSoftUSB sketch is an IDE port of its own, `ch32rv-hid://<USB position>` ("HID serial ..."; the same address while its bootloader is up, "HID bootloader ..."). Upload to it and ch32rv asks the sketch for its bootloader (CMD `B`, again if it stays) and writes, with no RESET; the Serial Monitor on it reads the sketch's HID Serial and carries on across an upload. With a bootloader that does not stay on request (the factory one), it asks for RESET as before. Checked on a UIAPduino with arduino-cli (discovery, upload, monitor, a monitor left open across an upload, a lost first CMD `B`); not yet in the IDE's window, on Windows or on macOS.
