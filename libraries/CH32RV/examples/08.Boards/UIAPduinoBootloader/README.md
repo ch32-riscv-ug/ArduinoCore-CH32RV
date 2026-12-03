@@ -7,14 +7,14 @@ a debug probe. It writes one of the four in [bootloaders/uiapduino](../../../../
 
 | `IMAGE` | What |
 |---|---|
-| `image_softreboot` | This core's: stays after a RESET-pin reset and when the application asks (SerialSoftUSB's CMD `B`) |
-| `image_factory` (default) | UIAP's factory V1.41: stays after a RESET-pin reset only |
+| `image_softreboot` (default) | This core's: stays after a RESET-pin reset and when the application asks (SerialSoftUSB's CMD `B`) |
+| `image_factory` | UIAP's factory V1.41: stays after a RESET-pin reset only |
 | `image_anyreset` | UIAP's modified V1.41: stays a while after any reset |
 | `image_rv003usb` | rv003usb's bootloader unchanged (1209:b003): stays about 5 s after any reset (power-on too) |
 | `IMAGE_BACKUP` | The one this sketch kept the first time it ran |
 
-**For the IDE to upload automatically (with no RESET), update the bootloader to `image_softreboot`.** The factory one
-(the default `image_factory`) stays only after a reset on the RESET pin, so every upload needs the USB plugged in with
+**For the IDE to upload automatically (with no RESET), update the bootloader to `image_softreboot`** (the sketch's
+default: upload it as it is). The factory one (`image_factory`) stays only after a reset on the RESET pin, so every upload needs the USB plugged in with
 RESET held. With softreboot, a sketch that drives SerialSoftUSB ([SoftUsbEcho](../../../../SerialSoftUSB/examples/SoftUsbEcho/README.md)
 and the like) is uploaded to through its `ch32rv-hid://` "HID serial" port with no RESET. While a sketch that does not
 drive the USB runs (the blink of [UIAPduinoProMicro](../UIAPduinoProMicro/README.md), say), RESET is still needed.

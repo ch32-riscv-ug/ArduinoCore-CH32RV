@@ -7,14 +7,14 @@ UIAPduino Pro Micro の USB のブートローダー（BOOT 領域、0x1FFFF000�
 
 | `IMAGE` | もの |
 |---|---|
-| `image_softreboot` | このコアのもの。RESET の端子でのリセットと、アプリが頼んだとき（SerialSoftUSB の CMD `B`）に留まる |
-| `image_factory`（既定） | UIAP の出荷時の V1.41。RESET の端子でのリセットの後だけ留まる |
+| `image_softreboot`（既定） | このコアのもの。RESET の端子でのリセットと、アプリが頼んだとき（SerialSoftUSB の CMD `B`）に留まる |
+| `image_factory` | UIAP の出荷時の V1.41。RESET の端子でのリセットの後だけ留まる |
 | `image_anyreset` | UIAP の変更版 V1.41。どのリセットの後もしばらく留まる |
 | `image_rv003usb` | rv003usb のブートローダーそのまま（1209:b003）。どのリセットの後も約 5 秒留まる（電源投入でも） |
 | `IMAGE_BACKUP` | このスケッチが最初に動いたときに控えたもの |
 
-**IDE から自動で（RESET なしで）書き込むには、ブートローダーを `image_softreboot` に更新します。** 出荷時のもの（既定の
-`image_factory`）は RESET の端子でのリセットでしか留まらないので、毎回 RESET を押したまま USB をつなぐ必要があります。
+**IDE から自動で（RESET なしで）書き込むには、ブートローダーを `image_softreboot` に更新します（スケッチの既定。そのまま
+書き込めば入れ替わります）。** 出荷時のもの（`image_factory`）は RESET の端子でのリセットでしか留まらないので、毎回 RESET を押したまま USB をつなぐ必要があります。
 softreboot にすると、SerialSoftUSB を動かしているスケッチ（[SoftUsbEcho](../../../../SerialSoftUSB/examples/SoftUsbEcho/README.ja.md)
 など）へは、その `ch32rv-hid://` の「HID serial」の port のまま RESET なしで書けます。USB を動かさないスケッチ（[UIAPduinoProMicro](../UIAPduinoProMicro/README.ja.md)
 の点滅など）が動いているときは、softreboot でも RESET が要ります。

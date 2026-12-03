@@ -4,11 +4,12 @@
 // ja: 配線と操作: README.ja.md。
 /* board: UIAPDUINO_V003_V14 */
 
-// en: For uploads from the IDE with no RESET, pick image_softreboot below: the factory bootloader stays only after
-// en: a RESET-pin reset (and the running sketch must drive SerialSoftUSB, which asks the bootloader in).
-// ja: IDEからRESETなしで書き込むには、下でimage_softrebootを選ぶ。出荷時のブートローダーはRESETの端子での
-// ja: リセットでしか留まらない（さらに、動いているスケッチがSerialSoftUSBを動かしている必要がある。それがブート
-// ja: ローダーに入るよう頼む）。
+// en: The default below is image_softreboot, which lets the IDE upload with no RESET (while the running sketch drives
+// en: SerialSoftUSB, which asks the bootloader in); the factory bootloader stays only after a RESET-pin reset. To go
+// en: back to the factory one, pick image_factory.
+// ja: 下の既定はimage_softreboot。IDEがRESETなしで書き込める（動いているスケッチがSerialSoftUSBを動かしていると
+// ja: き。それがブートローダーに入るよう頼む）。出荷時のブートローダーはRESETの端子でのリセットでしか留まらない。
+// ja: 出荷時のものに戻すならimage_factoryを選ぶ。
 //
 // en: Upload it the usual way (through the bootloader in place). At start it keeps the bootloader it replaces in
 // en: the last flash pages (the first time only), writes the one chosen below and reads it back. Upload it again
@@ -31,7 +32,7 @@
 // ja: どれか1つ: image_softreboot（このコアのもの。アプリが頼んだときも留まる）、image_factory（UIAPの出荷時のV1.41）、
 // ja: image_anyreset（UIAPの変更版V1.41。どのリセットの後もしばらく留まる）、image_rv003usb（rv003usbそのまま、1209:b003。
 // ja: どのリセットの後も約5秒留まる）、IMAGE_BACKUP（控えたもの）。
-#define IMAGE image_factory
+#define IMAGE image_softreboot
 
 // en: These images are the UIAPduino Pro Micro CH32V003 V1.4's: CH32V003 code for its BOOT area and its USB pins. A
 // en: UIAPduino with another chip (V006 and later) has a BOOT area of another size and needs its own; written there,

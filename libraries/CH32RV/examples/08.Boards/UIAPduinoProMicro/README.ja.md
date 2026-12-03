@@ -16,7 +16,7 @@ USB（HID のブートローダー）を選んで書き込みます。
   書きます（[UIAPduino の HID の書き込み](../../../../../docs/uiapduino-hid-upload.ja.md)）。出荷時のブートローダーは RESET の
   端子でのリセットでしか留まらないので、IDE から RESET なしで入れることはできません。
 - **自動で書く（RESET なし）には、ブートローダーの更新が要ります:** 例の [UIAPduinoBootloader](../UIAPduinoBootloader/README.ja.md)
-  で `IMAGE` を `image_softreboot` にして 1 回書き込み（このときは上の手順）、ブートローダーをこのコアのもの（softreboot）に
+  を既定の `IMAGE`（`image_softreboot`）のまま 1 回書き込み（このときは上の手順）、ブートローダーをこのコアのもの（softreboot）に
   入れ替えます（デバッグプローブがあれば、ツール > ブートローダを書き込むでも入ります）。そのうえで、動いているスケッチが
   [SerialSoftUSB](../../../../SerialSoftUSB/README.ja.md) を動かしていれば、port に出る `ch32rv-hid://<USB の位置>`
   「HID serial」を選んで「書き込み」を押すだけで書けます（ch32rv がスケッチにブートローダーへ入るよう頼み、そのまま書く）。
