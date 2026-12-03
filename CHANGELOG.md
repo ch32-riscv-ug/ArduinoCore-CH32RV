@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) SerialSoftUSB: a SETUP whose bits did not come in whole now STALLs its transfer, so the host fails it at once and asks again. Its DATA0 is ACKed before the CRC can be checked, and the transfer used to be left NAKed: Windows waited out its 5-second timeout each time (a user's PC: 35 of 3931 SETUPs with a bad CRC, the HID serial port mostly shown as absent; none on the bench). With one SETUP in 50 made bad on purpose, `ch32rv monitor` went on (2707 polls in 15 s) where it had stopped.
+- (JA) SerialSoftUSB: 受信で壊れた SETUP は、その制御転送に STALL を返すようにした。host はすぐ失敗を知り、次の問い合わせで続ける。SETUP の DATA0 は CRC を確かめる前に ACK するので、これまでは後の段を NAK し続け、Windows は毎回 5 秒の時間切れまで待っていた（ユーザーの PC で SETUP 3931 回中 35 回の CRC 誤り、HID シリアルがほとんど「居ない」と表示された。ベンチでは 0 回）。50 回に 1 回わざと壊した試験で、止まっていた `ch32rv monitor` が続くようになった（15 秒で 2707 回）。
 
 ## 0.30.0
 - (EN) ch32rv 0.49.0: on Windows a HID Serial sketch shows up as its `ch32rv-hid://` port even when another device with the same test VID:PID (1209:0001) is plugged in (its USB position is taken from the OS, as on Linux); `ch32rv monitor list` lists the HID serials and says why one has no port.

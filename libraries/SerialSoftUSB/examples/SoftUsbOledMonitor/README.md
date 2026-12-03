@@ -33,14 +33,14 @@ Most modules carry pull-ups on SDA and SCL (4.7-10 kOhm); without them, add them
    [bootloaders/uiapduino](../../../../bootloaders/uiapduino/README.md)), later uploads go through the port below with no RESET.
 2. The board shows up as a HID serial (`1209:0001`), and the IDE lists the port `ch32rv-hid://<USB position>`, "HID serial".
 3. Open the Serial Monitor on that port and send lines. From a terminal: `ch32rv monitor --source hid`.
-   - `hello` shows in the middle (the last 3 lines, 25 characters each; the rest of a longer line is cut).
+   - `hello` shows in the middle as `HELLO` (the last 3 lines, 25 characters each; the rest of a longer line is cut; upper case, since lower case is hard to read in 8-pixel-high letters).
    - A line starting with a number, such as `42` or `75 cpu`, is clamped to 0-100, added to the bar graph and shown as
-     `value 42`.
+     `VALUE 42`.
    - Every line is answered `ok`.
 
 ## What you should see
 
-- Top: `USB` while the PC polls (`---` otherwise), the lines and bytes received.
+- Top: `USB` while the PC polls (`---` otherwise), the lines (`LINES`) and bytes received.
 - Middle: the last 3 lines; then the last number. Bottom: a 63-point bar graph, newest on the right.
 
 ## If it does not work

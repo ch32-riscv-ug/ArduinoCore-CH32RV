@@ -647,7 +647,16 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
                 }
                 handle_setup(b + 1);
             } else {
+                /* A SETUP whose bits did not come in whole. Its DATA0 was ACKed already (the handshake cannot wait for
+                 * the CRC), so the host goes on to the data or status stage: STALL it, and the host's transfer fails
+                 * at once and is asked again. Left NAKed, Windows waited out its 5 s timeout (35 of 3931 SETUPs with
+                 * a bad CRC on a user's PC, none on the bench; 2026-12-03). */
                 ctl_more = false;
+                const uint32_t irq2 = ch32rv_irq_save();
+                if (!st.dpend && st.seq == cur_seq) {
+                    st.stall0 = 1;
+                }
+                ch32rv_irq_restore(irq2);
             }
             continue;
         }

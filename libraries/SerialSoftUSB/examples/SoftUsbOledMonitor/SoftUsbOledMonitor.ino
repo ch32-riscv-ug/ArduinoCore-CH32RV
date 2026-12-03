@@ -76,6 +76,9 @@ static void take(uint8_t c)
     return;
   }
   if (typed < COLS) {                 // en: the rest of a long line is cut / ja: 長い行の残りは切る
+    // en: Upper case on the screen: lower case is hard to read in 8-pixel-high letters.
+    // ja: 画面には大文字で: 高さ8ドットの文字では小文字が読みにくい。
+    if (c >= 'a' && c <= 'z') c = (uint8_t)(c - 'a' + 'A');
     typing[typed++] = (char)c;
     typing[typed] = 0;
   }
@@ -86,7 +89,7 @@ static void show_text()
   text.setCursor(0, 0);
   text.print(SerialSoftUSB.connected() ? "USB " : "--- ");   // en: a host polling / ja: hostが問い合わせている
   text.print(line_count);
-  text.print(" lines ");
+  text.print(" LINES ");
   text.print(received);
   text.print('B');
   text.clearToEndOfLine();
@@ -97,9 +100,9 @@ static void show_text()
   }
   text.setCursor(0, 4);
   if (last_value < 0) {
-    text.print("send 0-100 to graph");
+    text.print("SEND 0-100 TO GRAPH");
   } else {
-    text.print("value ");
+    text.print("VALUE ");
     text.print(last_value);
   }
   text.clearToEndOfLine();
