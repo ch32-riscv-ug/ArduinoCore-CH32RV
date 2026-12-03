@@ -238,15 +238,32 @@ size_t Print::println(const Printable& x)
 
 // Private Methods /////////////////////////////////////////////////////////////
 
+/* ch32rv patch: an unsigned long in base 2 to 7 takes up to 32 digits; base 8 and up (10, 16) at most 11. The wide
+ * buffer is in a function of its own, so print(n) and print(n, HEX) keep a 12-byte one: 52 -> 32 B of stack on
+ * CH32V003, where printNumber is the deepest step of printing a number (tools/vendor/check_api_sync.py). */
+static __attribute__((noinline)) size_t ch32rv_print_wide(Print &out, unsigned long n, uint8_t base)
+{
+  char buf[8 * sizeof(long) + 1];
+  char *str = &buf[sizeof(buf) - 1];
+  *str = '\0';
+  do {
+    char c = n % base;
+    n /= base;
+    *--str = c + '0';
+  } while(n);
+  return out.write(str);
+}
+
 size_t Print::printNumber(unsigned long n, uint8_t base)
 {
-  char buf[8 * sizeof(long) + 1]; // Assumes 8-bit chars plus zero byte.
+  // prevent crash if called with base == 1
+  if (base < 2) base = 10;
+  if (base < 8) return ch32rv_print_wide(*this, n, base);
+
+  char buf[(8 * sizeof(long) + 2) / 3 + 1];   // base 8: 11 digits, plus the zero byte
   char *str = &buf[sizeof(buf) - 1];
 
   *str = '\0';
-
-  // prevent crash if called with base == 1
-  if (base < 2) base = 10;
 
   do {
     char c = n % base;
