@@ -25,6 +25,11 @@
 class CH32RVSoftUsbDevice;
 class CH32RVSoftUsbDeviceFunction;
 
+/* One packet as the bus sends it (its bytes from the SYNC with the CRC, 3 a word): an interrupt IN's buffer. */
+struct CH32RVSoftUsbPacket {
+    uint32_t w[5];
+};
+
 /* What a kind of function is, in flash (one table for the class, as CH32RVUsbDevice's CH32RVUsbFunctionType). The
  * device calls the hooks from the software interrupt (below the USB one), in the order the host's requests come. */
 struct CH32RVSoftUsbFunctionType {
@@ -90,6 +95,13 @@ public:
     /* Restart into the bootloader once the request being answered is done (its status stage acknowledged, or the
      * next request seen): the convention the UIAPduino's bootloaders keep (bootloaders/uiapduino). */
     void rebootToBootloaderAfterThisRequest();
+
+    /* An interrupt IN endpoint (1 or 2; a low-speed device has two besides EP0): its next DATA packet, len (0 to 8)
+     * bytes made in `packet`, which the caller keeps until the host has taken it (interruptInBusy() false). The data
+     * toggle is the device's (DATA0 again after SET_CONFIGURATION, CLEAR_FEATURE(HALT) and a bus reset). false: the
+     * last one not taken yet, not configured, or ep / len out of range. */
+    bool sendInterruptIn(uint8_t ep, CH32RVSoftUsbPacket &packet, const uint8_t *data, uint8_t len);
+    bool interruptInBusy(uint8_t ep) const;
 
 private:
     friend class CH32RVSoftUsbDeviceFunction;

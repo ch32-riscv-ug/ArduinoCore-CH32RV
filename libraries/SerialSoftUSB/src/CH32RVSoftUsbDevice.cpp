@@ -32,6 +32,9 @@ void ch32rv_su_bus_reset(void)
     ch32rv_su_st.in_cur = 0;
     ch32rv_su_st.stall0 = 0;
     ch32rv_su_st.sent_ep = 0;
+    ch32rv_su_st.ep_in[0] = nullptr;
+    ch32rv_su_st.ep_in[1] = nullptr;
+    ch32rv_su_st.ep_tog = 0;
     ch32rv_su_st.resets++;
 }
 }
@@ -374,9 +377,13 @@ void handle_setup(const uint8_t *s)
         return ep0_begin(true);
     } else if (type == 0x00 && req == 9) {
         config = (uint8_t)value;
+        ch32rv_su_st.ep_tog = 0;                   /* the endpoints start again at DATA0 */
         return ep0_begin(true);
-    } else if ((type == 0x01 && req == 11) || (type == 0x02 && req == 1)) {
-        return ep0_begin(true);                    /* SET_INTERFACE, CLEAR_FEATURE(HALT) */
+    } else if (type == 0x02 && req == 1) {
+        ch32rv_su_st.ep_tog &= (uint8_t)~(1u << (s[4] & 0x0f));   /* CLEAR_FEATURE(HALT): that endpoint at DATA0 */
+        return ep0_begin(true);
+    } else if (type == 0x01 && req == 11) {
+        return ep0_begin(true);                    /* SET_INTERFACE */
     } else if (type == 0x80 && req == 8) {
         static uint8_t c1;
         c1 = config;
@@ -487,6 +494,25 @@ void CH32RVSoftUsbDevice::replyStream(CH32RVSoftUsbDeviceFunction &from, uint16_
 void CH32RVSoftUsbDevice::statusIn() { ep0_begin(true); }
 
 void CH32RVSoftUsbDevice::rebootToBootloaderAfterThisRequest() { boot_request = 1; }
+
+bool CH32RVSoftUsbDevice::interruptInBusy(uint8_t ep) const
+{
+    return ep - 1u < 2u && ch32rv_su_st.ep_in[ep - 1u] != nullptr;
+}
+
+bool CH32RVSoftUsbDevice::sendInterruptIn(uint8_t ep, CH32RVSoftUsbPacket &packet, const uint8_t *data, uint8_t len)
+{
+    if (ep - 1u >= 2u || len > 8 || !configured() || ch32rv_su_st.ep_in[ep - 1u]) {
+        return false;
+    }
+    const uint8_t bit = (uint8_t)(1u << ep);
+    pack(packet.w, ch32rv_su_st.ep_tog & bit ? PID_DATA1 : PID_DATA0, data, len, true);
+    const uint32_t irq = ch32rv_irq_save();
+    ch32rv_su_st.ep_tog ^= bit;                    /* the next one's; a bus reset meanwhile starts it at DATA0 */
+    ch32rv_su_st.ep_in[ep - 1u] = packet.w;        /* the handler sends it from the next IN to it */
+    ch32rv_irq_restore(irq);
+    return true;
+}
 
 bool CH32RVSoftUsbDevice::setPins(int dp, int dm, int dpu)
 {
@@ -599,6 +625,8 @@ void CH32RVSoftUsbDevice::reply(const uint8_t *, uint16_t, uint16_t) {}
 void CH32RVSoftUsbDevice::replyStream(CH32RVSoftUsbDeviceFunction &, uint16_t, uint16_t) {}
 void CH32RVSoftUsbDevice::statusIn() {}
 void CH32RVSoftUsbDevice::rebootToBootloaderAfterThisRequest() {}
+bool CH32RVSoftUsbDevice::interruptInBusy(uint8_t) const { return false; }
+bool CH32RVSoftUsbDevice::sendInterruptIn(uint8_t, CH32RVSoftUsbPacket &, const uint8_t *, uint8_t) { return false; }
 
 #endif
 

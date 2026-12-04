@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <stddef.h>
 #include "softusb_config.h"
+#include "../CH32RVSoftUsbDevice.h"
 
 #define CH32RV_SU_REG32(a) (*(volatile uint32_t *)(a))
 #define CH32RV_SU_STK_CNT (*(volatile uint32_t *)0xE000F008u)   /* SysTick's count (the handler's STK) */
@@ -13,7 +14,7 @@
  * 0 word. A DATA packet's 12 bytes take 4 words, a handshake's 2 bytes 1. */
 struct TxPacket { uint32_t w[5]; };
 struct TxShort { uint32_t w[2]; };
-static_assert(sizeof(TxPacket) == 20, "SerialSoftUSB_v003.S");
+static_assert(sizeof(TxPacket) == 20 && sizeof(TxPacket) == sizeof(CH32RVSoftUsbPacket), "SerialSoftUSB_v003.S");
 
 /* The state the assembly shares (its ST_* offsets). */
 static_assert(CH32RV_SOFTUSB_IN_SLOTS >= 1 && CH32RV_SOFTUSB_IN_SLOTS <= 3, "CH32RV_SOFTUSB_IN_SLOTS: 1 to 3");
@@ -29,17 +30,21 @@ struct SuState {
     volatile uint32_t raw[4];                                                               // 28
     volatile uint32_t draw[4];                                                              // 44: a SETUP's DATA
     volatile uint32_t teop;                                                                 // 60
-    volatile uint8_t nka, pad[3];                                                           // 64
+    volatile uint8_t nka, ep_tog, pad[2];   /* ep_tog: bit n, EP n's next DATA is DATA1 (the task's) */  // 64
     volatile OutSlot ring[CH32RV_SOFTUSB_OUT_SLOTS];                                        // 68: OUT DATA, in order
     /* the pins (begin()): the GPIO port's base, INDR masks (D-'s is its EXTI line too: the line is the pin's bit),
      * BSHR words, CFGLR fields */
     uint32_t port, m_dm, m_both, b_j, cfg_in;
+    /* EP1 / EP2's interrupt IN: the packet to send (TxPacket's words), put by the task once made; the host's ACK
+     * clears it */
+    uint32_t *volatile ep_in[2];
 };
 static_assert(offsetof(SuState, rbits) == 16 && offsetof(SuState, lastka) == 20 && offsetof(SuState, raw) == 28 &&
               offsetof(SuState, draw) == 44 && offsetof(SuState, teop) == 60 && offsetof(SuState, nka) == 64 &&
               offsetof(SuState, ring) == 68 && sizeof(OutSlot) == 20 &&
               offsetof(SuState, port) == 68 + 20 * CH32RV_SOFTUSB_OUT_SLOTS &&
-              offsetof(SuState, cfg_in) == offsetof(SuState, port) + 16,
+              offsetof(SuState, cfg_in) == offsetof(SuState, port) + 16 &&
+              offsetof(SuState, ep_in) == offsetof(SuState, port) + 20,
               "SerialSoftUSB_v003.S's offsets");
 
 extern "C" {

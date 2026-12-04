@@ -34,7 +34,7 @@
     .equ ST_ADDR, 0
     .equ ST_IN_RDY, 1               /* EP0's two IN slots: bit n, slot n holds a chunk to send */
     .equ ST_STALL0, 2
-    .equ ST_SENT_EP, 3              /* 1: EP0's chunk went out, its ACK is awaited */
+    .equ ST_SENT_EP, 3              /* endpoint + 1 whose DATA went out, its ACK awaited; 0 none */
     .equ ST_IN_DONE, 4              /* chunks acknowledged (counts up) */
     .equ ST_EXPECT, 5               /* the token a DATA follows: SETUP 0x2d, OUT 0xe1, 0 none */
     .equ ST_EXPECT_EP, 6
@@ -64,6 +64,7 @@
     .equ ST_BJ, ST_PORT + 12        /* J: D- high, D+ low (J ^ K and SE0 are made from MBOTH) */
     .equ ST_CFGIN, ST_PORT + 16     /* the two pins' CFGLR fields as floating inputs (4 in each; the rest made from it) */
     .equ ST_EXTI, ST_MDM            /* D-'s EXTI line bit: the pin's bit (lines follow the pins' bits) */
+    .equ ST_EPIN, ST_PORT + 20      /* EP1 / EP2 interrupt IN: the packet to send (its words), 0 none; the ACK clears */
     .equ IN_N, CH32RV_SOFTUSB_IN_SLOTS
 #ifndef DSTEP
 #define DSTEP 32
@@ -313,7 +314,7 @@ istok:                              /* address in bits 8..14, endpoint in 15..18
     j       ret0
 isin:
     sb      zero, ST_EXPECT(a5)
-    bnez    t1, nak                 /* EP1 (the HID interrupt IN): nothing to send */
+    bnez    t1, inep
     lbu     a3, ST_STALL0(a5)
     beqz    a3, 2f
     la      a0, ch32rv_su_c_stall
@@ -330,6 +331,7 @@ isin:
     add     a0, a0, t2              /* the slot * 20 */
     la      t2, ch32rv_su_c_in
     add     a0, a0, t2
+intx:
     call    ch32rv_su_tx
     /* the host's ACK comes 2 to 7.5 cells after: wait for it here, as an
      * interrupt taken again could come too late for its SYNC */
@@ -337,6 +339,16 @@ isin:
     addi    sp, sp, 4
     lui     t2, %hi(su_inwait)
     jalr    x0, %lo(su_inwait)(t2)
+inep:                               /* EP1 / EP2: the packet the task put, if any */
+    li      t2, 3
+    bgeu    t1, t2, nak
+    slli    t2, t1, 2
+    add     t2, t2, a5
+    lw      a0, ST_EPIN-4(t2)
+    beqz    a0, nak
+    addi    t1, t1, 1
+    sb      t1, ST_SENT_EP(a5)
+    j       intx
 innak:
 nak:
     la      a0, ch32rv_su_c_nak
@@ -347,6 +359,13 @@ isack:                              /* the host has the chunk: the other slot is
     lbu     t1, ST_SENT_EP(a5)
     beqz    t1, ret0
     sb      zero, ST_SENT_EP(a5)
+    addi    t1, t1, -1
+    beqz    t1, 3f
+    slli    t1, t1, 2                /* EP1 / EP2: its packet is done */
+    add     t1, t1, a5
+    sw      zero, ST_EPIN-4(t1)
+    j       kick
+3:
 
     lbu     t1, ST_IN_CUR(a5)
     li      t2, 1

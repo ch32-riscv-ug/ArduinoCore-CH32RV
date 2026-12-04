@@ -254,6 +254,12 @@
       UIAPduinoBootloader 11212 → 11752 B / 804 → 844 B、SoftUsbOledMonitor 13676 → 13996 B / 1372 → 1392 B（RAM は SerialSoftUSB の
       実体が一覧に載って LTO で消えなくなった分）。8-1: softusb PASS（1714・1772 B/s、前は 1697・1726）、`ch32rv monitor --source hid`、
       アプリからの CMD `B` → `ch32rv boot hid flash` も通った。V006・V203（スタブ）・V003 24 MHz（スタブ）のビルドも通る。
+    - (2) 済み（2026-12-04）: EP1 / EP2 の割り込み IN。SuState の末尾に `ep_in[2]`（送るパケットへのポインタ、0 は無し）。タスクが
+      `SoftUsbDevice.sendInterruptIn(ep, packet, data, len)` でパケットを作ってポインタを置き、ホストの ACK でアセンブリが 0 に戻す
+      （`interruptInBusy()`）。トグルは C 側（`ep_tog`、SET_CONFIGURATION・CLEAR_FEATURE(HALT)・バスリセットで DATA0）。パケットの
+      置き場は呼ぶ側が持つ（使わないスケッチは RAM 8 B だけ）。SoftUsbEcho 7928 → 8004 B / 848 → 856 B。8-1: HID シリアルの 8 バイトの
+      入力報告を EP1 で回して毎秒 125 個（bInterval 10 ms → 8 ms）、抜け・重複なし、`ch32rv monitor --source hid` と同時でも同じ。
+      softusb PASS（1682・1777 B/s）。
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム
     （SerialDMSeq と同じ S / A / D / SYN、byte2 = 受けの空き、中身 59、CRC-16）。echo 20000 バイトが一致、約 940 B/s。2026-12-02 の
     汎用化（2026-12-02）: V003・V002・V004・V005・V006・V007・M007 の 48 MHz、同じポートの 0〜7 の 2 本（setPins）。コアの EXTI の
