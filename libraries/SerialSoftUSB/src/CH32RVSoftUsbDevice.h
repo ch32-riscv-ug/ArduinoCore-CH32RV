@@ -1,0 +1,104 @@
+/* CH32RVSoftUsbDevice: a low-speed USB device done in software, on CH32V003 and the CH32V00x family (V002 / V004 /
+ * V005 / V006 / V007, M007) at 48 MHz, with D+ and D- on two pins 0..7 of one port and D- pulled up by 1.5 kohm
+ * (to 3.3 V, or from a third pin). Experimental.
+ *
+ * The device answers the standard requests and holds the descriptors; its functions are interfaces added to it
+ * (CH32RVSoftUsbDeviceFunction), declared as CH32RVUsbDevice's are: the HID serial (SerialSoftUSB.h) so far.
+ * The predefined SoftUsbDevice is the one they join and SerialSoftUSB.begin() starts.
+ *
+ *     #include <SerialSoftUSB.h>
+ *     void setup() { SerialSoftUSB.begin(); }      // starts SoftUsbDevice
+ *
+ * Costs (SerialSoftUSB's README has the numbers): the USB interrupt runs from RAM at the top priority, and SysTick,
+ * the USARTs and the software interrupt that answers the requests are set one level below it (ch32rv_priority.h) -
+ * a handler that runs long at the top level breaks the USB. One device per sketch. */
+#pragma once
+
+#include <Arduino.h>
+
+#if (defined(CH32RV_SERIES_CH32V003) || defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) ||        \
+     defined(CH32RV_SERIES_CH32V005) || defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) ||        \
+     defined(CH32RV_SERIES_CH32M007)) && F_CPU == 48000000L
+#define CH32RV_SOFTUSB_SUPPORTED 1
+#endif
+
+class CH32RVSoftUsbDevice;
+class CH32RVSoftUsbDeviceFunction;
+
+/* What a kind of function is, in flash (one table for the class, as CH32RVUsbDevice's CH32RVUsbFunctionType). The
+ * device calls the hooks from the software interrupt (below the USB one), in the order the host's requests come. */
+struct CH32RVSoftUsbFunctionType {
+    /* Its descriptors in the configuration: the interface descriptor first (its bInterfaceNumber, byte 2, is put in
+     * by the device), then the class's and the endpoints'. */
+    const uint8_t *descriptor;
+    uint8_t descriptorLength;
+    /* The HID report descriptor (GET_DESCRIPTOR 0x22 to this interface), or nullptr. */
+    const uint8_t *reportDescriptor;
+    uint16_t reportDescriptorLength;
+    /* A request to this interface (the recipient interface, wIndex its number) other than GET_DESCRIPTOR: answer it
+     * through the device (reply(), replyStream(), statusIn()) and return true, or return false to STALL it. */
+    bool (*setup)(CH32RVSoftUsbDeviceFunction &self, const uint8_t *request);
+    /* One OUT packet of the data stage of a request setup() took: its words as the bus took them (the PID first,
+     * the stuffed bits dropped) and its length in bits; its CRC not checked yet. nullptr: none taken. */
+    void (*outData)(CH32RVSoftUsbDeviceFunction &self, const uint32_t *raw, int bits);
+    /* One chunk of a reply started with replyStream(): the DATA packet's words (ch32rv_softusb::pack / pack_words)
+     * for bytes off .. off + n of the reply. */
+    void (*packReply)(CH32RVSoftUsbDeviceFunction &self, uint32_t *words, uint8_t pid, uint16_t off, uint8_t n);
+};
+
+/* Base of every function object: one interface. Declaring one adds it to SoftUsbDevice (before its begin()), as
+ * CH32RVUsbDevice's functions; the interfaces are numbered in that order. One device: the bus has one state. */
+class CH32RVSoftUsbDeviceFunction {
+public:
+    CH32RVSoftUsbDeviceFunction(const CH32RVSoftUsbDeviceFunction &) = delete;
+    CH32RVSoftUsbDeviceFunction &operator=(const CH32RVSoftUsbDeviceFunction &) = delete;
+    /* Its interface number. */
+    uint8_t interfaceNumber() const { return _number; }
+    static CH32RVSoftUsbDevice &device();
+
+protected:
+    explicit CH32RVSoftUsbDeviceFunction(const CH32RVSoftUsbFunctionType &type);
+
+private:
+    friend class CH32RVSoftUsbDevice;
+    friend struct CH32RVSoftUsbCore;
+    const CH32RVSoftUsbFunctionType &_type;
+    CH32RVSoftUsbDeviceFunction *_next = nullptr;
+    uint8_t _number = 0;
+};
+
+class CH32RVSoftUsbDevice {
+public:
+    constexpr CH32RVSoftUsbDevice() {}
+    /* D+ and D- (two pins 0..7 of one port) and, where D-'s 1.5 kohm pull-up hangs on a pin, that pin (driven high
+     * to attach). Before begin(); a board that wires its own USB (PIN_USB_DP / PIN_USB_DM) needs none. false: not
+     * two such pins. */
+    bool setPins(int dp, int dm, int dpu = -1);
+    /* USB ids: pid.codes' test pair by default (not for products: name your own). false where the software USB
+     * cannot run (not CH32V003 / V00x / M007 at 48 MHz, or no pins), or with no interface added. */
+    bool begin(uint16_t vid = 0x1209, uint16_t pid = 0x0001);
+    void end();
+    bool started() const { return _started; }
+    /* The host has set a configuration (SET_CONFIGURATION 1). */
+    bool configured() const;
+
+    /* For an interface's setup(): the reply to its request. reply(): bytes in flash or RAM (kept until sent);
+     * replyStream(): `len` bytes made chunk by chunk by its packReply(); statusIn(): no data, the status stage. */
+    void reply(const uint8_t *data, uint16_t len, uint16_t wLength);
+    void replyStream(CH32RVSoftUsbDeviceFunction &from, uint16_t len, uint16_t wLength);
+    void statusIn();
+    /* Restart into the bootloader once the request being answered is done (its status stage acknowledged, or the
+     * next request seen): the convention the UIAPduino's bootloaders keep (bootloaders/uiapduino). */
+    void rebootToBootloaderAfterThisRequest();
+
+private:
+    friend class CH32RVSoftUsbDeviceFunction;
+    friend struct CH32RVSoftUsbCore;
+    CH32RVSoftUsbDeviceFunction *_first = nullptr;
+    int16_t _dp = -1, _dm = -1, _dpu = -1;   /* pins (pads above 127: int16_t) */
+    bool _started = false;
+};
+
+extern CH32RVSoftUsbDevice SoftUsbDevice;
+
+inline CH32RVSoftUsbDevice &CH32RVSoftUsbDeviceFunction::device() { return SoftUsbDevice; }

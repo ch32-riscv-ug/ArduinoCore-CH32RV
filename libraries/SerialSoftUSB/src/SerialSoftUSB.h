@@ -1,6 +1,5 @@
-/* SerialSoftUSB: a serial port over low-speed USB done in software, on CH32V003 and the CH32V00x family
- * (V002 / V004 / V005 / V006 / V007, M007) at 48 MHz, with D+ and D- on two pins 0..7 of one port and D- pulled up
- * by 1.5 kohm (to 3.3 V, or from a third pin). Experimental.
+/* SerialSoftUSB: a serial port over low-speed USB done in software (CH32RVSoftUsbDevice.h: CH32V003 and the
+ * CH32V00x family at 48 MHz, D+ and D- on two pins 0..7 of one port). Experimental.
  *
  *     #include <SerialSoftUSB.h>
  *     void setup() { SerialSoftUSB.setPins(PC1, PC2); SerialSoftUSB.begin(); }   // a board's own USB pins: begin()
@@ -31,12 +30,7 @@
 
 #include <Arduino.h>
 #include "internal/ch32rv_printf.h"
-
-#if (defined(CH32RV_SERIES_CH32V003) || defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) ||        \
-     defined(CH32RV_SERIES_CH32V005) || defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) ||        \
-     defined(CH32RV_SERIES_CH32M007)) && F_CPU == 48000000L
-#define CH32RV_SOFTUSB_SUPPORTED 1
-#endif
+#include "CH32RVSoftUsbDevice.h"
 
 #ifndef CH32RV_SOFTUSB_PRESENT_MS
 #define CH32RV_SOFTUSB_PRESENT_MS 100u
@@ -48,15 +42,18 @@
 #define CH32RV_SOFTUSB_TX_BUFFER_SIZE 8u          /* a power of two: a frame carries up to one less */
 #endif
 
-class CH32RVSerialSoftUSB : public Stream {
+/* The HID serial function: one interface (an interrupt IN endpoint HID asks for, never sent, and the 64-byte feature
+ * report the frames go in). */
+class CH32RVSoftUsbDeviceHidSerial : public Stream, public CH32RVSoftUsbDeviceFunction {
 public:
-    /* USB ids: pid.codes' test pair by default (not for products: name your own). Returns false where the
-     * software USB cannot run (not CH32V003 / V00x / M007 at 48 MHz, or no pins). */
+    CH32RVSoftUsbDeviceHidSerial();
+    /* Starts the device (its begin(vid, pid)) with this function on it. USB ids: pid.codes' test pair by default
+     * (not for products: name your own). false where the software USB cannot run (not CH32V003 / V00x / M007 at
+     * 48 MHz, or no pins). */
     bool begin(uint16_t vid = 0x1209, uint16_t pid = 0x0001);
-    /* D+ and D- (two pins 0..7 of one port) and, where D-'s 1.5 kohm pull-up hangs on a pin, that pin (driven high
-     * to attach). Before begin(); a board that wires its own USB (PIN_USB_DP / PIN_USB_DM) needs none. false: not
-     * two such pins. */
-    bool setPins(int dp, int dm, int dpu = -1);
+    /* The device's setPins() (CH32RVSoftUsbDevice.h). */
+    bool setPins(int dp, int dm, int dpu = -1) { return device().setPins(dp, dm, dpu); }
+    /* Ends the device. */
     void end();
     /* A host has polled within CH32RV_SOFTUSB_PRESENT_MS. */
     bool connected() const;
@@ -75,9 +72,7 @@ public:
     void flush() override;
     using Print::write;
     CH32RV_PRINTF_MEMBER   /* arduino-esp32's Print::printf */
-
-private:
-    int16_t _dp = -1, _dm = -1, _dpu = -1;   /* pins (pads above 127: int16_t) */
 };
 
-extern CH32RVSerialSoftUSB SerialSoftUSB;
+/* The predefined port, on SoftUsbDevice (do not make another: the frames' state is the library's). */
+extern CH32RVSoftUsbDeviceHidSerial SerialSoftUSB;

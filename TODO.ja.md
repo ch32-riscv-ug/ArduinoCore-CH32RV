@@ -244,6 +244,16 @@
     - 進め方: (1) 今の動きのまま土台と HID シリアルに分け、flash・RAM・echo の速さ・softusb の試験が変わらないことを確かめる。
       (2) EP1 の IN をアセンブリに足す。(3) キーボード・マウス・ゲームパッドを足し、複合（HID シリアル + キーボード）で ch32rv の
       monitor と CMD `B` が残ることを確かめる。(4) V003 で入る組み合わせの大きさを README に表で出す。
+    - (1) 済み（2026-12-04）: `CH32RVSoftUsbDevice`（EP0・標準の要求・記述子・ピン・CMD `B` の再起動、`CH32RVSoftUsbDevice.cpp`）と
+      `CH32RVSoftUsbDeviceHidSerial`（フレーム、`SerialSoftUSB.cpp`）に分けた。名前は CH32RVUsbDevice の `CH32RVUsbDeviceHidKeyboard` の形。
+      部品の口は仮想関数でなく flash の型の表（`CH32RVSoftUsbFunctionType`: 記述子・報告の記述子・setup・outData・packReply。
+      CH32RVUsbFunctionType と同じ考え）。仮想関数だと第 2 の vptr とサンクで大きく、表のほうが小さかった。デバイスは 1 つ（バスの状態が
+      1 つ）なので部品は常に `SoftUsbDevice` に加わる（コンストラクタに device を取らない）。構成の記述子は部品の記述子を 1 バイトずつ
+      つないで作る（RAM に組み立てない）。クラスの要求（0x21 / 0xA1）は振り分けの先頭（後ろだと echo が約 7% 遅くなった:
+      SETUP から最初の IN まで約 20 µs の余裕に効く）。UIAPDUINO_V003_V14: SoftUsbEcho 7348 → 7928 B / 808 → 848 B、
+      UIAPduinoBootloader 11212 → 11752 B / 804 → 844 B、SoftUsbOledMonitor 13676 → 13996 B / 1372 → 1392 B（RAM は SerialSoftUSB の
+      実体が一覧に載って LTO で消えなくなった分）。8-1: softusb PASS（1714・1772 B/s、前は 1697・1726）、`ch32rv monitor --source hid`、
+      アプリからの CMD `B` → `ch32rv boot hid flash` も通った。V006・V203（スタブ）・V003 24 MHz（スタブ）のビルドも通る。
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム
     （SerialDMSeq と同じ S / A / D / SYN、byte2 = 受けの空き、中身 59、CRC-16）。echo 20000 バイトが一致、約 940 B/s。2026-12-02 の
     汎用化（2026-12-02）: V003・V002・V004・V005・V006・V007・M007 の 48 MHz、同じポートの 0〜7 の 2 本（setPins）。コアの EXTI の

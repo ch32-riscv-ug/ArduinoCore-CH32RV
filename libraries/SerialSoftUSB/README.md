@@ -17,7 +17,7 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 **Experimental.** The convention (the frames) and the API may change as ch32rv's side is settled.
 
-`SerialSoftUSB` is the one object of type `CH32RVSerialSoftUSB`, which the library provides (do not make another; the type is for passing a reference).
+`SerialSoftUSB` is the one object of type `CH32RVSoftUsbDeviceHidSerial`, which the library provides (do not make another; the type is for passing a reference). The USB device itself (the standard requests, the descriptors, the pins) is `SoftUsbDevice` (type `CH32RVSoftUsbDevice`, `CH32RVSoftUsbDevice.h`); `SerialSoftUSB` is one interface on it, shaped as CH32RVUsbDevice's functions are. `SerialSoftUSB.begin()` starts `SoftUsbDevice`.
 
 ## Examples
 

@@ -17,7 +17,7 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 **実験的です。** 約束事（フレームの形）や API は、ch32rv の受け側と合わせて変わることがあります。
 
-`SerialSoftUSB` は `CH32RVSerialSoftUSB` 型のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません。参照を渡すときの型に使えます）。
+`SerialSoftUSB` は `CH32RVSoftUsbDeviceHidSerial` 型のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません。参照を渡すときの型に使えます）。USB デバイスそのもの（標準の要求・記述子・ピン）は `SoftUsbDevice`（`CH32RVSoftUsbDevice` 型、`CH32RVSoftUsbDevice.h`）で、`SerialSoftUSB` はその上の 1 つのインターフェース（CH32RVUsbDevice の機能と同じ形）です。`SerialSoftUSB.begin()` が `SoftUsbDevice` を始めます。
 
 ## 例
 

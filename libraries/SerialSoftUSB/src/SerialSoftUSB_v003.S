@@ -1,7 +1,7 @@
 /* SerialSoftUSB: low-speed USB in software for CH32V003 and CH32V00x / M007 at 48 MHz, D+ and D- on two pins 0..7 of
  * one port (begin() puts the port, masks and words in ch32rv_su_st) - the receiver, the replies and the HSI trim. The
- * time-critical parts run from RAM (CH32RV_RAMFUNC's .highcode), deciding from flash. The C++ side
- * (SerialSoftUSB.cpp) answers the control requests and carries the serial frames. Experimental. */
+ * time-critical parts run from RAM (CH32RV_RAMFUNC's .highcode), deciding from flash. The C++ side answers the
+ * control requests (CH32RVSoftUsbDevice.cpp) and carries the serial frames (SerialSoftUSB.cpp). Experimental. */
 #include "internal/softusb_config.h"
 #if (defined(CH32RV_SERIES_CH32V003) || defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) || \
      defined(CH32RV_SERIES_CH32V005) || defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) || \
@@ -30,7 +30,7 @@
 #endif
     .equ RAWW,   4               /* words of samples: 128 bits (8 bytes of DATA, stuffed, fit) */
 
-    /* ch32rv_su_st (SerialSoftUSB.cpp's SuState): offsets */
+    /* ch32rv_su_st (internal/softusb_internal.h's SuState): offsets */
     .equ ST_ADDR, 0
     .equ ST_IN_RDY, 1               /* EP0's two IN slots: bit n, slot n holds a chunk to send */
     .equ ST_STALL0, 2

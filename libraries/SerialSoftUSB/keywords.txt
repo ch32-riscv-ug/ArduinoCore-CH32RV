@@ -1,3 +1,8 @@
 SerialSoftUSB	KEYWORD1
-CH32RVSerialSoftUSB	KEYWORD1
+CH32RVSoftUsbDeviceHidSerial	KEYWORD1
+CH32RVSoftUsbDevice	KEYWORD1
+CH32RVSoftUsbDeviceFunction	KEYWORD1
+SoftUsbDevice	KEYWORD1
+configured	KEYWORD2
+started	KEYWORD2
 connected	KEYWORD2
