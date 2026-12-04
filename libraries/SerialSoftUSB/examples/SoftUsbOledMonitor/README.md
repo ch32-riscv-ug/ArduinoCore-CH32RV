@@ -55,9 +55,7 @@ Most modules carry pull-ups on SDA and SCL (4.7-10 kOhm); without them, add them
 
 ## Notes
 
-- SerialSoftUSB's RAM-saving settings are in the sketch's `build_opt.h` (one slot each way, 32-byte queues; about 7 KB/s,
-  plenty for a display). They are for the V003's 2 KB of RAM, which the defaults do not fit; on a V006 or another part
-  with more RAM, delete `build_opt.h` for the defaults (about 15 KB/s). The library README's "RAM and speed" says what
-  each one does.
+- SerialSoftUSB runs on its defaults (the least RAM, about 1.7 KB/s), plenty for a display. The settings for more speed
+  are in the library README's "RAM and speed" (on a V003, check that they still fit the RAM next to TinyGFX).
 - The text (`TinyGFXText`) and the graph (the band) use different rows of the panel. Only the graph's three rows go
   through the band, so it takes 128 bytes of RAM.

@@ -23,7 +23,7 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 - [SoftUsbEcho](examples/SoftUsbEcho/README.ja.md): 送ったものがそのまま返る、最小の例。
 - [SoftUsbOledMonitor](examples/SoftUsbOledMonitor/README.ja.md): 送った行を SH1106 の OLED に出し、数を棒グラフにする
-  （ライブラリ TinyGFX を使う。V003 の RAM に合わせた `build_opt.h` つき）。
+  （ライブラリ TinyGFX を使う）。
 
 ## 使える板と条件
 
@@ -66,34 +66,39 @@ host が居ない間の `write()` は待たずに捨て、次のデータのフ�
 
 ## RAM と速さ（build_opt.h）
 
-スケッチのフォルダの `build_opt.h` に、1 行に 1 つ書きます。ライブラリの C++ とアセンブリの両方に効きます（設定の正本は
-`src/internal/softusb_config.h`）。たとえば RAM を一番減らすなら:
+既定は RAM が一番少ない組み合わせです（echo は約 1.7 KB/s。115200 baud の UART の 7 分の 1 ほど）。速さが要るときは、
+スケッチのフォルダの `build_opt.h` に、1 行に 1 つ書いて変えます。ライブラリの C++ とアセンブリの両方に効きます（設定の正本は
+`src/internal/softusb_config.h`）。たとえば一番速くするなら（RAM は約 150 B と RAM のコード 48 B 増える）:
 
 ```
--DCH32RV_SOFTUSB_OUT_SLOTS=1
--DCH32RV_SOFTUSB_IN_SLOTS=1
--DCH32RV_SOFTUSB_INWAIT_FLASH=1
--DCH32RV_SOFTUSB_RX_BUFFER_SIZE=32
--DCH32RV_SOFTUSB_TX_BUFFER_SIZE=32
+-DCH32RV_SOFTUSB_OUT_SLOTS=2
+-DCH32RV_SOFTUSB_IN_SLOTS=2
+-DCH32RV_SOFTUSB_INWAIT_FLASH=0
+-DCH32RV_SOFTUSB_RX_BUFFER_SIZE=64
+-DCH32RV_SOFTUSB_TX_BUFFER_SIZE=64
 ```
 
 | 設定 | 既定 | RAM | 速さ |
 |---|---|---|---|
-| `CH32RV_SOFTUSB_OUT_SLOTS` | 2 | 1 つ 20 B（1・2・4） | 1 で約 5 % 落ちる |
-| `CH32RV_SOFTUSB_IN_SLOTS` | 2 | 1 つ 20 B（1〜3） | 1 で約 5 % 落ちる |
-| `CH32RV_SOFTUSB_INWAIT_FLASH` | 0 | 1 で RAM のコード −48 B | 約 8 % 落ちる（IN の ACK に気づくのが遅れる） |
+| `CH32RV_SOFTUSB_OUT_SLOTS` | 1 | 1 つ 20 B（1・2・4） | 2 で約 5 % 上がる |
+| `CH32RV_SOFTUSB_IN_SLOTS` | 1 | 1 つ 20 B（1〜3） | 2 で約 5 % 上がる |
+| `CH32RV_SOFTUSB_INWAIT_FLASH` | 1 | 0 で RAM のコード +48 B | 0 で約 8 % 上がる（IN の ACK に早く気づく） |
 | `CH32RV_SOFTUSB_GET_BITS` | 0 | 1 で +26 B | IN の受け皿が 2 つでは差がほとんど無い |
-| `CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE` | 64 / 64 | 2 の累乗 | 半分にするたびに速さもほぼ半分（1 フレームが運ぶ量が減る） |
+| `CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE` | 8 / 8 | 2 の累乗（128 まで） | 倍にするたびに速さもほぼ倍（1 フレームが運ぶ量が増える。1 フレームは置き場より 1 つ少ない数まで） |
 
-UIAPduino（V003）で測った値（2026-12-02、echo、スタック 512 B は別）:
+UIAPduino（V003）で測った値（2026-12-02 と、8 / 8・4 / 4 はベンチの softusb の試験で 2026-12-04。echo、スタック 512 B は別）:
 
 | 組み合わせ | グローバル変数 | RAM のコード | echo |
 |---|---|---|---|
-| 既定 | 376 B | 632 B | 約 15 KB/s |
+| 上の一番速い例（2026-12-03 までの既定） | 376 B | 632 B | 約 15 KB/s |
 | OUT 1・IN 1 | 336 B | 632 B | 約 14 KB/s |
 | ＋ACK 待ちを flash | 336 B | 584 B | 約 13 KB/s |
-| ＋待ち行列 32 / 32（上の例） | 272 B | 584 B | 約 7〜8 KB/s |
-| ＋待ち行列 16 / 16 | 240 B | 584 B | 約 3.5 KB/s |
+| ＋待ち行列 32 / 32 | 272 B | 584 B | 約 7〜8 KB/s |
+| ＋待ち行列 16 / 16 | 240 B | 584 B | 約 3.5〜4 KB/s |
+| ＋待ち行列 8 / 8（既定） | 224 B | 584 B | 約 1.7 KB/s |
+| ＋待ち行列 4 / 4 | 216 B | 584 B | 約 0.7 KB/s |
+
+4 / 4 でも動きますが、減る RAM は 8 B で速さは半分以下になるので、既定は 8 / 8 にしています。
 
 ライブラリが使うスタックの深さは約 276 B（1 バイトずつの echo で測った）です。
 
@@ -164,6 +169,5 @@ usage 0x52）です。デバイスの実装に依らない約束事なので、�
   rv003usb のデモは割り込みの中で折り返すので、この待ちがありません。
 - 送りながら NRZI と詰め物を作る前（2026-12-02 の朝）: 片方向 8.5〜11 KB/s、GET 1 回に NAK 約 9 回。その前の作り
   （1105〜1288 B/s、制御転送の数 % が Pipe で失敗）からの違いは、送るセルの揺れ・トグルの追い方・受け皿の数です。
-- 受けと送りの置き場は 64 バイトずつ（`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`、2 の累乗）。1 つのフレームはその
-  1 つ少ない数まで運びます。32 にすると RAM が 64 B 減り、echo は約 8 KB/s になります。
-- RAM と速さの釣り合いは、スケッチの `build_opt.h` で変えられます（下の「RAM と速さ」）。
+- 上の速さは 64 バイトずつの置き場（2026-12-03 までの既定）で測ったものです。今の既定（8 バイトずつ）は約 1.7 KB/s です。
+  RAM と速さの釣り合いは、スケッチの `build_opt.h` で変えられます（上の「RAM と速さ」）。

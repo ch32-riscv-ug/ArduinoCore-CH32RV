@@ -42,10 +42,10 @@
 #define CH32RV_SOFTUSB_PRESENT_MS 100u
 #endif
 #ifndef CH32RV_SOFTUSB_RX_BUFFER_SIZE
-#define CH32RV_SOFTUSB_RX_BUFFER_SIZE 64u          /* a power of two: a frame carries up to one less */
+#define CH32RV_SOFTUSB_RX_BUFFER_SIZE 8u          /* a power of two: a frame carries up to one less */
 #endif
 #ifndef CH32RV_SOFTUSB_TX_BUFFER_SIZE
-#define CH32RV_SOFTUSB_TX_BUFFER_SIZE 64u          /* a power of two: a frame carries up to one less */
+#define CH32RV_SOFTUSB_TX_BUFFER_SIZE 8u          /* a power of two: a frame carries up to one less */
 #endif
 
 class CH32RVSerialSoftUSB : public Stream {

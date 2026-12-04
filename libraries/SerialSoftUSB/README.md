@@ -23,7 +23,7 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 - [SoftUsbEcho](examples/SoftUsbEcho/README.md): what you send comes back; the smallest example.
 - [SoftUsbOledMonitor](examples/SoftUsbOledMonitor/README.md): lines you send on an SH1106 OLED, numbers on a bar graph
-  (uses the TinyGFX library; with a `build_opt.h` fitted to the V003's RAM).
+  (uses the TinyGFX library).
 
 ## Boards and conditions
 
@@ -68,34 +68,41 @@ a full queue waits until there is room (as SerialDMSeq does).
 
 ## RAM and speed (build_opt.h)
 
-Put them in the sketch folder's `build_opt.h`, one a line; they reach the library's C++ and its assembly alike (the
-settings live in `src/internal/softusb_config.h`). The least RAM, for example:
+The defaults are the combination with the least RAM (the echo runs at about 1.7 KB/s, about a seventh of a 115200-baud
+UART). When speed matters, change them in the sketch folder's `build_opt.h`, one a line; they reach the library's C++
+and its assembly alike (the settings live in `src/internal/softusb_config.h`). The fastest, for example (about 150 B
+more RAM and 48 B more RAM code):
 
 ```
--DCH32RV_SOFTUSB_OUT_SLOTS=1
--DCH32RV_SOFTUSB_IN_SLOTS=1
--DCH32RV_SOFTUSB_INWAIT_FLASH=1
--DCH32RV_SOFTUSB_RX_BUFFER_SIZE=32
--DCH32RV_SOFTUSB_TX_BUFFER_SIZE=32
+-DCH32RV_SOFTUSB_OUT_SLOTS=2
+-DCH32RV_SOFTUSB_IN_SLOTS=2
+-DCH32RV_SOFTUSB_INWAIT_FLASH=0
+-DCH32RV_SOFTUSB_RX_BUFFER_SIZE=64
+-DCH32RV_SOFTUSB_TX_BUFFER_SIZE=64
 ```
 
 | Setting | Default | RAM | Speed |
 |---|---|---|---|
-| `CH32RV_SOFTUSB_OUT_SLOTS` | 2 | 20 B each (1, 2 or 4) | about 5 % slower at 1 |
-| `CH32RV_SOFTUSB_IN_SLOTS` | 2 | 20 B each (1 to 3) | about 5 % slower at 1 |
-| `CH32RV_SOFTUSB_INWAIT_FLASH` | 0 | 48 B less RAM code at 1 | about 8 % slower (an IN's ACK is seen later) |
+| `CH32RV_SOFTUSB_OUT_SLOTS` | 1 | 20 B each (1, 2 or 4) | about 5 % faster at 2 |
+| `CH32RV_SOFTUSB_IN_SLOTS` | 1 | 20 B each (1 to 3) | about 5 % faster at 2 |
+| `CH32RV_SOFTUSB_INWAIT_FLASH` | 1 | 48 B more RAM code at 0 | about 8 % faster at 0 (an IN's ACK is seen sooner) |
 | `CH32RV_SOFTUSB_GET_BITS` | 0 | 26 B more at 1 | next to nothing with two IN slots |
-| `CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE` | 64 / 64 | powers of two | about half the speed at each halving (a frame carries less) |
+| `CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE` | 8 / 8 | powers of two (up to 128) | about twice the speed at each doubling (a frame carries more: up to one less than the queue) |
 
-Measured on the UIAPduino (V003, 2026-12-02, echo, the 512 B stack apart):
+Measured on the UIAPduino (V003, 2026-12-02; 8 / 8 and 4 / 4 by the bench's softusb case on 2026-12-04; echo, the 512 B
+stack apart):
 
 | Combination | Globals | RAM code | Echo |
 |---|---|---|---|
-| Defaults | 376 B | 632 B | about 15 KB/s |
+| The fastest example above (the defaults until 2026-12-03) | 376 B | 632 B | about 15 KB/s |
 | OUT 1, IN 1 | 336 B | 632 B | about 14 KB/s |
 | + the ACK wait in flash | 336 B | 584 B | about 13 KB/s |
-| + queues 32 / 32 (the example above) | 272 B | 584 B | about 7-8 KB/s |
-| + queues 16 / 16 | 240 B | 584 B | about 3.5 KB/s |
+| + queues 32 / 32 | 272 B | 584 B | about 7-8 KB/s |
+| + queues 16 / 16 | 240 B | 584 B | about 3.5-4 KB/s |
+| + queues 8 / 8 (the defaults) | 224 B | 584 B | about 1.7 KB/s |
+| + queues 4 / 4 | 216 B | 584 B | about 0.7 KB/s |
+
+4 / 4 works too, but it saves only 8 B more for less than half the speed, so the defaults stop at 8 / 8.
 
 The library's stack goes about 276 B deep (measured with a byte-at-a-time echo).
 
@@ -171,6 +178,5 @@ The host talks [HID Serial](../../docs/hid-serial.md) (frames in a 64-byte featu
 - Before the NRZI and stuffing were made as the cells go out (the morning of 2026-12-02): 8.5-11 KB/s each way, about
   nine NAKs a GET. Against the build before that (1105-1288 B/s, a few percent of control transfers failing with
   Pipe) the changes are the steady cells, how the toggle is followed and the number of slots.
-- The receive and send queues are 64 bytes each (`CH32RV_SOFTUSB_RX_BUFFER_SIZE` / `_TX_BUFFER_SIZE`, powers of
-  two); a frame carries up to one less. At 32 they take 64 B less RAM and the echo runs at about 8 KB/s.
-- The balance of RAM and speed is set in the sketch's `build_opt.h` ("RAM and speed" below).
+- The speeds above were measured with 64-byte queues (the defaults until 2026-12-03); the defaults now (8 bytes each)
+  run at about 1.7 KB/s. The balance of RAM and speed is set in the sketch's `build_opt.h` ("RAM and speed" above).
