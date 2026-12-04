@@ -1208,6 +1208,23 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
 
 [docs/peripheral-support.ja.md](docs/peripheral-support.ja.md) の ○ / ◐ の中身と、[docs/peripheral-plan.ja.md](docs/peripheral-plan.ja.md) の B（後で）。
 
+- [ ] V20x の zero-wait でない flash（2026-12-04 ユーザー: 状況を調べて TODO に。ch32fun の examples_v20x/extendedflash が使って
+  いる）。調べたこと:
+  - データシート（CH32V20x_30xDS0、表の注 1）: 表の flash の容量は zero-wait の領域（R0WAIT）。zero-wait でない領域は、V203RB が
+    480K − R0WAIT、ほかの V203 が 224K − R0WAIT。例えば V203C8T6 は 64K + 160K、V203C6 / F6 は 32K + 192K。V203RB と V208 は
+    オプションバイトの USER[7:5] で zero-wait を 128 / 144 / 160K に選ぶ（device-data の memory_configs.csv。V208 の全体の大きさは
+    データシートの注に無く、ch32fun も V208 を V203RB と同じ 352K の EXT にしている）。
+  - RM（CH32FV2x_V3xRM 32.1・32.2）: 消去の関数は zero-wait の領域に置くこと。120 MHz を超えるときの flash の操作は HCLK を半分に
+    する手順が要る。zero-wait でない領域からの実行の遅さは ch32fun の例が測る（SysTick で同じ関数を比べる）。
+  - ch32fun: リンカの EXT（V203 の C8 系は 0x08010000 から 160K、C6 系は 0x08008000 から 192K、RB 系は 0x08020000 から 352K）に
+    `section(".external")` で関数を置き、像を 2 つに分けて書く（cv_flash_ext）。
+  - このコア: boards.txt の upload.maximum_size は zero-wait の容量だけ（V203C8T6 は 65536、V203RBT6 は 131072）。リンカに EXT は
+    無い。Flash / RAM Split のメニューは V303・V307 にだけあり、V203RB・V208 には無い。X315 も zero-wait だけを使う
+    （docs/support-status.ja.md）。
+  - 残り: 実機で zero-wait でない領域が読めるか・速さ（V203C8T6 の台で ch32fun の例と同じ比べ方）、ch32rv の書き込みがその範囲を
+    書けるか、使い方の形（関数や定数を置く section の属性・`CH32RV_FLASH_STORE` の置き場・リンカの領域）、V203RB / V208 の
+    Flash / RAM Split のメニュー、V30x・V205 に同じ領域があるか。
+
 - [ ] X305 / X315 の Wire（プルアップの配線が要る）と、既定以外の route。V205 は常駐ベンチの v205rct6-pico（PB9 / PB8）で wire の 3 件が通る（2026-11-14）。V205 は LinkE の接続で s0 が壊れるので、結果はリセットごとに 1 回だけ読む。
 - [ ] V20x / V30x の ADC の校正値（EVT の Get_CalibrationValue）。V307 ではその値が 1728 で、当てると VDD が 2.64 V になり不自然（当てない今は 3.19 V）。外部の電圧計と照合して決める。
 - [ ] クロック: H41x と X305 の CPU Clock のメニュー、HSE、USB を各項目で確かめること。→ 2026-11-17: H41x に CPU Clock（V5F / V3F が 400/100・200/50・25/25 MHz。F_CPU は CPU Core の選ぶコアのもの）、X305 に X315 と同じ 240 / 20 MHz、M030・X3x5・V4x7 に Clock Source（HSE）を入れた（ビルドのみ）。実機で selfcheck（time_rate・clocks・clock_source）とselfsys を各項目で流すこと。→ 2026-11-14: H41x（CPU Clock のメニューは無く、CPU Core × Clock Source）は nano で V5F / V3F × HSE / HSI の 4 つとも selfcheck・selfsys が PASS。USB は nano に相手が無いので未確認。→ 2026-11-20: h417qeu6-pico の USB SS（PC）で、V5F / V3F × HSE / HSI の 4 つとも usb-ss-iso のベンダーの 3 件（halt・
