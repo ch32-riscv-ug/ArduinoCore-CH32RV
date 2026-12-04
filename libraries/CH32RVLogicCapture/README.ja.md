@@ -81,6 +81,7 @@ if (const uint16_t *half = logic.readBuffer()) { ... }
 
 ## そのほか
 
+- 同じタイマーと DMA のチャネルで、ポートに出す側は [CH32RVLogicOutput](../CH32RVLogicOutput/README.ja.md) です（同時にはどちらか 1 つ）。
 - タイマーは、コアのタイマー管理(`CH32RVTimer.h`)を通して借ります。`analogWrite()` / `tone()` / Servo と取り合いません。
 - 連続の方式で `readBuffer()` が返した半分は、次の `readBuffer()` まで使えます。DMA がそこへ戻ってくるまでに処理を済ませてください。
 - 流すための深いリング: `startRing(buf, samples, blocks)` はバッファを 2〜16 個の塊に分け（1 つの塊のサンプル数は `blockSamples()`）、`readBlock()` が埋まった塊を順に

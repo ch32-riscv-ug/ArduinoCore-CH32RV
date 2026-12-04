@@ -141,6 +141,7 @@ hardware の厳密な周波数期待値をそのまま適用しません。
 | ADC の DMA（CH32RVAdcStream） | あり | 現行: periph::test_adc_stream（1〜2 本、プローブの方形波の周波数とデューティ） | 3 本以上の並び、長時間 |
 | HSADC（CH32RVHsAdc、H41x） | あり | 現行: periph::test_hsadc（20 Msps と 1.25 Msps）。常駐の H417 は HSADC の端子に線が無い（TODO） | 実機の結果 |
 | ロジックの取り込み（CH32RVLogicCapture） | あり | 現行: logic | — |
+| ポートへのパターン出力（CH32RVLogicOutput） | あり（V003F4P6・V006・X035・V203・H417、2026-12-04） | 現行: logicout | — |
 | SyncKit / TaskKit | あり | 現行: synckit::test_synckit_contract・test_taskkit_contract（配線なし、割り込みはタイマー） | — |
 | timer 所有権・奪取・解放 | あり | あり・限定: manual/uiapduino_timer_fixture | generation、shared base/channel、stale owner、PWM/tone/Servo 混在、interrupt owner |
 

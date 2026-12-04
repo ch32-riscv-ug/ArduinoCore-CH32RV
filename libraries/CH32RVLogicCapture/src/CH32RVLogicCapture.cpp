@@ -1,6 +1,7 @@
 /* CH32RVLogicCapture.h. One timer's update request moves the port into RAM
  * through one DMA channel; the timer comes from the core's timer manager.
- * Which timer and which channel (ch32-device-data index/dma.csv: the fixed
+ * The table lives in internal/ch32rv_logic_dma.h (CH32RVLogicOutput uses the
+ * same channel). Which timer and which channel (ch32-device-data index/dma.csv: the fixed
  * request table of each family; on CH32H41x, DMAMUX request 122 = TIM6_UP):
  *
  *   CH32H415-H417               TIM6 -> DMA2 channel 8 through DMAMUX channel 16
@@ -23,48 +24,22 @@
 #include "internal/ch32rv_dma.h"
 #include "internal/ch32rv_registers.h"
 
+/* By family: internal/ch32rv_logic_dma.h. */
+#define LC_TIMER   CH32RV_LOGIC_TIMER
+#define LC_DMA     CH32RV_LOGIC_DMA_BASE
+#define LC_CH      CH32RV_LOGIC_DMA_CH
+#define LC_IRQN    CH32RV_LOGIC_DMA_IRQN
+#define LC_HANDLER CH32RV_LOGIC_DMA_HANDLER
 #if CH32RV_LOGIC_DMAMUX
-#define LC_TIMER 6u
-#define LC_DMA   0x40020400u
-#define LC_CH    8u
-#define LC_IRQN  CH32RV_IRQN_DMA2_Channel8
-#define LC_HANDLER DMA2_Channel8_IRQHandler
-#define DMAMUX_C12_15 CH32RV_REG32(0x4002080Cu)   /* mux channels 13..16, a byte each */
-#define MUX_SHIFT     24u                         /* channel 16 -> DMA2 channel 8 */
-#define REQ_TIM6_UP   122u
-#elif defined(CH32RV_SERIES_CH32V303) || defined(CH32RV_SERIES_CH32V305) || defined(CH32RV_SERIES_CH32V307) || \
-    defined(CH32RV_SERIES_CH32V317) || defined(CH32RV_SERIES_CH32V407) || defined(CH32RV_SERIES_CH32V467)
-#define LC_TIMER 6u
-#define LC_DMA   0x40020400u
-#define LC_CH    3u
-#define LC_IRQN  CH32RV_IRQN_DMA2_Channel3
-#define LC_HANDLER DMA2_Channel3_IRQHandler
-#elif defined(CH32RV_SERIES_CH32V103) || defined(CH32RV_SERIES_CH32V203) || defined(CH32RV_SERIES_CH32V208) || \
-    defined(CH32RV_SERIES_CH32V205) || defined(CH32RV_SERIES_CH32L103) || defined(CH32RV_SERIES_CH32M103) || \
-    defined(CH32RV_SERIES_CH32X305) || defined(CH32RV_SERIES_CH32X315)
-#define LC_TIMER 4u
-#define LC_DMA   0x40020000u
-#define LC_CH    7u
-#define LC_IRQN  CH32RV_IRQN_DMA1_Channel7
-#define LC_HANDLER DMA1_Channel7_IRQHandler
-#elif defined(CH32RV_SERIES_CH32M030)
-#define LC_TIMER 3u
-#define LC_DMA   0x40020000u
-#define LC_CH    3u
-#define LC_IRQN  CH32RV_IRQN_DMA1_Channel3
-#define LC_HANDLER DMA1_Channel3_IRQHandler
-#else   /* V002-V007, M007, V003, X033/X035 */
-#define LC_TIMER 2u
-#define LC_DMA   0x40020000u
-#define LC_CH    2u
-#define LC_IRQN  CH32RV_IRQN_DMA1_Channel2
-#define LC_HANDLER DMA1_Channel2_IRQHandler
+#define DMAMUX_C12_15 CH32RV_REG32(CH32RV_LOGIC_DMAMUX_REG)
+#define MUX_SHIFT     CH32RV_LOGIC_DMAMUX_SHIFT
+#define REQ_TIM6_UP   CH32RV_LOGIC_DMAMUX_REQ
 #endif
 
 #define DMA_INTFR    CH32RV_REG32(LC_DMA + 0x00u)
 #define DMA_INTFCR   CH32RV_REG32(LC_DMA + 0x04u)
 #define CH           (LC_DMA + 0x08u + (LC_CH - 1u) * 0x14u)
-#define LC_DMA_NUM   (LC_DMA == 0x40020400u ? 2u : 1u)
+#define LC_DMA_NUM   CH32RV_LOGIC_DMA_NUM
 #define CH_CFGR      CH32RV_REG32(CH + 0x00u)
 #define CH_CNTR      CH32RV_REG32(CH + 0x04u)
 #define CH_PADDR     CH32RV_REG32(CH + 0x08u)

@@ -256,6 +256,11 @@ test = "logic"
 scope = "series"
 
 [[item]]
+id = "logicout"             # CH32RVLogicOutput: a counter on a port's labelled lines, judged by WireSkein; the DMA's pace
+test = "logicout"
+scope = "series"
+
+[[item]]
 id = "spi"                  # the modes, bit orders and transfers as master (spi-slave below)
 test = ["spi::test_spi_output_only", "spi::test_spi_contract"]
 scope = "series"

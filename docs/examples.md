@@ -36,6 +36,7 @@ Start with a small example, confirm wiring and I/O, then combine functions. Ever
 | PDM microphone, sigma-delta modulator | [CH32RVDfsdm](../libraries/CH32RVDfsdm/README.md) | PdmLevel (H41x) |
 | Periodic and one-shot calls | [Ticker](../libraries/Ticker/README.md) | Blinker |
 | GPIO capture | [CH32RVLogicCapture](../libraries/CH32RVLogicCapture/README.md) | LogicPulseDecode (every family) / LogicBurst → LogicStream (H41x) / LogicUhsif (H41x, the UHSIF at 200 MS/s) |
+| GPIO pattern output | [CH32RVLogicOutput](../libraries/CH32RVLogicOutput/README.md) | LogicOutputCounter (every family: a counter by DMA, each half refilled) |
 | UHSIF state machine | [CH32RVUhsif](../libraries/CH32RVUhsif/README.md) | UhsifStates, UhsifTrigger (H41x) |
 | Debug text output | [SerialSDI](../libraries/SerialSDI/README.md) | HelloSDI / PrintfToSDI |
 | Bidirectional debug terminal | [SerialDMDATA](../libraries/SerialDMDATA/README.md) | HelloDMDATA |

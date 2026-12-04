@@ -43,16 +43,11 @@
 
 #include <Arduino.h>
 
-#if defined(CH32RV_SERIES_CH32H417) || defined(CH32RV_SERIES_CH32H416) || defined(CH32RV_SERIES_CH32H415)
-#define CH32RV_LOGIC_DMAMUX 1
-#else
-#define CH32RV_LOGIC_DMAMUX 0
-#endif
+#include "internal/ch32rv_logic_dma.h"   /* the timer and DMA channel by family, CH32RVLogicPort */
 #define CH32RV_LOGIC_CAPTURE 1
 
 #include "CH32RVTimer.h"
 
-enum class CH32RVLogicPort : uint8_t { A = 0, B, C, D, E, F };
 
 #if CH32RV_LOGIC_DMAMUX
 /* CH32H41x: the 16 UHSIF data lines instead of a port (CH32RVUhsif). Sample

@@ -2,7 +2,7 @@
 (tests/fixtures/bench.*.toml, CH32_TEST_CONFIG) is gone since 2026-11-05."""
 
 CASES = {"runtime", "uart", "uart-dma", "uart-sync", "software-serial", "pioc", "gpio", "hid", "softusb", "power", "usb", "usb-classes", "usb-media", "usb-ss-iso", "usb-upload",
-         "eth", "eth-libs", "logic", "pd", "synckit",
+         "eth", "eth-libs", "logic", "logicout", "pd", "synckit",
          "flash", "wire", "softwire", "softspi", "spi", "sd", "periph", "signals", "system",
          "console-dmdata", "console-sdi", "analog", "selfcheck", "selfbus", "selfsys", "selfapi",
          "selfexti",

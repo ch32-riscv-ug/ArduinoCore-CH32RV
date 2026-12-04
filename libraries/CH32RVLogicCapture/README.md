@@ -105,6 +105,7 @@ if (const uint16_t *half = logic.readBuffer()) { ... }
 
 ## Other notes
 
+- The side that puts patterns out on a port, on the same timer and DMA channel, is [CH32RVLogicOutput](../CH32RVLogicOutput/README.md) (one of the two at a time).
 - The timer is taken through the core's timer manager (`CH32RVTimer.h`), so
   `analogWrite()`, `tone()` and Servo leave it alone, and it leaves them
   alone.

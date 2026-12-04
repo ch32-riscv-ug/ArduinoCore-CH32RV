@@ -37,6 +37,7 @@
 | PDM マイク・ΣΔ 変調器 | [CH32RVDfsdm](../libraries/CH32RVDfsdm/README.ja.md) | PdmLevel(H41x) |
 | 周期・単発の呼び出し | [Ticker](../libraries/Ticker/README.ja.md) | Blinker |
 | GPIO の取り込み | [CH32RVLogicCapture](../libraries/CH32RVLogicCapture/README.ja.md) | LogicPulseDecode(全系列)/ LogicBurst → LogicStream(H41x) / LogicUhsif(H41x、UHSIF で 200 MS/s) |
+| GPIO へのパターン出力 | [CH32RVLogicOutput](../libraries/CH32RVLogicOutput/README.ja.md) | LogicOutputCounter(全系列、DMA でカウンターを出し、半分ずつ詰め直す) |
 | UHSIF の状態機械 | [CH32RVUhsif](../libraries/CH32RVUhsif/README.ja.md) | UhsifStates、UhsifTrigger(H41x) |
 | デバッグ接続の文字出力 | [SerialSDI](../libraries/SerialSDI/README.ja.md) | HelloSDI / PrintfToSDI |
 | デバッグ接続の双方向端末 | [SerialDMDATA](../libraries/SerialDMDATA/README.ja.md) | HelloDMDATA |

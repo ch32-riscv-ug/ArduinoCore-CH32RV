@@ -1,0 +1,10 @@
+CH32RVLogicOutput	KEYWORD1
+sample	KEYWORD2
+play	KEYWORD2
+startContinuous	KEYWORD2
+writeBuffer	KEYWORD2
+playBurst	KEYWORD2
+underruns	KEYWORD2
+halvesSent	KEYWORD2
+maxRate	KEYWORD2
+sampleRate	KEYWORD2
