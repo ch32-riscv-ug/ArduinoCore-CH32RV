@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+
+## 0.32.0
 - (EN) SerialSoftUSB defaults to its least RAM: one OUT and one IN slot, the IN's ACK wait in flash and 8-byte queues - 224 B of globals and 584 B of RAM code where they were 376 B and 632 B, the echo at about 1.7 KB/s instead of 15 (the bench's softusb case passes, 0 transfer errors). The README's "RAM and speed" gives the `build_opt.h` lines for the old, faster setting. SoftUsbOledMonitor needs no `build_opt.h` any more (removed; 1372 B of globals on a V003).
 - (JA) SerialSoftUSB の既定を RAM が一番少ない組み合わせにした: OUT と IN の受け皿 1 つずつ、IN の ACK 待ちを flash、待ち行列 8 バイトずつ。グローバル変数 376 B・RAM のコード 632 B が 224 B・584 B になり、echo は約 15 KB/s から約 1.7 KB/s になる（ベンチの softusb の試験は合格、転送の誤り 0）。前の速い設定にする `build_opt.h` の行は README の「RAM と速さ」にある。SoftUsbOledMonitor の `build_opt.h` は要らなくなったので消した（V003 でグローバル変数 1372 B）。
 - (EN) UIAPduinoBootloader writes this core's soft-reboot bootloader (`image_softreboot`) by default, the one that lets the IDE upload to a running SerialSoftUSB sketch with no RESET (it used to default to the factory one, which changed nothing). The UIAPduino and WeAct CH32X035 examples now say how uploads become automatic: on a UIAPduino, the bootloader updated and a sketch that drives SerialSoftUSB (a sketch without USB, such as UIAPduinoProMicro's blink, still takes RESET); on the WeAct board, the first upload with the DOWNLOAD key, then through the sketch's USB.
