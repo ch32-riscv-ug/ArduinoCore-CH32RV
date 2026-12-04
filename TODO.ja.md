@@ -1267,7 +1267,11 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
     `CH32RV_FLASH_FAR_STORE` / `CH32RV_FLASH_FAR_SIZE` / `ch32rv_flash_far_size()` を入れた（リンカの FLASH_FAR、
     ch32rv_flash の範囲を延ばす。flash のケースで V203C8T6・V203RBT6 が通る。160K を端まで書けた。書き込み直しで残る）。
   - Erase All（`ch32rv erase --all`）では外も消える（V203C8T6、2026-12-04）。
-  - 残り: 定数の表を最初から置く形（イメージに入れるには ch32rv が zero-wait の外を書けることが要る。[ch32rv] に相談）、
+  - 定数を置く `CH32RV_FLASH_FAR_CONST` を入れた（2026-12-04）: 8 KB の表を V203RBT6 の 0x20000 に置き、WCH-Link で書いて
+    スケッチが食い違い 0 で読めた（同梱の 0.50.0 も、[ch32rv] の 164d42e も WCH-Link では書ける）。OEP の経路は [ch32rv] の 164d42e
+    で窓が広がる（同じ接続の読み戻しが外側で fault する件を [oep] が調べ中）。同梱の ch32rv を上げたら、OEP の台（V203C8T6）でも
+    確かめ、文書の「OEP では新しい ch32rv が要る」を直す。
+  - 残り: 
     V203RB / V208 の Flash / RAM Split のメニュー、V208・V205・V407・V30x の Split の無い型番に同じ領域があるか。
   - V30x の Split のある型番も入れた（2026-12-04）: V307VCT6 で 0x08077FFF までスケッチから消して書け、0x08078000 への書き込みは
     例外（読み出しはその先も消去後の値に見えるが、フラッシュではない）。メニューの項目ごとに 480K − flash。flash のケースが通る。

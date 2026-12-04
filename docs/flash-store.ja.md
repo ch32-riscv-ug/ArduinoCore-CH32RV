@@ -42,6 +42,7 @@ CH32RV_FLASH_STORE(name, size);   // フラッシュの末尾に size バイト(
 CH32RV_FLASH_OFFSET(p)            // 確保した領域の番地を、関数に渡すオフセットにする
 CH32RV_FLASH_FAR_STORE(name, size);   // zero-wait の外のフラッシュに確保する（V203 だけ。下の節）
 CH32RV_FLASH_FAR_SIZE                 // その大きさ（ビルドの定義。無い系列は 0）
+CH32RV_FLASH_FAR_CONST                // 定数を zero-wait の外に置く（書き込むイメージに入る）
 
 bool ch32rv_flash_erase(uint32_t offset, uint32_t length);                 // 範囲を消す
 bool ch32rv_flash_write(uint32_t offset, const void *data, uint32_t length); // 消した範囲に書く
@@ -151,8 +152,11 @@ ch32rv_flash_rewrite_page(CH32RV_FLASH_OFFSET(log) + off, unit);   // 書き方�
   その先も消去後の値に見えますが、フラッシュではありません。
 - **書き込み直し:** スケッチを書き込み直しても消えません。WCH-Link・OEP の書き込みは zero-wait の部分しか触らないためで、
   V203C8T6 で、書き込みを何回かした後も中身が残っていました。Erase All（チップ全体の消去）では消えます（V203C8T6 で確かめた）。
-- **最初の中身:** 書き込むイメージには入らないので、中身はスケッチが動いてから書きます（定数の表を最初から置く形は、ch32rv の
-  書き込みが zero-wait の外を書けないので、まだできません）。
+- **最初の中身:** `CH32RV_FLASH_FAR_STORE` は書き込むイメージに入らないので、中身はスケッチが動いてから書きます。
+- **定数を置く:** `static const T table CH32RV_FLASH_FAR_CONST = {...};` と書くと、定数（表、フォント、音など）が zero-wait の外に
+  置かれ、書き込むイメージに入ります。スケッチの大きさ（zero-wait の部分の使用量）には数えません。読むのは上と同じく遅く、
+  `CH32RV_FLASH_FAR_STORE` はその後ろに置かれます。書き込みは WCH-Link ではできます。OEP のプローブでは、型番の全体の大きさを
+  知っている ch32rv が要ります（今の同梱の版は zero-wait の外を断ります）。外の無い系列ではリンクで止まります。
 - **V203RB:** zero-wait の大きさをオプションバイトで 128 / 144 / 160 KB から選べます。このコアは 128 KB でリンクします。ほかの値に
   しても、領域はフラッシュのままなので使えます（その分の読み出しが速くなるだけ）。
 - **ほかの系列:** V208・V205・V407、V30x の Split の無い型番（V303CB など）に同じような領域があるかは、まだ確かめていません（今は 0）。

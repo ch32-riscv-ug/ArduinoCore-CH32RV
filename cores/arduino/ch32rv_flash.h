@@ -103,6 +103,14 @@
     __attribute__((section(".ch32rv_far_store"), aligned(CH32RV_FLASH_ERASE_SIZE))) uint8_t           \
         name[((size) + CH32RV_FLASH_ERASE_SIZE - 1u) / CH32RV_FLASH_ERASE_SIZE * CH32RV_FLASH_ERASE_SIZE]
 
+/* Constant data in the same flash, part of the uploaded image: `static const
+ * T name CH32RV_FLASH_FAR_CONST = {...};` (tables, fonts, sounds). It reads
+ * slower than FLASH, as above, and does not count toward the sketch's size;
+ * the far store comes after it. The upload must write past the zero-wait
+ * part: WCH-Link does; an OEP probe needs a ch32rv that knows the part's
+ * whole flash. Where the part has none the link fails. */
+#define CH32RV_FLASH_FAR_CONST __attribute__((section(".ch32rv_far_const"), used))
+
 #define CH32RV_FLASH_OFFSET(p) ((uint32_t)(uintptr_t)(p))
 
 #ifdef __cplusplus

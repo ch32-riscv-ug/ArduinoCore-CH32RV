@@ -120,6 +120,16 @@ SECTIONS
      * ch32rv_flash.h): FLASH_FAR, LENGTH 0 where the part has none or it is
      * not described yet, so a sketch that uses it there fails the link. Read
      * slower than FLASH (about 6x on V203), never part of the image. */
+    /* Constant data placed past the zero-wait part (CH32RV_FLASH_FAR_CONST):
+     * part of the image, written by an upload that reaches FLASH_FAR (ch32rv
+     * from 0.51); first in FLASH_FAR, the far store after it. */
+    .ch32rv_far_const :
+    {
+        PROVIDE( _ch32rv_far_const_start = . );
+        KEEP(*(.ch32rv_far_const*))
+        PROVIDE( _ch32rv_far_const_end = . );
+    } >FLASH_FAR
+
     .ch32rv_far_store (NOLOAD) :
     {
         PROVIDE( _ch32rv_far_store_start = . );
