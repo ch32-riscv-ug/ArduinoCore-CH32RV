@@ -1251,8 +1251,9 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
     は 1.5）、そこに写したループの実行は約 36 倍遅い（144・96・48・8 MHz でクロック数は同じ）。→ データの置き場として
     `CH32RV_FLASH_FAR_STORE` / `CH32RV_FLASH_FAR_SIZE` / `ch32rv_flash_far_size()` を入れた（リンカの FLASH_FAR、
     ch32rv_flash の範囲を延ばす。flash のケースで V203C8T6・V203RBT6 が通る。160K を端まで書けた。書き込み直しで残る）。
+  - Erase All（`ch32rv erase --all`）では外も消える（V203C8T6、2026-12-04）。
   - 残り: 定数の表を最初から置く形（イメージに入れるには ch32rv が zero-wait の外を書けることが要る。[ch32rv] に相談）、
-    Erase All で消えるか、V203RB / V208 の Flash / RAM Split のメニュー、V208・V30x・V205 に同じ領域があるか（V307VCT6 は
+    V203RB / V208 の Flash / RAM Split のメニュー、V208・V30x・V205 に同じ領域があるか（V307VCT6 は
     1 MB の先まで消去済みの値が読め、終わりが読み出しでは決まらない）。
 
 - [ ] X305 / X315 の Wire（プルアップの配線が要る）と、既定以外の route。V205 は常駐ベンチの v205rct6-pico（PB9 / PB8）で wire の 3 件が通る（2026-11-14）。V205 は LinkE の接続で s0 が壊れるので、結果はリセットごとに 1 回だけ読む。
