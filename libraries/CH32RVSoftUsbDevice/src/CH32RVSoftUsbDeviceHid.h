@@ -1,5 +1,7 @@
-/* CH32RVSoftUsbDevice's HID input classes: a keyboard, a mouse and a gamepad, in CH32RVUsbDevice's shape (the same
- * function names, report types and constants: CH32RVUsbDeviceTypes.h, in the core). Experimental.
+/* CH32RVSoftUsbDevice's HID classes: a keyboard, a mouse, a gamepad, consumer control (media keys), system control
+ * and a custom report descriptor, in CH32RVUsbDevice's shape (the same function names, report types and constants:
+ * CH32RVUsbDeviceTypes.h, in the core). Not here: NKRO (a 29-byte report) and the vendor data channel (SerialSoftUSB
+ * is that). Experimental.
  *
  *     #include <CH32RVSoftUsbDeviceHid.h>
  *     CH32RVSoftUsbDeviceHidKeyboard keyboard;      // declared: on SoftUsbDevice
@@ -35,6 +37,7 @@ protected:
      * bytes of it, after the one before has gone (up to timeoutMs). false: not configured, or the timeout. */
     bool sendInput(uint8_t length, uint32_t timeoutMs);
     uint8_t output() const { return _output; }
+    void setInputLength(uint8_t length) { _inputLength = length; }
 
 private:
     friend struct CH32RVSoftUsbHidCore;
@@ -104,5 +107,54 @@ public:
     bool releaseAll(uint32_t timeoutMs = 100);
 
 private:
+    uint8_t _report[8];
+};
+
+/* ---------------------------------------------------------- consumer control */
+/* Media keys: CH32RV_USB_DEVICE_CONSUMER_CONTROL_VOLUME_UP and other Consumer page usages (0..0x3FF). */
+class CH32RVSoftUsbDeviceHidConsumerControl : public CH32RVSoftUsbDeviceHidClass {
+public:
+    CH32RVSoftUsbDeviceHidConsumerControl();
+
+    bool press(uint16_t usage, uint32_t timeoutMs = 100);
+    bool release(uint32_t timeoutMs = 100);
+    bool click(uint16_t usage, uint32_t holdMs = 10);
+    bool sendUsage(uint16_t usage, uint32_t timeoutMs = 100);
+    uint16_t usage() const { return (uint16_t)(_report[0] | _report[1] << 8); }
+
+private:
+    uint8_t _report[2];
+};
+
+/* ---------------------------------------------------------- system control */
+/* CH32RV_USB_DEVICE_SYSTEM_CONTROL_POWER_OFF / _STANDBY / _WAKE_HOST. */
+class CH32RVSoftUsbDeviceHidSystemControl : public CH32RVSoftUsbDeviceHidClass {
+public:
+    CH32RVSoftUsbDeviceHidSystemControl();
+
+    bool press(uint8_t usage, uint32_t timeoutMs = 100);
+    bool release(uint32_t timeoutMs = 100);
+    bool click(uint8_t usage, uint32_t holdMs = 10);
+    /* false for a usage other than those three (0 releases). */
+    bool sendUsage(uint8_t usage, uint32_t timeoutMs = 100);
+    uint8_t usage() const { return _usage; }
+
+private:
+    uint8_t _usage = 0;
+    uint8_t _selector = 0;   /* the report: the usage as the descriptor's selector 1..3, 0 none */
+};
+
+/* ---------------------------------------------------------- custom */
+/* Your own report descriptor (kept in flash or RAM while the device runs), on an interface of its own. Input reports
+ * up to 8 bytes, the report ID included when the descriptor declares IDs. */
+class CH32RVSoftUsbDeviceHidCustom : public CH32RVSoftUsbDeviceHidClass {
+public:
+    CH32RVSoftUsbDeviceHidCustom(const uint8_t *reportDescriptor, uint16_t reportDescriptorLength);
+
+    /* `length` bytes of `data` as an input report, after `reportId` when it is not 0. false: more than 8 bytes. */
+    bool sendReport(const void *data, size_t length, uint8_t reportId = 0, uint32_t timeoutMs = 100);
+
+private:
+    CH32RVSoftUsbFunctionType _ownType;   /* its report descriptor: a type of its own */
     uint8_t _report[8];
 };

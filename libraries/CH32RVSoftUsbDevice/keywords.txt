@@ -29,3 +29,8 @@ protocol	KEYWORD2
 ready	KEYWORD2
 CH32RVSoftUsbDeviceConfig	KEYWORD1
 config	KEYWORD2
+CH32RVSoftUsbDeviceHidConsumerControl	KEYWORD1
+CH32RVSoftUsbDeviceHidSystemControl	KEYWORD1
+CH32RVSoftUsbDeviceHidCustom	KEYWORD1
+sendUsage	KEYWORD2
+usage	KEYWORD2

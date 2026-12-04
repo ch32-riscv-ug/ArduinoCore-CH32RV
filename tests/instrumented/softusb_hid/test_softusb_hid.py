@@ -1,5 +1,5 @@
-"""softusb-hid / softusb-mouse / softusb-gamepad: SerialSoftUSB and one HID class on the UIAPduino's software USB
-(libraries/CH32RVSoftUsbDevice; the sketch's build flag picks the class).
+"""softusb-hid / -mouse / -gamepad / -consumer / -system / -custom: SerialSoftUSB and one HID class on the UIAPduino's
+software USB (libraries/CH32RVSoftUsbDevice; the sketch's build flag picks the class).
 
 A composite of two HID interfaces: the serial (interface 0, EP1) and the class (interface 1, EP2). The host takes both
 interfaces from the kernel first, so nothing the class sends reaches this PC's input, and reads the class's endpoint
@@ -93,11 +93,15 @@ class Link:
         pytest.fail(f"no answer to {command!r} (got {line!r})")
 
 
-# The class's interface (bInterfaceSubClass, bInterfaceProtocol) -> its reports for the sketch's 'r', in order.
+# The class by its report descriptor's length (wDescriptorLength) -> its reports for the sketch's 'r', in order, and
+# its interface's (bInterfaceSubClass, bInterfaceProtocol).
 REPORTS = {
-    (1, 1): ["0000680000000000", "0000000000000000", "0100690000000000", "0000000000000000"],   # keyboard
-    (1, 2): ["0005fd01", "02000000", "00000000"],                                             # mouse
-    (0, 0): ["01fe03fc05fa1781", "0000000000000000"],                                         # gamepad
+    63: (["0000680000000000", "0000000000000000", "0100690000000000", "0000000000000000"], (1, 1)),   # keyboard
+    52: (["0005fd01", "02000000", "00000000"], (1, 2)),                                            # mouse
+    68: (["01fe03fc05fa1781", "0000000000000000"], (0, 0)),                                        # gamepad
+    23: (["ff03", "0000"], (0, 0)),                                                                # consumer control
+    21: (["03", "00"], (0, 0)),                                                                    # system control
+    25: (["0701020304"], (0, 0)),                                                                  # custom (ID 7)
 }
 
 
@@ -105,8 +109,12 @@ def test_softusb_hid(dut):
     dev = _find(time.monotonic() + 15)
     assert dev is not None, "no 2-interface USB device named softusb-test came within 15 s"
     itf = dev.get_active_configuration()[(1, 0)]
-    kind = (itf.bInterfaceSubClass, itf.bInterfaceProtocol)
-    assert kind in REPORTS, f"interface 1 is {kind}"
+    hid_desc = itf.extra_descriptors                 # the HID descriptor: its wDescriptorLength is bytes 7-8
+    length = hid_desc[7] | hid_desc[8] << 8
+    assert length in REPORTS, f"interface 1's report descriptor is {length} bytes"
+    expected, boot = REPORTS[length]
+    assert (itf.bInterfaceSubClass, itf.bInterfaceProtocol) == boot
+    kind = boot if boot != (0, 0) else length
     attached = [i for i in (1, 0) if dev.is_kernel_driver_active(i)]
     for i in attached:                           # the class first: off this PC's input before anything is sent
         dev.detach_kernel_driver(i)
@@ -130,11 +138,13 @@ def test_softusb_hid(dut):
         return [r.hex() for r in reports]
 
     try:
+        report = bytes(dev.ctrl_transfer(0x81, 0x06, 0x2200, 1, length, timeout=200))
+        assert len(report) == length, "GET_DESCRIPTOR(report) as long as the HID descriptor says"
         link = Link(dev)
         link.start()
-        assert take(b"r") == REPORTS[kind], "the reports, in order, each once"
-        size = len(REPORTS[kind][0]) // 2
-        assert bytes(dev.ctrl_transfer(0xA1, 0x01, 0x0100, 1, 8, timeout=200)) == bytes(size)   # GET_REPORT(input)
+        assert take(b"r") == expected, "the reports, in order, each once"
+        # GET_REPORT(input): the state as it stands - the last report
+        assert bytes(dev.ctrl_transfer(0xA1, 0x01, 0x0100, 1, 8, timeout=200)).hex() == expected[-1]
         leds = 0
         if kind == (1, 1):
             leds = 5

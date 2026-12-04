@@ -1,7 +1,7 @@
 # CH32RVSoftUsbDevice（実験的）
 
 USB の線を GPIO につないだ CH32V003 と CH32V00x（V002 / V004 / V005 / V006 / V007、M007）で、USB の低速デバイスを
-ソフトウェアで動かします。載せられるのは、シリアルの口（`SerialSoftUSB`）と、キーボード・マウス・ゲームパッドです。
+ソフトウェアで動かします。載せられるのは、シリアルの口（`SerialSoftUSB`）と、HID のクラス（キーボード・マウス・ゲームパッド・メディアキー・システム制御・自分の報告の記述子）です。
 どれもドライバーの要らない HID です。シリアルは [HID シリアル](../../docs/hid-serial.ja.md) で話し、PC 側は同梱の ch32rv の
 `monitor --source hid` が読みます。
 
@@ -92,7 +92,7 @@ SoftUsbDevice.begin(config);   // SerialSoftUSB を載せていても、こち�
 
 文字列は ASCII で、デバイスが動いている間残るもの（文字列の定数など）を渡します（`begin()` はポインタを持つ）。
 
-## HID のクラス（キーボード・マウス・ゲームパッド）
+## HID のクラス
 
 `#include <CH32RVSoftUsbDeviceHid.h>` で使います。関数の名前・報告の型・定数（`CH32RV_USB_HID_KEY_A`、
 `CH32RV_USB_DEVICE_MOD_LEFT_SHIFT`、`CH32RV_USB_DEVICE_KEYBOARD_LAYOUT_JA_JP` など）は CH32RVUsbDevice と同じで、
@@ -118,6 +118,9 @@ void loop()
 | `CH32RVSoftUsbDeviceHidKeyboard` | `sendReport`・`pressUsage`・`releaseUsage`・`releaseAll`・`tapUsage`・`pressKey`・`tapKey`・`write(text)`・`setLayout`・`ledState()` | boot キーボード（修飾 1・予約 1・キー 6 バイト）。BIOS でも使える |
 | `CH32RVSoftUsbDeviceHidMouse` | `sendReport`・`move`・`wheel`・`press`・`release`・`releaseAll`・`click`・`buttons()` | boot マウス＋ホイール（ボタン 5 つ） |
 | `CH32RVSoftUsbDeviceHidGamepad` | `sendReport`・`send(x, y, z, rz, rx, ry, hat, buttons)`・`releaseAll` | 6 軸・ハット・ボタン 12 個の 8 バイト |
+| `CH32RVSoftUsbDeviceHidConsumerControl` | `press`・`release`・`click`・`sendUsage`・`usage()` | メディアキー（Consumer のページの usage 0〜0x3FF、2 バイト） |
+| `CH32RVSoftUsbDeviceHidSystemControl` | `press`・`release`・`click`・`sendUsage`・`usage()` | 電源断・スタンバイ・起こす（`CH32RV_USB_DEVICE_SYSTEM_CONTROL_*`、1 バイト） |
+| `CH32RVSoftUsbDeviceHidCustom` | コンストラクタに報告の記述子、`sendReport(data, length, reportId = 0)` | 自分の記述子。報告 ID を含めて 8 バイトまで |
 
 共通: `protocol()`（1 は report、0 は boot。BIOS が選ぶ）、`ready()`（前の報告を host が取った）、`begin()`（何もしない。デバイスが
 始める）。
@@ -127,6 +130,8 @@ void loop()
   載るのは 2 つまでです: `SerialSoftUSB` とクラス 1 つ、またはクラス 2 つ。3 つ目に割り込みのエンドポイントがあると、
   `begin()` が false を返します。
 - 1 つの報告は 8 バイトまで（低速の 1 パケット）です。なのでゲームパッドのボタンは 12 個です（CH32RVUsbDevice は 32 個）。
+  CH32RVUsbDevice の NKRO（29 バイト）は入らないので、ありません。ベンダーのデータの口（`HidVendor`）は `SerialSoftUSB` が
+  その役です。
 - host が報告を取りに来るのは 8〜10 ms ごとです。送る関数は、前の報告が取られるまで `timeoutMs`（既定 100 ms）まで待ちます。
   取られないまま時間が来たか、まだ設定されていない（`SoftUsbDevice.configured()` が false）と false を返します。
 - `write()`・`tapKey()`・`pressKey()` の文字からキーへの変換は、キーボードの配列の表（1 つ約 1 KB の flash、名指しした配列だけ
@@ -147,6 +152,8 @@ USB の受信・送信のコード 584 B を含みます（スタックは別）
 | ゲームパッド | 6884 B | 848 B |
 | `SerialSoftUSB` ＋キーボード（`write(text)`） | 10396 B | 932 B |
 | キーボード＋マウス | 7172 B | 896 B |
+| メディアキー＋カスタム | 7140 B | 924 B |
+| システム制御 | 6880 B | 844 B |
 
 ## RAM と速さ（build_opt.h）
 

@@ -231,7 +231,16 @@ struct CH32RVSoftUsbCore {
         for (CH32RVSoftUsbDeviceFunction *i = first(); i; i = next(i)) {
             const CH32RVSoftUsbFunctionType &t = type(i);
             if (k < t.descriptorLength) {
-                return k == 2 ? number(i) : k == t.endpointOffset ? (uint8_t)(0x81u + number(i)) : t.descriptor[k];
+                if (k == 2) {
+                    return number(i);
+                }
+                if (k == t.endpointOffset) {
+                    return (uint8_t)(0x81u + number(i));
+                }
+                if (k - 16u < 2u && t.reportDescriptor) {
+                    return (uint8_t)(k == 16 ? t.reportDescriptorLength : t.reportDescriptorLength >> 8);
+                }
+                return t.descriptor[k];
             }
             k = (uint16_t)(k - t.descriptorLength);
         }

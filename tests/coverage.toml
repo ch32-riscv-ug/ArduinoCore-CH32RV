@@ -706,6 +706,21 @@ test = "softusb-gamepad"
 scope = "once"
 
 [[item]]
+id = "softusb-consumer"    # its consumer control (media keys) beside SerialSoftUSB
+test = "softusb-consumer"
+scope = "once"
+
+[[item]]
+id = "softusb-system"      # its system control beside SerialSoftUSB (Wake Host only)
+test = "softusb-system"
+scope = "once"
+
+[[item]]
+id = "softusb-custom"      # a custom report descriptor beside SerialSoftUSB (a report ID, the 8-byte limit)
+test = "softusb-custom"
+scope = "once"
+
+[[item]]
 id = "power"
 test = "power"
 scope = "once"

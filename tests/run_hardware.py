@@ -40,6 +40,9 @@ MODULES = {
     "softusb-hid": TESTS / "instrumented/softusb_hid/test_softusb_hid.py",
     "softusb-mouse": TESTS / "instrumented/softusb_hid/test_softusb_hid.py",
     "softusb-gamepad": TESTS / "instrumented/softusb_hid/test_softusb_hid.py",
+    "softusb-custom": TESTS / "instrumented/softusb_hid/test_softusb_hid.py",
+    "softusb-system": TESTS / "instrumented/softusb_hid/test_softusb_hid.py",
+    "softusb-consumer": TESTS / "instrumented/softusb_hid/test_softusb_hid.py",
     "power": TESTS / "instrumented/power/test_power_contract.py",
     "usb": TESTS / "instrumented/usb/test_usb_contract.py",
     "usb-classes": TESTS / "instrumented/usb/test_usb_classes_contract.py",
@@ -137,12 +140,16 @@ CASE_LIBRARIES = {"eth-libs": ("PubSubClient (2.8)", "ArduinoMqttClient (0.1.8)"
 CONSOLE_FLAGS = {"console-dmdata": "CONSOLE_DMDATA", "console-sdi": "CONSOLE_SDI",
                  "usb-peer-host-fs": "USB_HOST_FS", "usb-peer-host-net": "USB_HOST_NET",
                  "usb-peer-host-media": "USB_HOST_AUDIO", "softusb-mouse": "SOFTUSB_MOUSE",
-                 "softusb-gamepad": "SOFTUSB_GAMEPAD"}
+                 "softusb-gamepad": "SOFTUSB_GAMEPAD", "softusb-consumer": "SOFTUSB_CONSUMER",
+                 "softusb-system": "SOFTUSB_SYSTEM", "softusb-custom": "SOFTUSB_CUSTOM"}
 SKETCHES = {
     "softusb": TESTS / "sketch_support/softusb/softusb.ino",
     "softusb-hid": TESTS / "sketch_support/softusb_hid/softusb_hid.ino",
     "softusb-mouse": TESTS / "sketch_support/softusb_hid/softusb_hid.ino",
     "softusb-gamepad": TESTS / "sketch_support/softusb_hid/softusb_hid.ino",
+    "softusb-custom": TESTS / "sketch_support/softusb_hid/softusb_hid.ino",
+    "softusb-system": TESTS / "sketch_support/softusb_hid/softusb_hid.ino",
+    "softusb-consumer": TESTS / "sketch_support/softusb_hid/softusb_hid.ino",
     "usb": TESTS / "sketch_support/usb_contracts/usb_contracts.ino",
     "usb-upload": TESTS / "sketch_support/usb_contracts/usb_contracts.ino",
     "usb-classes": TESTS / "sketch_support/usb_classes/usb_classes.ino",

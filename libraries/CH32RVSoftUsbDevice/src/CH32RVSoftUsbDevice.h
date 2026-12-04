@@ -53,7 +53,8 @@ struct CH32RVSoftUsbFunctionType {
     uint8_t descriptorLength;
     /* Where in it its interrupt IN endpoint's bEndpointAddress is (the device puts in 0x80 | endpoint()), 0: none. */
     uint8_t endpointOffset;
-    /* The HID report descriptor (GET_DESCRIPTOR 0x22 to this interface), or nullptr. */
+    /* The HID report descriptor (GET_DESCRIPTOR 0x22 to this interface), or nullptr. With one, the HID descriptor
+     * follows the interface descriptor (bytes 9 to 17) and the device puts its length in wDescriptorLength (16, 17). */
     const uint8_t *reportDescriptor;
     uint16_t reportDescriptorLength;
     /* A request to this interface (the recipient interface, wIndex its number) other than GET_DESCRIPTOR: answer it

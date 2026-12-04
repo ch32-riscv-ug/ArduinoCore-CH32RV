@@ -396,7 +396,8 @@ def test_a_product_board_runs_flashing_and_its_own_cases():
                 record={"board": place.UIAPDUINO_BOARD, "supply": {"from": "probe"}})
     cases = place.choose_cases(uiap, items, caps)
     running = sorted(c for c, s in cases.items() if s == "run")
-    assert running == ["hid", "runtime", "softusb", "softusb-gamepad", "softusb-hid", "softusb-mouse"], running
+    assert running == ["hid", "runtime", "softusb", "softusb-consumer", "softusb-custom", "softusb-gamepad", "softusb-hid",
+                       "softusb-mouse", "softusb-system"], running
     assert cases["gpio"].startswith("skip: a product board")
 
 

@@ -1,7 +1,7 @@
 # CH32RVSoftUsbDevice (experimental)
 
 A low-speed USB device done in software on CH32V003 and the CH32V00x family (V002 / V004 / V005 / V006 / V007, M007)
-with the USB lines on GPIO. It carries a serial port (`SerialSoftUSB`) and a keyboard, a mouse and a gamepad, all HIDs
+with the USB lines on GPIO. It carries a serial port (`SerialSoftUSB`) and HID classes (keyboard, mouse, gamepad, media keys, system control, your own report descriptor), all HIDs
 that need no driver. The serial speaks [HID Serial](../../docs/hid-serial.md); the bundled ch32rv's
 `monitor --source hid` reads it.
 
@@ -97,7 +97,7 @@ SoftUsbDevice.begin(config);   // with SerialSoftUSB on it too, begin here
 The strings are ASCII and must last while the device runs (string constants and the like: `begin()` keeps the
 pointers).
 
-## HID classes (keyboard, mouse, gamepad)
+## HID classes
 
 `#include <CH32RVSoftUsbDeviceHid.h>`. The function names, the report types and the constants
 (`CH32RV_USB_HID_KEY_A`, `CH32RV_USB_DEVICE_MOD_LEFT_SHIFT`, `CH32RV_USB_DEVICE_KEYBOARD_LAYOUT_JA_JP` ...) are
@@ -123,6 +123,9 @@ void loop()
 | `CH32RVSoftUsbDeviceHidKeyboard` | `sendReport`, `pressUsage`, `releaseUsage`, `releaseAll`, `tapUsage`, `pressKey`, `tapKey`, `write(text)`, `setLayout`, `ledState()` | the boot keyboard (modifiers, reserved, 6 keys); a BIOS takes it |
 | `CH32RVSoftUsbDeviceHidMouse` | `sendReport`, `move`, `wheel`, `press`, `release`, `releaseAll`, `click`, `buttons()` | the boot mouse and a wheel (5 buttons) |
 | `CH32RVSoftUsbDeviceHidGamepad` | `sendReport`, `send(x, y, z, rz, rx, ry, hat, buttons)`, `releaseAll` | 6 axes, the hat, 12 buttons in 8 bytes |
+| `CH32RVSoftUsbDeviceHidConsumerControl` | `press`, `release`, `click`, `sendUsage`, `usage()` | media keys (Consumer page usages 0 to 0x3FF, 2 bytes) |
+| `CH32RVSoftUsbDeviceHidSystemControl` | `press`, `release`, `click`, `sendUsage`, `usage()` | power down, standby, wake (`CH32RV_USB_DEVICE_SYSTEM_CONTROL_*`, 1 byte) |
+| `CH32RVSoftUsbDeviceHidCustom` | the report descriptor to its constructor, `sendReport(data, length, reportId = 0)` | your own descriptor; up to 8 bytes, the report ID included |
 
 All of them: `protocol()` (1 report, 0 boot, which a BIOS chooses), `ready()` (the host has taken the last report),
 `begin()` (nothing to do: the device begins).
@@ -132,6 +135,8 @@ All of them: `protocol()` (1 report, 0 boot, which a BIOS chooses), `ready()` (t
   carries two of these functions: `SerialSoftUSB` and one class, or two classes. With a third that has an interrupt
   endpoint, `begin()` returns false.
 - A report is at most 8 bytes (one low-speed packet), so the gamepad has 12 buttons (CH32RVUsbDevice's has 32).
+  CH32RVUsbDevice's NKRO (29 bytes) does not fit and is not here; its vendor data channel (`HidVendor`) is what
+  `SerialSoftUSB` does.
 - The host takes a report every 8 to 10 ms. A send waits for the one before to be taken, up to `timeoutMs` (100 ms by
   default); it returns false at the timeout or while the device is not configured (`SoftUsbDevice.configured()`).
 - `write()`, `tapKey()` and `pressKey()` turn characters into keys with a keyboard layout (about 1 KB of flash each,
@@ -152,6 +157,8 @@ receive / send code in RAM included (the stack apart). A sketch with nothing on 
 | gamepad | 6884 B | 848 B |
 | `SerialSoftUSB` and a keyboard (`write(text)`) | 10396 B | 932 B |
 | keyboard and mouse | 7172 B | 896 B |
+| media keys and a custom one | 7140 B | 924 B |
+| system control | 6880 B | 844 B |
 
 ## RAM and speed (build_opt.h)
 

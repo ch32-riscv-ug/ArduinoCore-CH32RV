@@ -52,9 +52,24 @@ const uint8_t gamepad_report[] = {
     0x75, 0x01, 0x95, 0x0c, 0x81, 0x02,             /* 12 buttons */
     0xc0,
 };
+/* CH32RVUsbDevice's, without the report ID. */
+const uint8_t consumer_report[] = {
+    0x05, 0x0c, 0x09, 0x01, 0xa1, 0x01,             /* Consumer, Consumer Control */
+    0x15, 0x00, 0x26, 0xff, 0x03, 0x19, 0x00, 0x2a, 0xff, 0x03,
+    0x75, 0x10, 0x95, 0x01, 0x81, 0x00,
+    0xc0,
+};
+const uint8_t system_report[] = {
+    0x05, 0x01, 0x09, 0x80, 0xa1, 0x01,             /* Generic Desktop, System Control */
+    0x15, 0x01, 0x25, 0x03, 0x19, 0x81, 0x29, 0x83, /* selectors 1..3: System Power Down .. Wake Up */
+    0x75, 0x08, 0x95, 0x01, 0x81, 0x00,             /* 0 is no item */
+    0xc0,
+};
 const uint8_t keyboard_itf[25] = CH32RV_SOFTUSB_HID_ITF(1, 1, keyboard_report);
 const uint8_t mouse_itf[25] = CH32RV_SOFTUSB_HID_ITF(1, 2, mouse_report);
-const uint8_t gamepad_itf[25] = CH32RV_SOFTUSB_HID_ITF(0, 0, gamepad_report);
+/* No boot protocol: the gamepad's, consumer and system control's, a custom one's (wDescriptorLength is put in by the
+ * device from the type's). */
+const uint8_t plain_itf[25] = CH32RV_SOFTUSB_HID_ITF(0, 0, gamepad_report);
 
 }  // namespace
 
@@ -114,7 +129,9 @@ namespace {
      nullptr, CH32RVSoftUsbHidCore::reset}
 const CH32RVSoftUsbFunctionType keyboard_type = CH32RV_SOFTUSB_HID_TYPE(keyboard_itf, keyboard_report);
 const CH32RVSoftUsbFunctionType mouse_type = CH32RV_SOFTUSB_HID_TYPE(mouse_itf, mouse_report);
-const CH32RVSoftUsbFunctionType gamepad_type = CH32RV_SOFTUSB_HID_TYPE(gamepad_itf, gamepad_report);
+const CH32RVSoftUsbFunctionType gamepad_type = CH32RV_SOFTUSB_HID_TYPE(plain_itf, gamepad_report);
+const CH32RVSoftUsbFunctionType consumer_type = CH32RV_SOFTUSB_HID_TYPE(plain_itf, consumer_report);
+const CH32RVSoftUsbFunctionType system_type = CH32RV_SOFTUSB_HID_TYPE(plain_itf, system_report);
 }  // namespace
 
 CH32RVSoftUsbDeviceHidClass::CH32RVSoftUsbDeviceHidClass(const CH32RVSoftUsbFunctionType &type, const void *input,
@@ -322,4 +339,91 @@ bool CH32RVSoftUsbDeviceHidGamepad::sendReport(const CH32RVUsbDeviceGamepadRepor
 bool CH32RVSoftUsbDeviceHidGamepad::releaseAll(uint32_t timeoutMs)
 {
     return send(0, 0, 0, 0, 0, 0, CH32RV_USB_DEVICE_GAMEPAD_HAT_CENTER, 0, timeoutMs);
+}
+
+/* ---------------------------------------------------------- consumer control */
+CH32RVSoftUsbDeviceHidConsumerControl::CH32RVSoftUsbDeviceHidConsumerControl()
+    : CH32RVSoftUsbDeviceHidClass(consumer_type, _report, sizeof _report), _report{}
+{
+}
+
+bool CH32RVSoftUsbDeviceHidConsumerControl::sendUsage(uint16_t usage, uint32_t timeoutMs)
+{
+    _report[0] = (uint8_t)usage;
+    _report[1] = (uint8_t)(usage >> 8);
+    return sendInput(sizeof _report, timeoutMs);
+}
+
+bool CH32RVSoftUsbDeviceHidConsumerControl::press(uint16_t usage, uint32_t timeoutMs) { return sendUsage(usage, timeoutMs); }
+
+bool CH32RVSoftUsbDeviceHidConsumerControl::release(uint32_t timeoutMs) { return sendUsage(0, timeoutMs); }
+
+bool CH32RVSoftUsbDeviceHidConsumerControl::click(uint16_t usage, uint32_t holdMs)
+{
+    if (!press(usage)) {
+        return false;
+    }
+    delay(holdMs);
+    return release();
+}
+
+/* ---------------------------------------------------------- system control */
+CH32RVSoftUsbDeviceHidSystemControl::CH32RVSoftUsbDeviceHidSystemControl()
+    : CH32RVSoftUsbDeviceHidClass(system_type, &_selector, 1)
+{
+}
+
+bool CH32RVSoftUsbDeviceHidSystemControl::sendUsage(uint8_t usage, uint32_t timeoutMs)
+{
+    if (usage && (usage < CH32RV_USB_DEVICE_SYSTEM_CONTROL_POWER_OFF || usage > CH32RV_USB_DEVICE_SYSTEM_CONTROL_WAKE_HOST)) {
+        return false;
+    }
+    _usage = usage;
+    _selector = usage ? (uint8_t)(usage - CH32RV_USB_DEVICE_SYSTEM_CONTROL_POWER_OFF + 1) : 0;
+    return sendInput(1, timeoutMs);
+}
+
+bool CH32RVSoftUsbDeviceHidSystemControl::press(uint8_t usage, uint32_t timeoutMs) { return sendUsage(usage, timeoutMs); }
+
+bool CH32RVSoftUsbDeviceHidSystemControl::release(uint32_t timeoutMs) { return sendUsage(0, timeoutMs); }
+
+bool CH32RVSoftUsbDeviceHidSystemControl::click(uint8_t usage, uint32_t holdMs)
+{
+    if (!press(usage)) {
+        return false;
+    }
+    delay(holdMs);
+    return release();
+}
+
+/* ---------------------------------------------------------- custom */
+CH32RVSoftUsbDeviceHidCustom::CH32RVSoftUsbDeviceHidCustom(const uint8_t *reportDescriptor,
+                                                           uint16_t reportDescriptorLength)
+    : CH32RVSoftUsbDeviceHidClass(_ownType, _report, 0),
+      _ownType{plain_itf, sizeof plain_itf, ENDPOINT_OFFSET, reportDescriptor, reportDescriptorLength,
+               CH32RVSoftUsbHidCore::setup, CH32RVSoftUsbHidCore::out, nullptr, CH32RVSoftUsbHidCore::reset},
+      _report{}
+{
+}
+
+bool CH32RVSoftUsbDeviceHidCustom::sendReport(const void *data, size_t length, uint8_t reportId, uint32_t timeoutMs)
+{
+    const size_t n = length + (reportId ? 1u : 0u);
+    if (n > sizeof _report) {
+        return false;
+    }
+    /* Wait for the one before first: GET_REPORT reads the bytes as they stand. */
+    const uint32_t from = millis();
+    while (!ready()) {
+        if (!device().configured() || millis() - from >= timeoutMs) {
+            return false;
+        }
+    }
+    uint8_t *p = _report;
+    if (reportId) {
+        *p++ = reportId;
+    }
+    memcpy(p, data, length);
+    setInputLength((uint8_t)n);
+    return sendInput((uint8_t)n, timeoutMs);
 }

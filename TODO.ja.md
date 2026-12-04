@@ -280,9 +280,12 @@
       状態を新しく: HID シリアルの待ち行列、HID の protocol・LED）。SoftUsbEcho 8024 → 8316 B / 856 → 880 B。試験のケース
       softusb-mouse・softusb-gamepad（同じスケッチをビルドフラグで、boot マウスの 3 バイトも）を足して、softusb・softusb-hid と
       4 つとも PASS（softusb 1782 B/s）。試験のスケッチは製品名 "softusb-test" で、試験はその名前で探す。
-    - [ ] 残り: 報告 ID でまとめる共有の HID インターフェース（CH32RVUsbDevice の既定の形）は、報告 ID の 1 バイトでキーボードが
-      9 バイトになり低速の 1 パケットに入らないので作っていない。ConsumerControl・SystemControl・Custom・Vendor・NKRO も無い
-      （NKRO は 29 バイトで低速には入らない。Consumer・System・Custom は自分のインターフェースなら入る）。
+    - 済み（2026-12-04）: `HidConsumerControl`・`HidSystemControl`・`HidCustom`（自分のインターフェース。Custom は型の表を
+      オブジェクトに持つ）。HID の記述子の wDescriptorLength はデバイスが型の表から入れる（インターフェースの記述子を共有）。
+      試験のケース softusb-consumer・-system・-custom（送るのは害の無い値だけ: 予約の usage、Wake Host、ベンダーのページ）を
+      足し、HID の 6 ケースと softusb が PASS。
+    - 作らないと決めた: 報告 ID でまとめる共有の HID インターフェース（CH32RVUsbDevice の既定の形）は、報告 ID の 1 バイトで
+      キーボードが 9 バイトになり低速の 1 パケットに入らない。NKRO は 29 バイト。`HidVendor` は SerialSoftUSB が同じ役。
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム
     （SerialDMSeq と同じ S / A / D / SYN、byte2 = 受けの空き、中身 59、CRC-16）。echo 20000 バイトが一致、約 940 B/s。2026-12-02 の
     汎用化（2026-12-02）: V003・V002・V004・V005・V006・V007・M007 の 48 MHz、同じポートの 0〜7 の 2 本（setPins）。コアの EXTI の
