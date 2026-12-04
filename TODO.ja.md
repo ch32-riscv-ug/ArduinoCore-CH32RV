@@ -1269,7 +1269,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   - Erase All（`ch32rv erase --all`）では外も消える（V203C8T6、2026-12-04）。
   - 定数を置く `CH32RV_FLASH_FAR_CONST` を入れた（2026-12-04）: 8 KB の表を V203RBT6 の 0x20000 に置き、WCH-Link で書いて
     スケッチが食い違い 0 で読めた（同梱の 0.50.0 も、[ch32rv] の 164d42e も WCH-Link では書ける）。OEP の経路は [ch32rv] の 164d42e
-    で窓が広がる。OEP（V203C8T6）でも、[oep] の修正版のプローブ（遅い lw の後の read_block の fault を直したもの）と 164d42e で、
+    で窓が広がる。OEP（V203C8T6）でも、[oep] の修正版のプローブ（遅い lw の後の read_block の fault を直したもの。0.0.67+9f2c41b、ほかのプローブは 537a414 のまま）と 164d42e で、
     外側の 8 KB を含む像が verified で書け、スケッチが食い違い 0 で読めた（同梱の 0.50.0 は「outside the flash window」で断る）。
     同梱の ch32rv と OEP のファームが上がったら、文書の「OEP では新しい ch32rv が要る」を外す。
   - 残り: 
