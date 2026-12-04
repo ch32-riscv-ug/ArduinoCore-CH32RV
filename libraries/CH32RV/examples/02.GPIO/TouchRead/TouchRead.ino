@@ -7,13 +7,17 @@
 
 static const uint8_t PAD = A0;     // en: any analog pin / ja: アナログ端子ならどれでも
 
-/* en: How far from the untouched reading counts as a touch. The count moves with the pad's size and the
- *     finger; raise it if the line flickers, lower it if a touch is missed.
- * ja: 触れていないときの値からどれだけ離れたら「触れた」とするか。パッドの大きさと指で変わる。
- *     表示がちらつくなら上げ、触れても反応しないなら下げる。 */
-static const uint16_t THRESHOLD = 150;
+/* en: A touch raises the value (every series); one more than an eighth of the untouched value above it counts.
+ *     The scale differs by series (TouchKey 0-4095, V003 0-16368, V002 / V004 / V005 0-65520), the share does
+ *     not: a finger moved it by 30-70 % of the untouched value, noise by under 3 % (X035, V003, 2026-12-04).
+ *     Raise the share's divisor if a light touch is missed, lower it if the line flickers.
+ * ja: 触ると値が上がる（どの系列も）。触れていないときの値の1/8を超えて上がったら「触れた」とする。
+ *     値の範囲は系列で違う（TouchKey 0〜4095、V003 0〜16368、V002 / V004 / V005 0〜65520）が、割合は同じ:
+ *     指で触れていないときの値の30〜70 %動き、揺れは3 %未満だった（X035、V003、2026-12-04）。
+ *     軽く触れて反応しないなら割る数を上げ、表示がちらつくなら下げる。 */
+static const uint16_t THRESHOLD_DIVISOR = 8;
 
-static uint16_t baseline;
+static uint16_t baseline, threshold;
 static bool touched;
 
 void setup()
@@ -27,6 +31,7 @@ void setup()
         delay(30);
     }
     baseline = (uint16_t)(sum / 16);
+    threshold = baseline / THRESHOLD_DIVISOR;
     if (baseline == 0) {
         Serial.println("No TouchKey on this series or this pin");
         return;
@@ -41,8 +46,7 @@ void loop()
         return;
     }
     const uint16_t v = touchRead(PAD);
-    const uint16_t diff = v > baseline ? v - baseline : baseline - v;
-    const bool now = diff > THRESHOLD;
+    const bool now = (uint32_t)v > (uint32_t)baseline + threshold;
     if (now != touched) {
         touched = now;
         Serial.print(now ? "touched   " : "released  ");

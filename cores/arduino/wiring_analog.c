@@ -416,7 +416,7 @@ CH32RV_ADC_ENTRY float analogReadTemp(void)
 /* TouchKey on ADC1 (the EVTs' TOUCHKEY examples): CTLR1 bit 24 turns the
  * channel's conversion into a charge (IDATAR1, 0x3C: the charging time, in
  * ADC clocks) and a discharge (RDATAR written: the discharging time; read:
- * the count). V20x / V30x add bit 26, the buffer. Measured on the bench
+ * the count; touchRead() returns full scale less it). V20x / V30x add bit 26, the buffer. Measured on the bench
  * 2026-10-28 (X035, V006, V203, V307): only with the shortest sample time
  * and EXTTRIG off for the conversion - analogRead()'s longest sample time
  * read 4095 or 0 - and the count grows with the charging time, so the
@@ -562,11 +562,15 @@ CH32RV_ADC_ENTRY uint16_t touchRead(uint8_t pin)
     CH32RV_ADC_RDATAR_AT(base) = CH32RV_TKEY_DISCHARGE;   /* starts it */
     while ((CH32RV_ADC_STATR_AT(base) & CH32RV_ADC_STATR_EOC) == 0u) {
     }
-    const uint16_t count = (uint16_t)CH32RV_ADC_RDATAR_AT(base);
+    const uint32_t full = (1u << CH32RV_ADC_BITS) - 1u;
+    const uint32_t count = CH32RV_ADC_RDATAR_AT(base) & full;
     CH32RV_ADC_CTLR1_AT(base) &= ~CH32RV_TKEY_CTLR1;      /* analogRead() again */
     CH32RV_ADC_CTLR2_AT(base) = saved_ctlr2;
     *samptr = saved_smp;
-    return count;
+    /* Turned over, so that a finger raises it as on V002-V005: a firm touch
+     * lowers the count itself by about 30 % of full scale (CH32X035F8U6,
+     * 2026-12-04; a finger coming close or leaving raised it by up to 10 %). */
+    return (uint16_t)(full - count);
 #elif defined(CH32RV_TOUCH_SLOPE) && defined(NUM_ANALOG_INPUTS)
     uint8_t index = 0;
     const uint32_t channel = ch32rv_adc_prepare((pin_size_t)pin, &index);   /* the pad: an analog input */
