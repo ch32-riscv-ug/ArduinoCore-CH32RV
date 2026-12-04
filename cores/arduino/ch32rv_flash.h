@@ -80,7 +80,9 @@
 /* The same in the code flash past the zero-wait part, where a part has one
  * that this core knows - CH32RV_FLASH_FAR_SIZE bytes (the build's define, 0
  * elsewhere): on CH32V203, 160K past the 64K of V203C8 / F8 / G8 / K8, 192K
- * past the 32K of V203C6 / F6 / G6 / K6, 352K past the 128K of V203RB.
+ * past the 32K of V203C6 / F6 / G6 / K6, 352K past the 128K of V203RB; on
+ * the Flash / RAM Split parts of V303 / V305 / V307 / V317, 480K less the
+ * split's flash (224K with the factory 256K).
  * Reads there are slower (V203C8T6, 2026-12-04: data about 6x, 9.3 HCLK a
  * word against 1.5; code about 36x, so it holds data only); writes and
  * erases go through the same functions below (a 256-byte unit in about

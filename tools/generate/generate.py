@@ -502,6 +502,11 @@ def ramsplit_menu(board: str, series: str) -> list[str]:
         lines.append(f"{pfx}.build.ramsplit_ld={key}")
         lines.append(f"{pfx}.upload.maximum_size={flash * 1024}")
         lines.append(f"{pfx}.upload.maximum_data_size={ram * 1024}")
+        if series not in ("CH32V407", "CH32V467"):
+            # The 480K die (V303/V305/V307/V317 RC / VC / WC / SC): the code flash past the split's zero-wait part
+            # (FLASH_FAR, CH32RV_FLASH_FAR_STORE). CH32V307VCT6 erased and programmed to 0x08077FFF from a sketch, a
+            # store at 0x08078000 faults (2026-12-04).
+            lines.append(f"{pfx}.build.flash_far_size={(480 - flash) * 1024}")
         lines.append(f"{pfx}.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER={user:#04x}u -DCH32RV_RAMSPLIT_MASK={mask:#04x}u"
                      f" -DCH32RV_RAMSPLIT_RAM_KB={ram}")
     return lines
@@ -6152,18 +6157,20 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
 
     loadcode = LOADCODE_RAM.get(cfg["family"])
 
-    def far_bytes(flash: int) -> int:
+    def far_bytes(flash: int, split: bool = False) -> int:
         """The code flash past the zero-wait part this build links (FLASH_FAR, CH32RV_FLASH_FAR_STORE): what the
         datasheet's note gives (CH32V20x_30xDS0, the product table's note 1: 480K - R0WAIT on V203RB, 224K - R0WAIT
         on the other V203s), read and written from a sketch on V203C8T6 and read to its end on V203RBT6
         (2026-12-04). 0 elsewhere for now."""
         if series == "CH32V203":
             return (480 if flash == 128 * 1024 else 224) * 1024 - flash
+        if split and series in ("CH32V303", "CH32V305", "CH32V307", "CH32V317"):
+            return 480 * 1024 - flash    # the Flash / RAM Split parts' die (ramsplit_menu)
         return 0
 
-    def ld_for(flash: int, sram: int) -> str:
+    def ld_for(flash: int, sram: int, split: bool = False) -> str:
         name = f"{series.lower()}_{kb(flash)}k_{kb(sram)}k.ld"
-        far = far_bytes(flash)
+        far = far_bytes(flash, split)
         far_line = (f"    FLASH_FAR (r) : ORIGIN = 0x{flash:08x}, LENGTH = {far}\n")
         if name not in ld_files:
             if loadcode:
@@ -6225,7 +6232,7 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
         if split:
             # The menu's split: every one of its linker scripts exists for this series.
             for _, _, f_kb, r_kb, _, _ in ramsplit_entries(series):
-                ld_for(f_kb * 1024, r_kb * 1024)
+                ld_for(f_kb * 1024, r_kb * 1024, split=True)
             lines.append(f"{pfx}.build.ldscript={series.lower()}_{{build.ramsplit_ld}}.ld")
             lines.append(f"{pfx}.build.ramsplit_defines={{build.ramsplit_user}}")
         else:
