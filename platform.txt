@@ -101,6 +101,9 @@ build.stackcheck_defines=
 # The Clock Source menu (boards.txt): the crystal's setting on; empty: HSI.
 build.clock_src_defines=
 build.rtc_defines=
+# The code flash past the zero-wait part (CH32RV_FLASH_FAR_SIZE, CH32RV_FLASH_FAR_STORE in ch32rv_flash.h): the
+# generator sets it where the part has one the core knows (FLASH_FAR in the linker script).
+build.flash_far_size=0
 # The Flash / RAM split menu (boards.txt) on the parts that have it (CH32V303/V307/V317 RC, VC, WC, SC);
 # empty: the linker script's split is the chip's own and nothing is checked (ch32rv_option_user.c).
 build.ramsplit_defines=
@@ -126,7 +129,7 @@ compiler.vector_defines=-DCH32RV_IRQNS=irqn_{build.vector_variant}.h -DCH32RV_EX
 # log_v() are compiled in (cores/arduino/ch32rv_log.h). None unless a board
 # menu says otherwise.
 build.code_debug=0
-compiler.defines=-DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} -DCH32RV_SERIES_{build.series} -DCH32RV_PART_{build.part} -DCH32RV_SERIES_ID={build.series} -DCH32RV_PART_ID={build.part} -DCH32RV_FLASH_SIZE={upload.maximum_size} -DCH32RV_RAM_SIZE={upload.maximum_data_size} {compiler.version_defines} -DCORE_DEBUG_LEVEL={build.code_debug}
+compiler.defines=-DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} -DCH32RV_SERIES_{build.series} -DCH32RV_PART_{build.part} -DCH32RV_SERIES_ID={build.series} -DCH32RV_PART_ID={build.part} -DCH32RV_FLASH_SIZE={upload.maximum_size} -DCH32RV_FLASH_FAR_SIZE={build.flash_far_size} -DCH32RV_RAM_SIZE={upload.maximum_data_size} {compiler.version_defines} -DCORE_DEBUG_LEVEL={build.code_debug}
 # The platform version as numbers, for `#if CH32RV_VERSION >= CH32RV_VERSION_VAL(0, 1, 0)`
 # (cores/arduino/ch32rv_version.h). Written from `version=` above by
 # tools/index/gen_index.py, which the release workflow runs before it commits

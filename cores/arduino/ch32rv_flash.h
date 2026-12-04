@@ -77,6 +77,30 @@
     __attribute__((section(".ch32rv_store"), aligned(CH32RV_FLASH_ERASE_SIZE))) uint8_t               \
         name[((size) + CH32RV_FLASH_ERASE_SIZE - 1u) / CH32RV_FLASH_ERASE_SIZE * CH32RV_FLASH_ERASE_SIZE]
 
+/* The same in the code flash past the zero-wait part, where a part has one
+ * that this core knows - CH32RV_FLASH_FAR_SIZE bytes (the build's define, 0
+ * elsewhere): on CH32V203, 160K past the 64K of V203C8 / F8 / G8 / K8, 192K
+ * past the 32K of V203C6 / F6 / G6 / K6, 352K past the 128K of V203RB.
+ * Reads there are slower (V203C8T6, 2026-12-04: data about 6x, 9.3 HCLK a
+ * word against 1.5; code about 36x, so it holds data only); writes and
+ * erases go through the same functions below (a 256-byte unit in about
+ * 11 ms). Not part of the uploaded image. More than there is stops the
+ * build; ch32rv_flash_far_size() says the same at run time. */
+#ifndef CH32RV_FLASH_FAR_SIZE
+#define CH32RV_FLASH_FAR_SIZE 0
+#endif
+#ifdef __cplusplus
+#define CH32RV_FLASH_STATIC_ASSERT static_assert
+#else
+#define CH32RV_FLASH_STATIC_ASSERT _Static_assert
+#endif
+#define CH32RV_FLASH_FAR_STORE(name, size)                                                              \
+    CH32RV_FLASH_STATIC_ASSERT((size) <= CH32RV_FLASH_FAR_SIZE,                                         \
+                               "CH32RV_FLASH_FAR_STORE: more than this part's flash past the zero-wait " \
+                               "part (CH32RV_FLASH_FAR_SIZE; 0 where the core knows of none)");          \
+    __attribute__((section(".ch32rv_far_store"), aligned(CH32RV_FLASH_ERASE_SIZE))) uint8_t           \
+        name[((size) + CH32RV_FLASH_ERASE_SIZE - 1u) / CH32RV_FLASH_ERASE_SIZE * CH32RV_FLASH_ERASE_SIZE]
+
 #define CH32RV_FLASH_OFFSET(p) ((uint32_t)(uintptr_t)(p))
 
 #ifdef __cplusplus
@@ -87,6 +111,9 @@ extern "C" {
  * FLASH_CFGR0.DBMODE gives), and its erase unit. */
 uint32_t ch32rv_flash_size(void);
 uint32_t ch32rv_flash_erase_size(void);
+/* The code flash past the zero-wait part, from offset ch32rv_flash_size()
+ * (CH32RV_FLASH_FAR_STORE); 0 where the core knows of none. */
+uint32_t ch32rv_flash_far_size(void);
 
 /* Erase [offset, offset + length): multiples of the erase unit. */
 bool ch32rv_flash_erase(uint32_t offset, uint32_t length);

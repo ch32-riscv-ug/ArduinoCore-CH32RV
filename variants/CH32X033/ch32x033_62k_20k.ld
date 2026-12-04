@@ -6,6 +6,7 @@ ENTRY( _start )
 MEMORY
 {
     FLASH (rx) : ORIGIN = 0x00000000, LENGTH = 63488
+    FLASH_FAR (r) : ORIGIN = 0x0000f800, LENGTH = 0
     RAM (xrw)  : ORIGIN = 0x20000000, LENGTH = 20480
 }
 

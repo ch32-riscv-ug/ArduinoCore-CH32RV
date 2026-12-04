@@ -6152,8 +6152,19 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
 
     loadcode = LOADCODE_RAM.get(cfg["family"])
 
+    def far_bytes(flash: int) -> int:
+        """The code flash past the zero-wait part this build links (FLASH_FAR, CH32RV_FLASH_FAR_STORE): what the
+        datasheet's note gives (CH32V20x_30xDS0, the product table's note 1: 480K - R0WAIT on V203RB, 224K - R0WAIT
+        on the other V203s), read and written from a sketch on V203C8T6 and read to its end on V203RBT6
+        (2026-12-04). 0 elsewhere for now."""
+        if series == "CH32V203":
+            return (480 if flash == 128 * 1024 else 224) * 1024 - flash
+        return 0
+
     def ld_for(flash: int, sram: int) -> str:
         name = f"{series.lower()}_{kb(flash)}k_{kb(sram)}k.ld"
+        far = far_bytes(flash)
+        far_line = (f"    FLASH_FAR (r) : ORIGIN = 0x{flash:08x}, LENGTH = {far}\n")
         if name not in ld_files:
             if loadcode:
                 origin, length = loadcode
@@ -6163,6 +6174,7 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
                     + f" * 0x{origin:08x} holds the code and the data (CH32RV_LOADCODE) */\n"
                     + "ENTRY( _start )\n\nMEMORY\n{\n"
                     + f"    FLASH (rx) : ORIGIN = 0x00000000, LENGTH = {flash}\n"
+                    + far_line
                     + f"    RAM (xrw)  : ORIGIN = 0x{origin:08x}, LENGTH = {length}\n"
                     + "".join(f"    {name} (xrw) : ORIGIN = 0x{o:08x}, LENGTH = {n}\n"
                               for name, o, n in LOADCODE_TCM.get(cfg["family"], ()))
@@ -6173,6 +6185,7 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
                     + f"/* FLASH {kb(flash)}K, SRAM {kb(sram)}K */\n"
                     + "ENTRY( _start )\n\nMEMORY\n{\n"
                     + f"    FLASH (rx) : ORIGIN = 0x00000000, LENGTH = {flash}\n"
+                    + far_line
                     + f"    RAM (xrw)  : ORIGIN = 0x20000000, LENGTH = {sram}\n"
                     + "}\n\nINCLUDE sections.ld\n")
         return name
@@ -6217,6 +6230,8 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
             lines.append(f"{pfx}.build.ramsplit_defines={{build.ramsplit_user}}")
         else:
             lines.append(f"{pfx}.build.ldscript={ld_for(flash, sram)}")
+            if far_bytes(flash):
+                lines.append(f"{pfx}.build.flash_far_size={far_bytes(flash)}")
             max_code, max_data = limits(flash, sram)
             lines.append(f"{pfx}.upload.maximum_size={max_code}")
             lines.append(f"{pfx}.upload.maximum_data_size={max_data}")

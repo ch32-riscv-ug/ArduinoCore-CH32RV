@@ -55,6 +55,13 @@ def test_flash_contract(dut, record_property):
     m = ask(dut, "boot", rb"BOOT (\d) (\d+)")
     assert m.group(1) == b"1" and int(m.group(2)) == value, "the saved value did not survive the reset"
 
+    # flash.far: the flash past the zero-wait part, where the part has one
+    m = ask(dut, "far", rb"FAR (\d+) (\d+) ([0-9A-F]+)", timeout=30)
+    far, steps, failed = int(m.group(1)), int(m.group(2)), int(m.group(3), 16)
+    record_property("far_size", far)
+    if far:
+        assert steps == 8 and failed == 0, f"far steps failed (bitmap, see flash.ino): {failed:x}"
+
     # flash.time
     m = ask(dut, "time", rb"TIME (\d+) (\d+) (\d+)", timeout=15)
     us, ms, micros = map(int, m.groups())

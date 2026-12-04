@@ -16,6 +16,8 @@ PROVIDE( _stack_size = __stack_size );
 
 PROVIDE( _ch32rv_flash_origin = ORIGIN(FLASH) );
 PROVIDE( _ch32rv_flash_length = LENGTH(FLASH) );
+PROVIDE( _ch32rv_flash_far_origin = ORIGIN(FLASH_FAR) );
+PROVIDE( _ch32rv_flash_far_length = LENGTH(FLASH_FAR) );
 
 SECTIONS
 {
@@ -113,6 +115,17 @@ SECTIONS
         *(.ch32rv_store*)
         PROVIDE( _ch32rv_store_end = . );
     } >FLASH
+
+    /* Storage in the code flash past the zero-wait part (CH32RV_FLASH_FAR_STORE,
+     * ch32rv_flash.h): FLASH_FAR, LENGTH 0 where the part has none or it is
+     * not described yet, so a sketch that uses it there fails the link. Read
+     * slower than FLASH (about 6x on V203), never part of the image. */
+    .ch32rv_far_store (NOLOAD) :
+    {
+        PROVIDE( _ch32rv_far_store_start = . );
+        *(.ch32rv_far_store*)
+        PROVIDE( _ch32rv_far_store_end = . );
+    } >FLASH_FAR
 }
 
 ASSERT(_start == ORIGIN(FLASH), "_start must be at the reset address")

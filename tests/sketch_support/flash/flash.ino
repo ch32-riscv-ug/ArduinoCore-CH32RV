@@ -8,6 +8,11 @@
  *   save <value>   SAVE <0/1>: <value> into the kept store, rewrite_page()
  *   restart        CH32RV.restart(); then
  *   boot           BOOT <0/1> <value>: what setup() found in the kept store
+ *   far            FAR <far size> <steps> <failed-step bitmap, hex>: the flash
+ *                  past the zero-wait part (CH32RV_FLASH_FAR_STORE; FAR 0 0 0
+ *                  where the part has none): rewrite_page(), erase() + write()
+ *                  of its last two units, read back, and a unit past its end
+ *                  refused
  *   time           TIME <us> <millis advance> <micros advance>: one rewrite_page()
  *                  timed by the SysTick counter with interrupts off, then the
  *                  clock's advance across one with them on */
@@ -30,6 +35,11 @@
 
 CH32RV_FLASH_STORE(scratch, 2 * CH32RV_FLASH_ERASE_SIZE);
 CH32RV_FLASH_STORE(kept, CH32RV_FLASH_ERASE_SIZE);
+
+#if CH32RV_FLASH_FAR_SIZE
+/* The last units of the far area, where its end is (the store is linked at its start). */
+CH32RV_FLASH_FAR_STORE(farArea, CH32RV_FLASH_FAR_SIZE);
+#endif
 
 static uint32_t buf[WW + 1];
 static bool bootFound;
@@ -196,6 +206,34 @@ void loop()
             CONSOLE.print(bootFound ? 1 : 0);
             CONSOLE.print(' ');
             CONSOLE.println((unsigned long)bootValue);
+        } else if (strcmp(line, "far") == 0) {
+#if CH32RV_FLASH_FAR_SIZE
+            uint32_t failed = 0, n = 0;
+            const uint32_t end = CH32RV_FLASH_OFFSET(farArea) + sizeof farArea;
+            const uint32_t last = end - CH32RV_FLASH_ERASE_SIZE, before = last - CH32RV_FLASH_ERASE_SIZE;
+            for (uint32_t i = 0; i < WW; i++) {
+                buf[i] = 0x5A000000u ^ (i * 0x01010101u) ^ (uint32_t)micros();
+            }
+            /* 0: rewrite_page() of the last unit; 1: it reads back */
+            failed |= (uint32_t)!ch32rv_flash_rewrite_page(last, buf) << n++;
+            failed |= (uint32_t)(memcmp((const void *)(uintptr_t)last, buf, CH32RV_FLASH_WRITE_SIZE) != 0) << n++;
+            /* 2: erase() of the one before; 3: it reads erased; 4: write(); 5: it reads back */
+            failed |= (uint32_t)!ch32rv_flash_erase(before, CH32RV_FLASH_ERASE_SIZE) << n++;
+            failed |= (uint32_t)(*(const volatile uint32_t *)(uintptr_t)before != CH32RV_FLASH_ERASED_WORD) << n++;
+            failed |= (uint32_t)!ch32rv_flash_write(before, buf, CH32RV_FLASH_WRITE_SIZE) << n++;
+            failed |= (uint32_t)(memcmp((const void *)(uintptr_t)before, buf, CH32RV_FLASH_WRITE_SIZE) != 0) << n++;
+            /* 6: the unit past the end refused; 7: the reported size is the build's */
+            failed |= (uint32_t)ch32rv_flash_erase_page(end) << n++;
+            failed |= (uint32_t)(ch32rv_flash_far_size() != CH32RV_FLASH_FAR_SIZE) << n++;
+            CONSOLE.print("FAR ");
+            CONSOLE.print((unsigned long)CH32RV_FLASH_FAR_SIZE);
+            CONSOLE.print(' ');
+            CONSOLE.print((unsigned long)n);
+            CONSOLE.print(' ');
+            CONSOLE.println((unsigned long)failed, HEX);
+#else
+            CONSOLE.println("FAR 0 0 0");
+#endif
         } else if (strcmp(line, "time") == 0) {
             timeOne();
         } else if (line[0]) {

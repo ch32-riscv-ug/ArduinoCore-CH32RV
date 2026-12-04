@@ -40,6 +40,8 @@ CH32RV_FLASH_WRITE_SIZE     // 書く単位(ページ)
 CH32RV_FLASH_ERASED_WORD    // 消したあとの 1 語の値
 CH32RV_FLASH_STORE(name, size);   // フラッシュの末尾に size バイト(消す単位に切り上げ)を確保する
 CH32RV_FLASH_OFFSET(p)            // 確保した領域の番地を、関数に渡すオフセットにする
+CH32RV_FLASH_FAR_STORE(name, size);   // zero-wait の外のフラッシュに確保する（V203 だけ。下の節）
+CH32RV_FLASH_FAR_SIZE                 // その大きさ（ビルドの定義。無い系列は 0）
 
 bool ch32rv_flash_erase(uint32_t offset, uint32_t length);                 // 範囲を消す
 bool ch32rv_flash_write(uint32_t offset, const void *data, uint32_t length); // 消した範囲に書く
@@ -48,6 +50,7 @@ bool ch32rv_flash_write_page(uint32_t offset, const uint32_t *data);       // 1 
 bool ch32rv_flash_rewrite_page(uint32_t offset, const uint32_t *data);     // 1 単位を消して、先頭の 1 ページを書く
 uint32_t ch32rv_flash_size(void);
 uint32_t ch32rv_flash_erase_size(void);
+uint32_t ch32rv_flash_far_size(void);      // zero-wait の外の大きさ（無い系列は 0）
 ```
 
 - **確保:** `CH32RV_FLASH_STORE(store, 2 * CH32RV_FLASH_ERASE_SIZE);` と書くと、リンカーが `store` をフラッシュの末尾に置きます。書き込むイメージには入りません。コードと重なればリンクで止まります。
@@ -119,11 +122,44 @@ uint32_t ch32rv_flash_erase_size(void);
   - 書いたあとに読み直して比べる：+32 B。
   - 割り込みを止める処理は、勧めません。止めても、正しく書けるかは変わりませんでした。`millis()` が余計に遅れるだけでした。
 
+## zero-wait の外のフラッシュ（CH32V203）
+
+CH32V203 のフラッシュは、型番の表の容量（zero-wait の部分）の先にも続いています（データシートの表の注 1: V203RB は
+480K − zero-wait、ほかの V203 は 224K − zero-wait）。コアのリンクと書き込みは zero-wait の部分だけを使うので、その先を
+`CH32RV_FLASH_FAR_STORE` で保存の領域にできます。
+
+| 型番 | zero-wait（リンクする部分） | その先（`CH32RV_FLASH_FAR_SIZE`） |
+|---|---|---|
+| V203C6 / F6 / G6 / K6（と `ANY`） | 32 KB | 192 KB |
+| V203C8 / F8 / G8 / K8 | 64 KB | 160 KB |
+| V203RB | 128 KB | 352 KB |
+
+```c
+#include <ch32rv_flash.h>
+CH32RV_FLASH_FAR_STORE(log, 64 * 1024);   // zero-wait の外の先頭に 64 KB
+ch32rv_flash_rewrite_page(CH32RV_FLASH_OFFSET(log) + off, unit);   // 書き方は CH32RV_FLASH_STORE と同じ
+```
+
+- **使える関数:** 上の関数がそのまま使えます（オフセットの範囲が、zero-wait の外の終わりまで広がる）。
+- **大きさの確かめ:** 型番の大きさより多く取ると、ビルドが止まります（`static_assert`）。外の無い系列では 0 なので、どの大きさでも止まります。
+- **読む速さ:** zero-wait の部分より遅いです。V203C8T6 で測ると、データは 1 語 9.3 クロック（zero-wait は 1.5、約 6 倍）、
+  そこに置いたコードの実行は約 36 倍遅くなりました。クロックを下げても、クロックの数は同じでした（144・96・48・8 MHz）。
+  データ（記録、表、フォントの置き場など）に向き、コードには向きません。
+- **書く速さ:** 256 バイトの単位 1 つを消して書くのに約 11 ms（V203C8T6）、約 19 ms（V203RBT6）。
+- **書き込み直し:** スケッチを書き込み直しても消えません。WCH-Link・OEP の書き込みは zero-wait の部分しか触らないためで、
+  V203C8T6 で、書き込みを何回かした後も中身が残っていました。Erase All を選んだときに消えるかは、まだ確かめていません。
+- **最初の中身:** 書き込むイメージには入らないので、中身はスケッチが動いてから書きます（定数の表を最初から置く形は、ch32rv の
+  書き込みが zero-wait の外を書けないので、まだできません）。
+- **V203RB:** zero-wait の大きさをオプションバイトで 128 / 144 / 160 KB から選べます。このコアは 128 KB でリンクします。ほかの値に
+  しても、領域はフラッシュのままなので使えます（その分の読み出しが速くなるだけ）。
+- **ほかの系列:** V208・V30x・V205 などにも同じような領域があるかは、まだ確かめていません（今は 0）。
+
 ## 確かめたこと
 
 2026-10-28、ベンチの 12 系列（V003、V006、M030、V103、X035、L103、V205、V203、V307、V407、X315、H417）で確かめました。
 
 - **全部の関数：** 消す、書く、消して書く、2 単位をまとめて消す、境界にそろっていないデータから書く、を確かめました。
+- **zero-wait の外（2026-12-04）：** V203C8T6 と V203RBT6 で、外の終わりの 2 単位を消して書き、読み戻し、外の終わりの先を断ることを確かめました（ベンチの flash のケース）。V203C8T6 では外の 160 KB を端まで書き、リセットのあとも残りました。
 - **断ること：** 範囲の外、単位にそろっていない、長さ 0、プログラム自身、の 4 つです。
 - **2 つの例：** 保存して、リセットのあとに読み戻せました。
 - **電源断（例 FlashSettingsTwoBanks の形）：** V003、V203、X035 で 130 回、保存の最中に電源を切りました。そのうち 75 回は書いている途中で切れましたが、すべて前の値か新しい値が読めました。

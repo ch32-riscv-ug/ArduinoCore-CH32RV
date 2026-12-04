@@ -5,6 +5,8 @@
 
 /* From the linker script: LENGTH(FLASH), and where the image ends in flash. */
 extern uint8_t _ch32rv_flash_length[], _ch32rv_image_end[];
+/* FLASH_FAR: the code flash past the zero-wait part, right after FLASH. */
+extern uint8_t _ch32rv_flash_far_length[];
 
 uint32_t ch32rv_flash_size(void)
 {
@@ -12,6 +14,15 @@ uint32_t ch32rv_flash_size(void)
     return (FL_CFGR0 & CFGR0_DBMODE) ? 960u * 1024u : 480u * 1024u;
 #else
     return (uint32_t)(uintptr_t)_ch32rv_flash_length;
+#endif
+}
+
+uint32_t ch32rv_flash_far_size(void)
+{
+#if CH32RV_FLASH_SELF_WRITE
+    return 0;
+#else
+    return (uint32_t)(uintptr_t)_ch32rv_flash_far_length;
 #endif
 }
 
@@ -24,7 +35,7 @@ static bool range_ok(uint32_t offset, uint32_t length, uint32_t unit)
 {
     const uint32_t end = offset + length;
     if (((offset | length) & (unit - 1u)) || !length || end < offset ||
-        end > ch32rv_flash_size()) {
+        end > ch32rv_flash_size() + ch32rv_flash_far_size()) {
         return false;
     }
 #if !CH32RV_FLASH_SELF_WRITE
