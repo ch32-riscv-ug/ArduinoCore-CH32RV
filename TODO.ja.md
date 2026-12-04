@@ -208,6 +208,14 @@
       CH32RVUsbDevice と同じにし、キーボードの配列の表（setLayout）は共通にできるかを見る。違いは README に表で出す。
     - 費用: V003 の flash 16 KB・RAM 2 KB に、SerialSoftUSB と一緒に入るか（クラスごとの flash・RAM を測る）。
     - 試験: ホストの PC で、hid の入力として届くか（evdev / hidraw で読む）。ベンチの UIAPduino（8-1）で自動にできる。
+  - [ ] ソフト USB のクラスの構造を見直す（2026-12-04 ユーザー: `CH32RVSoftUsbDevice` のような土台のクラスがあり、その上に
+    SerialSoftUSB が乗る形のほうが好ましいかも）。今の SerialSoftUSB は、デバイス（ビットバングの送受信、EP0、記述子、HSI の
+    合わせ、CMD `B`）と HID シリアルのフレームが 1 つのオブジェクトにまとまっている。CH32RVUsbDevice の形（`CH32RVUsbDevice`
+    の上に `CH32RVUsbDeviceCdcSerial`・`HidKeyboard` などの部品を足す）に寄せると、上の HID の拡張と複合デバイスがそのまま
+    乗る。決めること: 土台と部品の分け目（記述子・エンドポイントの割り当て・SETUP の振り分けを土台に）、名前（`SerialSoftUSB`
+    を残すか、`CH32RVSoftUsbDevice` + `CH32RVSoftUsbHidSerial` にするか。リリース前なので互換のために曲げない）、V003 の RAM /
+    flash で増える分（仮想関数や振り分けの表）、CH32RVUsbDevice と部品のクラスを共通にできるところ（キーボードの配列の表、
+    報告の組み立て）。試作して、今の SerialSoftUSB と flash・RAM・速さを比べてから決める。
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム
     （SerialDMSeq と同じ S / A / D / SYN、byte2 = 受けの空き、中身 59、CRC-16）。echo 20000 バイトが一致、約 940 B/s。2026-12-02 の
     汎用化（2026-12-02）: V003・V002・V004・V005・V006・V007・M007 の 48 MHz、同じポートの 0〜7 の 2 本（setPins）。コアの EXTI の
@@ -1238,9 +1246,14 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   - このコア: boards.txt の upload.maximum_size は zero-wait の容量だけ（V203C8T6 は 65536、V203RBT6 は 131072）。リンカに EXT は
     無い。Flash / RAM Split のメニューは V303・V307 にだけあり、V203RB・V208 には無い。X315 も zero-wait だけを使う
     （docs/support-status.ja.md）。
-  - 残り: 実機で zero-wait でない領域が読めるか・速さ（V203C8T6 の台で ch32fun の例と同じ比べ方）、ch32rv の書き込みがその範囲を
-    書けるか、使い方の形（関数や定数を置く section の属性・`CH32RV_FLASH_STORE` の置き場・リンカの領域）、V203RB / V208 の
-    Flash / RAM Split のメニュー、V30x・V205 に同じ領域があるか。
+  - 2026-12-04 実験: V203C8T6 で 224K の終わりまで読め（その先は読み出しが失敗）、V203RBT6 で 480K の終わりまで読めた。
+    スケッチから消して書けた（ch32rv の書き込みは「flash の範囲の外」と断る）。データの読み出しは 1 語 9.3 クロック（zero-wait
+    は 1.5）、そこに写したループの実行は約 36 倍遅い（144・96・48・8 MHz でクロック数は同じ）。→ データの置き場として
+    `CH32RV_FLASH_FAR_STORE` / `CH32RV_FLASH_FAR_SIZE` / `ch32rv_flash_far_size()` を入れた（リンカの FLASH_FAR、
+    ch32rv_flash の範囲を延ばす。flash のケースで V203C8T6・V203RBT6 が通る。160K を端まで書けた。書き込み直しで残る）。
+  - 残り: 定数の表を最初から置く形（イメージに入れるには ch32rv が zero-wait の外を書けることが要る。[ch32rv] に相談）、
+    Erase All で消えるか、V203RB / V208 の Flash / RAM Split のメニュー、V208・V30x・V205 に同じ領域があるか（V307VCT6 は
+    1 MB の先まで消去済みの値が読め、終わりが読み出しでは決まらない）。
 
 - [ ] X305 / X315 の Wire（プルアップの配線が要る）と、既定以外の route。V205 は常駐ベンチの v205rct6-pico（PB9 / PB8）で wire の 3 件が通る（2026-11-14）。V205 は LinkE の接続で s0 が壊れるので、結果はリセットごとに 1 回だけ読む。
 - [ ] V20x / V30x の ADC の校正値（EVT の Get_CalibrationValue）。V307 ではその値が 1728 で、当てると VDD が 2.64 V になり不自然（当てない今は 3.19 V）。外部の電圧計と照合して決める。
