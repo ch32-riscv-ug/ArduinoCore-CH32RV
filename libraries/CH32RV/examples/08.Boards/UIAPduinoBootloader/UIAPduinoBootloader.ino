@@ -184,12 +184,48 @@ static const char *swap()
 }
 
 static const char *result;
+// en: CRC-32 of the chosen image, and of the BOOT area before and after (read back), each named when it is a known one.
+// ja: 選んだ像と、書く前・書いた後（読み戻し）のBOOT領域のCRC-32。既知の像なら名前も出す。
+static uint32_t crc_image, crc_before, crc_after;
+static const char *name_before, *name_after;
+
+// en: Named by CRC (images.h carries each image's), so the images not chosen stay out of the build.
+// ja: CRCで名前を引く（images.hが各像のCRCを持つ）。選ばなかった像はビルドに入らない。
+static const char *boot_name(uint32_t crc)
+{
+    static const struct { uint32_t crc; const char *name; } known[] = {
+        {image_softreboot_crc32, "softreboot"}, {image_factory_crc32, "factory"},
+        {image_anyreset_crc32, "anyreset"}, {image_rv003usb_crc32, "rv003usb"}};
+    for (const auto &k : known) {
+        if (crc == k.crc) {
+            return k.name;
+        }
+    }
+    return kept_present() && crc == crc32(kept, 1920) ? "the kept copy" : "unknown";
+}
+
+static void say_crc(const char *what, uint32_t crc, const char *name)
+{
+    SerialSoftUSB.print(what);
+    SerialSoftUSB.print(" crc32 ");
+    for (int shift = 28; shift >= 0; shift -= 4) {          // all 8 digits
+        SerialSoftUSB.print((crc >> shift) & 0xFu, HEX);
+    }
+    SerialSoftUSB.print(" (");
+    SerialSoftUSB.print(name);
+    SerialSoftUSB.println(")");
+}
 
 void setup()
 {
     pinMode(LED_PIN, OUTPUT);
     SerialSoftUSB.begin();
+    crc_image = crc32((const uint8_t *)IMAGE, 1920);
+    crc_before = crc32((const uint8_t *)BOOT, 1920);
+    name_before = boot_name(crc_before);
     result = swap();
+    crc_after = crc32((const uint8_t *)BOOT, 1920);
+    name_after = boot_name(crc_after);
 }
 
 void loop()
@@ -197,6 +233,9 @@ void loop()
     static uint32_t said;
     if (millis() - said >= 2000) {                           // for a host that opens the port later
         said = millis();
+        say_crc("chosen image     ", crc_image, crc_image == crc_after ? "the BOOT area matches" : "not in the BOOT area");
+        say_crc("BOOT area before ", crc_before, name_before);
+        say_crc("BOOT area after  ", crc_after, name_after);
         SerialSoftUSB.println(result ? result : "the BOOT area holds the chosen bootloader");
     }
     if (result) {

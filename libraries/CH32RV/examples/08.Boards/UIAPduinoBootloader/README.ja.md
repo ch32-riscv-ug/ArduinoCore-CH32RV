@@ -31,6 +31,10 @@ USB（HID のブートローダー）を選びます。
    書き込むイメージの外）に控え（控えが無いときだけ）、選んだものを書いて読み戻します。1 秒ほどで終わります。
 3. LED（`LED_BUILTIN`: PC0、印刷の 2）が短く数回点滅して消えれば、選んだものになっています。速く点滅し続けたら失敗で、理由を SerialSoftUSB に
    出します。
+4. SerialSoftUSB（IDE の HID シリアルの port、`ch32rv monitor --source hid`）に、2 秒ごとに次を出します。
+   `chosen image` は選んだ像の CRC-32、`BOOT area before` / `after` は書く前と、書いた後に読み戻した BOOT 領域の CRC-32 です。
+   既知の像なら名前（softreboot・factory・anyreset・rv003usb・the kept copy）が付きます。`after` が選んだ像と同じ値なら
+   入れ替わっています。
 
 控えたものに戻すときは `IMAGE_BACKUP` を選んで書き込み直します。スケッチを書き換えても、控え（フラッシュの最後の
 1984 バイト。1920 バイトの像と、印と CRC の 1 ページ。印と CRC が合うときだけ控えとみなす）は消えません。フラッシュ全体を消す書き込み（デバッグプローブの Erase All）をすると消えます。

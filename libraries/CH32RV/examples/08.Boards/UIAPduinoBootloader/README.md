@@ -32,6 +32,10 @@ USB (its HID bootloader).
    reads it back, in about a second.
 3. The LED (`LED_BUILTIN`: PC0, printed 2) blinks a few times and goes off: the chosen one is in place. Fast blinking that goes on: it
    failed, and SerialSoftUSB says why.
+4. On SerialSoftUSB (the IDE's HID serial port, `ch32rv monitor --source hid`), every 2 seconds: `chosen image`, the
+   chosen image's CRC-32, and `BOOT area before` / `after`, the CRC-32 of the BOOT area before writing and read back
+   after it, each named when it is a known one (softreboot, factory, anyreset, rv003usb, the kept copy). `after` equal
+   to the chosen image's means it is in place.
 
 To go back to the kept one, upload again with `IMAGE_BACKUP`. Uploading other sketches leaves the kept copy (the last
 1984 bytes of flash: the 1920-byte image and a page with a mark and its CRC, taken for a kept copy only when they

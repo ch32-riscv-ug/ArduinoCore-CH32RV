@@ -1,7 +1,8 @@
 """Writes libraries/CH32RV/examples/08.Boards/UIAPduinoBootloader/images.h from bootloaders/uiapduino/*.bin: the
-four BOOT-area images as words, for the sketch that swaps them from the board alone. --check compares instead."""
+four BOOT-area images as words (and the CRC-32 of each), for the sketch that swaps them from the board alone. --check compares instead."""
 import pathlib
 import sys
+import zlib
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 OUT = REPO / "libraries/CH32RV/examples/08.Boards/UIAPduinoBootloader/images.h"
@@ -22,6 +23,7 @@ def render() -> str:
         for i in range(0, 480, 8):
             out.append("    " + ", ".join(f"0x{w:08x}" for w in words[i:i + 8]) + ",")
         out.append("};")
+        out.append(f"static const uint32_t image_{name}_crc32 = 0x{zlib.crc32(data):08x}u;")
         out.append("")
     return "\n".join(out)
 

@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) UIAPduinoBootloader prints the CRC-32 of the chosen image and of the BOOT area before writing and read back after it, each named when it is a known image (softreboot, factory, anyreset, rv003usb, the kept copy); images.h carries each image's CRC-32.
+- (JA) UIAPduinoBootloader が、選んだ像と、書く前・書いた後に読み戻した BOOT 領域の CRC-32 を出すようにした。既知の像なら名前（softreboot・factory・anyreset・rv003usb・控え）も出す。images.h に各像の CRC-32 を持たせた。
 
 ## 0.32.0
 - (EN) SerialSoftUSB defaults to its least RAM: one OUT and one IN slot, the IN's ACK wait in flash and 8-byte queues - 224 B of globals and 584 B of RAM code where they were 376 B and 632 B, the echo at about 1.7 KB/s instead of 15 (the bench's softusb case passes, 0 transfer errors). The README's "RAM and speed" gives the `build_opt.h` lines for the old, faster setting. SoftUsbOledMonitor needs no `build_opt.h` any more (removed; 1372 B of globals on a V003).

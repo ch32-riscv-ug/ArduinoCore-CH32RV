@@ -66,6 +66,7 @@ static const uint32_t image_softreboot[480] = {
     0x00040964, 0x00030100, 0x210900ff, 0x01000110, 0x07001122, 0x08038105, 0x0000ff00, 0x02000112,
     0x08000000, 0xb8031209, 0x02000000, 0x00000100, 0x00000000, 0x00000000, 0x00000000, 0x07240058,
 };
+static const uint32_t image_softreboot_crc32 = 0x16755b1du;
 
 /* uiapduino-factory-v1.41.bin */
 static const uint32_t image_factory[480] = {
@@ -130,6 +131,7 @@ static const uint32_t image_factory[480] = {
     0x00030100, 0x210900ff, 0x01000110, 0x07001122, 0x08038105, 0x0000ff00, 0x02000112, 0x08000000,
     0xb8031209, 0x02010141, 0x00000103, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x07240058,
 };
+static const uint32_t image_factory_crc32 = 0x8df00220u;
 
 /* uiapduino-uiap-anyreset-v1.41.bin */
 static const uint32_t image_anyreset[480] = {
@@ -194,6 +196,7 @@ static const uint32_t image_anyreset[480] = {
     0x07001122, 0x08038105, 0x0000ff00, 0x02000112, 0x08000000, 0xb8031209, 0x02010141, 0x00000103,
     0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x07240058,
 };
+static const uint32_t image_anyreset_crc32 = 0xf9de53c5u;
 
 /* rv003usb-7f78d7b5.bin */
 static const uint32_t image_rv003usb[480] = {
@@ -258,3 +261,4 @@ static const uint32_t image_rv003usb[480] = {
     0x210900ff, 0x01000110, 0x07002222, 0x08038105, 0x0000ff00, 0x02000112, 0x08000000, 0xb0031209,
     0x02010000, 0x00000103, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
 };
+static const uint32_t image_rv003usb_crc32 = 0x5aff6c07u;
