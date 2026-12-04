@@ -231,6 +231,19 @@
     を残すか、`CH32RVSoftUsbDevice` + `CH32RVSoftUsbHidSerial` にするか。リリース前なので互換のために曲げない）、V003 の RAM /
     flash で増える分（仮想関数や振り分けの表）、CH32RVUsbDevice と部品のクラスを共通にできるところ（キーボードの配列の表、
     報告の組み立て）。試作して、今の SerialSoftUSB と flash・RAM・速さを比べてから決める。
+    - 2026-12-04 調べたこと・方針: CH32RVUsbDevice をそのままソフト USB で動かす形は無理（いちばん小さい SerialUSBEcho でも X035 で
+      flash 14.7 KB・RAM 2.6 KB、Keyboard は 24.4 KB / 2.4 KB。V003 は 16 KB / 2 KB）。なので CH32RVUsbDevice と同じ形・同じ関数名の
+      軽い一式にする: `CH32RVSoftUsbDevice device;` に `CH32RVSoftUsbHidSerial`（今の SerialSoftUSB の中身）・`CH32RVSoftUsbHidKeyboard`
+      などを足して `device.begin()`。定義済みの `SoftUsbDevice` と `SerialSoftUSB`（`USBDevice` と `SerialUSB` と同じ扱い）を置き、今の
+      `SerialSoftUSB.begin()` だけの使い方も残す。キーボードの配列の表とキーの定数は CH32RVUsbDevice のものを共通にできるか見る。
+    - 今の作りで密なところ: HID シリアルのフレームを EP0 の IN の返信に作りながら流す（`ep0_reply(..., frame_src)`・`ctl_frame`）、SET_REPORT の
+      中身を 8 バイトずつ受けながら CRC を回す（`frame_chunk`）。土台には「返信の中身を 8 バイトずつ作る関数」「OUT の中身を 8 バイトずつ
+      受ける関数」の 2 つの口を設け、HID シリアルはそこに乗せる（速さを落とさない）。
+    - EP1 の割り込み IN: 記述子にはあるが、アセンブリはいつも NAK（`isin` の `bnez t1, nak`）。入力の HID（キーボード・マウス・
+      ゲームパッド）には、EP1 の IN の受け皿（前もって作った DATA0/1 のパケット、ACK を待って次へ）を足す。EP0 の受け皿と同じ形。
+    - 進め方: (1) 今の動きのまま土台と HID シリアルに分け、flash・RAM・echo の速さ・softusb の試験が変わらないことを確かめる。
+      (2) EP1 の IN をアセンブリに足す。(3) キーボード・マウス・ゲームパッドを足し、複合（HID シリアル + キーボード）で ch32rv の
+      monitor と CMD `B` が残ることを確かめる。(4) V003 で入る組み合わせの大きさを README に表で出す。
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム
     （SerialDMSeq と同じ S / A / D / SYN、byte2 = 受けの空き、中身 59、CRC-16）。echo 20000 バイトが一致、約 940 B/s。2026-12-02 の
     汎用化（2026-12-02）: V003・V002・V004・V005・V006・V007・M007 の 48 MHz、同じポートの 0〜7 の 2 本（setPins）。コアの EXTI の
