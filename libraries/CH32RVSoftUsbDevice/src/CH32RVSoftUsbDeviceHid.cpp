@@ -87,6 +87,12 @@ struct CH32RVSoftUsbHidCore {
         }
         return false;
     }
+    static void reset(CH32RVSoftUsbDeviceFunction &f)
+    {
+        CH32RVSoftUsbDeviceHidClass &h = static_cast<CH32RVSoftUsbDeviceHidClass &>(f);
+        h._protocol = 1;                           /* the report protocol until a BIOS asks for boot */
+        h._output = 0;
+    }
 #ifdef CH32RV_SOFTUSB_SUPPORTED
     static void out(CH32RVSoftUsbDeviceFunction &f, const uint32_t *raw, int bits)
     {
@@ -105,7 +111,7 @@ struct CH32RVSoftUsbHidCore {
 namespace {
 #define CH32RV_SOFTUSB_HID_TYPE(itf, report)                                                                     \
     {itf, sizeof itf, ENDPOINT_OFFSET, report, sizeof report, CH32RVSoftUsbHidCore::setup, CH32RVSoftUsbHidCore::out, \
-     nullptr}
+     nullptr, CH32RVSoftUsbHidCore::reset}
 const CH32RVSoftUsbFunctionType keyboard_type = CH32RV_SOFTUSB_HID_TYPE(keyboard_itf, keyboard_report);
 const CH32RVSoftUsbFunctionType mouse_type = CH32RV_SOFTUSB_HID_TYPE(mouse_itf, mouse_report);
 const CH32RVSoftUsbFunctionType gamepad_type = CH32RV_SOFTUSB_HID_TYPE(gamepad_itf, gamepad_report);

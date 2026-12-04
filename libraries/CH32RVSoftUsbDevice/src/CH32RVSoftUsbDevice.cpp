@@ -142,13 +142,10 @@ inline uint32_t times5(uint32_t x)
 uint32_t *slot_words(uint8_t i) { return (uint32_t *)((uint8_t *)ch32rv_su_c_in + (times5(i) << 2)); }   /* (no multiply) */
 
 /* ---- descriptors ---- */
-/* In flash; the VID and PID (bytes 8 to 11) begin() was given are put in as the chunk that holds them is made. */
-const uint8_t dev_desc[18] = {18, 1, 0x10, 0x01, 0, 0, 0, 8, 0x09, 0x12, 0x01, 0x00, 0x00, 0x01, 1, 2, 0, 1};
-uint16_t dev_vid = 0x1209, dev_pid = 0x0001;
+/* In flash; the config's ids (bytes 8 to 13) and its serial number's string index (16) are put in as the chunk that
+ * holds them is made, and the strings are made from its ASCII a byte at a time (UTF-16LE). */
+const uint8_t dev_desc[18] = {18, 1, 0x10, 0x01, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 1, 2, 0, 1};
 const uint8_t str0[] = {4, 3, 0x09, 0x04};
-const uint8_t str1[] = {2 + 2 * 6, 3, 'c', 0, 'h', 0, '3', 0, '2', 0, 'r', 0, 'v', 0};
-const uint8_t str2[] = {2 + 2 * 13, 3, 'S', 0, 'e', 0, 'r', 0, 'i', 0, 'a', 0, 'l', 0, 'S', 0, 'o', 0, 'f', 0,
-                        't', 0, 'U', 0, 'S', 0, 'B', 0};
 
 uint8_t boot_request;
 
@@ -181,13 +178,13 @@ uint8_t boot_request;
 /* ---- control transfers (the software interrupt, below the USB one) ---- */
 /* A reply goes out in 8-byte chunks from two slots: the handler sends the slot at in_cur and moves to the other on
  * the host's ACK; the task fills a slot as soon as it is free, so the host's IN finds the next chunk ready. */
-enum : uint8_t { SRC_BYTES, SRC_DEVICE, SRC_CONFIG, SRC_STREAM };
+enum : uint8_t { SRC_BYTES, SRC_DEVICE, SRC_CONFIG, SRC_STRING, SRC_STREAM };
 const uint8_t *ctl_p;
 CH32RVSoftUsbDeviceFunction *ctl_iface;  /* SRC_STREAM: who makes the chunks; also who took the data stage */
 uint16_t ctl_left, ctl_off;
 uint8_t ctl_src;
 bool ctl_zlp_end, ctl_status_only, ctl_more;
-uint8_t ctl_toggle, ctl_slot, ctl_acked, pending_addr, config, cur_seq;
+uint8_t ctl_toggle, ctl_slot, ctl_acked, pending_addr, configuration, cur_seq;
 /* The last class request for data from an interface (a HID GET_REPORT the host polls with): its bits as the handler
  * took them, and its bytes. */
 uint32_t get_raw[CH32RV_SOFTUSB_GET_BITS ? 4 : 1];
@@ -202,6 +199,7 @@ struct CH32RVSoftUsbCore {
     static CH32RVSoftUsbDeviceFunction *next(CH32RVSoftUsbDeviceFunction *i) { return i->_next; }
     static const CH32RVSoftUsbFunctionType &type(CH32RVSoftUsbDeviceFunction *i) { return i->_type; }
     static uint8_t number(CH32RVSoftUsbDeviceFunction *i) { return i->_number; }
+    static const CH32RVSoftUsbDeviceConfig &config() { return SoftUsbDevice._config; }
 
     __attribute__((noinline)) static uint16_t config_length(uint8_t &count)
     {
@@ -217,7 +215,11 @@ struct CH32RVSoftUsbCore {
     __attribute__((noinline)) static uint8_t config_byte(uint16_t k)
     {
         if (k < 9) {
-            static const uint8_t head[9] = {9, 2, 0, 0, 0, 1, 0, 0x80, 50};
+            static const uint8_t head[9] = {9, 2, 0, 0, 0, 1, 0, 0x80, 0};
+            if (k == 8) {
+                const uint16_t ma = config().maxPowerMilliamps;
+                return (uint8_t)(ma >= 500 ? 250 : ma >> 1);   /* bMaxPower, in 2 mA */
+            }
             if (k - 2u < 3u) {
                 uint8_t count;
                 const uint16_t total = config_length(count);
@@ -248,19 +250,40 @@ struct CH32RVSoftUsbCore {
 
 namespace {
 
-/* Byte k of the descriptor being sent: the device's (with the VID and PID begin() was given, bytes 8 to 11) or the
- * configuration. */
+/* The length of a string descriptor from ASCII (at most 126 characters). */
+uint8_t string_length(const char *s)
+{
+    uint8_t n = 0;
+    while (n < 126 && s[n]) {
+        n++;
+    }
+    return (uint8_t)(2u + 2u * n);
+}
+
+/* Byte k of the descriptor being sent: the device's (with the config's ids, bytes 8 to 13, and its serial number's
+ * index, 16), the configuration, or a string from ASCII (ctl_p). */
 __attribute__((noinline)) uint8_t desc_byte(uint16_t k)
 {
     if (ctl_src == SRC_CONFIG) {
         return CH32RVSoftUsbCore::config_byte(k);
     }
-    if (k - 8u < 4u) {
-        const uint16_t id = k < 10 ? dev_vid : dev_pid;
+    if (ctl_src == SRC_STRING) {
+        if (k < 2) {
+            return k ? 3 : string_length((const char *)ctl_p);
+        }
+        return k & 1u ? 0 : ctl_p[(k - 2u) >> 1];
+    }
+    const CH32RVSoftUsbDeviceConfig &c = CH32RVSoftUsbCore::config();
+    if (k - 8u < 6u) {
+        const uint16_t id = k < 10 ? c.vid : k < 12 ? c.pid : c.deviceVersion;
         return (uint8_t)(k & 1u ? id >> 8 : id);
+    }
+    if (k == 16) {
+        return c.serialNumber ? 3 : 0;
     }
     return dev_desc[k];
 }
+
 
 void fill_slots()
 {
@@ -338,6 +361,11 @@ void stall0()
     ch32rv_irq_restore(irq);
 }
 
+void string_reply(const char *s, uint16_t wlen)
+{
+    ep0_reply(SRC_STRING, (const uint8_t *)s, string_length(s), wlen);
+}
+
 void handle_setup(const uint8_t *s)
 {
     const uint8_t type = s[0], req = s[1];
@@ -363,8 +391,13 @@ void handle_setup(const uint8_t *s)
             return ep0_reply(SRC_CONFIG, nullptr, CH32RVSoftUsbCore::config_length(count), wlen);
         }
         if (dt == 3 && di == 0) return ep0_reply(SRC_BYTES, str0, sizeof str0, wlen);
-        if (dt == 3 && di == 1) return ep0_reply(SRC_BYTES, str1, sizeof str1, wlen);
-        if (dt == 3 && di == 2) return ep0_reply(SRC_BYTES, str2, sizeof str2, wlen);
+        if (dt == 3 && di - 1u < 3u) {
+            const CH32RVSoftUsbDeviceConfig &c = CH32RVSoftUsbCore::config();
+            const char *s = di == 1 ? c.manufacturer : di == 2 ? c.product : c.serialNumber;
+            if (s) {
+                return string_reply(s, wlen);
+            }
+        }
     } else if (type == 0x81 && req == 6 && (value >> 8) == 0x22) {
         if (CH32RVSoftUsbDeviceFunction *i = CH32RVSoftUsbCore::interface(s[4])) {
             const CH32RVSoftUsbFunctionType &t = CH32RVSoftUsbCore::type(i);
@@ -376,7 +409,7 @@ void handle_setup(const uint8_t *s)
         pending_addr = (uint8_t)(value & 0x7f);
         return ep0_begin(true);
     } else if (type == 0x00 && req == 9) {
-        config = (uint8_t)value;
+        configuration = (uint8_t)value;
         ch32rv_su_st.ep_tog = 0;                   /* the endpoints start again at DATA0 */
         return ep0_begin(true);
     } else if (type == 0x02 && req == 1) {
@@ -386,7 +419,7 @@ void handle_setup(const uint8_t *s)
         return ep0_begin(true);                    /* SET_INTERFACE */
     } else if (type == 0x80 && req == 8) {
         static uint8_t c1;
-        c1 = config;
+        c1 = configuration;
         return ep0_reply(SRC_BYTES, &c1, 1, wlen);
     } else if (type == 0x80 && req == 0) {
         static const uint8_t z[2] = {0, 0};
@@ -478,7 +511,7 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
     fill_slots();
 }
 
-bool CH32RVSoftUsbDevice::configured() const { return _started && config != 0; }
+bool CH32RVSoftUsbDevice::configured() const { return _started && configuration != 0; }
 
 void CH32RVSoftUsbDevice::reply(const uint8_t *data, uint16_t len, uint16_t wLength)
 {
@@ -543,6 +576,14 @@ bool CH32RVSoftUsbDevice::setPins(int dp, int dm, int dpu)
 
 bool CH32RVSoftUsbDevice::begin(uint16_t vid, uint16_t pid)
 {
+    CH32RVSoftUsbDeviceConfig c;
+    c.vid = vid;
+    c.pid = pid;
+    return begin(c);
+}
+
+bool CH32RVSoftUsbDevice::begin(const CH32RVSoftUsbDeviceConfig &c)
+{
     end();
 #if defined(PIN_USB_DP) && defined(PIN_USB_DM)
     if (_dp < 0) {
@@ -573,9 +614,13 @@ bool CH32RVSoftUsbDevice::begin(uint16_t vid, uint16_t pid)
     /* The bus (CH32RVSoftUsbDevice_v003.S) from the library's archive: nothing else names it, and its
      * EXTI7_0_IRQHandler only overrides the core's weak one, which pulls nothing in. */
     __asm__ volatile("" ::"r"(ch32rv_su_decide));
-    dev_vid = vid;
-    dev_pid = pid;
-    config = 0;
+    _config = c;
+    configuration = 0;
+    for (CH32RVSoftUsbDeviceFunction *i = _first; i; i = i->_next) {
+        if (i->_type.reset) {
+            i->_type.reset(*i);
+        }
+    }
     st.trim = (uint8_t)((CH32RV_SU_REG32(0x40021000) >> 3) & 0x1f);
     pinMode(_dp, OUTPUT);                          /* detached: both low (SE0) for 300 ms, then let go */
     pinMode(_dm, OUTPUT);
@@ -622,7 +667,8 @@ void CH32RVSoftUsbDevice::end()
 #else   /* not CH32V003 / V00x / M007 at 48 MHz */
 
 bool CH32RVSoftUsbDevice::setPins(int, int, int) { return false; }
-bool CH32RVSoftUsbDevice::begin(uint16_t, uint16_t)
+bool CH32RVSoftUsbDevice::begin(uint16_t, uint16_t) { return begin(CH32RVSoftUsbDeviceConfig()); }
+bool CH32RVSoftUsbDevice::begin(const CH32RVSoftUsbDeviceConfig &)
 {
     log_e("CH32RVSoftUsbDevice: runs on CH32V003 / V002 / V004 / V005 / V006 / V007 / M007 at 48 MHz only "
           "(CPU Clock 48 MHz)");

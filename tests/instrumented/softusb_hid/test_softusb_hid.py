@@ -1,10 +1,11 @@
-"""softusb-hid: SerialSoftUSB and a keyboard on the UIAPduino's software USB (libraries/CH32RVSoftUsbDevice).
+"""softusb-hid / softusb-mouse / softusb-gamepad: SerialSoftUSB and one HID class on the UIAPduino's software USB
+(libraries/CH32RVSoftUsbDevice; the sketch's build flag picks the class).
 
-A composite of two HID interfaces: the serial (interface 0, EP1) and a boot keyboard (interface 1, EP2). The host
-takes both interfaces from the kernel first, so nothing the keyboard sends reaches this PC's input, and reads the
-keyboard's endpoint all the time as the kernel's driver would. Over the serial it asks for key reports and checks
-them as they arrive (the interrupt IN, its data toggle), then the class requests: SET_REPORT(output) (the LEDs),
-GET_REPORT(input), SET_PROTOCOL / GET_PROTOCOL.
+A composite of two HID interfaces: the serial (interface 0, EP1) and the class (interface 1, EP2). The host takes both
+interfaces from the kernel first, so nothing the class sends reaches this PC's input, and reads the class's endpoint
+all the time as the kernel's driver would. Over the serial it asks for the class's reports and checks them as they
+arrive (the interrupt IN, its data toggle), then the class requests: SET_REPORT(output) (a keyboard's LEDs),
+GET_REPORT(input), SET_PROTOCOL / GET_PROTOCOL (a boot mouse's 3-byte reports).
 """
 import threading
 import time
@@ -28,7 +29,7 @@ def _find(deadline):
     while time.monotonic() < deadline:
         for dev in usb_core.find(find_all=True):
             try:
-                if dev.product == "SerialSoftUSB" and dev.get_active_configuration().bNumInterfaces == 2:
+                if dev.product == "softusb-test" and dev.get_active_configuration().bNumInterfaces == 2:
                     return dev
             except (usb_core.USBError, ValueError):
                 pass
@@ -92,11 +93,22 @@ class Link:
         pytest.fail(f"no answer to {command!r} (got {line!r})")
 
 
-def test_softusb_hid_keyboard(dut):
+# The class's interface (bInterfaceSubClass, bInterfaceProtocol) -> its reports for the sketch's 'r', in order.
+REPORTS = {
+    (1, 1): ["0000680000000000", "0000000000000000", "0100690000000000", "0000000000000000"],   # keyboard
+    (1, 2): ["0005fd01", "02000000", "00000000"],                                             # mouse
+    (0, 0): ["01fe03fc05fa1781", "0000000000000000"],                                         # gamepad
+}
+
+
+def test_softusb_hid(dut):
     dev = _find(time.monotonic() + 15)
-    assert dev is not None, "no 2-interface USB device named SerialSoftUSB came within 15 s"
+    assert dev is not None, "no 2-interface USB device named softusb-test came within 15 s"
+    itf = dev.get_active_configuration()[(1, 0)]
+    kind = (itf.bInterfaceSubClass, itf.bInterfaceProtocol)
+    assert kind in REPORTS, f"interface 1 is {kind}"
     attached = [i for i in (1, 0) if dev.is_kernel_driver_active(i)]
-    for i in attached:                           # the keyboard first: off this PC's input before anything is sent
+    for i in attached:                           # the class first: off this PC's input before anything is sent
         dev.detach_kernel_driver(i)
     reports, stop = [], threading.Event()
 
@@ -109,21 +121,30 @@ def test_softusb_hid_keyboard(dut):
 
     reader = threading.Thread(target=poll, daemon=True)
     reader.start()
+
+    def take(command):
+        time.sleep(0.1)
+        reports.clear()
+        assert link.ask(command) == ["r", "1", "1"]
+        time.sleep(0.1)
+        return [r.hex() for r in reports]
+
     try:
         link = Link(dev)
         link.start()
-        time.sleep(0.1)
-        reports.clear()
-        assert link.ask(b"k") == ["k", "1", "1"]
-        time.sleep(0.1)
-        assert [r.hex() for r in reports] == ["0000680000000000", "0000000000000000", "0100690000000000",
-                                               "0000000000000000"], "the key reports, in order, each once"
-        dev.ctrl_transfer(0x21, 0x09, 0x0200, 1, bytes([0x05]), timeout=200)   # SET_REPORT(output): Num, Scroll
-        assert link.ask(b"l") == ["l", "5", "1"]
-        assert bytes(dev.ctrl_transfer(0xA1, 0x01, 0x0100, 1, 8, timeout=200)) == bytes(8)   # GET_REPORT(input)
+        assert take(b"r") == REPORTS[kind], "the reports, in order, each once"
+        size = len(REPORTS[kind][0]) // 2
+        assert bytes(dev.ctrl_transfer(0xA1, 0x01, 0x0100, 1, 8, timeout=200)) == bytes(size)   # GET_REPORT(input)
+        leds = 0
+        if kind == (1, 1):
+            leds = 5
+            dev.ctrl_transfer(0x21, 0x09, 0x0200, 1, bytes([leds]), timeout=200)   # SET_REPORT(output): Num, Scroll
+        assert link.ask(b"l") == ["l", str(leds), "1"]
         dev.ctrl_transfer(0x21, 0x0B, 0x0000, 1, b"", timeout=200)             # SET_PROTOCOL(boot)
         assert bytes(dev.ctrl_transfer(0xA1, 0x03, 0x0000, 1, 1, timeout=200)) == b"\x00"
-        assert link.ask(b"l") == ["l", "5", "0"]
+        assert link.ask(b"l") == ["l", str(leds), "0"]
+        if kind == (1, 2):                       # the boot mouse: buttons, X, Y - no wheel
+            assert take(b"r") == ["0005fd", "020000", "000000"]
         dev.ctrl_transfer(0x21, 0x0B, 0x0001, 1, b"", timeout=200)             # back to the report protocol
     finally:
         stop.set()

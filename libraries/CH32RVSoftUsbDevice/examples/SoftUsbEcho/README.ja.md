@@ -6,7 +6,7 @@ host が SerialSoftUSB に送ったものが、そのまま返ります。UIAPdu
    RESET を押したまま USB をつないで入れます。ブートローダーを softreboot に更新しておくと（例の
    [UIAPduinoBootloader](../../../CH32RV/examples/08.Boards/UIAPduinoBootloader/README.ja.md) で `image_softreboot`）、
    このスケッチが動いている間は、下の `ch32rv-hid://` の port のまま RESET なしで次のスケッチを書けます。
-2. 板は USB に `1209:0001`「SerialSoftUSB」として現れる。ドライバーの要らない HID です。
+2. 板は USB に `1209:0001`「CH32V003F4U6」（製造者 ch32-riscv-ug）として現れる。名前と ID は `SoftUsbDevice.begin(config)` の `CH32RVSoftUsbDeviceConfig` で変えられる。ドライバーの要らない HID です。
 3. IDE の port に `ch32rv-hid://<USB の位置>`「HID serial」が出るので、そこでシリアルモニターを開いて文字を送る。
    PC から直接なら `ch32rv monitor --source hid`。約束事は [HID シリアル](../../../../docs/hid-serial.ja.md) です。
    Linux で開けないときは ch32rv の udev の規則を入れ直す（`ch32rv doctor --emit-udev | sudo tee /etc/udev/rules.d/60-ch32rv.rules`

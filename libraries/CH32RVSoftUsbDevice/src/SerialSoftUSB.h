@@ -47,10 +47,11 @@
 class CH32RVSoftUsbDeviceHidSerial : public Stream, public CH32RVSoftUsbDeviceFunction {
 public:
     CH32RVSoftUsbDeviceHidSerial();
-    /* Starts the device (its begin(vid, pid)) with this function on it. USB ids: pid.codes' test pair by default
-     * (not for products: name your own). false where the software USB cannot run (not CH32V003 / V00x / M007 at
-     * 48 MHz, or no pins). */
-    bool begin(uint16_t vid = 0x1209, uint16_t pid = 0x0001);
+    /* Starts the device (SoftUsbDevice.begin(vid, pid)) with this function on it; SoftUsbDevice.begin(config) does
+     * the same with a whole CH32RVSoftUsbDeviceConfig (the product name ...). USB ids: pid.codes' test pair by
+     * default (not for products: name your own). false where the software USB cannot run (not CH32V003 / V00x /
+     * M007 at 48 MHz, or no pins). */
+    bool begin(uint16_t vid = CH32RV_USB_DEVICE_VID, uint16_t pid = CH32RV_USB_DEVICE_PID);
     /* The device's setPins() (CH32RVSoftUsbDevice.h). */
     bool setPins(int dp, int dm, int dpu = -1) { return device().setPins(dp, dm, dpu); }
     /* Ends the device. */

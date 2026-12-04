@@ -274,10 +274,15 @@
       softusb-hid（シリアル＋キーボード、両インターフェースをカーネルから外して EP2 を読む。打鍵は PC に届かない）を足して PASS、
       softusb も PASS（1760・1781 B/s）。例 SoftUsbKeyboard、README に HID の節と大きさの表（キーボードだけ 6648 B / 828 B、
       シリアル＋キーボード 10072 B / 908 B など）。
-    - [ ] 残り: 製品名の文字列が「SerialSoftUSB」固定（キーボードだけでもこの名前。試験の host はこの名前で探す）。CH32RVUsbDevice の
-      設定（productName など）に合わせて変えられるようにする。報告 ID でまとめる共有の HID インターフェース（CH32RVUsbDevice の既定の
-      形）は、報告 ID の 1 バイトでキーボードが 9 バイトになり低速の 1 パケットに入らないので作っていない。ConsumerControl・
-      SystemControl・Custom・Vendor・NKRO も無い。マウス・ゲームパッドは試験のケースに入っていない（手で pyusb で確かめた）。
+    - 済み（2026-12-04）: `SoftUsbDevice.begin(CH32RVSoftUsbDeviceConfig)`（vid・pid・deviceVersion・manufacturer・product・
+      serialNumber・maxPowerMilliamps。既定は CH32RVUsbDevice と同じで、既定の値のマクロは CH32RVUsbDeviceTypes.h へ移して共有。
+      製品名は型番、製造者 ch32-riscv-ug。文字列は ASCII から 1 バイトずつ UTF-16 に）。部品の型の表に reset（デバイスの begin で
+      状態を新しく: HID シリアルの待ち行列、HID の protocol・LED）。SoftUsbEcho 8024 → 8316 B / 856 → 880 B。試験のケース
+      softusb-mouse・softusb-gamepad（同じスケッチをビルドフラグで、boot マウスの 3 バイトも）を足して、softusb・softusb-hid と
+      4 つとも PASS（softusb 1782 B/s）。試験のスケッチは製品名 "softusb-test" で、試験はその名前で探す。
+    - [ ] 残り: 報告 ID でまとめる共有の HID インターフェース（CH32RVUsbDevice の既定の形）は、報告 ID の 1 バイトでキーボードが
+      9 バイトになり低速の 1 パケットに入らないので作っていない。ConsumerControl・SystemControl・Custom・Vendor・NKRO も無い
+      （NKRO は 29 バイトで低速には入らない。Consumer・System・Custom は自分のインターフェースなら入る）。
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム
     （SerialDMSeq と同じ S / A / D / SYN、byte2 = 受けの空き、中身 59、CRC-16）。echo 20000 バイトが一致、約 940 B/s。2026-12-02 の
     汎用化（2026-12-02）: V003・V002・V004・V005・V006・V007・M007 の 48 MHz、同じポートの 0〜7 の 2 本（setPins）。コアの EXTI の

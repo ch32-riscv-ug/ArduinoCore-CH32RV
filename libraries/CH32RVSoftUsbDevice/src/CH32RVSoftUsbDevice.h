@@ -15,6 +15,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <CH32RVUsbDeviceTypes.h>
 
 #if (defined(CH32RV_SERIES_CH32V003) || defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) ||        \
      defined(CH32RV_SERIES_CH32V005) || defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) ||        \
@@ -24,6 +25,19 @@
 
 class CH32RVSoftUsbDevice;
 class CH32RVSoftUsbDeviceFunction;
+
+/* The device's identity, as CH32RVUsbDeviceConfig's fields (the same defaults: pid.codes' test pair - not for
+ * products, name your own -, the manufacturer "ch32-riscv-ug", the part number as the product). The strings are
+ * ASCII and must outlive the device (begin() keeps the pointers). */
+struct CH32RVSoftUsbDeviceConfig {
+    uint16_t vid = CH32RV_USB_DEVICE_VID;
+    uint16_t pid = CH32RV_USB_DEVICE_PID;
+    uint16_t deviceVersion = CH32RV_USB_DEVICE_VERSION;
+    const char *manufacturer = CH32RV_USB_DEVICE_MANUFACTURER;
+    const char *product = CH32RV_USB_DEVICE_PRODUCT;
+    const char *serialNumber = nullptr;   /* none by default */
+    uint16_t maxPowerMilliamps = 100;
+};
 
 /* One packet as the bus sends it (its bytes from the SYNC with the CRC, 3 a word): an interrupt IN's buffer. */
 struct CH32RVSoftUsbPacket {
@@ -51,6 +65,8 @@ struct CH32RVSoftUsbFunctionType {
     /* One chunk of a reply started with replyStream(): the DATA packet's words (ch32rv_softusb::pack / pack_words)
      * for bytes off .. off + n of the reply. */
     void (*packReply)(CH32RVSoftUsbDeviceFunction &self, uint32_t *words, uint8_t pid, uint16_t off, uint8_t n);
+    /* The device begins (before it attaches): the function's own state as new. nullptr: none. */
+    void (*reset)(CH32RVSoftUsbDeviceFunction &self);
 };
 
 /* Base of every function object: one interface. Declaring one adds it to SoftUsbDevice (before its begin()), as
@@ -84,9 +100,12 @@ public:
      * to attach). Before begin(); a board that wires its own USB (PIN_USB_DP / PIN_USB_DM) needs none. false: not
      * two such pins. */
     bool setPins(int dp, int dm, int dpu = -1);
-    /* USB ids: pid.codes' test pair by default (not for products: name your own). false where the software USB
-     * cannot run (not CH32V003 / V00x / M007 at 48 MHz, or no pins), or with no interface added. */
-    bool begin(uint16_t vid = 0x1209, uint16_t pid = 0x0001);
+    /* Attach with the functions declared on it. false where the software USB cannot run (not CH32V003 / V00x /
+     * M007 at 48 MHz, or no pins), with no function, or with a third function that has an interrupt endpoint. */
+    bool begin(const CH32RVSoftUsbDeviceConfig &config);
+    /* The same with the default config but its USB ids. */
+    bool begin(uint16_t vid = CH32RV_USB_DEVICE_VID, uint16_t pid = CH32RV_USB_DEVICE_PID);
+    const CH32RVSoftUsbDeviceConfig &config() const { return _config; }
     void end();
     bool started() const { return _started; }
     /* The host has set a configuration (SET_CONFIGURATION 1). */
@@ -112,6 +131,7 @@ private:
     friend class CH32RVSoftUsbDeviceFunction;
     friend struct CH32RVSoftUsbCore;
     CH32RVSoftUsbDeviceFunction *_first = nullptr;
+    CH32RVSoftUsbDeviceConfig _config;
     int16_t _dp = -1, _dm = -1, _dpu = -1;   /* pins (pads above 127: int16_t) */
     bool _started = false;
 };

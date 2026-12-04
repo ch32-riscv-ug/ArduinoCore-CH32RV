@@ -116,6 +116,30 @@ static constexpr uint8_t CH32RV_USB_DEVICE_MIDI_CIN_PROGRAM_CHANGE = 0x0c;
 static constexpr uint8_t CH32RV_USB_DEVICE_MIDI_CIN_CHANNEL_PRESSURE = 0x0d;
 static constexpr uint8_t CH32RV_USB_DEVICE_MIDI_CIN_PITCH_BEND_CHANGE = 0x0e;
 
+/* Every default string and identity of a USB device (CH32RVUsbDevice and CH32RVSoftUsbDevice alike). They are
+ * changed at run time, not from build_opt.h: CH32RVUsbDeviceConfig / CH32RVSoftUsbDeviceConfig, setName() on a
+ * class object, CH32RVUsbDeviceMsc::vendorID() and the like. */
+#define CH32RV_USB_DEVICE_VID 0x1209          /* pid.codes test VID:PID */
+#define CH32RV_USB_DEVICE_PID 0x0001
+#define CH32RV_USB_DEVICE_VERSION 0x0100
+#define CH32RV_USB_DEVICE_MANUFACTURER "ch32-riscv-ug"
+/* The default product name says which chip it is - what the IDE's port list
+ * ("CH32X035F8U6 <serial> (COM6)") and /dev/serial/by-id show: the part number
+ * chosen in the Part Number menu, the series when it is ANY. A product board's
+ * variant may define CH32RV_USB_DEVICE_PRODUCT (a string) before this. The
+ * names come from platform.txt as bare tokens (CH32RV_PART_ID, CH32RV_SERIES_ID)
+ * so that no quoting differs between shells. */
+#ifndef CH32RV_USB_DEVICE_PRODUCT
+#define CH32RV_USB_DEVICE_STR_(x) #x
+#define CH32RV_USB_DEVICE_STR(x) CH32RV_USB_DEVICE_STR_(x)
+#if defined(CH32RV_PART_ID) && !defined(CH32RV_PART_ANY)
+#define CH32RV_USB_DEVICE_PRODUCT CH32RV_USB_DEVICE_STR(CH32RV_PART_ID)
+#elif defined(CH32RV_SERIES_ID)
+#define CH32RV_USB_DEVICE_PRODUCT CH32RV_USB_DEVICE_STR(CH32RV_SERIES_ID)
+#else
+#define CH32RV_USB_DEVICE_PRODUCT "CH32RV Arduino"
+#endif
+#endif
 /* ---------------------------------------------------------- keyboard layouts
  * A layout is the table of what each key types (EspUsbDevice's keymap/ *.h,
  * byte for byte: unshifted, Shift, AltGr, AltGr+Shift as Unicode). Each one is

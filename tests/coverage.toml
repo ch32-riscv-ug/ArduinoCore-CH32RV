@@ -696,6 +696,16 @@ test = "softusb-hid"
 scope = "once"
 
 [[item]]
+id = "softusb-mouse"       # its mouse beside SerialSoftUSB: reports, the boot mouse's 3 bytes
+test = "softusb-mouse"
+scope = "once"
+
+[[item]]
+id = "softusb-gamepad"     # its gamepad beside SerialSoftUSB: the 8-byte report
+test = "softusb-gamepad"
+scope = "once"
+
+[[item]]
 id = "power"
 test = "power"
 scope = "once"

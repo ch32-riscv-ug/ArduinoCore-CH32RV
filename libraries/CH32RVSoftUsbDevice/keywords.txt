@@ -27,3 +27,5 @@ wheel	KEYWORD2
 click	KEYWORD2
 protocol	KEYWORD2
 ready	KEYWORD2
+CH32RVSoftUsbDeviceConfig	KEYWORD1
+config	KEYWORD2

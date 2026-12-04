@@ -56,7 +56,7 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 | 関数 | 内容 |
 |---|---|
 | `setPins(dp, dm, dpu = -1)` | D+・D-（同じポートの 0..7）と、D- のプルアップを端子から取るならその端子。`begin()` の前。違えば false |
-| `begin(vid = 0x1209, pid = 0x0001)` | USB をつなぐ（D+・D- を 300 ms Low に押さえてから放す）。対応しない系列・クロック、端子が無ければ false |
+| `begin(vid = 0x1209, pid = 0x0001)` | USB をつなぐ（`SoftUsbDevice.begin(vid, pid)`。D+・D- を 300 ms Low に押さえてから放す）。対応しない系列・クロック、端子が無ければ false |
 | `end()` | USB を切る（D+・D- を Low に押さえる） |
 | `connected()` | host が `CH32RV_SOFTUSB_PRESENT_MS`（既定 100 ms）以内に問い合わせた |
 | `flush()` | host が居る間、送りに積んだ分が取られるまで待つ |
@@ -68,6 +68,29 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 host が居ない間の `write()` は待たずに捨て、次のデータのフレームに D（捨てた印）を立てます。居る間に送りの置き場が
 あふれたら、空くまで待ちます（SerialDMSeq と同じ）。
+
+## デバイスの名前と ID
+
+`SoftUsbDevice.begin(config)` に `CH32RVSoftUsbDeviceConfig` を渡すと、USB の ID と文字列を変えられます。項目と既定は
+CH32RVUsbDevice の `CH32RVUsbDeviceConfig` と同じです。
+
+| 項目 | 既定 |
+|---|---|
+| `vid` / `pid` | `0x1209` / `0x0001`（pid.codes の試験用。製品では自分の ID） |
+| `deviceVersion` | `0x0100` |
+| `manufacturer` | `"ch32-riscv-ug"` |
+| `product` | 型番（`"CH32V003F4U6"` など。Part Number が ANY なら系列） |
+| `serialNumber` | なし |
+| `maxPowerMilliamps` | 100 |
+
+```cpp
+CH32RVSoftUsbDeviceConfig config;
+config.product = "My Keyboard";
+config.serialNumber = "0001";
+SoftUsbDevice.begin(config);   // SerialSoftUSB を載せていても、こちらで始めてよい
+```
+
+文字列は ASCII で、デバイスが動いている間残るもの（文字列の定数など）を渡します（`begin()` はポインタを持つ）。
 
 ## HID のクラス（キーボード・マウス・ゲームパッド）
 
@@ -117,13 +140,13 @@ USB の受信・送信のコード 584 B を含みます（スタックは別）
 
 | 載せたもの | flash | RAM |
 |---|---|---|
-| `SerialSoftUSB`（echo） | 7996 B | 856 B |
-| キーボード（`tapUsage`） | 6648 B | 828 B |
-| キーボード（`write(text)`、US の配列の表を含む） | 7816 B | 828 B |
-| マウス | 6620 B | 820 B |
-| ゲームパッド | 6692 B | 824 B |
-| `SerialSoftUSB` ＋キーボード（`write(text)`） | 10072 B | 908 B |
-| キーボード＋マウス | 6852 B | 872 B |
+| `SerialSoftUSB`（echo） | 8268 B | 880 B |
+| キーボード（`tapUsage`） | 6956 B | 852 B |
+| キーボード（`write(text)`、US の配列の表を含む） | 8116 B | 852 B |
+| マウス | 6856 B | 844 B |
+| ゲームパッド | 6884 B | 848 B |
+| `SerialSoftUSB` ＋キーボード（`write(text)`） | 10396 B | 932 B |
+| キーボード＋マウス | 7172 B | 896 B |
 
 ## RAM と速さ（build_opt.h）
 

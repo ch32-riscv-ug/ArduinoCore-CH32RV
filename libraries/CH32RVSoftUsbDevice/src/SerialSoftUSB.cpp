@@ -266,8 +266,20 @@ void hid_serial_pack(CH32RVSoftUsbDeviceFunction &, uint32_t *words, uint8_t pid
     pack_frame(words, pid, (uint8_t)off, n);
 }
 
+/* The device begins: the queues empty, the frames' numbers as at the start (SYN set). */
+void hid_serial_reset(CH32RVSoftUsbDeviceFunction &)
+{
+    rx_h = rx_t = tx_h = tx_t = 0;
+    posted_n = posted_d = s_bit = fixed = 0;
+    last_h = syn = 1;
+    dropped = 0;
+    frames_in = 0;
+    frame_in = 0xff;
+}
+
 const CH32RVSoftUsbFunctionType hid_serial_type = {
     itf_desc, sizeof itf_desc, 20, hid_report, sizeof hid_report, hid_serial_setup, hid_serial_out, hid_serial_pack,
+    hid_serial_reset,
 };
 
 }  // namespace
@@ -276,16 +288,7 @@ CH32RVSoftUsbDeviceHidSerial::CH32RVSoftUsbDeviceHidSerial() : CH32RVSoftUsbDevi
 {
 }
 
-bool CH32RVSoftUsbDeviceHidSerial::begin(uint16_t vid, uint16_t pid)
-{
-    rx_h = rx_t = tx_h = tx_t = 0;
-    posted_n = posted_d = s_bit = fixed = 0;
-    last_h = syn = 1;
-    dropped = 0;
-    frames_in = 0;
-    frame_in = 0xff;
-    return device().begin(vid, pid);
-}
+bool CH32RVSoftUsbDeviceHidSerial::begin(uint16_t vid, uint16_t pid) { return device().begin(vid, pid); }
 
 void CH32RVSoftUsbDeviceHidSerial::end()
 {
@@ -376,7 +379,8 @@ void CH32RVSoftUsbDeviceHidSerial::flush()
 
 namespace {
 bool hid_serial_setup(CH32RVSoftUsbDeviceFunction &, const uint8_t *) { return false; }
-const CH32RVSoftUsbFunctionType hid_serial_type = {nullptr, 0, 0, nullptr, 0, hid_serial_setup, nullptr, nullptr};
+const CH32RVSoftUsbFunctionType hid_serial_type = {nullptr, 0, 0, nullptr, 0, hid_serial_setup, nullptr, nullptr,
+                                                   nullptr};
 }  // namespace
 CH32RVSoftUsbDeviceHidSerial::CH32RVSoftUsbDeviceHidSerial() : CH32RVSoftUsbDeviceFunction(hid_serial_type)
 {

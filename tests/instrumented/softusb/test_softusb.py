@@ -29,7 +29,7 @@ def _find(deadline):
     while time.monotonic() < deadline:
         for dev in usb_core.find(find_all=True):
             try:
-                if dev.product == "SerialSoftUSB":
+                if dev.product == "softusb-test":
                     return dev
             except (usb_core.USBError, ValueError):
                 pass
@@ -65,7 +65,9 @@ class Link:
 
 def test_softusb_echo(dut, record_property):
     dev = _find(time.monotonic() + 15)
-    assert dev is not None, "no USB device named SerialSoftUSB came within 15 s"
+    assert dev is not None, "no USB device named softusb-test came within 15 s"
+    # The sketch's CH32RVSoftUsbDeviceConfig: its strings made from ASCII, the default manufacturer.
+    assert (dev.manufacturer, dev.serial_number) == ("ch32-riscv-ug", "0001")
     detached = dev.is_kernel_driver_active(0)
     if detached:
         dev.detach_kernel_driver(0)

@@ -60,7 +60,7 @@ A `Stream` (`available()`, `read()`, `peek()`, `write()`, `print()`, ...), with 
 | Function | What it does |
 |---|---|
 | `setPins(dp, dm, dpu = -1)` | D+ and D- (two pins 0..7 of one port) and, if D-'s pull-up hangs on a pin, that pin. Before `begin()`; false if not such pins |
-| `begin(vid = 0x1209, pid = 0x0001)` | Attaches (holds D+ and D- low for 300 ms, then lets go). False off the series and clock above, or without pins |
+| `begin(vid = 0x1209, pid = 0x0001)` | Attaches (`SoftUsbDevice.begin(vid, pid)`: holds D+ and D- low for 300 ms, then lets go). False off the series and clock above, or without pins |
 | `end()` | Detaches (holds D+ and D- low) |
 | `connected()` | A host polled within `CH32RV_SOFTUSB_PRESENT_MS` (100 ms by default) |
 | `flush()` | While a host is there, waits until what was queued has been taken |
@@ -72,6 +72,30 @@ what is read and written by then rides in the next frame.
 
 With no host, `write()` drops what it is given at once and sets D (bytes dropped) on the next data frame. With a host,
 a full queue waits until there is room (as SerialDMSeq does).
+
+## The device's names and ids
+
+`SoftUsbDevice.begin(config)` with a `CH32RVSoftUsbDeviceConfig` sets the USB ids and strings. Its fields and
+defaults are CH32RVUsbDevice's `CH32RVUsbDeviceConfig`'s.
+
+| Field | Default |
+|---|---|
+| `vid` / `pid` | `0x1209` / `0x0001` (pid.codes' test pair; a product names its own) |
+| `deviceVersion` | `0x0100` |
+| `manufacturer` | `"ch32-riscv-ug"` |
+| `product` | the part number (`"CH32V003F4U6"` ...; the series when the Part Number is ANY) |
+| `serialNumber` | none |
+| `maxPowerMilliamps` | 100 |
+
+```cpp
+CH32RVSoftUsbDeviceConfig config;
+config.product = "My Keyboard";
+config.serialNumber = "0001";
+SoftUsbDevice.begin(config);   // with SerialSoftUSB on it too, begin here
+```
+
+The strings are ASCII and must last while the device runs (string constants and the like: `begin()` keeps the
+pointers).
 
 ## HID classes (keyboard, mouse, gamepad)
 
@@ -121,13 +145,13 @@ receive / send code in RAM included (the stack apart). A sketch with nothing on 
 
 | On the device | flash | RAM |
 |---|---|---|
-| `SerialSoftUSB` (echo) | 7996 B | 856 B |
-| keyboard (`tapUsage`) | 6648 B | 828 B |
-| keyboard (`write(text)`, the US layout included) | 7816 B | 828 B |
-| mouse | 6620 B | 820 B |
-| gamepad | 6692 B | 824 B |
-| `SerialSoftUSB` and a keyboard (`write(text)`) | 10072 B | 908 B |
-| keyboard and mouse | 6852 B | 872 B |
+| `SerialSoftUSB` (echo) | 8268 B | 880 B |
+| keyboard (`tapUsage`) | 6956 B | 852 B |
+| keyboard (`write(text)`, the US layout included) | 8116 B | 852 B |
+| mouse | 6856 B | 844 B |
+| gamepad | 6884 B | 848 B |
+| `SerialSoftUSB` and a keyboard (`write(text)`) | 10396 B | 932 B |
+| keyboard and mouse | 7172 B | 896 B |
 
 ## RAM and speed (build_opt.h)
 
