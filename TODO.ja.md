@@ -191,6 +191,23 @@
   ブートローダーの約束事）、費用（flash / RAM / CPU 時間、V003 の 16 KB に入るか）、USB の割り込みとほかの処理の両立
   （タイミングに厳しいビットバング）、対象の系列（USB の無い V00x / M030 / V103 など）と板の配線（D+ / D- のピンとプルアップ）。
   ch32rv 側の discovery / monitor / upload の対応は [ch32rv] と進める。
+  - [ ] ソフト USB の HID のクラス（2026-12-04 ユーザー: キーボード、マウス、ゲームパッドなど。CH32RVUsbDevice とどこまで
+    似た使い方にできるか）。CH32RVUsbDevice の HID は `CH32RVUsbDeviceHidKeyboard`（write / tapKey / tapUsage / pressUsage /
+    releaseAll / setLayout / ledState / enableNkro）、`HidMouse`（move / wheel / click / press / release）、`HidGamepad`（6 軸、
+    ハット、32 ボタン。send / sendReport）、`HidConsumerControl`、`HidSystemControl`、`HidVendor`、`HidCustom`。まず測ること・
+    決めること:
+    - Low Speed の制約: 割り込み転送のパケットは 8 バイトまで、間隔は 10 ms 以上。ブートプロトコルのキーボード（8 バイト）と
+      マウス（3〜4 バイト）は 1 パケットに入る。ゲームパッドの 6 軸・32 ボタン（CH32RVUsbDevice の報告）は 8 バイトを超えるので、
+      複数パケットに分けるか、LS 用に小さい報告（例: 4 軸・16 ボタン・ハット）にするかを、Windows / Linux / macOS が受けるかで決める。
+    - 今の SerialSoftUSB は EP0 の Feature 報告だけで、割り込み IN のエンドポイントが無い（試作の段階では EP1 IN を動かした:
+      2026-12-01 の rv003usb 相当の試作）。入力の HID には IN のエンドポイントと、そのトグルと NAK の扱いが要る。
+    - 複合デバイス: HID シリアル（ch32rv の monitor / CMD `B` の自動書き込み）を残したまま、キーボードなどを同じデバイスに
+      足せるか（インターフェース 2 つ、記述子の大きさ）。残せないと自動の書き込みが無くなる。
+    - 形: CH32RVUsbDevice の `device` に部品を足す形（`CH32RVUsbDeviceHidKeyboard keyboard(device);` → `device.begin()`）に
+      そろえるか、SerialSoftUSB の 1 つのオブジェクトに寄せるか。クラスの関数名（write・tapKey・move・click・send）は
+      CH32RVUsbDevice と同じにし、キーボードの配列の表（setLayout）は共通にできるかを見る。違いは README に表で出す。
+    - 費用: V003 の flash 16 KB・RAM 2 KB に、SerialSoftUSB と一緒に入るか（クラスごとの flash・RAM を測る）。
+    - 試験: ホストの PC で、hid の入力として届くか（evdev / hidraw で読む）。ベンチの UIAPduino（8-1）で自動にできる。
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム
     （SerialDMSeq と同じ S / A / D / SYN、byte2 = 受けの空き、中身 59、CRC-16）。echo 20000 バイトが一致、約 940 B/s。2026-12-02 の
     汎用化（2026-12-02）: V003・V002・V004・V005・V006・V007・M007 の 48 MHz、同じポートの 0〜7 の 2 本（setPins）。コアの EXTI の
