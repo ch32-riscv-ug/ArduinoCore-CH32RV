@@ -1,7 +1,8 @@
 /* Constants and report types, named after EspUsbDevice's with CH32RV in place
  * of ESP (ESP_USB_HID_KEY_A -> CH32RV_USB_HID_KEY_A, EspUsbDeviceBootKeyboardReport
  * -> CH32RVUsbDeviceBootKeyboardReport ...), so a sketch moves between the two
- * by renaming. Included by CH32RVUsbDevice.h. */
+ * by renaming. In the core: CH32RVUsbDevice and CH32RVSoftUsbDevice share them, and the keyboard layouts
+ * (keyboard_layout/). */
 #pragma once
 
 #include <stddef.h>

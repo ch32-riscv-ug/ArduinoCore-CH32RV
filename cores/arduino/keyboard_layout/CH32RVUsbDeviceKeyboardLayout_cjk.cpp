@@ -1,6 +1,6 @@
 /* Korean and Chinese layouts: their keyboards type ASCII where US ones do, so
  * they share the en-us table (as in EspUsbDevice). */
-#include "CH32RVUsbDevice.h"
+#include "CH32RVUsbDeviceTypes.h"
 #include "keymap/keymap_en_us.h"
 
 const CH32RVUsbDeviceKeyboardLayout CH32RV_USB_DEVICE_KEYBOARD_LAYOUT_KO_KR = {

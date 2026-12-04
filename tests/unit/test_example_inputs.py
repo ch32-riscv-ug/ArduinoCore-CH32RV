@@ -208,7 +208,7 @@ def build_input(tmp_path_factory):
             binary = work / "run"
             result = subprocess.run([compiler, "-std=c++17", "-Wall", "-Wextra", "-Werror",
                             "-fsanitize=undefined,bounds", f"-DEXAMPLE_{name}",
-                            f"-I{work}", "-isystem", str(REPO / "libraries/CH32RVUsbDevice/src"),
+                            f"-I{work}", "-isystem", str(REPO / "libraries/CH32RVUsbDevice/src"), "-isystem", str(REPO / "cores/arduino"),
                             str(driver), "-o", str(binary)], capture_output=True, text=True)
             assert result.returncode == 0, result.stdout + result.stderr
             binaries[name] = binary
