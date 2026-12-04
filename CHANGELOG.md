@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) `touchRead()` on the parts without TouchKey - CH32V002, V003 (the UIAPduino included), V004 and V005 - measures the pad's charge and discharge through its own input pull with the ADC, the start aligned to the ADC clock, the falling sum less the rising one (a shift of the whole pad's voltage cancels): 0 to 16 x the ADC's full scale, higher with a finger (on a UIAPduino a finger moved it by about 4000 of 16368, untouched reads within about 50); `touchSetCycles()` sets the samples. They read 0 before. CH32V005 has no TouchKey (the reference manual) and no longer uses it.
+- (JA) TouchKey の無い CH32V002・V003（UIAPduino を含む）・V004・V005 で `touchRead()` が使えるようになった。端子を入力プルのまま向きを変え、充電と放電の途中を ADC で取る（開始を ADC のクロックにそろえ、立ち下がりの和から立ち上がりの和を引くので、端子全体の電圧のずれは打ち消される）。値は 0〜16 × ADC の最大値で、触ると増える（UIAPduino で指を当てると 16368 中約 4000 動き、触らないときの揺れは約 50 以内）。`touchSetCycles()` でサンプル数を変える。これまでは 0 を返していた。CH32V005 には TouchKey が無い（リファレンスマニュアル）ので、TKey を使わなくした。
 - (EN) UIAPduinoBootloader prints the CRC-32 of the chosen image and of the BOOT area before writing and read back after it, each named when it is a known image (softreboot, factory, anyreset, rv003usb, the kept copy); images.h carries each image's CRC-32.
 - (JA) UIAPduinoBootloader が、選んだ像と、書く前・書いた後に読み戻した BOOT 領域の CRC-32 を出すようにした。既知の像なら名前（softreboot・factory・anyreset・rv003usb・控え）も出す。images.h に各像の CRC-32 を持たせた。
 

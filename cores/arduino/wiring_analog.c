@@ -422,9 +422,10 @@ CH32RV_ADC_ENTRY float analogReadTemp(void)
  * read 4095 or 0 - and the count grows with the charging time, so the
  * default puts an unconnected pad near mid-scale, leaving room both ways.
  * L103 (same registers, EVT's sequence) read 0 or 4095 whatever the timing,
- * and V205 / H41x have a TKEY block of their own: not here yet. */
-#if defined(CH32RV_SERIES_CH32V005) || defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) || \
-    defined(CH32RV_SERIES_CH32M007)
+ * and V205 / H41x have a TKEY block of their own: not here yet. CH32V005 has
+ * no TouchKey (CH32V00x reference manual, figure 1-3's note), nor have V002,
+ * V003 and V004: those measure the pad's slope instead (below). */
+#if defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) || defined(CH32RV_SERIES_CH32M007)
 #define CH32RV_TKEY_CTLR1 (1u << 24)
 #define CH32RV_TKEY_CHARGE 0x0Cu                   /* V006K8U6: ~2000 */
 #elif defined(CH32RV_SERIES_CH32X033) || defined(CH32RV_SERIES_CH32X035)
@@ -437,6 +438,90 @@ CH32RV_ADC_ENTRY float analogReadTemp(void)
 #endif
 #define CH32RV_TKEY_DISCHARGE 0x8u
 
+/* Touch without TouchKey (V002-V005): the pad's RC slope through its own
+ * input pull, sampled by the ADC. Each sample: the pad driven to one level,
+ * held there by the input pull the same way, then the pull flipped by one
+ * BSHR store, the conversion started just before it; with a short sample
+ * time (CH32RV_TOUCH_SMP) the ADC takes the pad partway along the slope, lower (rising)
+ * or higher (falling) the more capacitance a finger adds. The start is put
+ * on the same phase of ADCCLK every time (ADCCLK is HCLK/2 to /8, SysTick
+ * counts HCLK): unaligned, the spread was 10-20 times larger (CH32V003,
+ * 2026-12-04). Four release delays are cycled to spread the samples over the
+ * slope. A rising and a falling sample are taken in turn: a finger moves
+ * them apart, a shift of the whole pad's voltage (a hand on GND, the USB's
+ * noise) moves them together, so the result, the falling sum less the
+ * rising one, keeps the touch and drops the shift.
+ *
+ * The result: 0 to 16 x the ADC's full scale (16368 on V003's 10 bits,
+ * 65520 on V002-V005's 12), larger with a finger. On a UIAPduino (V003 at
+ * 48 MHz, 16 samples each way, nothing on the pad) a finger moved each sum
+ * by 3000-4000 of 16368, the untouched ones by 10-45; a read takes 0.2-0.5 ms
+ * (2026-12-04). The pad's CFGLR field is written under the IRQ lock
+ * (ch32rv_gpio_write_config): another user of the port (SerialSoftUSB on
+ * PD3 / PD4) rewrites the same register from its interrupt. */
+#if !defined(CH32RV_TKEY_CTLR1) && (defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V003) || \
+                                    defined(CH32RV_SERIES_CH32V004) || defined(CH32RV_SERIES_CH32V005))
+#define CH32RV_TOUCH_SLOPE 1
+#define CH32RV_TOUCH_SAMPLES 16u
+/* The sample time (SAMPTR's code) that ends the sample partway along the
+ * slope: V003's ADCCLK is 6 MHz at most, where the shortest (code 0, 0.5 us)
+ * does. V002-V005's runs at 24 MHz: codes 0-2 read the pad all but at the
+ * rail, 3 about 60 % of full scale, 4 about 44 % (a V005 build on a
+ * CH32V006K8U6, pads wired to a probe, 2026-12-04). */
+#ifndef CH32RV_TOUCH_SMP
+#if defined(CH32RV_SERIES_CH32V003)
+#define CH32RV_TOUCH_SMP 0u
+#else
+#define CH32RV_TOUCH_SMP 3u
+#endif
+#endif
+static uint16_t ch32rv_touch_samples = CH32RV_TOUCH_SAMPLES;
+
+static inline __attribute__((always_inline)) void ch32rv_touch_spin(uint32_t n)
+{
+    __asm__ volatile("beqz %0, 2f\n1: addi %0, %0, -1\n bnez %0, 1b\n2:\n" : "+r"(n));
+}
+
+/* Wait until SysTick's count is a multiple of 8, to the cycle: read it, then
+ * jump into eight 1-cycle nops at the point that makes up the difference. */
+static inline __attribute__((always_inline)) void ch32rv_touch_align(void)
+{
+    __asm__ volatile("lw t0, 0(%0)\n andi t0, t0, 7\n slli t0, t0, 1\n la t1, 1f\n add t1, t1, t0\n jr t1\n"
+                     ".balign 4\n1: c.nop\n c.nop\n c.nop\n c.nop\n c.nop\n c.nop\n c.nop\n c.nop\n"
+                     :: "r"(&CH32RV_SYSTICK_CNT) : "t0", "t1", "memory");
+}
+
+/* The sums of n rising and n falling samples of the pad (port, bit) on the
+ * ADC at `base`, its channel already selected. Ends with the pad's OUTDR bit
+ * low. */
+static void ch32rv_touch_sums(uint32_t base, uint8_t port, uint8_t bit, uint32_t n, uint32_t *rise,
+                              uint32_t *fall)
+{
+    volatile uint32_t *const bshr = &CH32RV_GPIO_BSHR(port);
+    const uint32_t m = 1u << bit, start = CH32RV_ADC_CTLR2_AT(base) | CH32RV_ADC_CTLR2_SWSTART;
+    const uint32_t mask = (1u << CH32RV_ADC_BITS) - 1u;
+    uint32_t sum[2] = {0, 0};
+    for (uint32_t i = 0; i < 2u * n; i++) {
+        const uint32_t falling = i & 1u;
+        *bshr = falling ? m : m << 16;                 /* the start level */
+        ch32rv_gpio_write_config(port, bit, CH32RV_GPIO_CFG_OUT_PP_10M);
+        ch32rv_touch_spin(8);
+        ch32rv_gpio_write_config(port, bit, CH32RV_GPIO_CFG_IN_PULL);   /* held there by the pull */
+        const uint32_t irq = ch32rv_irq_save();
+        ch32rv_touch_align();
+        CH32RV_ADC_CTLR2_AT(base) = start;
+        ch32rv_touch_spin((i >> 1) & 3u);
+        *bshr = falling ? m << 16 : m;                 /* the release: the pull flipped */
+        ch32rv_irq_restore(irq);
+        while ((CH32RV_ADC_STATR_AT(base) & CH32RV_ADC_STATR_EOC) == 0u) {
+        }
+        sum[falling] += CH32RV_ADC_RDATAR_AT(base) & mask;
+    }
+    *rise = sum[0];
+    *fall = sum[1];
+}
+#endif
+
 #ifdef CH32RV_TKEY_CTLR1
 static uint16_t ch32rv_tkey_charge = CH32RV_TKEY_CHARGE;
 #endif
@@ -446,6 +531,10 @@ void touchSetCycles(uint16_t measure, uint16_t sleep)
     (void)sleep;
 #ifdef CH32RV_TKEY_CTLR1
     ch32rv_tkey_charge = measure ? measure : CH32RV_TKEY_CHARGE;
+#elif defined(CH32RV_TOUCH_SLOPE)
+    /* The samples each way: more is steadier and slower (about 4.5 us a
+     * sample pair at 48 MHz). */
+    ch32rv_touch_samples = measure ? (measure > 1024u ? 1024u : measure) : CH32RV_TOUCH_SAMPLES;
 #else
     (void)measure;
 #endif
@@ -478,6 +567,29 @@ CH32RV_ADC_ENTRY uint16_t touchRead(uint8_t pin)
     CH32RV_ADC_CTLR2_AT(base) = saved_ctlr2;
     *samptr = saved_smp;
     return count;
+#elif defined(CH32RV_TOUCH_SLOPE) && defined(NUM_ANALOG_INPUTS)
+    uint8_t index = 0;
+    const uint32_t channel = ch32rv_adc_prepare((pin_size_t)pin, &index);   /* the pad: an analog input */
+    if (channel == NOT_AN_ANALOG_PIN || channel > 9u) {
+        return 0;
+    }
+    const pin_size_t p = CH32RV_PIN_RESOLVE((pin_size_t)pin);
+    const uint8_t port = (uint8_t)CH32RV_PIN_PORT(p), bit = (uint8_t)CH32RV_PIN_BIT(p);
+    const uint32_t base = CH32RV_ADC_BASE(index), shift = channel * 3u;
+    const uint32_t saved_smp = CH32RV_ADC_SAMPTR2_AT(base), was_high = CH32RV_GPIO_OUTDR(port) & (1u << bit);
+    CH32RV_ADC_SAMPTR2_AT(base) = (saved_smp & ~(7u << shift)) | ((uint32_t)CH32RV_TOUCH_SMP << shift);
+    CH32RV_ADC_RSQR1_AT(base) = 0;
+    CH32RV_ADC_RSQR3_AT(base) = channel;
+    const uint32_t n = ch32rv_touch_samples;
+    uint32_t rise, fall;
+    ch32rv_touch_sums(base, port, bit, n, &rise, &fall);
+    CH32RV_ADC_SAMPTR2_AT(base) = saved_smp;
+    ch32rv_gpio_write_config(port, bit, CH32RV_GPIO_CFG_IN_ANALOG);
+    CH32RV_GPIO_BSHR(port) = was_high ? 1u << bit : 1u << (bit + 16u);
+    /* Rising sum turned over (full scale less it) plus the falling one, in
+     * units of 16 samples' sum: 0 to 16 x full scale, larger with a finger. */
+    const uint32_t full = (1u << CH32RV_ADC_BITS) - 1u;
+    return (uint16_t)(((n * full - rise + fall) * 8u) / n);   /* n <= 1024: fits 32 bits */
 #else
     (void)pin;
     return 0;
