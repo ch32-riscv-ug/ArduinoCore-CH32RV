@@ -1,6 +1,6 @@
 /* CH32RVSoftUsbDevice: the control transfers, the standard requests and the descriptors (CH32RVSoftUsbDevice.h).
  * The bus side - receiving, the handshakes and replies, the HSI trim from the keep-alives - is
- * SerialSoftUSB_v003.S; the interfaces' own parts are their files (SerialSoftUSB.cpp). */
+ * CH32RVSoftUsbDevice_v003.S; the interfaces' own parts are their files (SerialSoftUSB.cpp). */
 #include "CH32RVSoftUsbDevice.h"
 #include "internal/softusb_config.h"
 
@@ -23,7 +23,7 @@ extern const TxShort ch32rv_su_c_ack, ch32rv_su_c_nak, ch32rv_su_c_stall;   /* e
 __attribute__((used)) const TxShort ch32rv_su_c_ack = CH32RV_SU_HANDSHAKE(0xD2);
 __attribute__((used)) const TxShort ch32rv_su_c_nak = CH32RV_SU_HANDSHAKE(0x5A);
 __attribute__((used)) const TxShort ch32rv_su_c_stall = CH32RV_SU_HANDSHAKE(0x1E);
-void EXTI7_0_IRQHandler(void);
+void ch32rv_su_decide(void);
 void ch32rv_su_bus_reset(void)
 {
     ch32rv_su_st.addr = 0;
@@ -229,7 +229,7 @@ struct CH32RVSoftUsbCore {
         for (CH32RVSoftUsbDeviceFunction *i = first(); i; i = next(i)) {
             const CH32RVSoftUsbFunctionType &t = type(i);
             if (k < t.descriptorLength) {
-                return k == 2 ? number(i) : t.descriptor[k];
+                return k == 2 ? number(i) : k == t.endpointOffset ? (uint8_t)(0x81u + number(i)) : t.descriptor[k];
             }
             k = (uint16_t)(k - t.descriptorLength);
         }
@@ -557,6 +557,12 @@ bool CH32RVSoftUsbDevice::begin(uint16_t vid, uint16_t pid)
         log_e("CH32RVSoftUsbDevice: no function declared on it");
         return false;
     }
+    for (CH32RVSoftUsbDeviceFunction *i = _first; i; i = i->_next) {
+        if (i->_type.endpointOffset && i->_number >= 2) {
+            log_e("CH32RVSoftUsbDevice: a low-speed device has two interrupt endpoints: the third function cannot have one");
+            return false;
+        }
+    }
     SuState &st = ch32rv_su_st;
     const uint32_t dpb = 1u << CH32RV_PIN_BIT(_dp), dmb = 1u << CH32RV_PIN_BIT(_dm);
     st.port = CH32RV_GPIO_BASE(CH32RV_PIN_PORT(_dm));
@@ -564,6 +570,9 @@ bool CH32RVSoftUsbDevice::begin(uint16_t vid, uint16_t pid)
     st.m_both = dpb | dmb;
     st.b_j = dmb | (dpb << 16);                    /* low speed J: D- high, D+ low */
     st.cfg_in = (0x4u << (CH32RV_PIN_BIT(_dp) * 4u)) | (0x4u << (CH32RV_PIN_BIT(_dm) * 4u));   /* floating */
+    /* The bus (CH32RVSoftUsbDevice_v003.S) from the library's archive: nothing else names it, and its
+     * EXTI7_0_IRQHandler only overrides the core's weak one, which pulls nothing in. */
+    __asm__ volatile("" ::"r"(ch32rv_su_decide));
     dev_vid = vid;
     dev_pid = pid;
     config = 0;

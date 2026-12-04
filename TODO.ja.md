@@ -206,7 +206,7 @@
   ブートローダーの約束事）、費用（flash / RAM / CPU 時間、V003 の 16 KB に入るか）、USB の割り込みとほかの処理の両立
   （タイミングに厳しいビットバング）、対象の系列（USB の無い V00x / M030 / V103 など）と板の配線（D+ / D- のピンとプルアップ）。
   ch32rv 側の discovery / monitor / upload の対応は [ch32rv] と進める。
-  - [ ] ソフト USB の HID のクラス（2026-12-04 ユーザー: キーボード、マウス、ゲームパッドなど。CH32RVUsbDevice とどこまで
+  - [x] ソフト USB の HID のクラス（2026-12-04 ユーザー: キーボード、マウス、ゲームパッドなど。CH32RVUsbDevice とどこまで
     似た使い方にできるか）。CH32RVUsbDevice の HID は `CH32RVUsbDeviceHidKeyboard`（write / tapKey / tapUsage / pressUsage /
     releaseAll / setLayout / ledState / enableNkro）、`HidMouse`（move / wheel / click / press / release）、`HidGamepad`（6 軸、
     ハット、32 ボタン。send / sendReport）、`HidConsumerControl`、`HidSystemControl`、`HidVendor`、`HidCustom`。まず測ること・
@@ -223,7 +223,7 @@
       CH32RVUsbDevice と同じにし、キーボードの配列の表（setLayout）は共通にできるかを見る。違いは README に表で出す。
     - 費用: V003 の flash 16 KB・RAM 2 KB に、SerialSoftUSB と一緒に入るか（クラスごとの flash・RAM を測る）。
     - 試験: ホストの PC で、hid の入力として届くか（evdev / hidraw で読む）。ベンチの UIAPduino（8-1）で自動にできる。
-  - [ ] ソフト USB のクラスの構造を見直す（2026-12-04 ユーザー: `CH32RVSoftUsbDevice` のような土台のクラスがあり、その上に
+  - [x] ソフト USB のクラスの構造を見直す（2026-12-04 ユーザー: `CH32RVSoftUsbDevice` のような土台のクラスがあり、その上に
     SerialSoftUSB が乗る形のほうが好ましいかも）。今の SerialSoftUSB は、デバイス（ビットバングの送受信、EP0、記述子、HSI の
     合わせ、CMD `B`）と HID シリアルのフレームが 1 つのオブジェクトにまとまっている。CH32RVUsbDevice の形（`CH32RVUsbDevice`
     の上に `CH32RVUsbDeviceCdcSerial`・`HidKeyboard` などの部品を足す）に寄せると、上の HID の拡張と複合デバイスがそのまま
@@ -260,6 +260,24 @@
       置き場は呼ぶ側が持つ（使わないスケッチは RAM 8 B だけ）。SoftUsbEcho 7928 → 8004 B / 848 → 856 B。8-1: HID シリアルの 8 バイトの
       入力報告を EP1 で回して毎秒 125 個（bInterval 10 ms → 8 ms）、抜け・重複なし、`ch32rv monitor --source hid` と同時でも同じ。
       softusb PASS（1682・1777 B/s）。
+    - (3)(4) 済み（2026-12-04）: ライブラリを CH32RVUsbDevice にそろえて CH32RVSoftUsbDevice に改名（`SerialSoftUSB.h` はそのまま、
+      `dot_a_linkage=true` で名指しした部品だけリンク。前は .o が全部リンクされ、使わない `SerialSoftUSB` が interface 0 に載って
+      キーボード＋マウスが 3 本目の割り込みエンドポイントで断られた。アセンブリは EXTI のハンドラが weak の上書きだけで引かれない
+      ので、begin() から `ch32rv_su_decide` を参照して引く）。`CH32RVSoftUsbDeviceHid.h`: `HidKeyboard`・`HidMouse`・`HidGamepad`
+      （関数名・報告の型・定数は CH32RVUsbDevice と同じ。`CH32RVUsbDeviceTypes.h` とキーボードの配列の表 19 個をコアへ移して
+      両方のライブラリで共有、X035 の Keyboard は 24432 B のまま）。各クラスは自分のインターフェースと EP（番号 + 1）、報告 ID なし、
+      キーボード・マウスは boot。低速の割り込み EP は 2 本なので 1 デバイスに 2 つまで（3 つ目は begin() が false）。ゲームパッドは
+      8 バイト（6 軸・ハット 4 ビット・ボタン 12）。型の表に `endpointOffset`（記述子の bEndpointAddress を番号から入れる）。
+      8-1: キーボード（F13・Ctrl+F14・a / Shift+z / 1 / Shift+1、LED、GET_REPORT、SET / GET_PROTOCOL）・マウス（移動・ホイール・
+      右クリック）・ゲームパッドの報告が pyusb で正しく、カーネルの usbhid も input として受けた。キーボード＋マウス（シリアル
+      なし）も列挙。シリアル＋キーボードで `ch32rv monitor --source hid` と CMD `B` → `boot hid flash` も通る。試験のケース
+      softusb-hid（シリアル＋キーボード、両インターフェースをカーネルから外して EP2 を読む。打鍵は PC に届かない）を足して PASS、
+      softusb も PASS（1760・1781 B/s）。例 SoftUsbKeyboard、README に HID の節と大きさの表（キーボードだけ 6648 B / 828 B、
+      シリアル＋キーボード 10072 B / 908 B など）。
+    - [ ] 残り: 製品名の文字列が「SerialSoftUSB」固定（キーボードだけでもこの名前。試験の host はこの名前で探す）。CH32RVUsbDevice の
+      設定（productName など）に合わせて変えられるようにする。報告 ID でまとめる共有の HID インターフェース（CH32RVUsbDevice の既定の
+      形）は、報告 ID の 1 バイトでキーボードが 9 バイトになり低速の 1 パケットに入らないので作っていない。ConsumerControl・
+      SystemControl・Custom・Vendor・NKRO も無い。マウス・ゲームパッドは試験のケースに入っていない（手で pyusb で確かめた）。
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム
     （SerialDMSeq と同じ S / A / D / SYN、byte2 = 受けの空き、中身 59、CRC-16）。echo 20000 バイトが一致、約 940 B/s。2026-12-02 の
     汎用化（2026-12-02）: V003・V002・V004・V005・V006・V007・M007 の 48 MHz、同じポートの 0〜7 の 2 本（setPins）。コアの EXTI の

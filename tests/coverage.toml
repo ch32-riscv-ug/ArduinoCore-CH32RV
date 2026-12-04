@@ -691,6 +691,11 @@ test = "softusb"
 scope = "once"
 
 [[item]]
+id = "softusb-hid"         # CH32RVSoftUsbDevice's keyboard beside SerialSoftUSB: key reports on EP2, LEDs, protocol
+test = "softusb-hid"
+scope = "once"
+
+[[item]]
 id = "power"
 test = "power"
 scope = "once"

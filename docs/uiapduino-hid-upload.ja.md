@@ -41,7 +41,7 @@ HID route は ELF ではなく Arduino build が生成した `.bin` を使いま
    （`image_softreboot`）のまま 1 回書き込みます（このときは上の通常の手順）。debug probe があれば、ツール > ブートローダを
    書き込むでも入ります（[bootloaders/uiapduino](../bootloaders/uiapduino/README.ja.md)）。書き込みの約束事（`1209:b803`、
    HID の報告）は出荷時と同じで、RESET の手順もそのまま使えます。
-2. **動いている sketch が [SerialSoftUSB](../libraries/SerialSoftUSB/README.ja.md) を動かしている。** IDE の port に出る
+2. **動いている sketch が [SerialSoftUSB](../libraries/CH32RVSoftUsbDevice/README.ja.md) を動かしている。** IDE の port に出る
    `ch32rv-hid://<USB の位置>`「HID serial」を選んで Upload を押すと、ch32rv が sketch に CMD `B` を送り、sketch が
    bootloader へ software reset し、bootloader がそれを見て留まり、そのまま書きます（0.3〜0.6 秒で bootloader が出る）。
 

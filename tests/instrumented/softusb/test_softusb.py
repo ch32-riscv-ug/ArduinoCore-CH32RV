@@ -1,4 +1,4 @@
-"""softusb: SerialSoftUSB on the UIAPduino (its own USB to the PC), as libraries/SerialSoftUSB/README.md describes it.
+"""softusb: SerialSoftUSB on the UIAPduino (its own USB to the PC), as libraries/CH32RVSoftUsbDevice/README.md describes it.
 
 The board is flashed through its debug probe with an echo (tests/sketch_support/softusb). The host finds the HID by its
 product string, polls the 64-byte feature report as frames (SET then GET; sequence, acknowledgement, receive room,

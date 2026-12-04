@@ -37,6 +37,8 @@ struct CH32RVSoftUsbFunctionType {
      * by the device), then the class's and the endpoints'. */
     const uint8_t *descriptor;
     uint8_t descriptorLength;
+    /* Where in it its interrupt IN endpoint's bEndpointAddress is (the device puts in 0x80 | endpoint()), 0: none. */
+    uint8_t endpointOffset;
     /* The HID report descriptor (GET_DESCRIPTOR 0x22 to this interface), or nullptr. */
     const uint8_t *reportDescriptor;
     uint16_t reportDescriptorLength;
@@ -57,8 +59,11 @@ class CH32RVSoftUsbDeviceFunction {
 public:
     CH32RVSoftUsbDeviceFunction(const CH32RVSoftUsbDeviceFunction &) = delete;
     CH32RVSoftUsbDeviceFunction &operator=(const CH32RVSoftUsbDeviceFunction &) = delete;
-    /* Its interface number. */
+    /* Its interface number: the order it was declared in. */
     uint8_t interfaceNumber() const { return _number; }
+    /* Its interrupt IN endpoint: interfaceNumber() + 1 (a low-speed device has two besides EP0, so two functions
+     * with one). */
+    uint8_t endpoint() const { return (uint8_t)(_number + 1u); }
     static CH32RVSoftUsbDevice &device();
 
 protected:

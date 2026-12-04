@@ -41,7 +41,7 @@ Start with a small example, confirm wiring and I/O, then combine functions. Ever
 | Debug text output | [SerialSDI](../libraries/SerialSDI/README.md) | HelloSDI / PrintfToSDI |
 | Bidirectional debug terminal | [SerialDMDATA](../libraries/SerialDMDATA/README.md) | HelloDMDATA |
 | Bidirectional debug terminal | [SerialDMSeq](../libraries/SerialDMSeq/README.md) | HelloDMSeq |
-| Serial over USB done in software (experimental) | [SerialSoftUSB](../libraries/SerialSoftUSB/README.md) | SoftUsbEcho (V003, V00x, M007; as it is on the UIAPduino, setPins for D+ / D- elsewhere), SoftUsbOledMonitor (lines and a bar graph on an SH1106 OLED; TinyGFX) |
+| USB done in software (serial, keyboard, mouse, gamepad; experimental) | [CH32RVSoftUsbDevice](../libraries/CH32RVSoftUsbDevice/README.md) | SoftUsbEcho (V003, V00x, M007; as it is on the UIAPduino, setPins for D+ / D- elsewhere), SoftUsbOledMonitor (lines and a bar graph on an SH1106 OLED; TinyGFX), SoftUsbKeyboard (a pin to GND types a line; Caps Lock on the LED) |
 
 Distinguish USB roles first: Device connects as a peripheral to a PC or another host; Host controls connected peripherals; PD negotiates power. A USB-UART adapter for diagnostics is separate from the MCU's own USB data connection.
 

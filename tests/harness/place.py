@@ -38,7 +38,7 @@ WEACT_X035_BOARD = "weact:CH32X035-CoreBoard-V1.0"
 # generic peripheral cases are the generic boards' (v003f4p6 for V003) - the user, 2026-11-19. Not for a series with
 # no official board, whose product board is all the bench has (V407 / V467: VCC-GND's YD-WCHV4x7; M030: the motor
 # board, which keeps its pads by its gpio-drive defect instead): those run every case as any board does.
-PRODUCT_BOARD_CASES = {UIAPDUINO_BOARD: ("runtime", "hid", "softusb"),
+PRODUCT_BOARD_CASES = {UIAPDUINO_BOARD: ("runtime", "hid", "softusb", "softusb-hid"),
                        # The WeAct X035 F8U6 (x035f8u6-abcd): the core's upload path through the board's own USB - the
                        # generic X035 boards run the rest (the user, 2026-11-27).
                        WEACT_X035_BOARD: ("runtime", "usb", "usb-upload")}
@@ -453,6 +453,7 @@ def choose_cases(place, items=None, caps=None):
                   else "skip: not a UIAPduino board with an nrst line")
     # SerialSoftUSB: the UIAPduino's own USB (PD3 / PD4) to the PC, flashed over SWIO.
     out["softusb"] = ("run" if core.get("board") == UIAPDUINO_BOARD and oep else "skip: not a UIAPduino board on an OEP port")
+    out["softusb-hid"] = out["softusb"]
     for defect in core.get("defects", []):
         for feature in defect.get("lose", []):
             for case in FEATURE_CASES.get(feature, ()):

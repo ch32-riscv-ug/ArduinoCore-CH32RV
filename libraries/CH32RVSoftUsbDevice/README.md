@@ -1,8 +1,9 @@
-# SerialSoftUSB (experimental)
+# CH32RVSoftUsbDevice (experimental)
 
-A serial port over a low-speed USB device done in software, on CH32V003 and the CH32V00x family (V002 / V004 / V005 /
-V006 / V007, M007) with the USB lines on GPIO. It speaks [HID Serial](../../docs/hid-serial.md),
-a HID that needs no driver; the bundled ch32rv's `monitor --source hid` is to read it (in progress).
+A low-speed USB device done in software on CH32V003 and the CH32V00x family (V002 / V004 / V005 / V006 / V007, M007)
+with the USB lines on GPIO. It carries a serial port (`SerialSoftUSB`) and a keyboard, a mouse and a gamepad, all HIDs
+that need no driver. The serial speaks [HID Serial](../../docs/hid-serial.md); the bundled ch32rv's
+`monitor --source hid` reads it.
 
 ```cpp
 #include <SerialSoftUSB.h>
@@ -17,13 +18,19 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 **Experimental.** The convention (the frames) and the API may change as ch32rv's side is settled.
 
-`SerialSoftUSB` is the one object of type `CH32RVSoftUsbDeviceHidSerial`, which the library provides (do not make another; the type is for passing a reference). The USB device itself (the standard requests, the descriptors, the pins) is `SoftUsbDevice` (type `CH32RVSoftUsbDevice`, `CH32RVSoftUsbDevice.h`); `SerialSoftUSB` is one interface on it, shaped as CH32RVUsbDevice's functions are. `SerialSoftUSB.begin()` starts `SoftUsbDevice`.
+Its shape is CH32RVUsbDevice's. The USB device itself (the standard requests, the descriptors, the pins) is
+`SoftUsbDevice` (type `CH32RVSoftUsbDevice`, `CH32RVSoftUsbDevice.h`), and the functions are declared on it: one
+interface each, numbered in the order they are declared. `SerialSoftUSB` (type `CH32RVSoftUsbDeviceHidSerial`) is the
+one the library provides, linked only when a sketch names it. `SerialSoftUSB.begin()` starts `SoftUsbDevice`; a
+sketch without the serial calls `SoftUsbDevice.begin()`.
 
 ## Examples
 
 - [SoftUsbEcho](examples/SoftUsbEcho/README.md): what you send comes back; the smallest example.
 - [SoftUsbOledMonitor](examples/SoftUsbOledMonitor/README.md): lines you send on an SH1106 OLED, numbers on a bar graph
   (uses the TinyGFX library).
+- [SoftUsbKeyboard](examples/SoftUsbKeyboard/README.md): a keyboard that types when a pin goes to GND; Caps Lock on
+  the LED.
 
 ## Boards and conditions
 
@@ -65,6 +72,62 @@ what is read and written by then rides in the next frame.
 
 With no host, `write()` drops what it is given at once and sets D (bytes dropped) on the next data frame. With a host,
 a full queue waits until there is room (as SerialDMSeq does).
+
+## HID classes (keyboard, mouse, gamepad)
+
+`#include <CH32RVSoftUsbDeviceHid.h>`. The function names, the report types and the constants
+(`CH32RV_USB_HID_KEY_A`, `CH32RV_USB_DEVICE_MOD_LEFT_SHIFT`, `CH32RV_USB_DEVICE_KEYBOARD_LAYOUT_JA_JP` ...) are
+CH32RVUsbDevice's: with `CH32RVUsbDevice` in the type names changed to `CH32RVSoftUsbDevice`, a sketch runs on either.
+
+```cpp
+#include <CH32RVSoftUsbDeviceHid.h>
+
+CH32RVSoftUsbDeviceHidKeyboard keyboard;   // declared: on SoftUsbDevice
+
+void setup() { SoftUsbDevice.begin(); pinMode(PC0, INPUT_PULLUP); }
+void loop()
+{
+    if (digitalRead(PC0) == LOW) {
+        keyboard.write("hello\n");
+        delay(500);
+    }
+}
+```
+
+| Class | Functions | Report |
+|---|---|---|
+| `CH32RVSoftUsbDeviceHidKeyboard` | `sendReport`, `pressUsage`, `releaseUsage`, `releaseAll`, `tapUsage`, `pressKey`, `tapKey`, `write(text)`, `setLayout`, `ledState()` | the boot keyboard (modifiers, reserved, 6 keys); a BIOS takes it |
+| `CH32RVSoftUsbDeviceHidMouse` | `sendReport`, `move`, `wheel`, `press`, `release`, `releaseAll`, `click`, `buttons()` | the boot mouse and a wheel (5 buttons) |
+| `CH32RVSoftUsbDeviceHidGamepad` | `sendReport`, `send(x, y, z, rz, rx, ry, hat, buttons)`, `releaseAll` | 6 axes, the hat, 12 buttons in 8 bytes |
+
+All of them: `protocol()` (1 report, 0 boot, which a BIOS chooses), `ready()` (the host has taken the last report),
+`begin()` (nothing to do: the device begins).
+
+- Each class has an interface and an interrupt IN endpoint of its own, its reports without a report ID (the shape of
+  CH32RVUsbDevice's `enableOwnInterface()`). A low-speed device has two interrupt endpoints besides EP0, so a device
+  carries two of these functions: `SerialSoftUSB` and one class, or two classes. With a third that has an interrupt
+  endpoint, `begin()` returns false.
+- A report is at most 8 bytes (one low-speed packet), so the gamepad has 12 buttons (CH32RVUsbDevice's has 32).
+- The host takes a report every 8 to 10 ms. A send waits for the one before to be taken, up to `timeoutMs` (100 ms by
+  default); it returns false at the timeout or while the device is not configured (`SoftUsbDevice.configured()`).
+- `write()`, `tapKey()` and `pressKey()` turn characters into keys with a keyboard layout (about 1 KB of flash each,
+  linked when named); US by default.
+- `ledState()` is the LEDs (Num, Caps, Scroll, Compose, Kana) the host last sent.
+
+## Size
+
+UIAPDUINO_V003_V14 (V003, Clang, -Oz LTO), the least sketch that reads one pin. RAM is the globals, the 584 B of USB
+receive / send code in RAM included (the stack apart). A sketch with nothing on it is 992 B / 16 B.
+
+| On the device | flash | RAM |
+|---|---|---|
+| `SerialSoftUSB` (echo) | 7996 B | 856 B |
+| keyboard (`tapUsage`) | 6648 B | 828 B |
+| keyboard (`write(text)`, the US layout included) | 7816 B | 828 B |
+| mouse | 6620 B | 820 B |
+| gamepad | 6692 B | 824 B |
+| `SerialSoftUSB` and a keyboard (`write(text)`) | 10072 B | 908 B |
+| keyboard and mouse | 6852 B | 872 B |
 
 ## RAM and speed (build_opt.h)
 

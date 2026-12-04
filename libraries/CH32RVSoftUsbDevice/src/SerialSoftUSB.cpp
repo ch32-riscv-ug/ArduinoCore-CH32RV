@@ -1,5 +1,5 @@
 /* SerialSoftUSB: the HID serial function - its descriptors, its requests and the serial frames (SerialSoftUSB.h).
- * The device's side (EP0, the standard requests) is CH32RVSoftUsbDevice.cpp, the bus SerialSoftUSB_v003.S. */
+ * The device's side (EP0, the standard requests) is CH32RVSoftUsbDevice.cpp, the bus CH32RVSoftUsbDevice_v003.S. */
 #include "SerialSoftUSB.h"
 #include "internal/softusb_config.h"
 
@@ -267,7 +267,7 @@ void hid_serial_pack(CH32RVSoftUsbDeviceFunction &, uint32_t *words, uint8_t pid
 }
 
 const CH32RVSoftUsbFunctionType hid_serial_type = {
-    itf_desc, sizeof itf_desc, hid_report, sizeof hid_report, hid_serial_setup, hid_serial_out, hid_serial_pack,
+    itf_desc, sizeof itf_desc, 20, hid_report, sizeof hid_report, hid_serial_setup, hid_serial_out, hid_serial_pack,
 };
 
 }  // namespace
@@ -376,7 +376,7 @@ void CH32RVSoftUsbDeviceHidSerial::flush()
 
 namespace {
 bool hid_serial_setup(CH32RVSoftUsbDeviceFunction &, const uint8_t *) { return false; }
-const CH32RVSoftUsbFunctionType hid_serial_type = {nullptr, 0, nullptr, 0, hid_serial_setup, nullptr, nullptr};
+const CH32RVSoftUsbFunctionType hid_serial_type = {nullptr, 0, 0, nullptr, 0, hid_serial_setup, nullptr, nullptr};
 }  // namespace
 CH32RVSoftUsbDeviceHidSerial::CH32RVSoftUsbDeviceHidSerial() : CH32RVSoftUsbDeviceFunction(hid_serial_type)
 {

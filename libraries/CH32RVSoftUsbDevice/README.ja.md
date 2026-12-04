@@ -1,8 +1,9 @@
-# SerialSoftUSB（実験的）
+# CH32RVSoftUsbDevice（実験的）
 
 USB の線を GPIO につないだ CH32V003 と CH32V00x（V002 / V004 / V005 / V006 / V007、M007）で、USB の低速デバイスを
-ソフトウェアで動かし、シリアルの口にします。ドライバーの要らない HID の [HID シリアル](../../docs/hid-serial.ja.md)
-で話し、PC 側は同梱の ch32rv の `monitor --source hid` が読む予定です（作業中）。
+ソフトウェアで動かします。載せられるのは、シリアルの口（`SerialSoftUSB`）と、キーボード・マウス・ゲームパッドです。
+どれもドライバーの要らない HID です。シリアルは [HID シリアル](../../docs/hid-serial.ja.md) で話し、PC 側は同梱の ch32rv の
+`monitor --source hid` が読みます。
 
 ```cpp
 #include <SerialSoftUSB.h>
@@ -17,13 +18,17 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 **実験的です。** 約束事（フレームの形）や API は、ch32rv の受け側と合わせて変わることがあります。
 
-`SerialSoftUSB` は `CH32RVSoftUsbDeviceHidSerial` 型のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません。参照を渡すときの型に使えます）。USB デバイスそのもの（標準の要求・記述子・ピン）は `SoftUsbDevice`（`CH32RVSoftUsbDevice` 型、`CH32RVSoftUsbDevice.h`）で、`SerialSoftUSB` はその上の 1 つのインターフェース（CH32RVUsbDevice の機能と同じ形）です。`SerialSoftUSB.begin()` が `SoftUsbDevice` を始めます。
+形は CH32RVUsbDevice と同じです。USB デバイスそのもの（標準の要求・記述子・ピン）が `SoftUsbDevice`（`CH32RVSoftUsbDevice` 型、
+`CH32RVSoftUsbDevice.h`）で、その上に機能を宣言して載せます。機能は 1 つが 1 つのインターフェースで、宣言した順に番号が付きます。
+`SerialSoftUSB`（`CH32RVSoftUsbDeviceHidSerial` 型）はライブラリが用意する 1 つで、スケッチが名前を使ったときだけリンクされます。
+`SerialSoftUSB.begin()` が `SoftUsbDevice` を始めます。シリアルを使わないスケッチは `SoftUsbDevice.begin()` を呼びます。
 
 ## 例
 
 - [SoftUsbEcho](examples/SoftUsbEcho/README.ja.md): 送ったものがそのまま返る、最小の例。
 - [SoftUsbOledMonitor](examples/SoftUsbOledMonitor/README.ja.md): 送った行を SH1106 の OLED に出し、数を棒グラフにする
   （ライブラリ TinyGFX を使う）。
+- [SoftUsbKeyboard](examples/SoftUsbKeyboard/README.ja.md): 端子を GND に落とすと文字を打つキーボード。Caps Lock を LED に出す。
 
 ## 使える板と条件
 
@@ -63,6 +68,62 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 host が居ない間の `write()` は待たずに捨て、次のデータのフレームに D（捨てた印）を立てます。居る間に送りの置き場が
 あふれたら、空くまで待ちます（SerialDMSeq と同じ）。
+
+## HID のクラス（キーボード・マウス・ゲームパッド）
+
+`#include <CH32RVSoftUsbDeviceHid.h>` で使います。関数の名前・報告の型・定数（`CH32RV_USB_HID_KEY_A`、
+`CH32RV_USB_DEVICE_MOD_LEFT_SHIFT`、`CH32RV_USB_DEVICE_KEYBOARD_LAYOUT_JA_JP` など）は CH32RVUsbDevice と同じで、
+型の名前の `CH32RVUsbDevice` を `CH32RVSoftUsbDevice` に変えれば同じスケッチが動きます。
+
+```cpp
+#include <CH32RVSoftUsbDeviceHid.h>
+
+CH32RVSoftUsbDeviceHidKeyboard keyboard;   // 宣言で SoftUsbDevice に載る
+
+void setup() { SoftUsbDevice.begin(); pinMode(PC0, INPUT_PULLUP); }
+void loop()
+{
+    if (digitalRead(PC0) == LOW) {
+        keyboard.write("hello\n");
+        delay(500);
+    }
+}
+```
+
+| クラス | 関数 | 報告 |
+|---|---|---|
+| `CH32RVSoftUsbDeviceHidKeyboard` | `sendReport`・`pressUsage`・`releaseUsage`・`releaseAll`・`tapUsage`・`pressKey`・`tapKey`・`write(text)`・`setLayout`・`ledState()` | boot キーボード（修飾 1・予約 1・キー 6 バイト）。BIOS でも使える |
+| `CH32RVSoftUsbDeviceHidMouse` | `sendReport`・`move`・`wheel`・`press`・`release`・`releaseAll`・`click`・`buttons()` | boot マウス＋ホイール（ボタン 5 つ） |
+| `CH32RVSoftUsbDeviceHidGamepad` | `sendReport`・`send(x, y, z, rz, rx, ry, hat, buttons)`・`releaseAll` | 6 軸・ハット・ボタン 12 個の 8 バイト |
+
+共通: `protocol()`（1 は report、0 は boot。BIOS が選ぶ）、`ready()`（前の報告を host が取った）、`begin()`（何もしない。デバイスが
+始める）。
+
+- 機能はそれぞれ自分のインターフェースと割り込み IN のエンドポイントを持ち、報告に ID を付けません（CH32RVUsbDevice の
+  `enableOwnInterface()` の形）。低速のデバイスが持てる割り込みのエンドポイントは EP0 のほかに 2 本なので、1 つのデバイスに
+  載るのは 2 つまでです: `SerialSoftUSB` とクラス 1 つ、またはクラス 2 つ。3 つ目に割り込みのエンドポイントがあると、
+  `begin()` が false を返します。
+- 1 つの報告は 8 バイトまで（低速の 1 パケット）です。なのでゲームパッドのボタンは 12 個です（CH32RVUsbDevice は 32 個）。
+- host が報告を取りに来るのは 8〜10 ms ごとです。送る関数は、前の報告が取られるまで `timeoutMs`（既定 100 ms）まで待ちます。
+  取られないまま時間が来たか、まだ設定されていない（`SoftUsbDevice.configured()` が false）と false を返します。
+- `write()`・`tapKey()`・`pressKey()` の文字からキーへの変換は、キーボードの配列の表（1 つ約 1 KB の flash、名指しした配列だけ
+  リンク）を使います。既定は US です。
+- `ledState()` は host が最後に送った LED（Num・Caps・Scroll・Compose・Kana）です。
+
+## 大きさ
+
+UIAPDUINO_V003_V14（V003、Clang、-Oz LTO）で、端子 1 本を読む最小のスケッチを組んだときの値です。RAM はグローバル変数で、RAM に置く
+USB の受信・送信のコード 584 B を含みます（スタックは別）。何も載せないスケッチは 992 B / 16 B です。
+
+| 載せたもの | flash | RAM |
+|---|---|---|
+| `SerialSoftUSB`（echo） | 7996 B | 856 B |
+| キーボード（`tapUsage`） | 6648 B | 828 B |
+| キーボード（`write(text)`、US の配列の表を含む） | 7816 B | 828 B |
+| マウス | 6620 B | 820 B |
+| ゲームパッド | 6692 B | 824 B |
+| `SerialSoftUSB` ＋キーボード（`write(text)`） | 10072 B | 908 B |
+| キーボード＋マウス | 6852 B | 872 B |
 
 ## RAM と速さ（build_opt.h）
 

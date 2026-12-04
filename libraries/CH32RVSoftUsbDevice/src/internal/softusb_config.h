@@ -1,4 +1,4 @@
-/* SerialSoftUSB's build-time settings, read by the C++ files and SerialSoftUSB_v003.S alike (they must agree).
+/* SerialSoftUSB's build-time settings, read by the C++ files and CH32RVSoftUsbDevice_v003.S alike (they must agree).
  * Change them in the sketch's build_opt.h (one -D a line): README's "RAM and speed" lists what each costs. The
  * defaults are the least RAM (with 8-byte queues, about 1.7 KB/s). Assembler-safe: plain #defines only. */
 #pragma once

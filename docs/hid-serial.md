@@ -4,7 +4,7 @@
 
 A convention for passing a stream of bytes over HID feature reports, with no driver. The host sees one HID report and
 nothing else: whether the device runs USB in software or has a USB peripheral does not matter to it. What speaks it
-today is [SerialSoftUSB](../libraries/SerialSoftUSB/README.md) (low-speed USB on the GPIOs of CH32V003 / V00x).
+today is [SerialSoftUSB](../libraries/CH32RVSoftUsbDevice/README.md) (low-speed USB on the GPIOs of CH32V003 / V00x).
 
 ## Finding the device
 

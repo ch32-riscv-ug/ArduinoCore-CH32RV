@@ -1,5 +1,5 @@
 /* What CH32RVSoftUsbDevice.cpp (the device: EP0, descriptors, the software interrupt) and the interfaces
- * (SerialSoftUSB.cpp ...) share with each other and with SerialSoftUSB_v003.S (the bus). Not for sketches. */
+ * (SerialSoftUSB.cpp ...) share with each other and with CH32RVSoftUsbDevice_v003.S (the bus). Not for sketches. */
 #pragma once
 
 #include <Arduino.h>
@@ -14,7 +14,7 @@
  * 0 word. A DATA packet's 12 bytes take 4 words, a handshake's 2 bytes 1. */
 struct TxPacket { uint32_t w[5]; };
 struct TxShort { uint32_t w[2]; };
-static_assert(sizeof(TxPacket) == 20 && sizeof(TxPacket) == sizeof(CH32RVSoftUsbPacket), "SerialSoftUSB_v003.S");
+static_assert(sizeof(TxPacket) == 20 && sizeof(TxPacket) == sizeof(CH32RVSoftUsbPacket), "CH32RVSoftUsbDevice_v003.S");
 
 /* The state the assembly shares (its ST_* offsets). */
 static_assert(CH32RV_SOFTUSB_IN_SLOTS >= 1 && CH32RV_SOFTUSB_IN_SLOTS <= 3, "CH32RV_SOFTUSB_IN_SLOTS: 1 to 3");
@@ -45,7 +45,7 @@ static_assert(offsetof(SuState, rbits) == 16 && offsetof(SuState, lastka) == 20 
               offsetof(SuState, port) == 68 + 20 * CH32RV_SOFTUSB_OUT_SLOTS &&
               offsetof(SuState, cfg_in) == offsetof(SuState, port) + 16 &&
               offsetof(SuState, ep_in) == offsetof(SuState, port) + 20,
-              "SerialSoftUSB_v003.S's offsets");
+              "CH32RVSoftUsbDevice_v003.S's offsets");
 
 extern "C" {
 extern SuState ch32rv_su_st;
