@@ -149,9 +149,11 @@ const uint8_t str0[] = {4, 3, 0x09, 0x04};
 
 uint8_t boot_request;
 
-/* A software reset into the BOOT area with 0xB007B007 left at 0x20000780: the bootloader built for the UIAPduino
- * (rv003usb's, with that check; docs) stays on it, and clears it. The factory one, which stays only on a RESET-pin
- * reset, starts this application again. D- is held low first, so the host sees a detach. */
+/* A software reset into the BOOT area, the reset flags cleared first and 0xB007B007 left at 0x20000780. The
+ * bootloaders that stay on an application's request see one or the other: the UIAPduino's softreboot one
+ * (bootloaders/uiapduino) the word, rv003usb's with SOFT_REBOOT_TO_BOOTLOADER (bootloaders/rv003usb: the WeAct
+ * boards') RSTSCKR holding the software reset's flag alone. The UIAPduino's factory one, which stays only on a
+ * RESET-pin reset, starts this application again. D- is held low first, so the host sees a detach. */
 [[noreturn]] void reboot_to_bootloader()
 {
     noInterrupts();
@@ -170,6 +172,7 @@ uint8_t boot_request;
     CH32RV_SU_REG32(0x40022028) = 0x45670123u;          /* FLASH_BOOT_MODEKEYR */
     CH32RV_SU_REG32(0x40022028) = 0xCDEF89ABu;
     CH32RV_SU_REG32(0x4002200C) = 1u << 14;             /* STATR.BOOT_MODE: start in the BOOT area */
+    CH32RV_SU_REG32(0x40021024) |= 1u << 24;            /* RCC_RSTSCKR.RMVF: the reset flags cleared */
     CH32RV_SU_REG32(0xE000ED10) = 1u << 31;             /* PFIC_SCTLR.SYSRESET */
     for (;;) {
     }
@@ -596,7 +599,11 @@ bool CH32RVSoftUsbDevice::begin(const CH32RVSoftUsbDeviceConfig &c)
     end();
 #if defined(PIN_USB_DP) && defined(PIN_USB_DM)
     if (_dp < 0) {
+#ifdef PIN_USB_DPU
+        setPins(PIN_USB_DP, PIN_USB_DM, PIN_USB_DPU);   /* the board's own USB lines, D-'s pull-up from a pin */
+#else
         setPins(PIN_USB_DP, PIN_USB_DM);           /* the board's own USB lines */
+#endif
     }
 #endif
     if (_dp < 0) {
