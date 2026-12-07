@@ -4,6 +4,10 @@
 /* Board facts must precede the L0 header because its standard names are
  * intentionally guarded for product-board overrides. */
 #define LED_BUILTIN PC4         /* LED1 through 10 kohm to GND: High lights it */
+
+/* The chip is a CH32V006F8U6; the build's part (CH32RV_PART_ID) is the device data's CH32V006F8U7 line, the same
+ * die, until F8U6 is added there. The USB product name the software USB shows by default: */
+#define CH32RV_USB_DEVICE_PRODUCT "CH32V006F8U6"
 #define PIN_LED     PC4
 
 #include "../CH32V006/pins_arduino.h"
