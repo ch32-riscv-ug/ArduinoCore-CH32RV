@@ -14,10 +14,11 @@ def board(prefix):
 
 def test_boards_upload_through_their_hid_bootloader():
     for prefix, chip, image, address in (
-            ("WEACT_V006F8U6", "CH32V006F8U7", "rv003usb/rv003usb-v006-weact-7f78d7b5.bin", "0x1FFF0000"),
+            ("WEACT_V006F8U6", "CH32V006", "rv003usb/rv003usb-v006-weact-7f78d7b5.bin", "0x1FFF0000"),
             ("WEACT_V003F4U6", "CH32V003F4U6", "rv003usb/rv003usb-v003-7f78d7b5.bin", "0x1FFFF000")):
         b = board(prefix)
         assert b["upload.tool"] == b["upload.tool.ch32rv-bootloader"] == "ch32rv_hid", prefix
+        # The exact part when ch32rv knows it, else the family (generate.py's ch32rv_chip).
         assert b["menu.part.ANY.build.ch32rv_chip"] == chip, prefix
         assert b["bootloader.file"] == image and b["bootloader.address"] == address, prefix
         assert "start-mode=boot" in b["bootloader.prepare"], prefix

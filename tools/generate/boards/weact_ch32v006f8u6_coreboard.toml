@@ -2,10 +2,8 @@
 # rules on top. Everything not named here comes from the generic board, so it follows the series.
 id = "WEACT_V006F8U6"
 base = "CH32V006"
-# The chip is a CH32V006F8U6. The device data (WCH's catalog) and ch32rv's DB name the QFN20 62K / 8K die by its
-# -U7 grade only, CH32V006F8U7 (the same chip ID 0x00620620, pins and memory): the build and ch32rv take that line
-# until CH32V006F8U6 is added there. The variant names the USB product CH32V006F8U6.
-part = "CH32V006F8U7"
+# The chip as the board is sold: CH32V006F8U6 (the device data has it beside WCH's CH32V006F8U7, the same die).
+part = "CH32V006F8U6"
 part_label = "CH32V006F8U6 (fixed on the WeAct CH32V006F8U6 CoreBoard)"
 
 # Menus the board does not offer:
