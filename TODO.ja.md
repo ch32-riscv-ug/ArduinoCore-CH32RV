@@ -296,8 +296,9 @@
       → 書き込みが通る（RMVF 入りのアプリでも）。
       - [ ] ch32rv の `boot hid flash` が V006 のブートローダーで flash に書けない（「167 sector(s) changed, verified」と出るのに、
         プローブで読むと 11176 B のうち 8031 B が 0xFF。同じ像なら 0 sector で動いて見える）。WRITE64_FLASH が V003 の 64 B ページの
-        手順で、V006 は 256 B。2026-12-08 [ch32rv] に報告。直ったら V006 の HID 書き込みを試し、bootloaders/rv003usb と例の README・
-        docs/upload-routes の「今の制約」を外す。
+        手順で、V006 は 256 B。2026-12-08 [ch32rv] に報告。[ch32rv] が直した（chip id から DB でページの大きさを決め、ページごとに
+        1 回消して 64 B ずつ書き、ページ全体を照合。V006 で 8 回ともプローブの読み比べで一致、未リリース）。リリースされたら同梱を
+        上げて V006 の HID 書き込みを試し、bootloaders/rv003usb と例の README・docs/upload-routes の「今の制約」を外す。
       - [ ] WeAct V003 のボタン版（上流の bootloader/ に BTN PD7・SOFT_REBOOT、TIMEOUT_PWR 0 で 1916 / 1916 B）: 8-1 では CMD B の後
         ブートローダーに入ってすぐアプリへ戻った（-32 の列挙の失敗を挟む。8-1 は NRST 有効・D- のプルアップ固定で条件が違う）。WeAct の
         V003 板が無いので詰められず、像は置かずに上流そのままを使う。像と差分は scratchpad の ext/rv003usb/weact_v003。
