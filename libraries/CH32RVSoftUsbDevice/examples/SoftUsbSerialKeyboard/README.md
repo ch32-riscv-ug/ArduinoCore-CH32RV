@@ -15,8 +15,4 @@ CH32V006F8U6 CoreBoard (CPU Clock 48 MHz).
 5. Put the cursor where text can go and press KEY. The characters follow the PC's keyboard layout (for the Japanese
    one, `keyboard.setLayout(CH32RV_USB_DEVICE_KEYBOARD_LAYOUT_JA_JP);`).
 
-For now the bundled ch32rv cannot write the flash through this V006 bootloader ([bootloaders/rv003usb](../../../../bootloaders/rv003usb/README.md),
-"Current limits"): upload the sketch with a debug probe (Tools > Programmer > WCH-Link, Upload Using Programmer). The
-serial, the keyboard and entering the bootloader by CMD `B` work.
-
 日本語: [README.ja.md](README.ja.md)

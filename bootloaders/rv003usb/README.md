@@ -38,16 +38,6 @@ ch32rv target option set start-mode=boot reset-pin=off --yes          # the V003
 ch32rv flash rv003usb-v006-weact-7f78d7b5.bin --format bin --at 0x1FFF0000
 ```
 
-## Current limits
-
-- The bundled ch32rv's `boot hid flash` does not write the flash through this V006 bootloader (it reports the image
-  written while the flash stays erased). Until it does, write the V006 board's sketches with a debug probe (Tools >
-  Programmer > WCH-Link, Upload Using Programmer). Entering the bootloader, enumerating, and CMD `B` from the
-  application work.
-- A V003 image that stays as the V006 one does (PD7 held, or the application's request) fits 1920 B only without the
-  power-on wait (it stays until written once entered), and on the V003 board at hand it went back to the application
-  right after entering: it is not here.
-
 ## Building
 
 rv003usb 7f78d7b5 (ch32fun a8242046), GCC 14.3 (xPack riscv-none-elf). V003: `make bootloader.bin` in `bootloader/`;

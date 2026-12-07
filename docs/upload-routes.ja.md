@@ -79,7 +79,7 @@ probe 側を SWIO だけにする必要があります。
 |---|---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader。RESET を押したまま USB へ接続し、すぐ離す。自動で書くには、ブートローダーを softreboot に更新し、スケッチで SerialSoftUSB を動かす（[uiapduino-hid-upload.ja.md](uiapduino-hid-upload.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
 | WeAct CH32V003F4U6 CoreBoard | HID bootloader（rv003usb、1209:b003）。初めはプローブでツール > ブートローダを書き込む。どのリセットの後も約 5 秒留まり、SerialSoftUSB のスケッチからは自動（[bootloaders/rv003usb](../bootloaders/rv003usb/README.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
-| WeAct CH32V006F8U6 CoreBoard | HID bootloader（rv003usb、1209:b003）。初めはプローブでツール > ブートローダを書き込む。KEY を押したままリセットで入り、SerialSoftUSB のスケッチからは自動。今は同梱の ch32rv がこの板の HID で書けないので、スケッチはプローブで書く（[bootloaders/rv003usb](../bootloaders/rv003usb/README.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
+| WeAct CH32V006F8U6 CoreBoard | HID bootloader（rv003usb、1209:b003）。初めはプローブでツール > ブートローダを書き込む。KEY を押したままリセットで入り、SerialSoftUSB のスケッチからは自動（[bootloaders/rv003usb](../bootloaders/rv003usb/README.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
 
 - OEP の「未確認」の系列は、同じ RAM loader を LinkE 経由で V003 / V006 / V103 / V203 / V307 / L103 / X035 / V205 / X315 に対して確認済みです。
 - 初代の WCH-Link（CH549）の firmware 2.11 では、CH32V103R8T6 に書いたあと target が起動しませんでした（probe-rs で書いた記録）。ベンチでの確認は LinkE 2.22、CH549 Link 2.12 です。

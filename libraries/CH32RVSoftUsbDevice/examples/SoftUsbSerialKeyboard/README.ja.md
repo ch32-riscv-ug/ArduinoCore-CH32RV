@@ -15,8 +15,4 @@
 5. テキストを打てる場所を選んでから KEY を押します。打つ文字は PC のキーボードの配列で決まります（日本語の配列なら
    `keyboard.setLayout(CH32RV_USB_DEVICE_KEYBOARD_LAYOUT_JA_JP);`）。
 
-今は同梱の ch32rv が V006 のこのブートローダーで flash に書けないので（[bootloaders/rv003usb](../../../../bootloaders/rv003usb/README.ja.md)
-の「今の制約」）、スケッチはデバッグプローブで書いてください（ツール > 書き込み装置 > WCH-Link、書き込み装置を使って書き込む）。
-シリアル・キーボード・CMD `B` でのブートローダー入りは動きます。
-
 English: [README.md](README.md)
