@@ -1,0 +1,31 @@
+# WeAct Studio CH32V006F8U6 CoreBoard (WeActStudio.CH32V00xCoreBoard): the generic CH32V006 board, with these
+# rules on top. Everything not named here comes from the generic board, so it follows the series.
+id = "WEACT_V006F8U6"
+base = "CH32V006"
+# WeAct prints CH32V006F8U6; WCH's part (and its chip ID 0x00620620) is CH32V006F8U7.
+part = "CH32V006F8U7"
+part_label = "CH32V006F8U7 (fixed on the WeAct CH32V006F8U6 CoreBoard)"
+
+# Menus the board does not offer:
+#   clocksrc - no crystal: PA1 / PA2 are on the headers.
+#   resetpin - PD7 is the KEY button, a GPIO the bootloader reads (bootloaders/rv003usb): the option bytes keep
+#              the reset pin off (Tools > Burn Bootloader sets them).
+#   erase, unprotect - the board uploads through its HID bootloader alone, which can neither erase the whole chip
+#              nor turn read protection off.
+drop_menus = ["clocksrc", "resetpin", "erase", "unprotect"]
+
+[set]
+name = "WeAct CH32V006F8U6 CoreBoard"
+"build.board" = "WEACT_V006F8U6"
+"build.variant" = "WeAct_CH32V006F8U6_CoreBoard"
+"upload.protocol" = "ch32rv-hid"
+"upload.tool" = "ch32rv_hid"
+"upload.tool.default" = "ch32rv_hid"
+"upload.tool.ch32rv-bootloader" = "ch32rv_hid"
+# Tools > Burn Bootloader (a WCH-Link or OEP programmer): rv003usb's V006 bootloader with the board's LED
+# (bootloaders/rv003usb), and the option bytes it needs first: start in the BOOT area, PD7 a GPIO.
+"bootloader.tool" = "ch32rv"
+"bootloader.tool.default" = "ch32rv"
+"bootloader.file" = "rv003usb/rv003usb-v006-weact-7f78d7b5.bin"
+"bootloader.address" = "0x1FFF0000"
+"bootloader.prepare" = "target option set start-mode=boot reset-pin=off --chip {build.ch32rv_chip} --yes --non-interactive {upload.probe_args}"

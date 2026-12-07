@@ -37,13 +37,11 @@ sketch without the serial calls `SoftUsbDevice.begin()`.
 - CH32V003, V002, V004, V005, V006, V007 and M007 at CPU Clock 48 MHz. Elsewhere `begin()` returns false.
 - D+ and D- on two pins 0..7 of one port (`setPins(dp, dm)`), D- pulled up to 3.3 V by 1.5 kohm (a fixed resistor, or
   from a pin: `setPins(dp, dm, dpu)` drives dpu high to attach). A board with its own USB pins (the variant's
-  `PIN_USB_DP` / `PIN_USB_DM`; the UIAPduino's PD3 / PD4) needs no `setPins()`.
-- Talking to a host is checked on the UIAPduino (V003, PD3 / PD4). On a V006 (v006k8u6) and a plain V003 (v003f4p6),
-  with no host, the sending side alone (2026-12-02): the send routine put out 8-byte DATA of all 0s, all 0xFF and mixed
-  bytes, an OEP probe captured them at 80 MHz, WireSkein's USB decoding read every one right, and the cells' edges moved
-  17-26 ns peak to peak on the V006 and 13-20 ns on the V003 (the capture's step: 12.5 ns; a cycle is 20.8 ns).
-  Receiving is not checked there. M007,
-  V002, V004, V005 and V007 are built only.
+  `PIN_USB_DP` / `PIN_USB_DM`, and `PIN_USB_DPU` for a pull-up from a pin; the UIAPduino's PD3 / PD4, the WeAct
+  CH32V00x CoreBoards' PD3 / PD4 / PD5) needs no `setPins()`.
+- Boards it talks to a host on: the UIAPduino (V003, PD3 / PD4, D-'s pull-up fixed) and the WeAct CH32V006F8U6
+  CoreBoard (V006, PD3 / PD4, D-'s pull-up from PD5). M007, V002, V004, V005 and V007 are built only (the V006's
+  receiver and transmitter).
 - SerialSoftUSB owns the EXTI 7..0 vector. `attachInterrupt()` on another pin of it still works: the USB interrupt hands
   those lines to the core's dispatch when it ends (late by the USB work).
 - The USB ids default to pid.codes' test pair (`1209:0001`). A product names its own with `begin(vid, pid)`.

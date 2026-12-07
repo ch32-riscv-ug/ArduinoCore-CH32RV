@@ -15,7 +15,9 @@ const int TYPE_PIN = PC3;
 void setup()
 {
     pinMode(TYPE_PIN, INPUT_PULLUP);
+#ifdef LED_BUILTIN
     pinMode(LED_BUILTIN, OUTPUT);
+#endif
 #ifndef PIN_USB_DP
     // en: A board without its own USB lines: D+ and D- (two pins 0..7 of one port; D- pulled up by 1.5 kohm).
     // ja: USB の端子を持たない板: D+ と D-（同じポートの 0..7 の 2 本。D- は 1.5 kΩ でプルアップ）。
@@ -29,7 +31,9 @@ void setup()
 
 void loop()
 {
+#ifdef LED_BUILTIN
     digitalWrite(LED_BUILTIN, keyboard.ledState().capsLock ? HIGH : LOW);
+#endif
     if (digitalRead(TYPE_PIN) == LOW) {
         keyboard.write("Hello from CH32V003!\n");
         while (digitalRead(TYPE_PIN) == LOW) {

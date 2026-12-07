@@ -303,13 +303,17 @@ tools.ch32rv.program.pattern="{path}/{cmd}" flash "{build.path}/{build.project_n
 
 # Tools > Burn Bootloader with a probe programmer (WCH-Link): the board's
 # bootloader.file (under bootloaders/) into the BOOT area at bootloader.address.
-# Only a board that names one has it (UIAPduino: bootloaders/uiapduino; 0.46.0
+# Only a board that names one has it (UIAPduino: bootloaders/uiapduino, the WeAct
+# CH32V00x CoreBoards: bootloaders/rv003usb; 0.46.0
 # wrote it through an OEP probe, a WCH-LinkE needs a later ch32rv). Nothing to
-# erase first (the erase step only runs `ch32rv version`): the write erases the
-# pages it covers and reads them back.
+# erase first: the write erases the pages it covers and reads them back. The
+# erase step runs the board's bootloader.prepare instead - the option bytes its
+# bootloader needs (WeAct CH32V00x CoreBoards: start in the BOOT area) - or only
+# `ch32rv version`.
+bootloader.prepare=version
 tools.ch32rv.erase.params.verbose=
 tools.ch32rv.erase.params.quiet=
-tools.ch32rv.erase.pattern="{path}/{cmd}" version
+tools.ch32rv.erase.pattern="{path}/{cmd}" {bootloader.prepare}
 tools.ch32rv.bootloader.params.verbose=--verbose
 tools.ch32rv.bootloader.params.quiet=
 tools.ch32rv.bootloader.pattern="{path}/{cmd}" flash "{runtime.platform.path}/bootloaders/{bootloader.file}" --format bin --at {bootloader.address} --chip {build.ch32rv_chip} --reset run --non-interactive --progress none {bootloader.verbose} {upload.probe_args}

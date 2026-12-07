@@ -34,12 +34,10 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 
 - CH32V003・V002・V004・V005・V006・V007・M007、CPU Clock 48 MHz。ほかの系列・クロックでは `begin()` が false を返します。
 - D+ と D- は同じポートの 0〜7 番の 2 本（`setPins(dp, dm)`）。D- は 1.5 kΩ で 3.3 V へプルアップします（固定の抵抗か、
-  端子から: `setPins(dp, dm, dpu)` の dpu を High にしてつなぐ）。USB の端子を持つ板（variant の `PIN_USB_DP` / `PIN_USB_DM`、
-  UIAPduino は PD3 / PD4）では `setPins()` は要りません。
-- 実機で通信まで確かめたのは UIAPduino（V003、PD3 / PD4）です。V006（v006k8u6）と普通の V003（v003f4p6）では、ホストが
-  居ないので送る側だけを確かめました（2026-12-02）: 送信の処理で 0 だけ・0xFF だけ・混ざった 8 バイトの DATA を送り、OEP の
-  プローブで 80 MHz で取り込んで、WireSkein の USB の解読で全部正しく、セルの変わり目の揺れは山から谷で V006 が 17〜26 ns、
-  V003 が 13〜20 ns（取り込みの刻み 12.5 ns、1 サイクルは 20.8 ns）。受信は未確認です。M007・V002・V004・V005・V007 はビルドのみ。
+  端子から: `setPins(dp, dm, dpu)` の dpu を High にしてつなぐ）。USB の端子を持つ板（variant の `PIN_USB_DP` / `PIN_USB_DM`、端子からプルアップするなら
+  `PIN_USB_DPU`。UIAPduino は PD3 / PD4、WeAct CH32V00x CoreBoard は PD3 / PD4 / PD5）では `setPins()` は要りません。
+- host との通信が動く板: UIAPduino（V003、PD3 / PD4、D- のプルアップは固定）と WeAct CH32V006F8U6 CoreBoard（V006、PD3 / PD4、
+  D- のプルアップは PD5 から）。M007・V002・V004・V005・V007 はビルドのみ（V006 と同じ受信・送信の処理）。
 - EXTI の 7..0 のベクタを SerialSoftUSB が持ちます。同じベクタのほかの端子の `attachInterrupt()` は、USB の割り込みの終わりに
   コアの配りへ渡すので使えます（USB の処理の分だけ遅れます）。
 - USB の ID は既定で pid.codes の試験用（`1209:0001`）です。製品では自分の ID を `begin(vid, pid)` で渡してください。

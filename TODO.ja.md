@@ -284,6 +284,25 @@
       オブジェクトに持つ）。HID の記述子の wDescriptorLength はデバイスが型の表から入れる（インターフェースの記述子を共有）。
       試験のケース softusb-consumer・-system・-custom（送るのは害の無い値だけ: 予約の usage、Wake Host、ベンダーのページ）を
       足し、HID の 6 ケースと softusb が PASS。
+    - [ ] WeAct CH32V00x CoreBoard と rv003usb のブートローダー（2026-12-07〜08、ユーザーの依頼）: bootloaders/uiapduino を UIAPduino
+      専用（3 つの像）にし、rv003usb の像を bootloaders/rv003usb へ（V003 は上流そのまま、V006 は bootloader_v006 の LED を PC4 に）。
+      板 WEACT_V006F8U6（品番は WCH の CH32V006F8U7）と WEACT_V003F4U6（tools/generate/boards の toml、variant に PIN_USB_DP / DM /
+      DPU = PD3 / PD4 / PD5、LED PC4、PIN_BUTTON PD7）。Burn Bootloader の前段（erase.pattern）を板ごとの `bootloader.prepare` に
+      して option bytes（V006: start-mode=boot・reset-pin=off、V003: start-mode=boot）を書く（arduino-cli burn-bootloader で
+      ベンチの V006 に通った）。CH32RVSoftUsbDevice: `PIN_USB_DPU` を begin() の既定に、CMD B の再起動で RMVF（V006 の像が
+      RSTSCKR == SFTRSTF だけで留まるため。ch32fun の funRebootToBootloader と同じ順）。例 SoftUsbSerialKeyboard（WeAct V006）。
+      ベンチの V006（oep://152a3f44e820407f/v006f8u6-407f、USB は 3-3.3.3.2）で: ソフト USB の受信・列挙・monitor（echo）が V006 で
+      初めて動いた、CMD B → b003 → アプリ、電源投入（ブートローダーを素通り）でアプリ。8-1 で上流そのままの V003 の像も CMD B → b003
+      → 書き込みが通る（RMVF 入りのアプリでも）。
+      - [ ] ch32rv の `boot hid flash` が V006 のブートローダーで flash に書けない（「167 sector(s) changed, verified」と出るのに、
+        プローブで読むと 11176 B のうち 8031 B が 0xFF。同じ像なら 0 sector で動いて見える）。WRITE64_FLASH が V003 の 64 B ページの
+        手順で、V006 は 256 B。2026-12-08 [ch32rv] に報告。直ったら V006 の HID 書き込みを試し、bootloaders/rv003usb と例の README・
+        docs/upload-routes の「今の制約」を外す。
+      - [ ] WeAct V003 のボタン版（上流の bootloader/ に BTN PD7・SOFT_REBOOT、TIMEOUT_PWR 0 で 1916 / 1916 B）: 8-1 では CMD B の後
+        ブートローダーに入ってすぐアプリへ戻った（-32 の列挙の失敗を挟む。8-1 は NRST 有効・D- のプルアップ固定で条件が違う）。WeAct の
+        V003 板が無いので詰められず、像は置かずに上流そのままを使う。像と差分は scratchpad の ext/rv003usb/weact_v003。
+      - [ ] ベンチ: V006 の台でも softusb / softusb-hid の試験が走るよう、place.py に WeAct の板（台帳の board 名）を足す。
+        10-2 の口の電源を切っても、Pico の線からの回り込みで V006 が POR にならないことがある（アプリが止まった状態で残った）。
     - 作らないと決めた: 報告 ID でまとめる共有の HID インターフェース（CH32RVUsbDevice の既定の形）は、報告 ID の 1 バイトで
       キーボードが 9 バイトになり低速の 1 パケットに入らない。NKRO は 29 バイト。`HidVendor` は SerialSoftUSB が同じ役。
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム

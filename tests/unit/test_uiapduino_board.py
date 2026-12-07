@@ -75,9 +75,9 @@ def test_official_sdio_disconnect_extension_is_source_compatible():
 
 
 def test_bootloader_images():
-    """bootloaders/uiapduino: four BOOT-area images; the factory one is UIAP's V1.41 (the bytes read from a board),
-    the modified one UIAP's published build, the rv003usb one its bootloader unchanged. Burn Bootloader writes this core's. The example's images.h is made from
-    them (tools/generate/uiapduino_bootloader_images.py)."""
+    """bootloaders/uiapduino: the UIAPduino's three BOOT-area images; the factory one is UIAP's V1.41 (the bytes read
+    from a board), the modified one UIAP's published build. Burn Bootloader writes this core's. The example's images.h
+    is made from them and rv003usb's own (bootloaders/rv003usb; tools/generate/uiapduino_bootloader_images.py)."""
     import hashlib
     import subprocess
     import sys
@@ -85,14 +85,13 @@ def test_bootloader_images():
     assert "UIAPDUINO_V003_V14.bootloader.file=uiapduino/uiapduino-softreboot.bin" in BOARDS
     assert "UIAPDUINO_V003_V14.bootloader.address=0x1FFFF000" in BOARDS
     folder = REPO / "bootloaders/uiapduino"
-    for name in ("uiapduino-softreboot.bin", "uiapduino-factory-v1.41.bin", "uiapduino-uiap-anyreset-v1.41.bin",
-                 "rv003usb-7f78d7b5.bin"):
+    for name in ("uiapduino-softreboot.bin", "uiapduino-factory-v1.41.bin", "uiapduino-uiap-anyreset-v1.41.bin"):
         assert len((folder / name).read_bytes()) <= 1920, name
     factory = (folder / "uiapduino-factory-v1.41.bin").read_bytes()
     assert hashlib.sha256(factory).hexdigest().startswith("968da9139808dd19")
     anyreset = (folder / "uiapduino-uiap-anyreset-v1.41.bin").read_bytes()
     assert hashlib.md5(anyreset).hexdigest() == "2a028642169a94897eb96066520e1411"
-    rv003usb = (folder / "rv003usb-7f78d7b5.bin").read_bytes()
+    rv003usb = (REPO / "bootloaders/rv003usb/rv003usb-v003-7f78d7b5.bin").read_bytes()
     assert hashlib.md5(rv003usb).hexdigest() == "51880c68303404761377c8df4e86e561"
     tool = REPO / "tools/generate/uiapduino_bootloader_images.py"
     assert subprocess.run([sys.executable, str(tool), "--check"]).returncode == 0

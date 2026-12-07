@@ -1,0 +1,11 @@
+--- a/bootloader_v006/bootloader.c	2026-12-01 19:00:30.752868824 +0900
++++ b/bootloader_v006/bootloader.c	2026-12-07 18:12:41.773553254 +0900
+@@ -16,7 +16,7 @@
+ // comment out BOOTLOADER_TIMEOUT_USB and set this flag:
+ #define DISABLE_BOOTLOAD 0
+ 
+-#define BOOTLOADER_LED_PIN PC0
++#define BOOTLOADER_LED_PIN PC4
+ #define BOOTLOADER_LED_POLARITY 1
+ #ifdef BOOTLOADER_LED_PIN
+ #define BOOT_LED(n) funDigitalWrite(BOOTLOADER_LED_PIN, n)

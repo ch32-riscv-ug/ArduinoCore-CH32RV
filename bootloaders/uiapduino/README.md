@@ -2,19 +2,19 @@
 
 [日本語](README.ja.md)
 
-Four images for the BOOT area (0x1FFFF000, 1920 bytes) of the UIAPduino Pro Micro CH32V003 V1.4. Swap them from the board
+Three images of the UIAPduino's own for the BOOT area (0x1FFFF000, 1920 bytes) of the UIAPduino Pro Micro CH32V003 V1.4. Swap them from the board
 alone, without a debug probe, with the [UIAPduinoBootloader](../../libraries/CH32RV/examples/08.Boards/UIAPduinoBootloader/README.md)
 example, or with a probe through `ch32rv flash` ("Writing it" below). The IDE's Tools > Burn Bootloader writes this
-core's (softreboot). All four speak the same
-writing protocol (HID report 0xaa; the VID:PID is 1209:b003 for rv003usb's own, 1209:b803 for the others), so
-sketches upload the same with any of them (ch32rv finds both IDs, and by the descriptor); they differ in when they stay.
+core's (softreboot). All three speak the same
+writing protocol (HID report 0xaa, 1209:b803), so sketches upload the same with any of them (ch32rv finds them by the
+ID and the descriptor); they differ in when they stay. rv003usb's own image (1209:b003, about 5 s after any reset) is in
+[bootloaders/rv003usb](../rv003usb/README.md); the example's `image_rv003usb` writes it to this board too.
 
 | Image | The example's `IMAGE` | Stays |
 |---|---|---|
 | `uiapduino-softreboot.bin` | `image_softreboot` | after a RESET-pin reset and when the application asks (below); otherwise the application at once |
 | `uiapduino-factory-v1.41.bin` | `image_factory` | after a RESET-pin reset only (the factory one) |
 | `uiapduino-uiap-anyreset-v1.41.bin` | `image_anyreset` | a while after any reset (power-on too: without a host, the application after the wait) |
-| `rv003usb-7f78d7b5.bin` | `image_rv003usb` | about 5 s after any reset (power-on too); once a host starts writing, until it is done |
 
 - **Factory V1.41**: UIAP's published image (https://www.uiap.jp/doc/bootloader-commit-7ae2940676df0e1dcdad906ea7b1c9fff6c0b971.bin,
   MD5 d1ca5bc3d0b303330d5fe35172694534, sha256 968da9139808dd1916cf2e8e39a1a3aa2faad7b7cdd345b906ed3042bac99f8f), the same
@@ -26,14 +26,6 @@ sketches upload the same with any of them (ch32rv finds both IDs, and by the des
   after any reset). Power cycled on the bench, the modified one stayed b803 for 45 s without starting the application (it
   stays while the host has it enumerated); the factory one and softreboot ran the application about 2 s after power-on
   (2026-12-02).
-- **rv003usb as it is**: [cnlohr/rv003usb](https://github.com/cnlohr/rv003usb) 7f78d7b5 (ch32fun a8242046) `bootloader/`, built
-  with its settings unchanged (GCC 14.3, xPack riscv-none-elf, `make bootloader.bin`; 1900 of 1920 B, MD5
-  51880c68303404761377c8df4e86e561). D+ PD3, D- PD4, the D- pull-up driven from PD5; rv003usb's PID 1209:b003; reports
-  0xa8, 0xaa and 0xab. It stays about 5 s after any reset (counted in loop turns); once a host starts writing (runs code
-  in its scratchpad) the timeout stops and it stays until done. Checked on the bench's UIAPduino (2026-12-02): power
-  cycled, b003 for about 5.6 s and then the application; SerialSoftUSB's CMD `B` brought b003 up in about 0.3 s and
-  ch32rv 0.46.0's `boot hid flash` wrote 7 times of 7 (rewriting 14.6 KB took about 14 s, no timeout, verified). Every
-  power-on starts the sketch about 5 s late.
 - **Soft reset entry**: made here (below).
 
 
@@ -78,4 +70,4 @@ From [rv003usb](https://github.com/cnlohr/rv003usb) 7f78d7b5 (ch32fun a8242046),
 
 Checked on the bench's UIAPduino (2026-12-02): an upload after `B` 11 times out of 11 (the bootloader came up in
 0.3-0.6 s), the RESET-pin entry (the hid case), plain resets go to the application, and writing it and the factory
-image back with ch32rv. rv003usb and UIAP's fork are MIT licensed: `LICENSE.rv003usb` (all four images).
+image back with ch32rv. rv003usb and UIAP's fork are MIT licensed: `LICENSE.rv003usb` (all three images).
