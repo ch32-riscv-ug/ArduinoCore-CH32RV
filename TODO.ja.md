@@ -287,7 +287,9 @@
     - [ ] WeAct CH32V00x CoreBoard と rv003usb のブートローダー（2026-12-07〜08、ユーザーの依頼）: bootloaders/uiapduino を UIAPduino
       専用（3 つの像）にし、rv003usb の像を bootloaders/rv003usb へ（V003 は上流そのまま、V006 は bootloader_v006 の LED を PC4 に）。
       板 WEACT_V006F8U6（石は CH32V006F8U6。デバイスデータと ch32rv の DB に F8U6 が無いので、同じ石の F8U7 の行でビルドし、
-      表示と USB の製品名を F8U6 にした。[data]・[ch32rv] に F8U6 を足すよう依頼。足されたら part を F8U6 に）と WEACT_V003F4U6（tools/generate/boards の toml、variant に PIN_USB_DP / DM /
+      表示と USB の製品名を F8U6 にした。WCH の資料は F8U7 だけで [data] の決まりでは足せないが、2026-12-08 ユーザーの判断「CH32V006F8U6
+      として売られているので 7 と表記するのはやだ」で、[data] に例外として F8U6 の追加を依頼、[ch32rv] は DB を作り直す。届いたら
+      .tools の ch32-device-data と同梱の ch32rv を上げて part と --chip を F8U6 に）と WEACT_V003F4U6（tools/generate/boards の toml、variant に PIN_USB_DP / DM /
       DPU = PD3 / PD4 / PD5、LED PC4、PIN_BUTTON PD7）。Burn Bootloader の前段（erase.pattern）を板ごとの `bootloader.prepare` に
       して option bytes（V006: start-mode=boot・reset-pin=off、V003: start-mode=boot）を書く（arduino-cli burn-bootloader で
       ベンチの V006 に通った）。CH32RVSoftUsbDevice: `PIN_USB_DPU` を begin() の既定に、CMD B の再起動で RMVF（V006 の像が
