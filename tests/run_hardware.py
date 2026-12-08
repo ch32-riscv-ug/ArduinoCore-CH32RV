@@ -37,6 +37,7 @@ MODULES = {
     "gpio": TESTS / "instrumented/gpio/test_gpio_contract.py",
     "hid": TESTS / "single/runtime/test_runtime_contract.py",
     "softusb": TESTS / "instrumented/softusb/test_softusb.py",
+    "softusb-upload": TESTS / "instrumented/softusb/test_softusb_upload.py",
     "softusb-hid": TESTS / "instrumented/softusb_hid/test_softusb_hid.py",
     "softusb-mouse": TESTS / "instrumented/softusb_hid/test_softusb_hid.py",
     "softusb-gamepad": TESTS / "instrumented/softusb_hid/test_softusb_hid.py",
@@ -144,6 +145,7 @@ CONSOLE_FLAGS = {"console-dmdata": "CONSOLE_DMDATA", "console-sdi": "CONSOLE_SDI
                  "softusb-system": "SOFTUSB_SYSTEM", "softusb-custom": "SOFTUSB_CUSTOM"}
 SKETCHES = {
     "softusb": TESTS / "sketch_support/softusb/softusb.ino",
+    "softusb-upload": TESTS / "sketch_support/softusb/softusb.ino",
     "softusb-hid": TESTS / "sketch_support/softusb_hid/softusb_hid.ino",
     "softusb-mouse": TESTS / "sketch_support/softusb_hid/softusb_hid.ino",
     "softusb-gamepad": TESTS / "sketch_support/softusb_hid/softusb_hid.ino",
@@ -275,6 +277,8 @@ PICO_TINYUSB = dict(version="3.7.7",
                     sha256="c51a2cf28da568271d385412058e5290bf3afad3f32e6bad8fe5123a3f28bb83",
                     patch=TESTS / "sketch_support/usb_peer/pico/adafruit-tinyusb-3.7.7.patch")
 HELPERS = {
+    "softusb": [TESTS / "instrumented/softusb/softusb_link.py"],
+    "softusb-upload": [TESTS / "instrumented/softusb/softusb_link.py"],
     "usb": [TESTS / "instrumented/usb/usb_host.py"],
     "usb-upload": [TESTS / "instrumented/usb/usb_host.py"],
     "usb-classes": [TESTS / "instrumented/usb/usb_host.py"],

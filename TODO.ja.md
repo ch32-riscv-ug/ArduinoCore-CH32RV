@@ -339,6 +339,12 @@
       - [x] [ch32rv] の DFU の経路（2026-12-08 依頼。ch32rv 0.53.0 で入り、同梱した。V006・8-1 で discovery・書き込み・monitor を確認）: ソフト USB の板を ch32rv-hid の口
         1 つにまとめ、boot hid flash が DFU_DETACH で入れる。入るまでリリースしない。入ったら同梱を上げ、ベンチに
         DFU_DETACH からの書き込みの case を足す。
+      - [x] ベンチの case softusb-upload（2026-12-08）: probe で書いた softusb の echo へ、arduino-cli が `ch32rv-hid://<位置>` に
+        書き込む。同じ位置にブートローダー（8-1 は 1209:b803、V006 は 1209:b003）が出て、書き込み後にスケッチが戻り echo が通る。
+        V006・8-1 で 13 回中 12 回通り、書き込みは 3.6〜5.0 秒。echo の部品は softusb_link.py にまとめ softusb と共用。
+      - [ ] softusb-upload の 1 回目（2 枚を続けて流した 8-1）で、arduino-cli が discovery の 10 秒を待っても `ch32rv-hid://3-2.4.2`
+        を見つけず「port not found」（work/hardware-results/core-20261208T081743Z-06380551）。その後の 12 回は再現しない。
+        また出たら discovery の出力を取って [ch32rv] へ。
       - [ ] `ch32rv monitor --source hid --port ch32rv-hid://3-3.3.3.2` が「no HID device」で開けないことがあった（/dev/hidraw14 を
         名指しすれば開ける。SoftUsbBootloader と SoftUsbEcho の V006、同じ日の前には開けた）。再現を取って [ch32rv] へ。
       - [ ] V006 のソフト USB の受信が V003 より弱い: softusb の echo が 1179・1303 B/s で転送の失敗 20・25 回（V003 は約 1800 B/s・

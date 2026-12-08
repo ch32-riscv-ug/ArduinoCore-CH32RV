@@ -36,7 +36,7 @@ WEACT_X035_BOARD = "weact:CH32X035-CoreBoard-V1.0"
 WEACT_V00X_BOARD = "weact:CH32V00xFxUx-CoreBoard-V1.0"   # WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoard
 # Boards whose own USB is the software USB (CH32RVSoftUsbDevice) on PD3 / PD4, plugged into the PC.
 SOFTUSB_BOARDS = (UIAPDUINO_BOARD, WEACT_V00X_BOARD)
-SOFTUSB_CASES = ("softusb", "softusb-hid", "softusb-mouse", "softusb-gamepad", "softusb-consumer", "softusb-system",
+SOFTUSB_CASES = ("softusb", "softusb-upload", "softusb-hid", "softusb-mouse", "softusb-gamepad", "softusb-consumer", "softusb-system",
                  "softusb-custom")
 # Product boards whose series a generic board also covers (the record's board): their pads are the board's
 # (UIAPduino's PD3 / PD4 are its USB), so the bench runs only the flashing and the board's own cases there; the
