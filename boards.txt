@@ -8459,7 +8459,7 @@ WEACT_V006F8U6.upload.tool.default=ch32rv_hid
 WEACT_V006F8U6.upload.tool.ch32rv-bootloader=ch32rv_hid
 WEACT_V006F8U6.bootloader.tool=ch32rv
 WEACT_V006F8U6.bootloader.tool.default=ch32rv
-WEACT_V006F8U6.bootloader.file=rv003usb/rv003usb-v006-weact-7f78d7b5.bin
+WEACT_V006F8U6.bootloader.file=rv003usb/rv003usb-v006-led-pc4-7f78d7b5.bin
 WEACT_V006F8U6.bootloader.address=0x1FFF0000
 WEACT_V006F8U6.bootloader.prepare=target option set start-mode=boot reset-pin=off --chip {build.ch32rv_chip} --yes --non-interactive {upload.probe_args}
 
