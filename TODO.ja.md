@@ -207,6 +207,7 @@
   もう 1 回。V003 の flash: キーボードだけ 8,000 B（DFU 宣言 +936 B / RAM +20 B）、シリアル＋キーボード 10,324 B（CMD 'B' +228 B）。
   ベンチ: V006・8-1 で softusb・softusb-hid・softusb-upload（[ch32rv] の作業中のビルド c7363204）が通った。手での書き込みで
   DFU_DETACH・CMD 'B' とも 1.3〜1.6 秒（同じイメージ）。
+  ch32rv 0.54.0（CMD 'B' 入り）を同梱し、同梱の版で V006・8-1 の softusb-upload・softusb が通った。
   - 8-1 で 1 回、プローブで書き直した直後の列挙で SET_CONFIGURATION が STALL（kernel: can't set config #1, error -32）になり、
     構成なしのまま残った（Linux は再試行しない）。壊れた SETUP に STALL を返す 12-03 の対策が、データ段の無い要求では失敗として
     返る形。受信側の調査で扱う。
