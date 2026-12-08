@@ -105,9 +105,7 @@ The signal's edges clock the timer's counter itself (external clock mode 1: TI1F
 interrupt runs per edge and pulses up to about half the timer's clock are counted. `count()` is 64 bits; the
 counter's overflow is carried by the update interrupt, as the encoder's. `setFilter()` drops short pulses. On a pad
 that is no free timer's channel 1 or 2 but a timer's ETR (the variant's `CH32RV_TIMER_PADS`, role ETR), the ETR clocks
-the counter instead (external clock mode 2; RISING or FALLING) and the timer's channels stay free. Seen counting the
-probe's 20 kHz within 1 % over 200 ms on V203, V205 and H417 (2026-11-18, signals::test_pulse_counter), and on an ETR
-pad on H417 (PD5, TIM11) and X035 (PA2, TIM2) (2026-11-23, signals::test_pulse_counter_etr).
+the counter instead (external clock mode 2; RISING or FALLING) and the timer's channels stay free.
 
 ## CH32RVInputCapture
 
@@ -129,21 +127,6 @@ Each edge's time, latched by the capture in hardware: the time is right to the t
 ## timerPulseIn()
 
 `timerPulseIn(pin, state, timeout = 1000000)` is `pulseIn()` by the timer's capture: the same arguments and result (the width in µs, 0 on the timeout), with both edges latched in hardware, so the width is exact to 1 µs whatever interrupts run during the pulse. The pin is a timer channel's pad on any route (its pair, 1-2 or 3-4, latches the other edge); the timer is borrowed whole for the call, politely. Where the pin is no such pad or the timers are taken, it is `pulseIn()`. `pulseIn()` itself stays the software loop for every pin and links no timer code: the capture costs about 2 KB of flash on V003 (the timer manager), so a sketch chooses it.
-
-## What was checked
-
-Checked on 2026-10-28 with no wiring. The same chip drove the measured pad itself, from GPIO, `tone()` and Servo. Series covered: V003, V006, V103, V203, V205, V307, L103, X035, X315 and H417. On every one, the timer read the pad's level while the pad was a GPIO output.
-
-- **Period and high time:**
-  - `tone()` from 37 Hz to 5 kHz, and Servo at 1500 µs;
-  - a held line, a signal slower than `minHz`, and a channel 2 pad.
-- **Encoder:**
-  - x4, x2 and x1, and A and B swapped;
-  - counts to ±70000, past 16 bits;
-  - `setCount` and `pauseCount`.
-- **Hand-back:** after the timer is given back, `analogWrite()` works on it.
-
-`CH32RVInputCapture`, `timerPulseIn()`, the remapped pads and the channels 3 / 4 (2026-11-17) are built only so far; tests/instrumented/signals (`test_edge_capture`, `test_timer_pulse_in`) checks them against the probe's PWM.
 
 ## Examples
 

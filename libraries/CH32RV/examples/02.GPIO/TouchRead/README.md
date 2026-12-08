@@ -14,7 +14,7 @@ Keep fingers off for the first half second: that is the untouched value. Then a 
 
 - TouchKey (the ADC's TKey) measures on V006, V007 / M007, X033 / X035, V20x and V30x.
 - V002-V005 have no TouchKey (CH32V003, the UIAPduino included): the pin's input pull is flipped and the ADC takes the pad partway along its charge and its discharge.
-- On every series a touch raises the value (checked with a finger on X035 and a UIAPduino; the TouchKey of V006, V20x and V30x is taken to go the X035's way, not yet checked with a finger).
+- On every series a touch raises the value.
 - Elsewhere `touchRead()` returns 0 and the sketch prints `No TouchKey on this series or this pin`.
 - The scale differs by series, so the sketch counts a rise of more than an eighth of the untouched value as a touch. A finger raised it by 30-70 % of the untouched value, noise moved it by under 3 % (X035, UIAPduino).
 

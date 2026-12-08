@@ -14,7 +14,7 @@ As in [SpiAsyncDisplay](../SpiAsyncDisplay/README.md): wire the display's SCK an
 sketch change the pins. Check the display's voltage (mostly 3.3 V) and how its backlight is wired in that board's
 documents.
 
-TinyGFX is not bundled with the core: install "TinyGFX" from the Library Manager (checked with 0.4.0; a build through the
+TinyGFX is not bundled with the core: install "TinyGFX" from the Library Manager (the example uses 0.4.0; a build through the
 sketch.yaml's profile installs that version).
 
 ## What you should see

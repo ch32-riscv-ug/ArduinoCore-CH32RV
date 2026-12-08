@@ -30,7 +30,7 @@ On the families whose ADC1 DMA request is DMA1 channel 1 (ch32-device-data dma.c
 
 - **`begin()`: the ADC runs free.** In continuous mode each conversion starts the next. No timer is used.
 - **The rate comes in steps.** The ADC clock and one of eight sample times set the conversion rate. Each step's rate differs between families and no table gives it, so `begin()` runs every step once, measures it, and takes the fastest at or below the rate asked for. `sampleRate()` is that measured value.
-- **Nothing is slower than the slowest step.** For example about 47,600 conversions per second on a CH32V307 at 96 MHz, 250,000 on a CH32X035, 99,000 on a CH32V407 at 200 MHz and 198,000 on a CH32H417 (measured 2026-10-27). Ask for less and you get the slowest step; for a slow steady rate, use `beginTimer()`.
+- **Nothing is slower than the slowest step.** For example about 47,600 conversions per second on a CH32V307 at 96 MHz, 250,000 on a CH32X035, 99,000 on a CH32V407 at 200 MHz and 198,000 on a CH32H417. Ask for less and you get the slowest step; for a slow steady rate, use `beginTimer()`.
 - **`beginTimer()`: one round per tick of a timer.** The core takes a free timer among the ones the family's ADC can be started by (TIM3's TRGO on the F1-shaped families, TIM2's or TIM1's TRGO on V00x / X035, a channel's compare where there is no TRGO, as on M030; `triggerTimer()` says which), through the same timer manager as `analogWrite()` and `timerBegin()`, so it fails when none is free. The rate is the timer clock divided by whole numbers: exact where it divides, and as slow as you like (below the free-running floor, below 1 Hz). The sample time is the longest whose round still fits in 80 % of a tick (measured once per step in `beginTimer()`); `sampleRate()` is the timer's rate.
 - **`beginExternal()`: one round per edge of a pin** (`RISING`, `FALLING` or `CHANGE`). The pin is the family's ADC trigger pad: any pad of bit 11 on most families (PA11, PB11, PC11 ...), bit 12 on X305 / X315, PD3 or PC2 on V00x, PA14 or PB6 on M030 (`isExternalTriggerPin()`). V00x's pad starts one round per pulse on `CHANGE`, so `CHANGE` is refused there (`isExternalTriggerPin(pin, CHANGE)` is false). The edge goes through the pin's EXTI line as an event; an `attachInterrupt()` on the same pin still works and shares the edge setting. `maxRate` (edges per second expected) picks the sample time as for a timer; without it the longest. `sampleRate()` is 0.
 - **`conversions()`** counts the rounds done since `startContinuous()` - round n is at `buffer[(n * pins) % (2 * samples)]` - so a sketch sees each triggered round land without waiting for a half to fill.
@@ -65,8 +65,7 @@ adc.clearWatchdog();
 
 The ADC compares every conversion in hardware: nothing for the sketch to do and nothing missed. Values are the
 converter's units, as in the buffer. No interrupt (the flag is read). Linked only into a sketch that calls
-`setWatchdog()`. Seen on V203, V003 and H417 with the probe holding the line low and high: the flag rises exactly
-when the line is outside the window (2026-11-18, periph::test_adc_watchdog).
+`setWatchdog()`.
 
 ## Both ADCs together (dual mode)
 
@@ -85,8 +84,7 @@ trigger as ADC1's pin i. A round holds ADC1's pin 0, ADC2's pin 0, ADC1's pin 1,
 The two cannot convert one channel at once (the manual forbids it); on X305 / X315 ADC2 has its own pads only.
 `beginInterleaved()` converts one pad in turn at the shortest sample time, and `readBuffer()`'s half comes in time
 order (false on X305 / X315: no pad reaches both ADCs). The watchdog sees ADC1's values only. Injected, alternate
-trigger and slow interleaved modes are not there yet. Checked on V407 and H417 reading the two DAC outputs
-(2026-11-19, analog::test_adc_dual; interleaved about 3.57 M samples a second on V407, 7.16 M on H417). Linked only
+trigger and slow interleaved modes are not there yet. Linked only
 into a sketch that calls `simultaneous()` or `beginInterleaved()`.
 
 ## Injected group (CH32RVAdcInjected)
@@ -108,13 +106,12 @@ regular conversions (a motor's currents at a set point of the PWM period, say). 
 counts (`bits()` bits; `analogReadResolution()` does not apply). `startTimer()` takes a free timer among the
 sources the chip can start the group with (the variant's `CH32RV_ADC_JTRIGGERS`, generated from device-data's
 adc_triggers.csv: a timer's TRGO or a channel's compare); `rate()` says the rate it gives. `value(i)` and
-`rounds()` give the last values and the count. Checked on V203 and X035: the values with the probe holding the line
-low / high, and 499 rounds in 500 ms at 1 kHz (2026-11-19, periph::test_adc_injected).
+`rounds()` give the last values and the count.
 
 `simultaneous(pins2, count)` after `begin()` adds ADC2's injected group, converting `pins2[i]` at the same moment
 as ADC1's pin i (dual injected simultaneous). A round then holds ADC1's `count` values, then ADC2's `count` - in `convert()`,
 `value()` and the callback (`2 * count` values). Not together with a dual `CH32RVAdcStream` (both set the same mode
-field). Checked on V407 and H417, each side reading its own DAC (2026-11-19, analog::test_adc_injected_dual).
+field).
 
 ## Examples
 

@@ -28,6 +28,3 @@ in about 4 s, one after another.
   and left running, so the line stays high (the mark) between packets.
 - The universe can be up to 512 channels: `CHANNELS` and the 25 ms pause set the refresh rate (512 channels take about
   23 ms at 250 kbit/s).
-
-Judged by WireSkein's `dmx512` (three packets of the start code 0 and 30 slots each, exactly as sent) on H417, X035
-and V205 (2026-11-23, pioc::test_pioc_dmx).

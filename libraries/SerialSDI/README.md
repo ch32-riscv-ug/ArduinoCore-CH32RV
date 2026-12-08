@@ -121,8 +121,8 @@ not follow, so `Serial.println()` still goes where it always did.
 - A debug module that is not active (a WCH-LinkE lets it go between sessions)
   keeps nothing and reads 0, which looks like a frame taken; the library reads
   its frame back right after leaving it and takes a 0 there as "no host".
-- **Transmit only.** The protocol has a host-to-target direction, but nothing
-  here has been verified for it, so `read()` always returns -1.
+- **Transmit only.** The protocol has a host-to-target direction, but this library
+  does not receive, so `read()` always returns -1.
 - Seven bytes go per frame - it is not fast, and it is not meant to replace a
   UART for bulk output. Drops are not marked.
 - The instance costs nothing unless a sketch mentions it.

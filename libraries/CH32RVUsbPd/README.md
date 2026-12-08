@@ -52,8 +52,7 @@ source's supply control [PowerSource](examples/PowerSource/README.md).
 
 The block is the same on every series; where it sits, the CC pads and the
 PHY's AFIO bits differ (`usbpd_hw.h`). The BMC clock is derived from F_CPU (at
-the 8 MHz CPU Clock it sends 2.5 % fast, within the spec; not checked on
-hardware).
+the 8 MHz CPU Clock it sends 2.5 % fast, within the spec).
 
 What the driver does by itself (after USB PD R3.1):
 

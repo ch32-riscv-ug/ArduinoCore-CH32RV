@@ -11,10 +11,9 @@ Before `begin()`, `ETH` takes `setMacAddress(mac)` (by default a locally adminis
 ## Targets and status
 
 - Ethernet (`ETH`) is for the series with a MAC: CH32V208, V203RB, V307/V317, V407/V467, H415-H417.
-- Ethernet (`ETH`) runs on a CH32V307 (its built-in 10 Mbit/s PHY), a CH32V407 (45 Mbit/s and TLS 1.3 at 200 MHz), a CH32H417 and a CH32V208 (its built-in 10 Mbit/s PHY, CPU Clock `60MHz`, no TLS), checked with the bench's `eth` case: DHCP, ICMP, UDP and TCP echo, TCP both ways, HTTP and HTTPS. V203RB / V317 / V467 / H415 / H416 are built only.
-- USB NCM (`NetworkUsbNcm`, `beginNetwork()` of `CH32RVUsbDeviceNet` ...) works on every series with a USB device. The series without a MAC (X035, L103, V205, X315 ...) get a small profile (`NETWORK_LWIP_TINY`: TCP MSS 536, 4 pbufs, 1.6 KB of transmit heap, 3 TCP connections) that fits a 64 KB / 20 KB part (the UsbNcmNetwork example: about 58 KB of flash, 14.6 KB of RAM). usb-peer-net's test_usb_peer_net_ip (ARP, ping, a UDP echo) passes on V205, X315 and H417, and passed once on X035 (2026-11-23). TCP is tested on the MAC series only.
-- Examples: [EthernetStatus](examples/EthernetStatus/README.md), [TcpEchoServer](examples/TcpEchoServer/README.md), [UdpEcho](examples/UdpEcho/README.md), [HttpGet](examples/HttpGet/README.md), [MdnsWebServer](examples/MdnsWebServer/README.md), [NetworkTime](examples/NetworkTime/README.md) - each run on the V307. [UsbNcmNetwork](examples/UsbNcmNetwork/README.md), over USB NCM, is built only.
-- Tested on the host against Linux's TCP/IP (`tests/unit/network`): static addresses, the DHCP client and server, SNTP, mDNS, ICMP, UDP, TCP both ways, in parallel and outgoing, DNS - also over a link that loses and reorders frames.
+- The built-in 10 Mbit/s PHY of CH32V307 and CH32V208 works directly; a CH32V407 reaches 45 Mbit/s and TLS 1.3 at 200 MHz. On CH32V208 choose CPU Clock `60MHz`; it has no room for TLS.
+- USB NCM (`NetworkUsbNcm`, `beginNetwork()` of `CH32RVUsbDeviceNet` ...) works on every series with a USB device. The series without a MAC (X035, L103, V205, X315 ...) get a small profile (`NETWORK_LWIP_TINY`: TCP MSS 536, 4 pbufs, 1.6 KB of transmit heap, 3 TCP connections) that fits a 64 KB / 20 KB part (the UsbNcmNetwork example: about 58 KB of flash, 14.6 KB of RAM).
+- Examples: [EthernetStatus](examples/EthernetStatus/README.md), [TcpEchoServer](examples/TcpEchoServer/README.md), [UdpEcho](examples/UdpEcho/README.md), [HttpGet](examples/HttpGet/README.md), [MdnsWebServer](examples/MdnsWebServer/README.md), [NetworkTime](examples/NetworkTime/README.md), and [UsbNcmNetwork](examples/UsbNcmNetwork/README.md) over USB NCM.
 
 ## Usage
 
@@ -71,11 +70,11 @@ MDNS.addServiceTxt("http", "tcp", "path", "/");
 
 - SNTP sets the core's clock (`settimeofday()`) and resyncs every hour; `time()`, `localtime_r()` and `strftime()` read it.
 - mDNS answers on every interface the library has started, including later ones. Up to 4 services, 96 bytes of TXT each. `MDNS.queryHost("name")` looks up `name.local`'s IPv4 address (so does `Network.hostByName("name.local")`, by multicast DNS; no `begin()` needed). Service browsing is `MDNS.queryService("http", "tcp")` (ESP32's; after `begin()`, 3 s by default, up to 4 instances; `hostname(i)` / `IP(i)` / `port(i)` / `txt(i, key)`).
-- Size (V208 at 60 MHz, 2026-11-12): using both adds about 23 KB of flash (lwIP's mDNS 12 KB, SNTP with the time and time-zone code 11 KB). Sketches that do not use them carry neither.
+- Size (V208 at 60 MHz): using both adds about 23 KB of flash (lwIP's mDNS 12 KB, SNTP with the time and time-zone code 11 KB). Sketches that do not use them carry neither.
 
 ## Common libraries
 
-These work unchanged, tested on the host (2026-10-21):
+These work unchanged:
 
 - MQTT: PubSubClient and ArduinoMqttClient, also over TLS when given a `NetworkClientSecure`.
 - HTTP client: ArduinoHttpClient, over HTTP and HTTPS.
@@ -94,9 +93,9 @@ Over TLS, connect by host name: the certificate is checked against it.
 - `NetworkUDP` queues up to four received datagrams and drops the rest; one datagram sent is at most 1472 bytes.
 - IPv4 only. 127.0.0.1 and the interface's own address loop back inside the board (a gateway and its client on one chip).
 
-## Size (CH32V208, 2026-10-21)
+## Size (CH32V208)
 
-For a sketch using DHCP, a TCP server and client, UDP and DNS, the network adds about 44 KB of flash (lwIP about 37 KB, this library about 6 KB) and about 22 KB of static RAM (lwIP's 10 KB transmit heap, 9 KB receive pool ...), plus 2.9 KB per open connection. The V407 and H41x get larger windows and pools (about 60 KB static; 12 TCP connections instead of 6), and so do the V307/V317 with 128 KB of RAM or more in the Flash / RAM Split menu, but with 20 KB of transmit heap to leave an HTTPS handshake its heap (TcpEchoServer: 37 KB of static RAM at 64 KB, 65 KB at 128 KB; 2026-11-20). The configuration is `src/lwipopts.h`.
+For a sketch using DHCP, a TCP server and client, UDP and DNS, the network adds about 44 KB of flash (lwIP about 37 KB, this library about 6 KB) and about 22 KB of static RAM (lwIP's 10 KB transmit heap, 9 KB receive pool ...), plus 2.9 KB per open connection. The V407 and H41x get larger windows and pools (about 60 KB static; 12 TCP connections instead of 6), and so do the V307/V317 with 128 KB of RAM or more in the Flash / RAM Split menu, but with 20 KB of transmit heap to leave an HTTPS handshake its heap (TcpEchoServer: 37 KB of static RAM at 64 KB, 65 KB at 128 KB). The configuration is `src/lwipopts.h`.
 
 ## Calling lwIP directly
 

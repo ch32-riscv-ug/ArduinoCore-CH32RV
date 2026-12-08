@@ -35,7 +35,3 @@ count up.
 - SCK runs from the PIOC's clock / 18 (1 turn) down to clock / 1548 (256): about 2.7 MHz .. 31 kHz at 48 MHz (X035),
   5.6 MHz .. 65 kHz at 100 MHz (H417) and 8.9 MHz .. 103 kHz at 160 MHz (V205). Slower than that, the sketch clamps to 256.
 - No receive (MISO): the PIOC has two pads.
-
-Judged by WireSkein's `spi` (the bytes within CS, mode 0, MSB first) at 100 kHz and 1 MHz on H417 (PIOC at 100 MHz)
-and V205 (160 MHz) (2026-11-20, pioc::test_pioc_spi_tx). The SCK measured 952 kHz / 99.5 kHz and 1.00 MHz / 103.6 kHz,
-within 3 % of the formula above (V205's 100 kHz is its 103 kHz floor). Not yet on X035: its bench has no line on IO1 (PC19).

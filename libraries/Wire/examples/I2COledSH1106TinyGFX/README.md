@@ -12,7 +12,7 @@ An SH1106 I2C module: VCC to 3.3 V, GND, SDA and SCL to the sketch's pins (pull-
 [I2COledSH1106](../I2COledSH1106/README.md)).
 
 TinyGFX is not bundled with the core: install "TinyGFX" from the Library Manager. This example's sketch.yaml names the
-version it was checked with (0.4.0), so a profile build installs that one.
+version it uses (0.4.0), so a profile build installs that one.
 
 ## Operation and expected result
 

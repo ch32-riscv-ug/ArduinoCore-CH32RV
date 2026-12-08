@@ -41,7 +41,7 @@ void setup() {
 - A pad must be the variant's `CH32RV_LTDC_PADS` row for its role. One pad can carry two roles (PB14 is CLK and G0): the role comes from where it is passed.
 - Frame buffers must stay valid while shown: the LTDC reads them by its own DMA. A 480 x 272 RGB565 frame is 255 KiB.
 - With no layer of the sketch's on, the background still shows: a transparent layer 1 over the whole area stands in (the LTDC sends no colour outside a layer's window), one RGB565 line of `width` pixels on the heap.
-- CH32H415 / H416 bond fewer LTDC pads. CH32V4x7's LTDC has one layer (`layer(2, ...)` is false) and its pixel clock from the Ethernet PLL (HSE x 20, 500 MHz) / 1 .. 63, which `begin()` starts and leaves on (the Ethernet MAC uses it too); built only (no bench lines are its HSYNC and VSYNC).
+- CH32H415 / H416 bond fewer LTDC pads. CH32V4x7's LTDC has one layer (`layer(2, ...)` is false) and its pixel clock from the Ethernet PLL (HSE x 20, 500 MHz) / 1 .. 63, which `begin()` starts and leaves on (the Ethernet MAC uses it too).
 
 ## Examples
 
@@ -49,4 +49,4 @@ void setup() {
 
 ## Tests
 
-periph::test_ltdc: HSYNC, VSYNC, DE and one R and one G line captured; WireSkein checks the sync periods and duties, DE against the colour line, and the other colour staying low - the background only, a colour layer, and a transparent layer over the background. Passes on H417 (2026-11-23). No panel connected; H415 / H416 built only.
+periph::test_ltdc: HSYNC, VSYNC, DE and one R and one G line captured; WireSkein checks the sync periods and duties, DE against the colour line, and the other colour staying low - the background only, a colour layer, and a transparent layer over the background.

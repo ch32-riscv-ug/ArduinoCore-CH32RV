@@ -8,8 +8,7 @@ sketch with no update code of its own, and is the recovery route behind every ot
 
 ## What you need and the wiring
 
-A CH32X035 / X033 (where `CH32RVUsbDevice::enterBootloader()` reaches the factory bootloader, 1a86:55e0; X305 / X315 have
-the same registers but are not tried; on the other series it is a plain reset, their bootloader taking the BOOT0 pin
+A CH32X035 / X033 (where `CH32RVUsbDevice::enterBootloader()` reaches the factory bootloader, 1a86:55e0; on the other series it is a plain reset, their bootloader taking the BOOT0 pin
 only) and a USB cable to the PC. Logs on a 115200 bps UART (`RX` / `TX`). ch32rv (the core's upload tool) on the PC.
 
 ## What to do and what to expect

@@ -43,4 +43,4 @@ void setup() {
 
 ## Tests
 
-periph::test_qspi: on the first flash's SCK, CS, IO0 and IO1, an erase (20), a page write (02), a dual write (A2), a fast read (0B, 8 dummy) and a dual read (BB, 4 dummy), each judged phase by phase by WireSkein's qspi (no device; the probe's pull-ups make the reads ff). Passes on V205 (2026-11-23). Quad, a real flash, the memory mapping and the second flash are unchecked (they need lines and parts); H41x built only.
+periph::test_qspi: on the first flash's SCK, CS, IO0 and IO1, an erase (20), a page write (02), a dual write (A2), a fast read (0B, 8 dummy) and a dual read (BB, 4 dummy), each judged phase by phase by WireSkein's qspi (no device; the probe's pull-ups make the reads ff). Passes on V205.

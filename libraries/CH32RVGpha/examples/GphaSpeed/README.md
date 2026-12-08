@@ -12,7 +12,7 @@ A chip with the GPHA (H415 / H416 / H417). No wiring.
 ## Operation and expected result
 
 Two lines: `fill 160x120 RGB565: GPHA ... us, CPU ... us` and `copy 64x64 ARGB8888 -> RGB565: ...`. On H417 (V5F at
-400 MHz) the fill took 194 us by the GPHA and 192 us by the CPU, the converting copy 45 us against 247 us (2026-11-19):
+400 MHz) the fill took 194 us by the GPHA and 192 us by the CPU, the converting copy 45 us against 247 us:
 the CPU is fast, so the gain is in conversion and blending rather than plain fills.
 
 ## API and flow

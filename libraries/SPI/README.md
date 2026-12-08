@@ -103,8 +103,7 @@ void loop() {
   goes up. Each has to run within half a clock period of its edge, and the
   controller has to leave that much after CS falls and after the last clock
   before CS rises. A missed edge shows as a chip select whose clocks are not
-  whole bytes, counted in `overruns()`. Not measured on hardware yet
-  (2026-11-15); the bench test runs it at 50 kHz.
+  whole bytes, counted in `overruns()`.
 - **SCK and CS need different EXTI lines** (pin bits: PA1 and PB1 share line 1;
   `begin()` returns `false`), and those lines are the slave's. MISO may be -1
   (receive only), MOSI -1 (send only).
@@ -184,7 +183,7 @@ SPI.endTransaction();
   same sketch runs with the SPI set to Software in the menu.
 - The DMA code is linked only into a sketch that calls `transferAsync()`.
 
-4096 bytes on V203 at 144 MHz (2026-11-18):
+4096 bytes on V203 at 144 MHz:
 
 | SCK | `transfer()` a byte at a time | `writeBytes` | `transferBytes` (both ways) | `transferAsync` |
 |---|---|---|---|---|
@@ -209,7 +208,6 @@ uint8_t sent = SPI.crcSent(), got = SPI.crcReceived();
 - `transferCRC()` moves the bytes both ways as `transfer(buf, n)` does, then the CRC of the bytes sent; the SPI
   compares the byte that comes back with it to the CRC of the bytes received. Other transfers are not touched.
 - Not on a SoftSPI.
-- spi::test_spi_crc (polynomials 0x07 and 0x31, matching and not) passes on V003, V006, V203, X035 and H417 (2026-11-23).
 
 ## Three wires (setThreeWire / receive)
 
@@ -227,7 +225,6 @@ SPI.setThreeWire(false);
 - `receive()` lets go of the line for four SCK periods (the turnaround) before the first clock, and stops the clock on the byte asked (counted with interrupts off).
 - `threeWire()` reads whether the bus is on three wires now.
 - `transferAsync()` while on three wires only sends (false with a receive buffer). Not on a SoftSPI.
-- spi::test_spi_three_wire (six bytes sent, four received from the line the probe's pull-up / pull-down holds; WireSkein counts exactly 80 clocks) passes on V006, V203, X035 and H417 (2026-11-23). V003: not in its spi sketch (flash).
 
 ## Hardware chip select (setHwCs)
 
@@ -246,8 +243,7 @@ SPI.endTransaction();                                              // high once 
 - Only the route's NSS pad (the variant's `CH32RV_SPIn_NSS_PADS`). With `ss` another pad, or on a series whose routes
   have no NSS (X033 / X035), it does not take and `hwCs()` is `false`.
 - The code links only into a sketch that calls `setHwCs()`; the bus keeps a test and the pad's number (an SPI
-  sketch on V003 grows by 24 B). Checked on V203's PA4 and V003's PC1 against the probe's spi-target (2026-11-18,
-  spi::test_spi_hw_cs).
+  sketch on V003 grows by 24 B).
 
 ## Things worth knowing
 
@@ -288,12 +284,9 @@ SPI.endTransaction();                                              // high once 
   the next byte's first bit goes up in what is left of the controller's half
   period after returning and calling the next `transfer()` (about 6.5 us on a
   V006 at 48 MHz: 3.5 us left of 10 us at 50 kHz); an interrupt there makes
-  that bit wrong (the bench, 2026-11-25: one console interrupt, about 14 us
-  late). `transfer(buf, n)` (and `transferBytes`) puts the next byte's first
+  that bit wrong (one console interrupt is about 14 us). `transfer(buf, n)` (and `transferBytes`) puts the next byte's first
   bit up right after the last trailing edge, so a boundary has the slack of
-  any other bit: hand consecutive bytes over in one call. Bench: V006's spi
-  and softspi, byte by byte and `transfer(buf, n)`, four modes and both bit
-  orders (2026-12-02, WireSkein's 48 checks all ok).
+  any other bit: hand consecutive bytes over in one call.
 - **Names are `SPI`, `SPI1`, `SPI2`**, one per SPI the board enables. Using a
   name the board does not have fails to compile.
 - The legacy `setBitOrder()` / `setDataMode()` / `setClockDivider()` are

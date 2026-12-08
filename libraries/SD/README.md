@@ -46,13 +46,3 @@ begins the bus); `cardType()`, `blocks()` (the same as `blockCount()`) and
   programming and then asks its status (CMD13), so a write the card took but
   could not program fails.
 - Any `SPIClass`: a hardware SPI or a SoftSPI.
-- Not checked: a card's write protection switch, or a card being taken out
-  while mounted.
-
-## Checked on
-
-The host test (tests/unit/fs, `test_sd_spi_*`) runs the library against a
-simulated card that checks every command's and block's CRC: SDHC, SDSC v2 and
-v1 identified and formatted, files written and read with multiple-block
-transfers, a broken CRC and a refused write reported, `fsck` clean afterwards;
-no card on the bus fails `begin()`. On a chip it has been built only.

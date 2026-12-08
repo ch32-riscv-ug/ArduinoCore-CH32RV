@@ -7,11 +7,11 @@ Network ライブラリの `NetworkClient` の上の TLS です。API は ESP32 
 ## 対象と今の状態
 
 - 対象は CH32V307 / V317、V407 / V467、H415〜H417 です。Flash と RAM の量と、乱数の周辺回路(RNG)があることが条件です。ほかの系列ではエラーで止まります。
-- 動作は、PC 上で openssl のサーバーを相手に確かめています(`tests/unit/network`)。
+- 証明書:
   - つながること: ECDSA の鎖と RSA の鎖、根の証明書、バンドル、クライアント証明書。それぞれ TLS 1.3 と 1.2 で、1.3 だけ、1.2 だけのサーバーも含みます。
   - 拒むこと: 違う根、名前の違い、バンドルに無い根、同じ名前の別の鍵の根。
-- 実機: ベンチの `eth` の試験で、CH32V407 と CH32H417 の HTTPS が ECDSA と RSA の証明書で通ります(CA で確かめ、違う CA を断る)。例は [HttpsGet](examples/HttpsGet/README.ja.md) と [MutualTlsClient](examples/MutualTlsClient/README.ja.md)（クライアント証明書。CH32V307 で手元のサーバーと確かめた）です。
-- **V307 の RAM:** ハンドシェイク中のヒープが 30〜40 KB、スタックが 4.4 KB 以上要ります。ボードメニューの Flash / RAM Split で RAM を増やせますが、試験の eth のスケッチ(lwIP と Ethernet のバッファ込み)は、224k_96k でも 192k_128k でも収まりませんでした(2026-11-03)。足りないときは、`connect()` が失敗し、`lastError()` が -0x7F00(MBEDTLS_ERR_SSL_ALLOC_FAILED)か -141(PSA_ERROR_INSUFFICIENT_MEMORY)を返します。
+- 例は [HttpsGet](examples/HttpsGet/README.ja.md) と [MutualTlsClient](examples/MutualTlsClient/README.ja.md)（クライアント証明書）です。
+- **V307 の RAM:** ハンドシェイク中のヒープが 30〜40 KB、スタックが 4.4 KB 以上要ります。ボードメニューの Flash / RAM Split で RAM を増やせますが、lwIP と Ethernet のバッファを持つスケッチは、224k_96k でも 192k_128k でも収まりません。足りないときは、`connect()` が失敗し、`lastError()` が -0x7F00(MBEDTLS_ERR_SSL_ALLOC_FAILED)か -141(PSA_ERROR_INSUFFICIENT_MEMORY)を返します。
 - **スタックの余白:** TLS のセッションが生きている間、ヒープはスタックから 6 KB(`NETWORK_TLS_STACK_MARGIN`、`build_opt.h` で変えられる)離れた所で止まります。ハンドシェイクの深いスタックがヒープを上書きして、黙って壊れる(最初のレコードが MAC エラーになる)のを防ぐためです。代わりに、メモリー不足として失敗します。
 
 ## 使い方
@@ -47,7 +47,7 @@ void setup() {
 - **時間:** ハンドシェイクの公開鍵の計算は、144 MHz で 1〜6 秒かかる見込みです(証明書の種類による)。既定の上限は 120 秒です(`setHandshakeTimeout()`)。待つ間も、ネットワークは回ります。
 - V407 / H41x では、楕円曲線の計算を速くする設定にしています(Flash が約 6 KB、ヒープが約 2.5 KB 増え、検証が約 1.5 倍速くなります)。
 
-## 大きさ(2026-10-21、ビルドだけ)
+## 大きさ
 
 HTTPS の GET をするスケッチ(Network ライブラリ込み)の値です。
 
@@ -56,8 +56,8 @@ HTTPS の GET をするスケッチ(Network ライブラリ込み)の値です�
 | Flash | 207.8 KB | 206.4 KB | 214.3 KB |
 | 静的な RAM | 29.6 KB | 69.3 KB | 69.9 KB |
 
-- TLS 1.3 にかかる分は、Flash が約 15 KB、静的な RAM が 28 バイトでした。
-- ハンドシェイク中のヒープは 30〜41 KB です(PC での値)。1.3 を入れたことによる増加は 0.5 KB 以内でした。
+- TLS 1.3 にかかる分は、Flash が約 15 KB、静的な RAM が 28 バイトです。
+- ハンドシェイク中のヒープは 30〜41 KB です。1.3 の分は 0.5 KB 以内です。
 
 ## ライセンス
 

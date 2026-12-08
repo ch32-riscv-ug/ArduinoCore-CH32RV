@@ -14,7 +14,7 @@ RST PB0、ボタン UP / DOWN は PB8 / PB6、LED は PA0、PA1、PC0、PC3。
 
 液晶は 160×80 の「plugin」のパネル（オフセット 26 / 1、BGR、反転）で、TinyGFX の `TinyGFX/panels/ST7735_80x160.h` が同じ設定です。
 
-TinyGFX はコアに同梱していません。ライブラリマネージャで「TinyGFX」を入れます（確かめた版は 0.4.0。sketch.yaml のプロファイルで
+TinyGFX はコアに同梱していません。ライブラリマネージャで「TinyGFX」を入れます（この例の版は 0.4.0。sketch.yaml のプロファイルで
 ビルドすると、この版が自動で入ります）。
 
 ## 書き込みと操作

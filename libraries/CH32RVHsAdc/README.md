@@ -29,7 +29,7 @@ if (const uint16_t *full = hsadc.readBuffer()) {   // from loop()
   A conversion takes 5 of those clocks.
 - The rates run from 20 Msps down to 1.25 Msps in steps. `begin()` takes the
   nearest rate at or below the one asked for, and `sampleRate()` says which.
-- Measured on CH32H417 (2026-10-21): 20.0 Msps continuous with nothing lost,
+- On CH32H417: 20.0 Msps continuous with nothing lost,
   and 1022-1023 with the pad at 3.3 V.
 
 ## Input range (important)
@@ -53,7 +53,7 @@ if (const uint16_t *full = hsadc.readBuffer()) {   // from loop()
 - A buffer filled again before the sketch took it counts in `overruns()`, and
   its data is lost.
 - The buffers can be any RAM. With CPU Core = V5F, globals are in the V5F's
-  DTCM; 20 Msps filled every buffer there as in the shared SRAM (2026-11-22).
+  DTCM; 20 Msps filled every buffer there as in the shared SRAM.
   `CH32RV_DMA_MEM` puts them in the shared SRAM, off the V5F's data port
   (`HsAdcStream` does).
 - `HsAdcStream` streams 20 Msps x 2 bytes = 40 MB/s over SuperSpeed with the

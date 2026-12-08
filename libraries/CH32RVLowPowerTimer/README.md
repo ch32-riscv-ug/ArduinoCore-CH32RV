@@ -38,7 +38,7 @@ void setup() {
 - The pads are the variant's `CH32RV_LPTIMn_PADS`. H41x chooses the function per pad, so any of them; on L103 they have to share one AFIO route (PB12-PB15, or PB5-PB7 / PB2).
 - ARR and CMP writes travel to the timer's clock, and the next write waits until it arrives (ARROK / CMPOK, RM 17.3.8): on a slow clock such as LSI / 128 setPeriod() can take a few ms. An asynchronous counter has no clock until its pin moves, so the wait gives up after 5 ms.
 - One object per timer.
-- Quirks measured on CH32H417 (2026-11-23): CFGR's CLKMX_SEL (the clock) takes only when it changes while the timer is on (written while off, or the same value again once on, it stays PCLK1); the wake-up reaches its EXTI line only with CFGR's TIMOUT set, and comes at a compare match too (its interrupt on or not). The library handles both.
+- CH32H417's quirks: CFGR's CLKMX_SEL (the clock) takes only when it changes while the timer is on (written while off, or the same value again once on, it stays PCLK1); the wake-up reaches its EXTI line only with CFGR's TIMOUT set, and comes at a compare match too (its interrupt on or not). The library handles both.
 
 ## Examples
 
@@ -46,4 +46,4 @@ void setup() {
 
 ## Tests
 
-periph::test_lptim: the probe's PWM on a labelled line that is an LPTIM's CH1 pad (the DUT finds it: lptfind); the periods on the bus clock, LSI's rate, the sampled and asynchronous counts (1 kHz, 10 kHz) and waking from lightSleep() at an LSI period, judged from what the DUT counts. Passing on H417 (LPTIM2 on PB10; LSI about 42.3 kHz, a 200 ms period slept 189 ms; 2026-11-23). L103 built only (no bench line is an LPTIM pad there).
+periph::test_lptim: the probe's PWM on a labelled line that is an LPTIM's CH1 pad (the DUT finds it: lptfind); the periods on the bus clock, LSI's rate, the sampled and asynchronous counts (1 kHz, 10 kHz) and waking from lightSleep() at an LSI period, judged from what the DUT counts.

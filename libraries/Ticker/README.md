@@ -37,7 +37,7 @@ The callback is a function or a lambda capturing at most two pointers ([CH32RVCa
 
 ## Status
 
-Built for every series (2026-11-17); tests/instrumented/signals (`test_ticker`) checks the periods and a `once_us` against the probe's capture of a pin the callback toggles.
+Built for every series; tests/instrumented/signals (`test_ticker`) checks the periods and a `once_us` against the probe's capture of a pin the callback toggles.
 
 ## Examples
 

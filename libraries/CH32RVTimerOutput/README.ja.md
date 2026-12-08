@@ -45,7 +45,7 @@ void loop() {
 | `begin(pin, pinN, frequency, resolution = 8)` | `pin` は高機能タイマー（TIM1、TIM8 など）のチャネルの CHx、`pinN` は同じチャネル・経路の CHxN。`resolution` は `write()` が受けるビット数（1〜16） |
 | `write(duty)` | 各周期の `duty / 2^resolution` の間 CHx が High（デッドタイムの分だけ短い）。CHxN は残りの間（同じく短い）。0 で CHx が Low・CHxN が High、`2^resolution` でその逆。`begin()` から最初の `write()` までは両方 Low で、最初の `write()` がその duty の周期の頭から出し始める |
 | `setDeadTime(ns)` / `deadTime()` | 切り替えの前後で両方 Low の時間。タイマーのデッドタイムの刻み（クロック単位、長いほど粗い、最大 1008 クロック: 96 MHz で 10.5 µs）に切り上げ、設定した値を返す。`begin()` の前でも後でも |
-| `setDeadTime(risingNs, fallingNs)` / `deadTimeShort()` | 非対称のデッドタイム。risingNs は CHx が on になる前、fallingNs は CHxN が on になる前。長い方がタイマーのデッドタイム、短い方が 2 つ目のデッドタイム（長い方の刻みで 1 刻み以上、長い方より 1 刻み以上短い）。2 つ目のデッドタイムの無いタイマー（H41x と M030 の TIM1 以外）では、等しくなければ false。ベンチ未確認（2026-11-19） |
+| `setDeadTime(risingNs, fallingNs)` / `deadTimeShort()` | 非対称のデッドタイム。risingNs は CHx が on になる前、fallingNs は CHxN が on になる前。長い方がタイマーのデッドタイム、短い方が 2 つ目のデッドタイム（長い方の刻みで 1 刻み以上、長い方より 1 刻み以上短い）。2 つ目のデッドタイムの無いタイマー（H41x と M030 の TIM1 以外）では、等しくなければ false。 |
 | `attachBreak(pin, activeLevel = LOW, mode = INPUT_PULLUP)` | タイマーのブレーキ入力（BKIN、同じ経路）。`activeLevel` になると、CPU を介さずハードが両方の出力を即座にオフ（Low）にする |
 | `breakActive()` / `resume()` | ブレーキが来た（保持される）。`resume()` はブレーキ入力が戻っていれば出力を戻す。まだ有効なら false |
 | `detachBreak()`、`end()`、`isAttached()` | |
@@ -76,7 +76,7 @@ void loop() {
 |---|---|
 | `begin(pin, frequency, resolution = 8, align = CH32RVPwmTimerAlign::Edge, timer = 0)` | `pin`（CHx か CHxN）のタイマーと経路で始める。端子が複数のタイマーに届くときは空いている最初のもの、`timer`（1、2 …）を渡せばそのタイマー。`CH32RVPwmTimerAlign::Center` はカウンタが上下して、どのチャネルのパルスも同じ時刻を中心にする |
 | `attach(pin)` | 同じタイマー・経路の別の端子（デューティ 0 から） |
-| `write(pin, duty)` | `duty / 2^resolution` を High。CHxN の端子でも同じ（CHxN だけを出すと反転せずチャネルに従う。H417 の TIM1・TIM8 で確認、2026-11-23） |
+| `write(pin, duty)` | `duty / 2^resolution` を High。CHxN の端子でも同じ（CHxN だけを出すと反転せずチャネルに従う） |
 | `startWith(master)` | このタイマーを `master` の開始で始める（master の TRGO をカウンタの有効に、こちらはトリガモード）。両方のカウンタを 0 から始め直し、周期の頭がそろう。チップが内部トリガでつないでいない組では false |
 | `startOn(pin, edge = RISING)` | カウンタを止め、`pin`（このタイマーの CH1 か CH2 の端子、出力に使っていないもの）のエッジを待って 0 から動かす |
 | `timer()`、`end()`、`isAttached()` | |
@@ -116,13 +116,7 @@ void loop() {
 最後の値が `play()` か `stop()` まで残る）。配列は `busy()` の間、変えずに残しておきます。タイマーの更新の DMA の要求
 （variant の `CH32RV_TIMn_DMA_UP`）が無いタイマーの端子と、その DMA のチャネルがほかに使われているときは、`begin()` /
 `play()` が false です。CH32H41x はどのタイマーの要求も DMAMUX の同じチャネルに置くので、同時に流せるのは 1 つです。
-WS2812 の例: 800 kHz で 1 ビット 1 周期、0 は `top()` の 32 %、1 は 64 %、最後に 0 を 60 周期（リセット）。signals の
-test_pwm_sequence で、WireSkein の WS2812 の判定（バイト、T0H / T1H / ビットの周期、リセット）が V203・V205・X035・H417 で
-通りました（2026-11-23）。割り込みを止めないので、ARGB の無い系列の `rgbLedWrite()` の代わりにもなります。
-
-## 状態
-
-全系列でビルドできます（2026-11-17）。tests/instrumented/signals がプローブの取り込みで確かめます: `test_complementary`（WireSkein の dead_time で 100 MS/s のデッドタイム、BKIN に線があればブレーキ）、`test_one_pulse`、`test_output_compare`、`test_pwm_timer`（端揃えは立ち上がりの一致、中央揃えは 75 % と 25 % の位相 90 度）、`test_phase_shift`（90・270 度）、`test_timer_sync`（2 つのタイマーの立ち上がりの一致）、`test_timer_trigger`（プローブのエッジで出力が始まる）。`test_six_step` は 6 本の線がある台で動き、今のベンチには無いので、V203 で DUT 自身が 6 端子を読んで表どおりを確認しました（2026-11-19）。非対称デッドタイム（M030、H417）は未実装です。
+WS2812 の例: 800 kHz で 1 ビット 1 周期、0 は `top()` の 32 %、1 は 64 %、最後に 0 を 60 周期（リセット）。割り込みを止めないので、ARGB の無い系列の `rgbLedWrite()` の代わりにもなります。
 
 ## 例
 

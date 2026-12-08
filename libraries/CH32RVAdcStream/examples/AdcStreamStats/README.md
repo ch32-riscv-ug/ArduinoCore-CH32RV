@@ -11,7 +11,7 @@ Put the voltage to measure on `INPUT_PIN` (default `A0`), 0 V to the supply. Wit
 ## Steps and expected results
 
 1. Each second: `ADC_STREAM rate=... samples/s=... halves=... overruns=... min=... max=... mean=...`.
-2. `rate` is the step `begin()` measured and chose, `samples/s` what actually arrived; they agree (2026-10-27: 47,654 and 47,616 on a CH32V307, 250,000 and 249,088 on a CH32X035).
+2. `rate` is the step `begin()` measured and chose, `samples/s` what actually arrived; they agree (for example 47,654 and 47,616 on a CH32V307, 250,000 and 249,088 on a CH32X035).
 3. With `INPUT_PIN` on GND `mean` is near 0; on the supply, near the top (4095 at 12 bits).
 
 ## Settings and limits

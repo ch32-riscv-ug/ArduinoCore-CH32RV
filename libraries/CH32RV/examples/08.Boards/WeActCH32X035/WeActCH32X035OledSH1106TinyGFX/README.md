@@ -18,7 +18,7 @@ An SH1106 (128x64 OLED, I2C) on the WeAct CH32X035 Core Board's PC18 (SDA) / PC1
 Most modules carry pull-ups (4.7-10 kOhm); without them, add them to SDA and SCL. The address is 0x3C (0x3D with the
 module's jumper moved; the sketch's `TinyGFXBusI2C bus(Wire, 0x3C)`).
 
-TinyGFX is not bundled with the core: install "TinyGFX" from the Library Manager (checked with 0.4.0; a build through the
+TinyGFX is not bundled with the core: install "TinyGFX" from the Library Manager (the example uses 0.4.0; a build through the
 sketch.yaml's profile installs that version).
 
 ## Upload and operation

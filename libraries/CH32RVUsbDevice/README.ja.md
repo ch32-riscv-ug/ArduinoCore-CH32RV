@@ -78,9 +78,9 @@ void loop() {
   `defaultRoute()`、`beginNetwork()`、`networkUp()`、`localIP()`）は、Network ライブラリが持っています。使うスケッチは
   `#include <Network.h>` も書きます。Network ライブラリは Ethernet の MAC を持つ系列（V208、V307 / V317、V407 / V467、
   H41x）向けで、X035 では使えません。`beginNetwork()` を呼ばなければ、生の Ethernet フレームを扱うだけです。
-  USB controller とネットワークの実機確認範囲は [USB の対応表](../../docs/usb.ja.md#対応状況) を参照してください。
+  USB controller ごとの対応は [USB の対応表](../../docs/usb.ja.md#対応状況) にあります。
 - **ファームウェア更新**: `CH32RVUsbDeviceDfu`（DFU のダウンロード）と `CH32RVUsbDeviceMscFirmwareDisk`（UF2 / `.bin` のドライブ）。
-  イメージはスケッチの後ろの flash に置いて確かめ、再起動のときに先頭へコピーします（ビルドのみ。
+  イメージはスケッチの後ろの flash に置いて確かめ、再起動のときに先頭へコピーします（
   [docs/usb.ja.md](../../docs/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ)）。
 - **CDC とベンダーの直接転送（`writeDirect()`。共通の土台 `CH32RVUsbDeviceBulkStream` のもの）は全系列で使えます。** 呼び出し側のバッファから、そのまま 1 回の転送で
   送ります（`onDirectTxComplete()` で返るまで、バッファは触らず残してください。送り終えても、リセットや `end()` で
@@ -280,9 +280,8 @@ callback の受信 buffer は後の処理まで所有し続けるものではあ
 
 ## 対応
 
-controller の実装・型番ごとの例外・端子・クロック・実機確認の範囲は
-[USB の対応表](../../docs/usb.ja.md#対応状況) を参照してください。
-ビルドできることと、その構成で実機動作を確認していることは別です。
+controller の実装・型番ごとの例外・端子・クロックは
+[USB の対応表](../../docs/usb.ja.md#対応状況) にあります。
 
 ## 書き込み
 

@@ -31,15 +31,15 @@ colour, their pixels giving the alpha. Every
 call waits for the transfer's end. A configuration the hardware refuses (CEIF) returns false, as does every call on a
 series without the GPHA.
 
-## Found on the bench (CH32H417, 2026-11-19)
+## How the hardware behaves (CH32H417)
 
 - The fill colour (OCOLR) is ARGB8888 whatever the output format (the STM32 DMA2D takes the output's).
 - Conversion to RGB565 keeps the high bits; expansion from RGB565 copies the high bits low (the manual's tables).
-- The colour table did not take the GPHA's own load (CMAR, CS, START); the CPU's writes, a colour at a time, did
+- The colour table does not take the GPHA's own load (CMAR, CS, START); the CPU's writes, a colour at a time, do
   (`setPalette()` does that).
 - A blend comes out up to 3 below the exact `(a * f + (255 - a) * b) / 255` per channel (opaque white over black: 0xFD).
 
 ## Test
 
 `selfapi::test_gpha` (tests/instrumented/selfapi) checks fills and converting copies (both ways) exactly against the
-CPU's reckoning and blends within -3 .. +1, with every pixel around the rectangles untouched, an L8 copy through a palette and an A8 copy with a layer colour included: 8 of 8 on H417 (2026-11-19).
+CPU's reckoning and blends within -3 .. +1, with every pixel around the rectangles untouched, an L8 copy through a palette and an A8 copy with a layer colour included.

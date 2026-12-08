@@ -36,7 +36,3 @@ can watch the progress. Any other vendor request is stalled.
 
 The rest of the image waits in the device's 2 KB FIFO while a flash page is erased (the host is held with NAKs), so
 nothing is lost. Power lost during the swap (the copy to the start) leaves the sketch half written (a probe recovers it).
-
-Checked on CH32H417 over SuperSpeed (2026-11-20): a 32 KB sketch (VendorBulkPeer) written in 0.14 s and started; a
-file that is not a sketch stopped at the first block (error 8) and one too big refused at START (error 4), FirmwareVendor
-staying.

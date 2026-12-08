@@ -99,9 +99,7 @@ uint64_t hz = pulses.count();      // 1 秒に数えた数
 動かないので、タイマーのクロックの半分ほどまでのパルスを数えられます。`count()` は 64 ビットで、カウンタのあふれは
 エンコーダと同じく更新割り込みで足します。`setFilter()` で短いパルスを捨てられます。空いているタイマーのチャネル 1・2 の
 端子でなく、あるタイマーの ETR の端子（variant の `CH32RV_TIMER_PADS` の役割 ETR）なら、ETR でカウンタを進めます（外部
-クロックモード 2。RISING か FALLING）。そのタイマーのチャネルは空いたままです。V203・V205・H417 で、プローブの 20 kHz を
-200 ms に 1 % 以内で数えることを確かめました（2026-11-18、signals::test_pulse_counter）。ETR の端子でも H417（PD5、TIM11）と
-X035（PA2、TIM2）で確かめました（2026-11-23、signals::test_pulse_counter_etr）。
+クロックモード 2。RISING か FALLING）。そのタイマーのチャネルは空いたままです。
 
 ## CH32RVInputCapture
 
@@ -123,16 +121,6 @@ X035（PA2、TIM2）で確かめました（2026-11-23、signals::test_pulse_cou
 ## timerPulseIn()
 
 `timerPulseIn(pin, state, timeout = 1000000)` は、タイマーの捕捉で測る `pulseIn()` です。引数と結果（幅の µs、期限切れで 0）は同じで、両方のエッジをハードが押さえるので、パルスの間に割り込みが入っても幅は 1 µs まで正確です。端子はどの経路でもタイマーのチャネルの端子で（ペアのチャネル 1-2・3-4 がもう一方のエッジを押さえる）、呼んでいる間タイマーを丸ごと、ていねいに借ります。そうでない端子や、タイマーが使用中のときは `pulseIn()` そのものです。`pulseIn()` はどの端子でも software のループのままで、タイマーのコードを入れません。捕捉は V003 で Flash 約 2 KB（タイマーの管理）かかるので、スケッチが選んで使います。
-
-## 確かめたこと
-
-2026-10-28、同じチップの GPIO・`tone()`・Servo で、測る端子そのものを動かして確かめました（配線なし）。系列は V003、V006、V103、V203、V205、V307、L103、X035、X315、H417 です。どの系列でも、端子を GPIO の出力にしたままで、タイマーはその端子のレベルを読みました。
-
-- 周期と High の時間: 37 Hz〜5 kHz の `tone()` と Servo の 1500 µs。止まった線、`minHz` より遅い信号、チャネル 2 の端子。
-- エンコーダ: x4 / x2 / x1、A と B を入れ替えたとき、±70000（16 ビットを越える）、`setCount`、`pauseCount`。
-- 手放したあと、同じタイマーで `analogWrite()` が動くこと。
-
-`CH32RVInputCapture`、`timerPulseIn()`、remap 先の端子、チャネル 3 / 4（2026-11-17）は、まだビルドだけです。tests/instrumented/signals（`test_edge_capture`、`test_timer_pulse_in`）がプローブの PWM と比べて確かめます。
 
 ## 例
 

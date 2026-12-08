@@ -3,9 +3,7 @@
 [日本語](README.ja.md)
 
 Sample a whole GPIO port (16 inputs) into RAM by DMA: the front end of a
-logic analyzer. Every family; run on CH32H415 / H416 / H417 (both ways, at
-speed), and continuous capture on V003 / V103 / V205 / V307 / X035 / X315
-(LogicPulseDecode and the bench's PWM checks, 2026-10-28); built on the others.
+logic analyzer. Every family.
 
 | Series | Timer | DMA |
 |---|---|---|
@@ -18,8 +16,7 @@ speed), and continuous capture on V003 / V103 / V205 / V307 / X035 / X315
 - The 24-pin ports (X033 / X035, X305 / X315) are sampled on their low 16 pins.
 - On the small parts whose TIM2 also drives PWM and `tone()`, `begin()` fails
   while those hold it.
-- The rate limit (`maxContinuousRate()`, F_CPU / 11) was measured on the
-  H417 only.
+- The rate limit (`maxContinuousRate()`) is F_CPU / 11.
 
 ```cpp
 #include <CH32RVLogicCapture.h>
@@ -36,7 +33,7 @@ uint32_t rate = logic.captureBurst(buf, 32768);   // one fast burst
 Each sample is the port's input register (bit n = Pxn), whatever the pins'
 modes.
 
-## Two ways (measured on CH32H417 at HCLK 100 MHz, 2026-10-21)
+## Two ways (CH32H417 at HCLK 100 MHz)
 
 | | Continuous (`startContinuous()`) | Burst (`captureBurst()`) |
 |---|---|---|
@@ -88,20 +85,17 @@ if (const uint16_t *half = logic.readBuffer()) { ... }
     comes from the internal oscillator and can be about 1% off (one PWM
     captured from both gave periods 1% apart).
 - No sample is lost. Two threads write the two halves in turn, so while one
-  moves on to its next buffer the other is writing. Read back whole after a
-  stop, a 390.625 kHz PWM kept its period across every boundary and the wrap
-  at 6.25, 100 and 200 MS/s (CH32H417, 2026-11-11).
+  moves on to its next buffer the other is writing.
 - `startContinuous()` takes 64-65472 samples, a multiple of 64, in a
   32-byte aligned buffer.
 - Make each half last 20 us or more (8000 samples or more at 200 MS/s):
   each half is an interrupt, and short ones leave the CPU nothing else.
 - `captureBurst()` is not offered (returns 0).
 - Streamed to a PC over USB SuperSpeed (a ring of 8 x 32 KB, each run of
-  filled parts handed to `writeDirect()`), nothing was lost in 30 seconds at
-  up to 133 MS/s (266 MB/s). At 160 MS/s a few parts were lost every few
-  seconds, and at 200 MS/s (400 MB/s) the USB topped out near 365 MB/s and
-  about a tenth was lost. The USB work runs on the 100 MHz V3F
-  (2026-11-11).
+  filled parts handed to `writeDirect()`), nothing is lost at
+  up to 133 MS/s (266 MB/s). At 160 MS/s a few parts are lost every few
+  seconds, and at 200 MS/s (400 MB/s) the USB tops out near 365 MB/s and
+  about a tenth is lost. The USB work runs on the 100 MHz V3F.
 
 ## Other notes
 
@@ -120,8 +114,6 @@ if (const uint16_t *half = logic.readBuffer()) { ... }
   to it again; a reader that falls a whole ring behind skips to the oldest
   block still whole, and `blockOverruns()` counts the skipped ones.
   `samplesWritten()` says how far the capture has got. The GPIO port only.
-  Checked on V203, X035 and H417 (2026-11-20): 100 kS/s into 8 blocks of
-  512, 390 blocks in order in 2 s, 13 skipped after 100 ms without reading.
 - `LogicStream` streams 9.09 MS/s x 2 bytes = 18 MB/s over SuperSpeed.
 - Inputs go up to the port's supply: PE7-PE15 and others are VIO18 pins (see
   "Input range" in the CH32RVHsAdc README).

@@ -15,7 +15,7 @@ DC PB1 / RST PB0; buttons UP / DOWN on PB8 / PB6; LEDs on PA0, PA1, PC0, PC3.
 The LCD is the 160x80 "plugin" panel (offsets 26 / 1, BGR, inverted); TinyGFX's `TinyGFX/panels/ST7735_80x160.h` has the
 same settings.
 
-TinyGFX is not bundled with the core: install "TinyGFX" from the Library Manager (checked with 0.4.0; a build through the
+TinyGFX is not bundled with the core: install "TinyGFX" from the Library Manager (the example uses 0.4.0; a build through the
 sketch.yaml's profile installs that version).
 
 ## Uploading and operation

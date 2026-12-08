@@ -46,7 +46,7 @@ server says: HTTP/1.0 200 ok
 
 PC の側には `TLSv1.3 client {'commonName': 'board 1'}` が出ます。`CLIENT_CERT` を別の CA の証明書にすると、サーバーが
 断ります（PC に `refused: ... certificate verify failed`）。TLS 1.3 ではボードの側のハンドシェイクが先に終わるので、ボードには
-`mutual TLS 0x304` のあと `server says: (nothing)`（返事の無いまま閉じる）と出ます。どちらも CH32V307 で 2026-11-20 に確かめました。
+`mutual TLS 0x304` のあと `server says: (nothing)`（返事の無いまま閉じる）と出ます。
 
 ## API と処理の流れ
 
@@ -58,4 +58,3 @@ PC の側には `TLSv1.3 client {'commonName': 'board 1'}` が出ます。`CLIEN
 
 3 つともポインタで持たれるので、接続の間は残しておきます。鍵はフラッシュに平文で入るので、取り出されて困る鍵には
 読み出し保護（ch32rv の `target option`）を考えてください。
-

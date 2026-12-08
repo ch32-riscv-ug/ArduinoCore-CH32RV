@@ -17,7 +17,7 @@ a bar drawn by the [U8g2](https://github.com/olikraus/u8g2) library.
 Most modules carry their own pull-ups (4.7-10 kOhm); without them, add them on SDA and SCL. The address is 0x3C
 (0x3D with the module's jumper moved; the sketch's `setI2CAddress()`).
 
-U8g2 is not bundled with the core: install "U8g2" from the Library Manager (checked with 2.36.19; a build from the
+U8g2 is not bundled with the core: install "U8g2" from the Library Manager (the example uses 2.36.19; a build from the
 sketch.yaml profile installs that version by itself).
 
 ## Uploading and operation

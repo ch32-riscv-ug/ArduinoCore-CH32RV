@@ -9,7 +9,6 @@ PIOC（WCH の RISC8B、X035 / X033・V205・H41x の I/O プロセッサ）を�
 X035 / X033 と V205 では、PIOC のプログラム用 SRAM が普通の RAM の 4 KiB です（X035 は上端で、スタックがその下に移る。
 V205 は下端で、`.data` などがその上に移る）。PIOC を使うスケッチでだけリンカが空け、使わないスケッチは RAM を全部使えます。
 X035 の端子は PCFR1 の remap で選びます（IO0 / IO1 が PC18 / PC19、または IO0 が PC7）。PC18 / PC19 は SWD と兼用です。
-H417・X035・V205 のベンチ（PA0・PC7・PB10）で試験が通っています（2026-11-19）。
 
 ## 使い道と限界
 
@@ -75,7 +74,7 @@ PIOC は逆に、1 つだけで端子も 2 本、FIFO も DMA もありません
 
 **ESP32 の ULP と比べると**: どちらも「メインのコアとは別に動き、終わったら知らせる小さなコア」という点は似ています。
 ただし ULP の主な目的はメインのコアが深く眠っている間の見張り（低消費電力）です。PIOC は HCLK で動くので、
-クロックが止まる眠りでは止まります（2026-11-19 に X035・V205・H417 で測定）。
+クロックが止まる眠りでは止まります。
 
 | メインのコアの状態 | PIOC |
 |---|---|
@@ -115,8 +114,7 @@ PIOC_END pulses
   外れていれば `.error` で止めます。
 - このファイルには PIOC のコードだけを書きます。マクロ（NOP、AND、RET、CALL など）が、同じ名前の RISC-V の命令の
   代わりになるためです。
-- 出力が正しいことは、X035・V205・H417 の EVT の 15 本を `.S` に移し、ベンダーの `.BIN` とバイト単位で一致させて確かめました
-  （2026-11-19）。突き合わせはリポジトリの外で行い、ベンダーのバイナリはここに置いていません。
+- ベンダーの `.BIN` は、ここには置いていません。
 
 ## スケッチから使う
 
@@ -140,11 +138,11 @@ void loop() {
 |---|---|
 | `begin(image, io0, io1)` | PIOC を止め、イメージを SRAM に写し、端子を PIOC に渡して 1 番地から走らせる。端子は -1 で使わない。PIOC の無い石、空か 4 KiB を超えるイメージ、PIOC の届かない端子では false |
 | `end()` | 止めて（リセットのまま、クロックを切る）端子を戻す |
-| `setOpenDrain(io, on)` | `begin()` のあと、IO0（io 0）か IO1（1）の端子を開放ドレインにする。出力の 0 で Low に引き、1 で放す（プルアップのあるバス: 1-Wire、共有の線）。`begin()` は端子をプッシュプルにし、GPIO の AF を通る端子には PIOC の `SFR_PORT_DIR` が届かないので、プログラムは入力にするのではなく 1 を書いて線を放す（2026-11-20 に V205・H417 で確認）。`begin()` の前や、渡していない端子では false |
+| `setOpenDrain(io, on)` | `begin()` のあと、IO0（io 0）か IO1（1）の端子を開放ドレインにする。出力の 0 で Low に引き、1 で放す（プルアップのあるバス: 1-Wire、共有の線）。`begin()` は端子をプッシュプルにし、GPIO の AF を通る端子には PIOC の `SFR_PORT_DIR` が届かないので、プログラムは入力にするのではなく 1 を書いて線を放す。`begin()` の前や、渡していない端子では false |
 | `command(v)` | cmd.in に書く。プログラムは `WAITB WB_DATA_MW_SR_1` で待ち、`MOV SFR_CTRL_WR, A` で読む |
 | `done()` | プログラムが `SB_INT_REQ` を立てた |
 | `waitDone(ms)` | `done()` まで待って cmd.out を読み、要求を下ろす。時間切れは -1 |
-| `result()` | 今の cmd.out。要求も下ろす（`SB_INT_REQ` はホストが cmd.out に書くと消え、読むだけでは消えない。2026-11-19 に X035 で確認） |
+| `result()` | 今の cmd.out。要求も下ろす（`SB_INT_REQ` はホストが cmd.out に書くと消え、読むだけでは消えない） |
 | `onDone(cb)` | 要求を割込みで受ける。割込みが cmd.out を読んで要求を下ろし、`cb(cmd.out)` を呼ぶ（割込みの中なので短く）。`nullptr` で `waitDone()` に戻る |
 | `writeData(i, p, n)` / `readData(i, p, n)` / `write(i, v)` / `read(i)` | 共有のレジスタ d0〜d31（`SFR_DATA_REG0` + i） |
 | `loadSram(offset, p, n)` | プログラム SRAM のイメージより後ろ（`offset` バイト目から）にデータを写す。プログラムは `RDCODE` で語（`offset / 2`）ごとに読む。PIOC が走っている間 SRAM は PIOC 専用なので、リセットして写し、最初から走らせ直す（d0〜d31 も消えるので、そのあとで書く）。リセットの間は端子が浮くので、アイドルを High に保つ線（UART など）には向かない。イメージと重なる・4 KiB を超えるときは false |
@@ -158,12 +156,12 @@ PF13・PF14。PB8 / PB9 は SWD と兼用）。
 ## 例
 
 - [PiocPulses](examples/PiocPulses/README.ja.md): コマンド n ごとに IO0 に n 個のパルスを出す。
-- [PiocWs2812](examples/PiocWs2812/README.ja.md): WS2812（NeoPixel）を PIOC で光らせる。色のデータは `loadSram()` で SRAM に置き、待ちの回数は `clockHz()` から計算する。H417・X035・V205 で WireSkein の `rgb_led` が通っています（2026-11-19）。
-- [PiocSpiTx](examples/PiocSpiTx/README.ja.md): SPI の送信をもう 1 つ（IO0 に SCK、IO1 に MOSI、モード 0、MSB から。CS は GPIO）。H417・V205 で 100 kHz・1 MHz の送信が WireSkein の `spi` で通っています（2026-11-20）。
-- [PiocUartTx](examples/PiocUartTx/README.ja.md): シリアルの送信をもう 1 つ（IO0、8N1）。データは共有レジスタで 24 バイトずつ渡す。H417・X035・V205 で 9600〜1M bps の送信が WireSkein の `uart` で通っています（2026-11-19）。
-- [PiocIrNec](examples/PiocIrNec/README.ja.md): NEC 方式の赤外線リモコンのフレームを 38 kHz の搬送波で送る。H417・X035・V205 で WireSkein の `ir` が通っています（2026-11-19）。
-- [PiocIrNecRx](examples/PiocIrNecRx/README.ja.md): NEC 方式の赤外線リモコンのフレームを受ける（受光モジュールの出力を IO0 に、1 フレームを PIOC が 32 ビットに読み解く）。H417・X035・V205 で、プローブが出した通常・拡張のアドレスと繰り返しの符号を受けています（2026-11-20）。
-- [PiocOneWire](examples/PiocOneWire/README.ja.md): 1-Wire のマスター（DS18B20 の温度）。リセット・書き込み・読み出しのスロットを PIOC がマイクロ秒の時間で作る。端子は `setOpenDrain()` で開放ドレイン。H417・X035・V205 で、相手の無い線で WireSkein の `onewire` が通っています（2026-11-20）。
-- [PiocDmx](examples/PiocDmx/README.ja.md): DMX512 のコントローラー（32 チャネルを 1 秒に 40 回、RS-485 のドライバー経由）。ブレーク、その後のマーク、スロットを 250 kbit/s・8N2 で PIOC が出す。H417・X035・V205 で、WireSkein の `dmx512` が送ったとおりのパケットを読みます（2026-11-23）。
-- [PiocPulseIn](examples/PiocPulseIn/README.ja.md): 割込みに揺らされない `pulseIn()`。IO0 の 1 周期の High と Low を 8 サイクル刻みで数える。H417・X035・V205 でプローブの PWM を 0.5 % 以内で測れています（2026-11-19）。
-- [PiocUartRx](examples/PiocUartRx/README.ja.md): シリアルの受信をもう 1 つ（IO0、8N1、最大 24 バイトずつ）。H417・X035・V205 でプローブの UART から 9600〜1M bps で受けています（2026-11-19）。
+- [PiocWs2812](examples/PiocWs2812/README.ja.md): WS2812（NeoPixel）を PIOC で光らせる。色のデータは `loadSram()` で SRAM に置き、待ちの回数は `clockHz()` から計算する。
+- [PiocSpiTx](examples/PiocSpiTx/README.ja.md): SPI の送信をもう 1 つ（IO0 に SCK、IO1 に MOSI、モード 0、MSB から。CS は GPIO）。
+- [PiocUartTx](examples/PiocUartTx/README.ja.md): シリアルの送信をもう 1 つ（IO0、8N1）。データは共有レジスタで 24 バイトずつ渡す。
+- [PiocIrNec](examples/PiocIrNec/README.ja.md): NEC 方式の赤外線リモコンのフレームを 38 kHz の搬送波で送る。
+- [PiocIrNecRx](examples/PiocIrNecRx/README.ja.md): NEC 方式の赤外線リモコンのフレームを受ける（受光モジュールの出力を IO0 に、1 フレームを PIOC が 32 ビットに読み解く）。
+- [PiocOneWire](examples/PiocOneWire/README.ja.md): 1-Wire のマスター（DS18B20 の温度）。リセット・書き込み・読み出しのスロットを PIOC がマイクロ秒の時間で作る。端子は `setOpenDrain()` で開放ドレイン。
+- [PiocDmx](examples/PiocDmx/README.ja.md): DMX512 のコントローラー（32 チャネルを 1 秒に 40 回、RS-485 のドライバー経由）。ブレーク、その後のマーク、スロットを 250 kbit/s・8N2 で PIOC が出す。
+- [PiocPulseIn](examples/PiocPulseIn/README.ja.md): 割込みに揺らされない `pulseIn()`。IO0 の 1 周期の High と Low を 8 サイクル刻みで数える。
+- [PiocUartRx](examples/PiocUartRx/README.ja.md): シリアルの受信をもう 1 つ（IO0、8N1、最大 24 バイトずつ）。

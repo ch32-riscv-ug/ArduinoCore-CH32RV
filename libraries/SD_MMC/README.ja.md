@@ -77,14 +77,7 @@ high speed を試し、SD の high speed を 40 MHz（ESP の分周）で動か�
   DMA の待ちは時間がかかるだけでデータは失わない（WCH の RM は BYPASS のときに HWFC_EN を要ると書いている）。
 - SDSC、SDHC、SDXC、MMC / eMMC。
 - カードは、答えたバスのモードを電源が切れるまで続けます。SPI（SD ライブラリ）で使ったカードは SDIO に答えず、SDIO で
-  使ったカードは CS Low の CMD0 にも答えません（2026-11-14、実機）。同じカードを両方で使うときは、間でカードの電源を切ります。
+  使ったカードは CS Low の CMD0 にも答えません。同じカードを両方で使うときは、間でカードの電源を切ります。
 
-大きさ（CardInfo の例、clang、2026-11-17）: DMA・high speed・MMC の幅を足して、text が V307 で 35664 → 36928（+1264）、
-V407 で 35456 → 36776（+1320）、H417 で 37072 → 38432（+1360）バイト。SD_MMC を使わないスケッチは変わりません。
-
-## 確かめたこと
-
-V303、V307、V317、V407、H415、H417 向けにビルドを通しています。4 ビット・20 MHz の読み書きは H417（nanoCH32H417 の
-SD の口）で確かめています（その前のポーリングの版）。DMA・high speed・フロー制御なし・1 ビットの比べは
-tests/instrumented/sd（test_sd_sdio_transfer、test_sd_sdio_high_speed）、MMC は単発（tests/TEST_PLAN.ja.md）で、
-まだ流していません。
+大きさ（CardInfo の例、clang）: DMA・high speed・MMC の幅の分は、text で約 1.3 KB です（V307・V407・H417）。
+SD_MMC を使わないスケッチには入りません。

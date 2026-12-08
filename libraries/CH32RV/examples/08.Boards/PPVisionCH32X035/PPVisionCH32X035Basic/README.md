@@ -21,10 +21,10 @@ The board publishes no schematic. The pins below come from its sample sources (`
 | SPI flash CS (not used here) | PB3 | commented `SPI_CS2` |
 | Header TX2 / RX2 | PA2 / PA3 (USART2) | `Apps/SimulateCDC` |
 
-The LCD is the "plugin" 160x80 panel: offsets 26 / 1, BGR, inverted (INVON), as Adafruit's `INITR_MINI160x80_PLUGIN` sets it. The pins, LEDs, buttons, colours and orientation are checked on the board.
+The LCD is the "plugin" 160x80 panel: offsets 26 / 1, BGR, inverted (INVON), as Adafruit's `INITR_MINI160x80_PLUGIN` sets it.
 
 The Adafruit libraries are not bundled with the core: install "Adafruit ST7735 and ST7789 Library" from the Library
-Manager (it brings Adafruit GFX and BusIO; checked with 1.12.0 / 2.0.0 / 1.17.4, and a build from the sketch.yaml
+Manager (it brings Adafruit GFX and BusIO; the example uses 1.12.0 / 2.0.0 / 1.17.4, and a build from the sketch.yaml
 profile installs those versions by itself).
 
 ## Uploading and operation

@@ -30,4 +30,3 @@ For a device without a DHCP server, set `CH32RVUsbHostNetworkConfig`'s `dhcpClie
 
 - One device at a time. NCM receive blocks up to 3200 bytes (a device offering larger ones is asked for smaller).
 - While `networkAttachNetif()` holds it, the frames are the interface's: no `onNetworkFrame()` / `networkReadFrame()`.
-- Checked with V407 and an ESP32-P4 (EspUsbDevice's NCM): DHCP and a TCP round trip (2026-11-22, usb-peer-host-net).

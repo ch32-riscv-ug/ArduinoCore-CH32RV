@@ -11,7 +11,7 @@ SH1106（128×64 の OLED、I2C）に、[TinyGFX](https://github.com/tanakamasay
 SH1106 の I2C のモジュールを、VCC を 3.3 V、GND、SDA と SCL をスケッチの端子へつなぎます（プルアップとアドレスは
 [I2COledSH1106](../I2COledSH1106/README.ja.md) と同じ）。
 
-TinyGFX はコアに同梱していません。ライブラリマネージャで「TinyGFX」を入れます。この例の sketch.yaml には、確かめた版（0.4.0）を
+TinyGFX はコアに同梱していません。ライブラリマネージャで「TinyGFX」を入れます。この例の sketch.yaml には、この例の版（0.4.0）を
 書いてあるので、プロファイルでビルドすると、その版が自動で入ります。
 
 ## 操作と期待する結果

@@ -48,7 +48,7 @@ uint32_t rate = out.playBurst(buf, 64);   // once, as fast as the DMA goes
   whose handler owns it, `begin()` fails.
 - Keep the buffer in RAM (globals and statics).
 
-## Speed (the bench's logicout case, 2026-12-04)
+## Speed
 
 The samples the DMA moved (from its half count) over 200 ms.
 

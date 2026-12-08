@@ -21,8 +21,6 @@ Open the console at 115200 baud with CR or LF line endings. At start the servo g
 
 `attach(pin, min, max)` fixes the pulse range. Set `MIN_US` / `MAX_US` from the servo's data: many take 1000-2000 us, some 500-2500; pushing past the end stop strains the gears. `writeMicroseconds()` is the precise form, `write()` maps degrees into the range. The timer keeps sending a pulse every 20 ms by itself, so `loop()` is free to read the console. `attach()` returns `INVALID_SERVO` when no timer is free on the series.
 
-Measured on a CH32V103 with CH32RVLogicCapture on the same pin (2026-10-28): 1000, 1500, 2000 and 2400 us came out at those widths, 544 us at 550 (10 us sampling).
-
 ## Before running
 
 Log output is hardware `Serial` at 115200 baud, 8N1: connect adapter RX to board TX, adapter TX to board RX, and common GND. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../docs/examples-build-rules.ja.md) and [upload routes](../../../../docs/upload-routes.ja.md).

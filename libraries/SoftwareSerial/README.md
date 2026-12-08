@@ -54,12 +54,9 @@ void loop() {
 
 The receive side needs the interrupt to arrive within one and a half bits of
 the edge; CH32X035 at 48 MHz takes about 5 us, so 115200 (8.7 us a bit) is the
-practical top on the slow parts. The bench test (`software-serial`) runs
-9600, 57600 and 115200 8N1 and 8E1, 8O1, 8N2, 7E1 at 9600, both ways, against
-the probe's UART. Receiving at 9600 is required; faster receives are recorded,
-not promised (they depend on the part's interrupt latency). On the bench
-(2026-11-17) V003, X035, V203, V205 and H417 received at 115200; V006 (24 MHz)
-got 7 bytes of 16 there. Sending was right on every part at every speed.
+practical top on the slow parts. Receiving above 9600 depends on the part's
+interrupt latency and is not promised: V003, X035, V203, V205 and H417 receive
+at 115200, V006 at 24 MHz does not. Sending is right at every speed.
 
 ## Differences from AVR's
 

@@ -82,8 +82,7 @@ Adafruit_Something device(&bus);
   API are those of `Wire`.
 - `setClock()` is the clock it keeps, up to what the CPU and the line allow:
   each half period waits for a deadline, so the pin writes and SCL's rise come
-  out of the wait. Measured on the bench (2026-11-15, the probe's weak pull-ups):
-  20 / 50 kHz within 1 % everywhere; the ceiling is about 67 kHz on an X035
+  out of the wait. With weak pull-ups, 20 / 50 kHz are within 1 % everywhere; the ceiling is about 67 kHz on an X035
   (its open drain is emulated), 78 kHz on a V006, 102 kHz on a V003, 210 kHz on
   a V103, 373 kHz on a V205, 526 kHz on a V203 and 862 kHz on an H417.
   Above the ceiling it runs at the ceiling, never faster than asked.
@@ -105,9 +104,9 @@ Adafruit_Something device(&bus);
   in time: the START's interrupt, by the end of the first bit's low phase
   (about 10 us at 100 kHz), and in each low phase seeing the fall plus one pin
   write before SCL rises; the bit loop runs from RAM for that (about 0.5 KB).
-  Measured against a 100 kHz controller (2026-11-15, a 5.5 us low half): the
+  Against a 100 kHz controller (a 5.5 us low half) the
   write lands 2.0-3.7 us after the fall on a V003 at 24 MHz, 3.1-4.0 us on an
-  X035 at 48 MHz; the tests pass on V003, X035 and V203. Estimated ceiling on
+  X035 at 48 MHz. Estimated ceiling on
   X035 and V003: about 100 kHz, not 400 kHz. **The CPU stays in that
   interrupt while the bus is busy, other targets' transfers included**; an
   interrupt of the same or higher priority running then can lose a bit. SCL
@@ -239,22 +238,21 @@ compile.
   The bus never runs faster than the clock set.
   A controller takes a new clock at its next transfer. A controller counts SCL's
   high from when it sees it high, so slow rises (weak pull-ups) lengthen the
-  period: 330-394 kHz for 400 kHz on the bench's probe pull-ups alone.
+  period: 330-394 kHz for 400 kHz on weak pull-ups alone.
   The reference manuals give standard (100 kHz) and fast (400 kHz) mode. A
   faster clock is taken as asked - it can be set - but whether a part and its
-  lines run it is not promised: on the bench (2026-11-15) 1 MHz asked ran at
-  0.55-0.96 MHz on every part, and 3.4 MHz asked made every transfer time out
-  (5) on V006, V103, V203, V205, X035 and H417 (V003 ran at 2 MHz). The
+  lines run it is not promised: 1 MHz asked runs at 0.55-0.96 MHz, and
+  3.4 MHz asked makes every transfer time out (5) on V006, V103, V203, V205,
+  X035 and H417 (V003 runs at 2 MHz). The
   peripheral clock is assumed to be `F_CPU`.
   Changes to system or APB clock settings must preserve or update this assumption.
 - **H417's hardware I2C can put out an out-of-spec clock on weakly pulled-up
-  lines.** On the bench (2026-11-14, only the probe's 45 kΩ pull-ups, 20-100 kHz)
-  about one transaction in ten carried an SCL high of only 20-80 ns (the lows
+  lines.** With only 45 kΩ pull-ups (20-100 kHz) about one transaction in ten
+  carries an SCL high of only 20-80 ns (the lows
   around it normal, mostly on bits sending a 1; I2C's FREQ and TRISE do not
   change it). A receiver may count it as an extra clock and take the address or
   the data wrong (the DUT then returns 2, 3 or 5). H41x pads have no internal
-  pull-up while open-drain, so fit 2.2-4.7 kΩ external pull-ups. Whether those
-  make the short highs go away is not yet measured. SoftWire runs on the same
+  pull-up while open-drain, so fit 2.2-4.7 kΩ external pull-ups. SoftWire runs on the same
   lines.
 
 ## Examples

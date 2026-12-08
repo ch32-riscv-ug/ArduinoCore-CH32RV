@@ -26,8 +26,3 @@ Serial at 115200 baud shows the temperature every second, such as `23.5625 C`. W
 - A 1 is written as 6 us low and 64 let go, a 0 as 60 us low and 10 let go; a read slot is 6 us low, the line looked
   at 9 us after letting go, then 55 us.
 - The sketch assumes one device on the bus (Skip ROM); more devices want a ROM search added.
-
-Judged by WireSkein's `onewire` (standard speed) on a line with no device (the probe's pull-up) on H417, X035 and
-V205 (2026-11-20, pioc::test_pioc_onewire): resets with no presence pulse, the bytes written and the reads' ff, every
-slot and low within the standard. Measured on V205: reset 500 us, a 0's low 60.5 us, a 1's 6.5 us, slots 70 us. Not
-yet tried with a real DS18B20.

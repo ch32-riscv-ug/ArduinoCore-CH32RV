@@ -12,7 +12,7 @@ An SH1106 I2C module: VCC to 3.3 V, GND, SDA and SCL to the sketch's pins (pull-
 [I2COledSH1106](../I2COledSH1106/README.md)).
 
 U8g2 is not bundled with the core: install "U8g2" from the Library Manager. The example's sketch.yaml names the
-version it was checked with (2.36.19), so a profile build installs that version by itself.
+version it uses (2.36.19), so a profile build installs that version by itself.
 
 ## Steps and expected results
 

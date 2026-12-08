@@ -32,10 +32,10 @@ Pairs of blocks between buffers on 32-byte boundaries (`alignas(32)`) go memory 
 writes RAM itself while the CPU waits. Other buffers, an odd block and a CTR tail shorter than a block go one block at
 a time through its registers: the same result, more of the CPU's time.
 
-That is down to what the hardware did on the bench (CH32H417, 2026-11-19):
-- Memory to memory ignores bit 4 of the destination: given an address 16 bytes past a 32-byte boundary, it wrote
+That is down to how the hardware behaves:
+- Memory to memory ignores bit 4 of the destination: given an address 16 bytes past a 32-byte boundary, it writes
   16 bytes before it.
-- It works in 32 bytes: three blocks wrote four, the fourth a copy of the third.
+- It works in 32 bytes: three blocks write four, the fourth a copy of the third.
 - Block by block, CTR takes the counter once, at the key expansion, and does not count it. So CTR on that path is ECB
   on the counter, XORed by the CPU.
 
@@ -43,4 +43,4 @@ That is down to what the hardware did on the bench (CH32H417, 2026-11-19):
 
 `selfapi::test_ecdc` (tests/instrumented/selfapi) checks FIPS-197 C.1 .. C.3 (AES-128 / 192 / 256) and GB/T 32907 A.1
 (SM4) both ways, ECB over three blocks, and NIST SP 800-38A F.5.1 (AES-128 CTR) on 32-byte boundaries, one byte off,
-16 bytes off, at 50 bytes and in place. It passes on H417 (2026-11-19).
+16 bytes off, at 50 bytes and in place.

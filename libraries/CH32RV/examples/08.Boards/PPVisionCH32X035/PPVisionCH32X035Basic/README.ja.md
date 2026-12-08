@@ -21,10 +21,10 @@ ST7735 の液晶、横のボタン 2 つ、LED 4 つが載っています。ス�
 | SPI フラッシュの CS（この例では使わない） | PB3 | `SPI_CS2` のコメント |
 | ヘッダーの TX2 / RX2 | PA2 / PA3（USART2） | `Apps/SimulateCDC` |
 
-液晶は 160×80 の「plugin」のパネルです。Adafruit の `INITR_MINI160x80_PLUGIN` の設定どおり、オフセット 26 / 1、BGR、反転（INVON）にします。端子・LED・ボタン・色・向きは実機で確かめました。
+液晶は 160×80 の「plugin」のパネルです。Adafruit の `INITR_MINI160x80_PLUGIN` の設定どおり、オフセット 26 / 1、BGR、反転（INVON）にします。
 
 Adafruit のライブラリはコアに同梱していません。ライブラリマネージャで「Adafruit ST7735 and ST7789 Library」を入れます
-（Adafruit GFX と BusIO も入ります。確かめた版は 1.12.0 / 2.0.0 / 1.17.4。sketch.yaml のプロファイルでビルドすると、
+（Adafruit GFX と BusIO も入ります。この例の版は 1.12.0 / 2.0.0 / 1.17.4。sketch.yaml のプロファイルでビルドすると、
 この版が自動で入ります）。
 
 ## 書き込みと操作

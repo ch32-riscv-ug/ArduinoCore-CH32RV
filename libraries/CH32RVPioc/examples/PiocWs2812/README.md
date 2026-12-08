@@ -23,6 +23,3 @@ A slowly moving rainbow on the LEDs (at 1/8 brightness).
   0's high (350 ns), a 1's high (800 ns), a bit (1.25 us) and a byte's last bit (the same period, the next byte's set-up in it); the program's cycle counts are at the top of `ws2812.S`.
 - `command()` starts the frame and `waitDone()` waits for its end; 50 us or more low then latches it (300 us here).
 - Up to the SRAM's 0x400 .. 0xFFF: 3072 bytes (1024 LEDs).
-
-Judged by WireSkein's `rgb_led` (T0H, T1H, the bit period and the bytes) on frames of 10 and 100 LEDs on H417, X035 (48 MHz) and V205
-(2026-11-19, pioc::test_pioc_ws2812).

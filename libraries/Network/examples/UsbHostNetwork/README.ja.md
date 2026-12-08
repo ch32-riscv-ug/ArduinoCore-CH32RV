@@ -30,4 +30,3 @@ GET http://192.168.7.1/ -> HTTP/1.1 200 OK
 
 - 開けるのは 1 台です。NCM の受けのブロックは 3200 バイトまで（大きいものを出す機器には小さくしてもらう）。
 - `networkAttachNetif()` の間、フレームはインターフェースのものです。`onNetworkFrame()` / `networkReadFrame()` は使いません。
-- V407 と ESP32-P4（EspUsbDevice の NCM）の組で、DHCP と TCP の往復を確かめています（2026-11-22、usb-peer-host-net）。

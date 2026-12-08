@@ -98,7 +98,6 @@ void loop() {
   MOSIを読んでMISOに次のビットを出します。どれも縁からクロックの半周期のうちに走る必要があり、controllerは
   CSが下がってから最初のクロックまでと、最後のクロックからCSが上がるまでに同じだけ空ける必要があります。
   縁を落とすと、クロックが整数バイトにならないチップセレクトとして`overruns()`に数えます。
-  実機ではまだ測っていません(2026-11-15)。ベンチの試験は50 kHzで動かします。
 - **SCKとCSは別のEXTIの線に**(端子のビット番号。PA1とPB1は同じ線1。`begin()`は`false`)。
   その線はslaveが使います。MISOは-1(受信だけ)、MOSIは-1(送信だけ)にできます。
 - MISOはCSがLowの間だけ駆動するので、ほかの機器とバスを共有できます。
@@ -171,7 +170,7 @@ SPI.endTransaction();
   同じスケッチがそのまま動きます。
 - DMAのコードは`transferAsync()`を呼ぶスケッチだけにリンクされます。
 
-V203(144 MHz)で4096バイトを送った時間(2026-11-18):
+V203(144 MHz)で4096バイトを送った時間:
 
 | SCK | 1バイトずつ`transfer()` | `writeBytes` | `transferBytes`(送受信) | `transferAsync` |
 |---|---|---|---|---|
@@ -195,7 +194,6 @@ uint8_t sent = SPI.crcSent(), got = SPI.crcReceived();
 - `transferCRC()`は`transfer(buf, n)`と同じく送受信し、続けて送ったバイトのCRCを送ります。そのとき返ってきたバイトを、
   受け取ったバイトのCRCとSPIが比べます。ほかの転送には影響しません。
 - SoftSPIにはありません。
-- spi::test_spi_crc(多項式0x07・0x31、合う・合わない)がV003・V006・V203・X035・H417で通ります(2026-11-23)。
 
 ## 3線(setThreeWire / receive)
 
@@ -213,7 +211,6 @@ SPI.setThreeWire(false);
 - `receive()`は線を放してからSCKの4周期待ち(ターンアラウンド)、頼んだバイト数でクロックを止めます(割り込みを止めて数える)。
 - `threeWire()`で今3線かどうかを読めます。
 - 3線の間の`transferAsync()`は送るだけです(受け取りのバッファを渡すとfalse)。SoftSPIにはありません。
-- spi::test_spi_three_wire(6バイト送って、プローブのプルアップ/ダウンで保った線から4バイト。WireSkeinで80クロックちょうど)がV006・V203・X035・H417で通ります(2026-11-23)。V003はspiのスケッチのFlashに入らず未試験。
 
 ## ハードウェアのチップセレクト(setHwCs)
 
@@ -232,7 +229,7 @@ SPI.endTransaction();                                              // 最後のb
 - 使えるのは経路のNSSの端子だけです(variantの`CH32RV_SPIn_NSS_PADS`)。`ss`が別の端子のときや、経路にNSSが無い
   系列(X033 / X035)では効かず、`hwCs()`が`false`です。
 - コードは`setHwCs()`を呼ぶスケッチだけにリンクされます。バスに残るのは判定と端子の番号だけです(V003でSPIを使う
-  スケッチが24 B増える)。V203のPA4とV003のPC1で、プローブのspi-targetを相手に確かめました(2026-11-18、spi::test_spi_hw_cs)。
+  スケッチが24 B増える)。
 
 ## 知っておくとよいこと
 
@@ -265,11 +262,8 @@ SPI.endTransaction();                                              // 最後のb
   `SPISettings`への変更。`tools/vendor/check_api_sync.py`)。バスに残るのはフラグの判定だけです。
   `SoftSPI`をmode 0 / 2(CPHA 0)で1バイトずつ`transfer()`すると、次のバイトの最初のビットはcontrollerの
   半周期のうち、関数から戻って次の`transfer()`が始まるまでの残りで出すことになります(V006の48 MHzで約6.5 µs、
-  50 kHzの半周期10 µsの残り約3.5 µs)。そこに割り込みが入ると1ビット違います(2026-11-25のベンチ、
-  コンソールの割り込み1回で約14 µs遅れた)。`transfer(buf, n)`(`transferBytes`も)は、前のバイトの最後の
+  50 kHzの半周期10 µsの残り約3.5 µs)。そこに割り込みが入ると1ビット違います(コンソールの割り込み1回で約14 µs)。`transfer(buf, n)`(`transferBytes`も)は、前のバイトの最後の
   後縁の直後に次の最初のビットを出すので、境目もバイトの中と同じ余裕です。続くバイトは1回で渡してください。
-  ベンチ: V006のspi / softspiで、1バイトずつと`transfer(buf, n)`の両方を4つのmode・2つのビット順で確かめた
-  (2026-12-02、WireSkeinの判定48件すべてok)。
 - **名前は`SPI`、`SPI1`、`SPI2`の順**で、ボードで有効なSPIの数だけあります。
   無い名前を使うとコンパイルエラーになります。
 - 旧APIの`setBitOrder()` / `setDataMode()` / `setClockDivider()`も用意しています。

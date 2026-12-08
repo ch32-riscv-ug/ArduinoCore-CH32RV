@@ -45,7 +45,7 @@ void loop() {
 | `begin(pin, pinN, frequency, resolution = 8)` | `pin` is CHx and `pinN` the CHxN of the same channel and route of an advanced timer (TIM1, TIM8 ...). `resolution`: the bits `write()` takes (1 to 16). |
 | `write(duty)` | CHx high for `duty / 2^resolution` of each period, less the dead time; CHxN the rest, less the dead time. 0: CHx low, CHxN high; `2^resolution`: the reverse. Both stay low from `begin()` to the first `write()`; that first `write()` starts them at the top of a period on its duty. |
 | `setDeadTime(ns)` / `deadTime()` | Both low around each switch. Rounded up to the timer's dead-time steps (its clock; coarser for long times, up to 1008 clocks: 10.5 µs at 96 MHz). Returns what was set. Before or after `begin()`. |
-| `setDeadTime(risingNs, fallingNs)` / `deadTimeShort()` | Asymmetric dead time: risingNs before CHx turns on, fallingNs before CHxN does. The longer is the timer's dead time, the shorter its second one (in the longer one's steps: at least one step, at least one step less). False on a timer without a second dead time (all but H41x's and M030's TIM1) unless the two are equal. Not yet checked on the bench (2026-11-19) |
+| `setDeadTime(risingNs, fallingNs)` / `deadTimeShort()` | Asymmetric dead time: risingNs before CHx turns on, fallingNs before CHxN does. The longer is the timer's dead time, the shorter its second one (in the longer one's steps: at least one step, at least one step less). False on a timer without a second dead time (all but H41x's and M030's TIM1) unless the two are equal. |
 | `attachBreak(pin, activeLevel = LOW, mode = INPUT_PULLUP)` | The timer's break input (BKIN, on the same route). At `activeLevel` the hardware turns both outputs off (low) at once, without the CPU. |
 | `breakActive()` / `resume()` | A break came (latched). `resume()` turns the outputs back on once the break input is inactive; false while it is still active. |
 | `detachBreak()`, `end()`, `isAttached()` | |
@@ -76,7 +76,7 @@ Both outputs are active high. On a break and after `end()` both are low.
 |---|---|
 | `begin(pin, frequency, resolution = 8, align = CH32RVPwmTimerAlign::Edge, timer = 0)` | starts on `pin`'s (CHx or CHxN) timer and route: the first of the pad's timers that is free, or `timer` (1, 2 ...) where the pad reaches several. `CH32RVPwmTimerAlign::Center`: the counter runs up and down, every channel's pulse centred on the same instant |
 | `attach(pin)` | another pad of the same timer and route (at duty 0) |
-| `write(pin, duty)` | `duty / 2^resolution` high - on a CHxN pad too (its output alone follows the channel, not inverted; TIM1 / TIM8 on H417, 2026-11-23) |
+| `write(pin, duty)` | `duty / 2^resolution` high - on a CHxN pad too (its output alone follows the channel, not inverted) |
 | `startWith(master)` | this timer starts when `master` does (master's TRGO on its counter's enable, this one in trigger mode); both counters restart from 0 and their periods start together. False where the chip joins the two timers by no internal trigger |
 | `startOn(pin, edge = RISING)` | the counter stops and waits for an edge on `pin` (this timer's channel 1 or 2 pad, not one of its outputs), then runs from 0 |
 | `timer()`, `end()`, `isAttached()` | |
@@ -115,14 +115,7 @@ Steps: 0 = U PWM and V's low side on, 1 = U and W, 2 = V and W, 3 = V and U, 4 =
 Values go through the compare's preload, so each takes effect the period after the DMA moved it (the output starts
 on the duty it had, and the last value stays until `play()` or `stop()`). Keep the array unchanged while `busy()`.
 A pad of a timer without an update DMA request (the variant's `CH32RV_TIMn_DMA_UP`), or with its DMA channel taken,
-makes `begin()` / `play()` false. CH32H41x puts every timer's request on one DMAMUX channel: one sequence at a time.
-WS2812: 800 kHz, one bit a period, 0 as 32 % of `top()`, 1 as 64 %, then 60 periods of 0 (the reset). signals'
-test_pwm_sequence passes WireSkein's WS2812 check (the bytes, T0H / T1H / bit period, the reset) on V203, V205, X035
-and H417 (2026-11-23). It keeps interrupts on: an alternative to `rgbLedWrite()` where there is no ARGB block.
-
-## Status
-
-Built for every series (2026-11-17). tests/instrumented/signals checks them on the probe's capture: `test_complementary` (the dead time with WireSkein's dead_time at 100 MS/s, the break where a line reaches BKIN), `test_one_pulse`, `test_output_compare`, `test_pwm_timer` (edge-aligned: the rises together; center-aligned: 75 % and 25 % 90 degrees apart) and `test_phase_shift` (90 and 270 degrees), `test_timer_sync` (two timers' rises together) and `test_timer_trigger` (the output starting at the probe's edge). `test_six_step` runs where six lines reach the bridge's pads, which no bench has yet: on V203 the DUT read its six pads back and found each step as the table says (2026-11-19). Not yet built: the asymmetric dead time (M030, H417).
+makes `begin()` / `play()` false. CH32H41x puts every timer's request on one DMAMUX channel: one sequence at a time. It keeps interrupts on: an alternative to `rgbLedWrite()` where there is no ARGB block.
 
 ## Examples
 

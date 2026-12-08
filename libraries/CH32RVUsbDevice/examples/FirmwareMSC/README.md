@@ -24,7 +24,7 @@ The image can be as large as "flash minus this sketch".
 
 - `storage` (8 KB) holds the boot sector, the FATs, the root directory and the host's own files; the image goes to flash.
 - Put an update path in the image you send too, or the next update needs the factory ISP or a probe.
-- How it works, the family IDs and what is checked: [the USB guide's firmware update section](../../../../docs/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ) (Japanese).
+- How it works and the family IDs: [the USB guide's firmware update section](../../../../docs/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ) (Japanese).
 
 ## API usage and adaptation
 

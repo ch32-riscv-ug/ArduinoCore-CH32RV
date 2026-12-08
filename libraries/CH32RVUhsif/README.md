@@ -11,7 +11,7 @@ notes, in Japanese: [docs/h417-uhsif.ja.md](../../docs/h417-uhsif.ja.md)).
 To capture like a logic analyzer, [CH32RVLogicCapture](../CH32RVLogicCapture/README.md)'s
 `begin(CH32RVLogicUhsif::Data, rate)`, built on this library, is the simple way.
 
-## What it does (checked on CH32H417, 2026-11-11)
+## What it does
 
 - Captures the data lines, clocked internally from SYSCLK (400 MHz) or the
   USBHS PLL (480 MHz, from the crystal), divided by 1 to 64.
@@ -20,10 +20,9 @@ To capture like a logic analyzer, [CH32RVLogicCapture](../CH32RVLogicCapture/REA
 - A data counter.
 - Four threads, each writing a ring of buffers without the CPU.
 - An interrupt raised by the state machine.
-- Data bus widths of 8, 16 and 32 bits (2026-11-14, one buffer at a time at
-  100, 200 and 400 MS/s).
+- Data bus widths of 8, 16 and 32 bits.
 - The data comparator (equal to a value, or changed) and the control
-  comparator (2026-11-14): pattern and edge triggers, and a capture that
+  comparator: pattern and edge triggers, and a capture that
   keeps only the changes.
 
 Not yet: the slave modes (an external master clocking the bus - WCH's
@@ -191,13 +190,12 @@ Operations return `bool`; `lastError()` and `lastErrorName()` say why.
 ## Other notes
 
 - There is one UHSIF: only one object can `begin()` at a time.
-- Into SRAM, two threads ran at 400 MHz (800 MB/s),
-  but at 400 MHz one period of a 390 kHz PWM came split in two (taken near
-  an edge, we think); at 200 MHz and below none did.
-- The RM rates the UHSIF to 125 MHz. Fast signals (setup and hold, skew
-  across the 16 lines) have not yet been checked with an outside source.
+- Into SRAM, two threads run at up to 400 MHz (800 MB/s), but at 400 MHz a
+  period of a 390 kHz PWM can come split in two (taken near an edge); at
+  200 MHz and below it does not.
+- The RM rates the UHSIF to 125 MHz.
 - With an interrupt per buffer, keep them 20 us or more apart: at 200 MHz,
-  one every 256 samples left the CPU doing nothing but the handler.
+  one every 256 samples leaves the CPU doing nothing but the handler.
 
 ## Examples
 

@@ -26,7 +26,7 @@ OK, restarting into it
 ```
 
 and the board starts the new sketch. A file that is not a sketch gives `Wrong Magic Byte`, one too big
-`Not Enough Space`, and this sketch stays. Both checked on a CH32V307 (2026-11-20).
+`Not Enough Space`, and this sketch stays.
 
 ## The API and the flow
 

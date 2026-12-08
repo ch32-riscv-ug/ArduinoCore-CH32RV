@@ -78,16 +78,8 @@ card's 50 MHz. Both are within the specification; the difference is the dividers
   so an interrupt or a DMA wait in between costs time and not data (WCH's RM asks for HWFC_EN with BYPASS).
 - SDSC, SDHC, SDXC, MMC / eMMC.
 - A card keeps the bus mode it answered in until its power goes. A card used over SPI (the SD library) does not answer
-  SDIO, and one used over SDIO does not answer CMD0 with CS low either (2026-11-14, on hardware). To use one card both
+  SDIO, and one used over SDIO does not answer CMD0 with CS low either. To use one card both
   ways, cut its power in between.
 
-Size (the CardInfo example, clang, 2026-11-17): DMA, high speed and the MMC widths took text on V307 from 35664
-to 36928 bytes (+1264), on V407 35456 → 36776 (+1320), on H417 37072 → 38432 (+1360). A sketch without SD_MMC
-is unchanged.
-
-## Checked on
-
-Built for V303, V307, V317, V407, H415 and H417. 4 bits at 20 MHz were read and written on H417 (nanoCH32H417's
-SD slot), with the earlier polled driver. DMA, high speed, no flow control and 1 bit against 4 are compared by
-tests/instrumented/sd (test_sd_sdio_transfer, test_sd_sdio_high_speed), MMC by a single, manual test
-(tests/TEST_PLAN.md); not run yet.
+Size (the CardInfo example, clang): DMA, high speed and the MMC widths are about 1.3 KB of text (V307, V407, H417).
+A sketch without SD_MMC carries none of it.

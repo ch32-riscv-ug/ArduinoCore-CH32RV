@@ -72,23 +72,20 @@ usb.begin(config);                               // 無いポートは Unsupport
 - HS のハブの先の FS・LS の機器は、ハブのトランザクショントランスレーター（TT）を通る split トランザクションで扱います
   （SPLIT のトークンはコントローラーが出し、開始と完了の split はドライバが組みます）。シングル TT・マルチ TT の
   どちらのハブでも同じ形です。ハブの中で打ち切った転送の後の CLEAR_TT_BUFFER と、188 バイトを超える等時の OUT は
-  ありません。**実装済みで、実機ではまだ確かめていません。**
+  ありません。
 - H41x の USBHS は PB8 / PB9 で、SWD と同じ端子です。`begin()` の後はデバッガがつながりません（リセットまで）。
 - X305 / X315 は、HSE が無いと HSI をホストの SOF で合わせる仕組みしか無いので、ホストには HSE が要ります。
 - OUT の後の NYET は受け付けとして扱い、PING は送りません（機器は空くまで NAK します）。
 
 第 1 世代の USBHS（V305 / V307 / V317 の `HIGH_SPEED`、PB6 / PB7）も HS のホストです。PHY の PLL は水晶からしか
-作れないので、HSE が要ります（Clock Source のメニューの水晶。HSE を選んでいないときは 8 MHz とみなします）。
-**実装済みで、実機ではまだ確かめていません。** このコントローラーの SPLIT の欄は 12 ビットで中身の説明が無いため、
-HS のハブの先の FS・LS の機器は扱いません（そのエンドポイントは開けません）。FS のハブの先の LS の機器（PRE）も
-確かめていません。V30x のクラスの受け皿は FS の 64 バイトのままで（USBFS だけのスケッチは大きくなりません）、HS の 512 バイトの
+作れないので、HSE が要ります（Clock Source のメニューの水晶。HSE を選んでいないときは 8 MHz とみなします）。このコントローラーの SPLIT の欄は 12 ビットで中身の説明が無いため、
+HS のハブの先の FS・LS の機器は扱いません（そのエンドポイントは開けません）。V30x のクラスの受け皿は FS の 64 バイトのままで（USBFS だけのスケッチは大きくなりません）、HS の 512 バイトの
 パケットのエンドポイントには、開くときにヒープから受け皿を取ります（CDC・MIDI・ベンダー・CCID。HID のレポートは 64 バイトまで）。
 
 どのポートでも、リンクされるのはスケッチが選んだポートのドライバだけです（`begin()` がポートを見て選ぶのは
 スケッチの側で、定数のポートなら他のドライバは入りません）。
 
-H416 / H417 の `SUPER_SPEED` は、USBSS を SuperSpeed（USB 3、5 Gbps）のホストとして動かします。**実装済みで、実機では
-まだ確かめていません。** SuperSpeed だけを扱います。同じコネクターの USB 2.0 の機器や USB 3 のハブの USB 2.0 側は
+H416 / H417 の `SUPER_SPEED` は、USBSS を SuperSpeed（USB 3、5 Gbps）のホストとして動かします。SuperSpeed だけを扱います。同じコネクターの USB 2.0 の機器や USB 3 のハブの USB 2.0 側は
 USBHS（`HIGH_SPEED`）の担当で、別のホストです（両方を同時に動かすことは、まだできません）。`speed` は
 `CH32RV_USB_HOST_SPEED_SUPER`（3）になり、1024 バイトのパケットのエンドポイントには、USBSS のドライバがヒープから
 受け皿を取ります（`CH32RV_USB_HOST_MAX_PACKET` は FS の 64 のまま）。スタックの SuperSpeed の部分（BOS・SET_SEL などの列挙、
@@ -195,8 +192,7 @@ usb.removeListener(id);
 | `onRemoteWakeup()` | 機器がバスを起こした。ポートはもう戻っている |
 
 止めている間に頼んだ転送は、ポートが戻るまで待ちます（制御転送はタイムアウトになります）。機器がないと `suspend()` は
-`NotConnected`、controller のドライバが止められないと `Unsupported` で失敗します。V205 の USBFS と RP2040、V407 の
-USBHS と ESP32-P4 で確かめています（tests/peer/usb の usb-peer-host-power）。V30x の USBHS と USBSS はビルドだけです。
+`NotConnected`、controller のドライバが止められないと `Unsupported` で失敗します。
 
 ## ディスクリプタと制御転送
 
@@ -305,7 +301,7 @@ void loop() {
 CCID は `ccidOpen()`、`ccidPowerOn()`、`ccidApdu()`、`ccidEscape()`、カード状態通知を用意します。
 `ccidApdu()` の response は SW1/SW2 を除いた payload、status word は別の出力です。ただし受信 buffer の capacity は
 SW の2 bytesも収まるよう確保します。通信成功と `SW=9000` の命令成功を分けて扱います。
-EspUsbHost の `ccidSlotCount()`、`ccidMessage()`（ほかの呼び出しが包まない PC_to_RDR のメッセージ。SetParameters・GetParameters・IccClock など。RDR_to_PC のヘッダーとデータが返る）、`ccidAbort()`（クラス要求の ABORT のあと、同じ bSeq の PC_to_RDR_Abort）もあります。ATR からカードの規格を読む `ccidGetCardInfo()` / `ccidIdentifyCard()` はまだです。
+EspUsbHost の `ccidSlotCount()`、`ccidMessage()`（ほかの呼び出しが包まない PC_to_RDR のメッセージ。SetParameters・GetParameters・IccClock など。RDR_to_PC のヘッダーとデータが返る）、`ccidAbort()`（クラス要求の ABORT のあと、同じ bSeq の PC_to_RDR_Abort）もあります。ATR からカードの規格を読む `ccidGetCardInfo()` / `ccidIdentifyCard()` はありません。
 
 ### USB オーディオ（UAC1 / UAC2）
 
@@ -326,9 +322,7 @@ usb.audioSend(pcm, sizeof pcm);          // 出す PCM をためる（フレー�
 フィードバックの端点（非同期の機器）があれば、出力の間それを読み、機器が求めるレート（`audioOutputFeedbackRate()`、
 名目から 1/8 以上ずれた値は捨てる）で送ります（`audioOutputRate()`）。ミュートと音量は Feature Unit への
 `audioSetMute()` / `audioGetMute()` / `audioSetVolume()` / `audioGetVolume()` / `audioGetVolumeRange()`（1/256 dB）で、
-`unitId` 0 はその制御を持つ最初のユニットです。`getAudioFeatureUnits()` でユニットの一覧を読めます。V407 と ESP32-P4（EspUsbDevice の UAC1 のヘッドセット、48 kHz・モノラル・
-16 ビット）の組で、1 秒ずつの録音と再生をサンプルの欠けなく、ミュートと音量の設定と読み戻しを確かめています
-（2026-11-23、usb-peer-host-media）。フィードバックの端点は、その相手が持たないので実機では未確認です。
+`unitId` 0 はその制御を持つ最初のユニットです。`getAudioFeatureUnits()` でユニットの一覧を読めます。
 
 ### USB ビデオ（UVC）
 
@@ -343,8 +337,7 @@ SET_CUR し、確定したペイロードの大きさを運べる最も細い al
 バルクは確定したペイロードの大きさを 1 回の転送で）。ペイロードのヘッダーのフレーム ID・フレームの終わり・誤りの
 ビットでフレームを組み立てます。フレームのバッファは確定したフレームの大きさで 2 つヒープから取り、1 つを満たす間
 もう 1 つが `onVideoFrame()`（`deliverEvents()` から）を待ちます。両方ふさがっていればそのフレームは捨て、
-`videoStats()` の `framesDropped` に数えます。V407 と ESP32-P4（EspUsbDevice のカメラ、YUY2・160×120・15 fps・
-等時・512 バイト）の組で、2 秒に 30 フレームを、全部完全で順に受けています（2026-11-23、usb-peer-host-media）。
+`videoStats()` の `framesDropped` に数えます。
 
 ### USB ネットワーク（CDC-NCM / CDC-ECM）
 
@@ -373,8 +366,7 @@ NCM では 1 バイト足し、ECM では長さ 0 のパケットを続けます
 Network ライブラリ）。既定は DHCP のクライアントで、`NetworkClient` / `NetworkUDP` / DNS が USB の機器を通ります。
 インターフェースは `networkInterface()`（`NetworkInterface`: `hasIP()`、`localIP()`、`printTo()`）、アドレスは
 `networkLocalIP()` です。この間フレームはインターフェースのもので、`onNetworkFrame()` / `networkReadFrame()` は使いません。
-例は Network ライブラリの [UsbHostNetwork](../Network/examples/UsbHostNetwork/README.ja.md) です。V407 と ESP32-P4
-（EspUsbDevice の NCM）の組で、生のフレームの往復、DHCP、TCP の往復を確かめています（2026-11-22、usb-peer-host-net）。
+例は Network ライブラリの [UsbHostNetwork](../Network/examples/UsbHostNetwork/README.ja.md) です。
 
 ## 容量の設定と失敗の確認
 

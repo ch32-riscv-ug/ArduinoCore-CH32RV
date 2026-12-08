@@ -45,11 +45,5 @@ without CAN (V00x, X035 ...) the header defines nothing.
 - `txErrors()` / `rxErrors()` / `busOff()` read the error counters and bus-off. Bus-off recovers by itself (ABOM).
 - `end()` stops the controller (initialization mode, then sleep; `write()` returns -1 after it). `begin()` starts it again.
 
-## What was checked
-
-The silent loopback test (selfapi::test_can_loopback) passes on V203, V205 and H417 (2026-11-18): at 125 k, 500 k and
-1 Mbit/s, 20 frames - standard and extended identifiers in turn, 0 to 8 bytes - come back whole, with no error
-counted. Sending and receiving on a real bus (a transceiver and a second node) is not checked yet.
-
 On H417 the receive FIFO's output has to be waited for after it is released, or the same frame is read twice (the
 library waits); the FIFO also keeps its frames through the initialisation mode, so `begin()` lets them go.

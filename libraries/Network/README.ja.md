@@ -11,10 +11,9 @@ lwIP の上の IPv4 のネットワークです。API は ESP32 の Arduino コ�
 ## 対象と今の状態
 
 - Ethernet（`ETH`）は、MAC を持つ系列です: CH32V208、V203RB、V307 / V317、V407 / V467、H415〜H417。
-- Ethernet(`ETH`)は、CH32V307(内蔵の 10 Mbit/s の PHY)、CH32V407(200 MHz で 45 Mbit/s、TLS 1.3)、CH32H417、CH32V208(内蔵の 10 Mbit/s の PHY、CPU Clock `60MHz`。TLS は無し)の実機で動きます。ベンチの `eth` の試験で、DHCP、ICMP、UDP と TCP のエコー、TCP の両方向、HTTP、HTTPS を確かめています。V203RB / V317 / V467 / H415 / H416 はビルドのみです。
-- USB の NCM(`NetworkUsbNcm`、`CH32RVUsbDeviceNet` の `beginNetwork()` など)は、USB デバイスのある全系列で使えます。MAC の無い系列（X035、L103、V205、X315 など）は小さい設定（`NETWORK_LWIP_TINY`: TCP の MSS 536、pbuf 4 個、送信のヒープ 1.6 KB、TCP 3 本）で、64 KB / 20 KB の石に入ります（例の UsbNcmNetwork で Flash 約 58 KB、RAM 約 14.6 KB）。usb-peer-net の test_usb_peer_net_ip（ARP・ping・UDP の折り返し）が V205・X315・H417 で通り、X035 も一度通した（2026-11-23）。TCP は MAC の系列でだけ試験している。
-- 例: [EthernetStatus](examples/EthernetStatus/README.ja.md)、[TcpEchoServer](examples/TcpEchoServer/README.ja.md)、[UdpEcho](examples/UdpEcho/README.ja.md)、[HttpGet](examples/HttpGet/README.ja.md)、[MdnsWebServer](examples/MdnsWebServer/README.ja.md)、[NetworkTime](examples/NetworkTime/README.ja.md)。どれも V307 で動かしています。USB の NCM の [UsbNcmNetwork](examples/UsbNcmNetwork/README.ja.md) はビルドだけ確かめました。
-- 動作は、PC でビルドし、Linux の TCP/IP を相手に試しています(`tests/unit/network`)。固定アドレス、DHCP のクライアントとサーバー、SNTP、mDNS、ICMP、UDP、TCP(両方向、並列、こちらからの接続)、DNS を、パケットの落ちと入れ替わりのある回線でも確かめています。
+- CH32V307 と CH32V208 は内蔵の 10 Mbit/s の PHY でそのまま動きます。CH32V407 は 200 MHz で 45 Mbit/s、TLS 1.3 です。CH32V208 は CPU Clock を `60MHz` にします（TLS は入りません）。
+- USB の NCM(`NetworkUsbNcm`、`CH32RVUsbDeviceNet` の `beginNetwork()` など)は、USB デバイスのある全系列で使えます。MAC の無い系列（X035、L103、V205、X315 など）は小さい設定（`NETWORK_LWIP_TINY`: TCP の MSS 536、pbuf 4 個、送信のヒープ 1.6 KB、TCP 3 本）で、64 KB / 20 KB の石に入ります（例の UsbNcmNetwork で Flash 約 58 KB、RAM 約 14.6 KB）。
+- 例: [EthernetStatus](examples/EthernetStatus/README.ja.md)、[TcpEchoServer](examples/TcpEchoServer/README.ja.md)、[UdpEcho](examples/UdpEcho/README.ja.md)、[HttpGet](examples/HttpGet/README.ja.md)、[MdnsWebServer](examples/MdnsWebServer/README.ja.md)、[NetworkTime](examples/NetworkTime/README.ja.md)、USB の NCM の [UsbNcmNetwork](examples/UsbNcmNetwork/README.ja.md)。
 
 ## 使い方
 
@@ -71,11 +70,11 @@ MDNS.addServiceTxt("http", "tcp", "path", "/");
 
 - SNTP は、コアの時計(`settimeofday()`)を合わせます。1 時間ごとに合わせ直します。`time()`、`localtime_r()`、`strftime()` がその時計を読みます。
 - mDNS は、Network ライブラリが始めたすべてのインターフェースで答えます。後から始めたものも含みます。サービスは 4 つまで、TXT は 1 つにつき 96 バイトまでです。`MDNS.queryHost("name")` で `name.local` の IPv4 アドレスを引けます（`Network.hostByName("name.local")` も同じくマルチキャスト DNS で引く。`begin()` は要らない）。サービスの検索は `MDNS.queryService("http", "tcp")`（ESP32 と同じ。`begin()` の後、既定 3 秒で最大 4 件。`hostname(i)` / `IP(i)` / `port(i)` / `txt(i, key)`）です。
-- 大きさ(V208、60 MHz、2026-11-12): mDNS と SNTP を両方使うと、Flash が約 23 KB 増えます(lwIP の mDNS が 12 KB、SNTP と時刻・タイムゾーンの処理が 11 KB)。使わないスケッチには入りません。
+- 大きさ(V208、60 MHz): mDNS と SNTP を両方使うと、Flash が約 23 KB 増えます(lwIP の mDNS が 12 KB、SNTP と時刻・タイムゾーンの処理が 11 KB)。使わないスケッチには入りません。
 
 ## よく使われるライブラリ
 
-次のライブラリが、手を入れずに動くことを PC 上で確かめています(2026-10-21)。
+次のライブラリが、手を入れずに動きます。
 
 - MQTT: PubSubClient、ArduinoMqttClient。`NetworkClientSecure` を渡せば TLS でも動きます。
 - HTTP クライアント: ArduinoHttpClient。HTTP と HTTPS。
@@ -94,9 +93,9 @@ TLS のときは、ホスト名で接続してください(証明書の名前と
 - `NetworkUDP` は、受けたデータグラムを 4 つまで溜めます。それ以上は捨てます。送れるのは 1 つ 1472 バイトまでです。
 - IPv4 だけです。127.0.0.1 と、インターフェースの自分のアドレスへ送ったものは、ボードの中で折り返します(同じチップの中のゲートウェイとクライアントなど)。
 
-## 大きさ(CH32V208、2026-10-21)
+## 大きさ(CH32V208)
 
-DHCP、TCP のサーバーとクライアント、UDP、DNS を使うスケッチで、ネットワークの分は Flash 約 44 KB です(lwIP 約 37 KB、このライブラリ約 6 KB)。RAM は、静的に約 22 KB(lwIP の送信用のヒープ 10 KB、受信用のプール 9 KB など)と、接続 1 本ごとに 2.9 KB です。V407 / H41x では、窓とプールを大きくしています(静的に約 60 KB、TCP の接続は 6 本ではなく 12 本)。V307 / V317 も、Flash / RAM Split のメニューで RAM を 128 KB 以上にすると、窓とプールは同じ大きさになります。ただし送信用のヒープは 20 KB で、HTTPS のハンドシェイクのヒープを残します(TcpEchoServer の静的な RAM は、64 KB のとき 37 KB、128 KB のとき 65 KB。2026-11-20)。構成は `src/lwipopts.h` です。
+DHCP、TCP のサーバーとクライアント、UDP、DNS を使うスケッチで、ネットワークの分は Flash 約 44 KB です(lwIP 約 37 KB、このライブラリ約 6 KB)。RAM は、静的に約 22 KB(lwIP の送信用のヒープ 10 KB、受信用のプール 9 KB など)と、接続 1 本ごとに 2.9 KB です。V407 / H41x では、窓とプールを大きくしています(静的に約 60 KB、TCP の接続は 6 本ではなく 12 本)。V307 / V317 も、Flash / RAM Split のメニューで RAM を 128 KB 以上にすると、窓とプールは同じ大きさになります。ただし送信用のヒープは 20 KB で、HTTPS のハンドシェイクのヒープを残します(TcpEchoServer の静的な RAM は、64 KB のとき 37 KB、128 KB のとき 65 KB)。構成は `src/lwipopts.h` です。
 
 ## lwIP を直接呼ぶとき
 

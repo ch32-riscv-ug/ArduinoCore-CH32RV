@@ -11,8 +11,7 @@ A part with a PIOC (X035 / X033, V205, H41x). IO0's pad (the sketch's `IO0_PIN`:
 ## Operation and expected result
 
 `Serial` prints `1 pulses -> 0x5A, commands so far 1` and so on every half second; IO0 shows 1 to 8 pulses. Each is
-high for 4 PIOC cycles in a period of 9 (40 ns high, 90 ns period at H417's 100 MHz; checked with the probe
-2026-11-19).
+high for 4 PIOC cycles in a period of 9 (40 ns high, 90 ns period at 100 MHz).
 
 ## API and flow
 

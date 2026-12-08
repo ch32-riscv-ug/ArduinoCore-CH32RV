@@ -7,11 +7,11 @@ TLS over the Network library's `NetworkClient`, with the API of ESP32's Arduino 
 ## Targets and status
 
 - CH32V307/V317, V407/V467 and H415-H417: flash, RAM and a hardware RNG. Other series stop with an error.
-- Tested on the host against openssl servers (`tests/unit/network`):
+- Certificates:
   - Connects with ECDSA and RSA chains, a root certificate, a bundle and a client certificate, over TLS 1.3 and 1.2, including servers that speak only one of them.
   - Refuses a wrong root, a wrong name, a root missing from the bundle, and an impostor root (same name, another key).
-- On the chips: HTTPS with ECDSA and RSA certificates passes the bench's `eth` case on a CH32V407 and a CH32H417, verified against a CA and refusing a wrong one. The examples are [HttpsGet](examples/HttpsGet/README.md) and [MutualTlsClient](examples/MutualTlsClient/README.md) (a client certificate, checked on a CH32V307 against a local server).
-- **V307 RAM:** a handshake takes 30-40 KB of heap and 4.4 KB or more of stack. The Flash / RAM Split menu gives the V307 more RAM, but the test's eth sketch (with lwIP and the Ethernet buffers) fitted neither 224k_96k nor 192k_128k (2026-11-03). When it does not fit, `connect()` fails and `lastError()` returns -0x7F00 (MBEDTLS_ERR_SSL_ALLOC_FAILED) or -141 (PSA_ERROR_INSUFFICIENT_MEMORY).
+- The examples are [HttpsGet](examples/HttpsGet/README.md) and [MutualTlsClient](examples/MutualTlsClient/README.md) (a client certificate).
+- **V307 RAM:** a handshake takes 30-40 KB of heap and 4.4 KB or more of stack. The Flash / RAM Split menu gives the V307 more RAM, but a sketch with lwIP and the Ethernet buffers fits neither 224k_96k nor 192k_128k. When it does not fit, `connect()` fails and `lastError()` returns -0x7F00 (MBEDTLS_ERR_SSL_ALLOC_FAILED) or -141 (PSA_ERROR_INSUFFICIENT_MEMORY).
 - **Stack margin:** while a TLS session lives, the heap stops 6 KB (`NETWORK_TLS_STACK_MARGIN`, settable in `build_opt.h`) short of the stack, so the handshake's deep stack cannot write over the heap and silently corrupt the session (a MAC error on the first record); it fails as out of memory instead.
 
 ## Use
@@ -48,7 +48,7 @@ void setup() {
 - **Time:** the handshake's public-key work takes about 1-6 s at 144 MHz, depending on the certificates. The limit is 120 s by default (`setHandshakeTimeout()`), and the network keeps running meanwhile.
 - The V407 and H41x use the faster elliptic-curve settings: about 6 KB more flash and 2.5 KB more heap, with verification about 1.5x faster.
 
-## Size (2026-10-21, build only)
+## Size
 
 An HTTPS GET sketch, Network library included:
 
@@ -58,7 +58,7 @@ An HTTPS GET sketch, Network library included:
 | Static RAM | 29.6 KB | 69.3 KB | 69.9 KB |
 
 - TLS 1.3 accounts for about 15 KB of flash and 28 bytes of static RAM.
-- The handshake heap is 30-41 KB (measured on the host); TLS 1.3 added at most 0.5 KB to it.
+- The handshake heap is 30-41 KB; TLS 1.3 adds at most 0.5 KB to it.
 
 ## License
 

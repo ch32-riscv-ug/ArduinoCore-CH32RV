@@ -37,7 +37,7 @@ void loop() {}
 
 ## 状態
 
-全系列でビルドできます（2026-11-17）。tests/instrumented/signals（`test_ticker`）が、コールバックが反転させる端子をプローブで取り込み、周期と `once_us` を確かめます。
+全系列でビルドできます。tests/instrumented/signals（`test_ticker`）が、コールバックが反転させる端子をプローブで取り込み、周期と `once_us` を確かめます。
 
 ## 例
 

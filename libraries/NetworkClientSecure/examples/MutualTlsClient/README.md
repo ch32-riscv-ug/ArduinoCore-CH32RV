@@ -48,8 +48,7 @@ server says: HTTP/1.0 200 ok
 
 The PC prints `TLSv1.3 client {'commonName': 'board 1'}`. With a `CLIENT_CERT` from another CA, the server refuses
 (`refused: ... certificate verify failed` on the PC). Under TLS 1.3 the board's side of the handshake ends first, so the
-board prints `mutual TLS 0x304` and then `server says: (nothing)` (closed without a reply). Both checked on a CH32V307
-(2026-11-20).
+board prints `mutual TLS 0x304` and then `server says: (nothing)` (closed without a reply).
 
 ## The API and the flow
 
@@ -61,4 +60,3 @@ board prints `mutual TLS 0x304` and then `server says: (nothing)` (closed withou
 
 All three are kept by pointer: keep them valid while connected. The key sits in the flash in the clear; for a key
 that must not be read out, consider read protection (ch32rv's `target option`).
-

@@ -41,4 +41,4 @@ dac.write(2048);                   // a plain value again (the wave stops)
 `analog::test_dac_waves` (tests/instrumented/analog) reads the triangle, the noise and played samples back with the
 same chip's ADC and judges their range, the number of changes and the timer's rate. `analog::test_dac_both` reads
 `playBoth()`'s two opposite squares with ADC1 and ADC2 converting simultaneously: the sum holds in every round (they
-change together). Both pass on V407 and H417 (2026-11-19).
+change together).

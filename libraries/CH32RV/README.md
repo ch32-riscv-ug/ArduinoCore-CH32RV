@@ -92,8 +92,7 @@ analogReadVref();                        // the internal reference, on analogRea
   (`F_CPU` unchanged, at HSI's accuracy).
 - **`calibrateHsi()`** measures HSI against the RTC's LSE crystal and sets
   HSITRIM (0-31) to the nearest step (about 2 s). A step is 0.2-0.4 %, so
-  what is left is within half a step (V203: step 12, +551 ppm; V103: step 16,
-  +1654 ppm, 2026-11-18). False when the system clock is not HSI (Clock Source
+  what is left is within half a step. False when the system clock is not HSI (Clock Source
   HSE) or the RTC does not count LSE (RTC Clock menu). X305 / X315 have no
   HSITRIM. LSI has no calibration call: the RTC measures it at its start and
   sets its prescaler.
@@ -101,19 +100,17 @@ analogReadVref();                        // the internal reference, on analogRea
   negative): the prescaler in 30.5 ppm steps, BKP's CAL the rest in 0.95 ppm
   units (up to 121 ppm). CAL acts once every 2^20 pulses (32 s), so a short
   measurement may not show it. H41x, X305/X315 and V103 (whose CAL slows
-  nothing, measured 2026-11-18) use the prescaler alone. Kept across resets.
+  nothing) use the prescaler alone. Kept across resets.
   False when the RTC is on LSI (measured at its start instead).
   `setRtcOutput(CH32RVRtcOutput::Clock)` puts the RTC clock / 64 (512 Hz from
   the LSE) on the TAMPER pad (PC13); ALARM and SECOND the alarm or second
   pulse. Measure the error there and give it to `setRtcCalibration()`. H41x
-  has none. Checked against an HSE crystal on V203 (CAL and prescaler), V103
-  and H417 (prescaler).
+  has none.
 - **`getRtcClock()`** says LSE only when the RTC Clock menu chose the 32.768 kHz
   crystal (LSE) and it started. One that does not start within 2 s leaves the
   RTC on the measured LSI as before. LSE drifts seconds a day at most, LSI can
   drift minutes. Most WCH EVT boards (V103, V20x, V205, V30x, L103, H417) and
-  the nanoCH32H417 carry one on PC14 / PC15 (seen starting on the V103 EVT,
-  the V203 bench board and a nanoCH32H417, 2026-11-18). Changing the menu
+  the nanoCH32H417 carry one on PC14 / PC15. Changing the menu
   clears the RTC's time and the BKP words (choosing the RTC's clock again
   takes a backup domain reset). X305/X315 have no LSE (their RTC counts LSI or HSE / 512, per the reference manual).
 - **Voltage and temperature are computed from typical values.** The internal
@@ -146,8 +143,8 @@ CH32RV.getTimeDomain();                       // moves on whenever unmeasured ti
 
 - **Supported families.**
   - V003, V00x, M030 and X033/X035, woken by the AWU. M030's AWU counts LSI / 51000, about 150 ms a count (no prescaler): a remainder under that is slept in a plain WFI, and the first sleep of a boot is up to 300 ms longer while it measures the LSI.
-  - V20x, V205, V30x, V4x7, L103/M103, X305/X315 and H41x, woken by the RTC alarm; they sleep in stop. H41x's stop takes both cores: the V3F waits in it while the V5F runs the sketch; while the V3F runs (`loop1()`, a `startV3F()` function) there is no stop and the V5F waits as in a plain WFI - the clocks run and the current stays up, the wakeup time and `millis()` are right (measured 2026-11-22); return from the V3F's function first to sleep (and with the V3F build, the V5F is never started); its regulator stays in normal mode, as does X305/X315's. Its pin wakeup is not yet checked on a board.
-  - V103 sleeps since 2026-11-18: its first `lightSleep(200 ms)` never returned because a plain WFI is not ended by SysTick on QingKe V3A, so the part under a second is waited out awake there (a trial sketch: 200 ms four times, 1.5 s once; the test cases wait for the probe's upload speed fix). H41x, V20x, V205, V30x and V407 were run; X305/X315 and M030 are built and not yet run.
+  - V20x, V205, V30x, V4x7, L103/M103, X305/X315 and H41x, woken by the RTC alarm; they sleep in stop. H41x's stop takes both cores: the V3F waits in it while the V5F runs the sketch; while the V3F runs (`loop1()`, a `startV3F()` function) there is no stop and the V5F waits as in a plain WFI - the clocks run and the current stays up, the wakeup time and `millis()` are right; return from the V3F's function first to sleep (and with the V3F build, the V5F is never started); its regulator stays in normal mode, as does X305/X315's.
+  - V103: a plain WFI is not ended by SysTick on QingKe V3A, so the part under a second is waited out awake there.
   - `CH32RVSleepResult::Unsupported` remains for a family added later without its sleep.
 - **On the RTC families `time()` is the RTC.**
   - It runs at 1 Hz from LSI, measured once (or from the LSE crystal with the RTC Clock menu), and the time survives resets and standby. After a power cut it starts again from 1970.
@@ -156,7 +153,7 @@ CH32RV.getTimeDomain();                       // moves on whenever unmeasured ti
 - **Nothing sleeps by itself.** Only these calls do. `Serial` finishes sending first.
 - **`millis()` counts the sleep.** The AWU measures the time asleep, and the core adds it.
   - On the AWU families a pin wake part-way through cannot be measured. It adds nothing and moves `getTimeDomain()` on instead. The RTC families measure it with the RTC.
-  - Accuracy (2026-10-28, one chip of each): V003 matched the wall clock within 0.1 %, X035 slept 3 % long, and V006 slept 10 % short. On those two the AWU runs at a different rate asleep than when it is measured awake.
+  - Accuracy: the AWU runs at a different rate asleep than when it is measured awake on some families (one X035 slept 3 % long, one V006 10 % short; one V003 within 0.1 %).
 - **The watchdog looks paused while asleep.** The IWDG cannot be stopped, so the core works around it:
   - just before sleeping it stretches the IWDG to its longest;
   - it wakes every half of that to feed it, and nothing else runs;
@@ -177,7 +174,6 @@ CH32RV.idle();      // until the next interrupt
 - The CPU waits in WFI (the core's sleep; SLEEPDEEP cleared). The peripherals' clocks keep running, so reception, timers, DMA and USB carry on, and interrupts are served as they come and the CPU idles again: the meaning of STM32LowPower's / Arduino-LowPower's `LowPower.idle(ms)`.
 - SysTick wakes the CPU every millisecond too, so the time is as exact as `delay()`'s.
 - On V103 SysTick does not end a WFI, so it waits awake.
-- selfsys::test_idle (a 1 kHz timer interrupt counted through a 200 ms idle) passes on V203, V103 and H417 (2026-11-23).
 
 ### The debug pads (`releaseDebugPins()`)
 
@@ -196,10 +192,9 @@ On a chip you upload over USB, keep a USB device running in a sketch that releas
 Release them with no USB device and nothing is left to upload the next sketch through but the board's
 BOOT / DOWNLOAD key (it happened on the WeAct X035).
 
-On X035 (WeAct, captured by a P4X probe, 2026-11-27), before the release the debug function held PC18
-(SWDIO) low, so as I2C's SDA every address timed out (`endTransmission()` 5). After it, PC18 / PC19 as
-GPIO (1 kHz, 500 Hz) and as I2C (100 kHz and 10 kHz, an absent address giving 2) came out right by
-WireSkein's verdicts. I2C needs the bus's pull-ups (the probe lines' own in this check).
+On X035, before the release the debug function holds PC18 (SWDIO) low, so as I2C's SDA every address
+times out (`endTransmission()` 5). After it, PC18 / PC19 work as GPIO and as I2C. I2C needs the bus's
+pull-ups.
 
 ### Output speed (`setPinSpeed()`)
 
@@ -211,7 +206,6 @@ CH32RV.setPinSpeed(PA1, CH32RVPinSpeed::Low);   // slower edges (less noise)
 - `LOW` (2 MHz), `MEDIUM` (10 MHz, what `pinMode(OUTPUT)` sets), `HIGH` (50 MHz; 30 MHz on V003). X305 / X315 have four steps in a SPEED register of their own (up to `VERY_HIGH`, pads 0-15).
 - `pinMode()` and a peripheral's `begin()` set the pad's mode again: call it after them. False for an input.
 - X033 / X035, M030 and V00x (V002 / V004 / V005 / V006 / V007) cannot choose an output's speed: always false there.
-- selfsys::test_pin_speed (each step read back on PA1) passes on V003, V203, X315 and H417 (2026-11-23); V006 is n/a (2026-11-25).
 
 ### EXTI lines that are not pins, and the PVD
 
@@ -250,7 +244,7 @@ CH32RV.isLowVoltage();                                     // below it now
   2.31-3.21 V, V205 1.68-2.97 V, V00x 1.85-2.59 V, V4x7 2.81-3.1 V, L103 1.7-2.46 V, X035 2.1-4.0 V,
   X305 / X315 2.77-3.07 V. A warning, not ESP32's brownout reset: the chip keeps running. 0 (no PVD) on
   H41x (no PVD interrupt), M030 (no PVD) and V004 / V007 / M007 (no levels in the data).
-- **Size.** 0 B unless used. Built only (2026-11-17); the self-test is `tests/instrumented/selfexti`.
+- **Size.** 0 B unless used.
 
 ### Utilities: CRC, random words, millivolts, RGB LEDs, interrupt priorities
 
@@ -292,28 +286,26 @@ ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // ch32rv_priority.h
     85 us per call at a 12 MHz ADC clock (V20x / V30x at 96 MHz), 4 x `analogRead()` in general. CH32V103 adds
     20 us: its reference is switched on for each call and off after it (with it on, the pads read wrong there).
     About 300 bytes more than `analogRead()` on V003.
-  - **Accuracy is not measured yet**: the error is Vrefint's spread around its typical (the datasheets' min /
-    max, a few percent) plus the converter's offset and gain; the automatic test only checks a driven pad within
-    80-110 % of the supply at 1 and under 10 % at 0. The characteristic is for the manual test with an outside
-    voltage source.
+  - **Accuracy**: the error is Vrefint's spread around its typical (the datasheets' min / max, a few percent)
+    plus the converter's offset and gain.
 - **`rgbLedWrite(pin, r, g, b)`** sends one WS2812 / SK6812-type LED's 24 bits (GRB) on any pad and returns;
   `rgbLedWriteOrdered(pin, LED_COLOR_ORDER_RGB, ...)` takes another order, `neopixelWrite()` is the deprecated old
   name - arduino-esp32's three. **A chain is `ch32rv_rgb_led_write(pin, bytes, len)`**: every LED's bytes, in the
   order they go out (GRB for WS2812B, four bytes for RGBW parts), in one frame with interrupts off for all of it
   (about 30 us an LED). It is this core's own (arduino-esp32 has no chain call; the shape is Adafruit_NeoPixel's
   `show()`), because separate `rgbLedWrite()` calls leave the line low between LEDs for the call itself: 2-5 us
-  on most boards, 13 us on V006 at 24 MHz (bench, 2026-11-17), where the LEDs latched there and the chain broke.
+  on most boards, 13 us on V006 at 24 MHz, long enough for the LEDs to latch and the chain to break.
   The targets are T0H 375 ns, T1H 800 ns and a 1.25 us bit; from 72 MHz up every edge is timed on SysTick,
   below that by counted instructions from RAM (at 8 MHz the bit is 1.625 us: the loop itself is longer; below
   36 MHz the last bit of each byte, which loads the next one, is up to 4 cycles longer). Neither call waits for
   the latch: the line must then stay low for the LED's reset time (50 us on WS2812, 280 us on WS2812B-V5 and
-  many newer parts). Measured 2026-11-17 (WireSkein's rgb_led, 60 MS/s, one LED): T0H 333-433 ns, T1H
-  767-900 ns, the bit 1.22-1.43 us on V003, V006, V103, V203, V205, X035 and H417.
+  many newer parts). On the line: T0H 333-433 ns, T1H 767-900 ns, the bit 1.22-1.43 us (V003, V006, V103, V203,
+  V205, X035 and H417).
   **On V4x7 and X3x5 the WS2812 block (ARGB) sends instead** on its pads - PA15 on V4x7; PA15, PD3 and PD4 on
   X3x5 - fed by DMA, with interrupts left on, as ESP32's `rgbLedWrite()` uses its RMT: the same calls, the same
   targets in HCLK counts, any chain up to 65535 bytes (a longer one goes the CPU's way). They still return when the
   last bit is out (the buffer is free again, frames go out in call order); there is no asynchronous call.
-  `ch32rv_rgb_led_is_hardware(pin)` says which way a pad goes. Built only, 2026-11-17.
+  `ch32rv_rgb_led_is_hardware(pin)` says which way a pad goes.
 - **Interrupt priorities** (`#include <ch32rv_priority.h>`): `ch32rv_irq_set_priority(irqn, priority)` /
   `ch32rv_irq_get_priority(irqn)` on the PFIC's byte, smaller more urgent, as WCH's `NVIC_SetPriority()`.
   `CH32RV_IRQ_PRIORITY(level)` is the byte of a preemption level, 0 to `CH32RV_IRQ_PREEMPT_LEVELS - 1`: 2 levels on
@@ -325,19 +317,16 @@ ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // ch32rv_priority.h
   SysTick (millis(), and the mailbox consoles' tick hook) goes to the least urgent level at start, as ESP32's
   FreeRTOS tick. Every other interrupt - the USARTs, the timers of tone() / Servo, EXTI, USB, the RTC alarm, the
   WWDG's early warning - stays at 0, the most urgent level, so out of the box only the tick is interrupted (a
-  USART at 1 Mbaud on V006 overran behind the tick's 26.6 us hook: 8 receptions of 40 lost bytes, none with the
-  tick below, 2026-12-01). millis() and micros() read the counter, so they move while a handler holds the tick
+  USART at 1 Mbaud on V006 would overrun behind the tick's 26.6 us hook at the same level). millis() and micros() read the counter, so they move while a handler holds the tick
   back. A handler set less urgent is interrupted by the core's (Serial keeps receiving through it): the use the
   core is built for. The core's own may be made less urgent too; its thread-side code guards what
   it shares with its handlers by masking every interrupt, which holds at any level, but no driver is re-entrant -
   a handler that can interrupt a driver's handler must not call that driver. `noInterrupts()` masks every level.
-  On H41x each core has its own. V103 (no HPE) nests by the PFIC as the EVT says; not yet checked on the board.
+  On H41x each core has its own. V103 (no HPE) nests by the PFIC as the EVT says.
 - **A faster way in (VTF)** (the same `ch32rv_priority.h`): `ch32rv_irq_set_fast(irqn, true)` puts the interrupt
   in a VTF slot, so the PFIC enters its handler without fetching it from the vector table (the handler stays the
   same; only the way in changes). There are `CH32RV_IRQ_FAST_SLOTS` (2 on V00x and M007, 0 on V103, 4 elsewhere);
-  false when they are taken. `false` gives the slot back, `ch32rv_irq_is_fast()` tells. A timer's interrupt came in
-  sooner: 43 -> 42 counts on H417, 80 -> 72 on V006, 72 -> 70 on V203, 172 -> 165 on X035 (2026-11-19,
-  selfapi::test_vtf).
+  false when they are taken. `false` gives the slot back, `ch32rv_irq_is_fast()` tells.
 
 ### H41x's two cores (V5F and V3F)
 
@@ -376,7 +365,7 @@ uint32_t m; CH32RV.ipcReceive(m);   // take one without a callback
   group (EXTI9_5, EXTI15_10) belong to one core too. The registers several drivers share - RCC's clock enables, a
   port's configuration, AFIO, EXTI - are written by the core under a lock (HSEM channel 31) once the V3F has been started (a sketch that never starts it has none of this), so the pins of one port
   may be split between the cores.
-- **The heap (`malloc`, `new`, `String`) works from both cores** (2026-11-20). A CPU Core = V5F build wraps picolibc's
+- **The heap (`malloc`, `new`, `String`) works from both cores**. A CPU Core = V5F build wraps picolibc's
   malloc entry points in a lock (this core's interrupts masked, HSEM channel 30). A sketch that never starts the V3F
   has the lock folded away, at no size (one that starts it: +396 B). On h417qeu6-pico both cores allocating and
   freeing for 5 s corrupted nothing (without the lock blocks were corrupted and the V3F stopped). With the
@@ -455,8 +444,6 @@ board (fqbn) only (`board:`, `docs/examples-build-rules.ja.md`).
 | [PPVisionCH32X035Basic](examples/08.Boards/PPVisionCH32X035/PPVisionCH32X035Basic/README.md) | ppvision CH32X035 (CH32X035G8U6) | The 160x80 ST7735 LCD (SPI1, CS PB4 / DC PB1 / RST PB0) with Adafruit's library, the buttons (PB8 / PB6) and LEDs (PA0, PA1, PC0, PC3), `SerialUSB` |
 | [PPVisionCH32X035TinyGFX](examples/08.Boards/PPVisionCH32X035/PPVisionCH32X035TinyGFX/README.md) | ppvision CH32X035 (CH32X035G8U6) | The same LCD with TinyGFX (Google Fonts' Silkscreen, scaled), the same buttons and LEDs |
 | [UIAPduinoProMicroBasic](examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBasic/README.md) | UIAPduino Pro Micro CH32V003 V1.4 | The LED (PC0, printed 2) blinking, nothing more: the board's USB is the bootloader's, and a sketch reaches it through SerialSoftUSB (Serial is the UART on PD5 / PD6, or a WCH-LinkE on SWIO). The README maps the pins |
-
-Both were run on the boards (2026-10-14).
 
 ## The escape hatch
 

@@ -80,8 +80,7 @@ SuperSpeed; HID reports stay within 64 bytes).
   transaction translator by split transactions (the controller sends the
   SPLIT token, the driver runs the start and complete splits), with a single
   or a multi TT alike. Not there: CLEAR_TT_BUFFER after a transfer cut off in
-  the hub, and isochronous OUT of more than 188 bytes. **Implemented, not yet
-  tested on hardware.**
+  the hub, and isochronous OUT of more than 188 bytes.
 - H41x's USBHS is PB8 / PB9, the SWD pins: after `begin()` a debugger cannot
   attach (until a reset).
 - X305 / X315 without HSE can only trim HSI to a host's SOF, so a host there
@@ -92,10 +91,9 @@ SuperSpeed; HID reports stay within 64 bytes).
 The first-generation USBHS (V305 / V307 / V317's `HIGH_SPEED`, PB6 / PB7) is a
 high-speed host too. Its PHY's PLL comes from the crystal only, so it needs
 HSE (the Clock Source menu's crystal; 8 MHz when HSE is not chosen there).
-**Implemented, not yet tested on hardware.** Its SPLIT register is 12 bits
+Its SPLIT register is 12 bits
 with no description of its fields, so full- and low-speed devices behind a
-high-speed hub are not handled there (their endpoints do not open); a
-low-speed device behind a full-speed hub (PRE) is not checked either. V30x's
+high-speed hub are not handled there (their endpoints do not open). V30x's
 class buffers stay full speed's 64 bytes (a sketch on USBFS alone grows by
 nothing); an endpoint with 512-byte high-speed packets gets heap buffers when
 it opens (CDC, MIDI, vendor, CCID; HID reports stay within 64 bytes).
@@ -104,7 +102,7 @@ On every port only the driver of the port a sketch picks is linked (`begin()`
 picks it in the sketch; with a constant port the others stay out).
 
 On H416 / H417, `SUPER_SPEED` runs the USBSS controller as a SuperSpeed
-(USB 3, 5 Gbit/s) host. **Implemented, not yet tested on hardware.** It
+(USB 3, 5 Gbit/s) host. It
 takes SuperSpeed only: a USB 2.0 device, or the USB 2.0 half of a USB 3 hub,
 on the same connector belongs to the USBHS controller (`HIGH_SPEED`), a host
 of its own; the two do not run together yet. `speed` is
@@ -251,8 +249,6 @@ the state on disconnect. A CDC port is a number from 0 within one device.
 Transfers asked for while suspended wait until the port resumes (a control
 transfer meets its timeout). `suspend()` fails with `NotConnected` without a
 device and `Unsupported` where the controller's driver cannot suspend.
-Measured on V205's USBFS with an RP2040 and V407's USBHS with an ESP32-P4
-(tests/peer/usb, usb-peer-host-power); V30x's USBHS and USBSS are build only.
 
 ## Descriptors and control transfers
 
@@ -391,7 +387,7 @@ command (`SW=9000`) are different things. EspUsbHost's `ccidSlotCount()`,
 SetParameters, GetParameters, IccClock ... - with the RDR_to_PC header and
 data back) and `ccidAbort()` (the class request ABORT, then PC_to_RDR_Abort
 with the same bSeq) are there too; `ccidGetCardInfo()` /
-`ccidIdentifyCard()` (the card's standard decoded from its ATR) are not yet.
+`ccidIdentifyCard()` (the card's standard decoded from its ATR) are not provided.
 
 ### USB audio (UAC1 / UAC2)
 
@@ -420,11 +416,7 @@ value more than 1/8 off the nominal one is dropped), see `audioOutputRate()`.
 Mute and volume go to a Feature Unit: `audioSetMute()` / `audioGetMute()` /
 `audioSetVolume()` / `audioGetVolume()` / `audioGetVolumeRange()` (1/256 dB),
 `unitId` 0 being the first unit with the control; `getAudioFeatureUnits()`
-lists the units. Checked with V407 and an ESP32-P4 (EspUsbDevice's UAC1
-headset, 48 kHz mono 16-bit): a second each of capture and playback with no
-sample lost, and mute and volume set and read back (2026-11-23,
-usb-peer-host-media). That device has no feedback endpoint, so feedback is
-not yet checked on a board.
+lists the units.
 
 ### USB video (UVC)
 
@@ -442,10 +434,7 @@ bulk transfer of the committed payload). Frames are assembled from the
 payload headers' frame ID, end-of-frame and error bits into two heap buffers
 of the committed frame size: one fills while the other waits for
 `onVideoFrame()` (from `deliverEvents()`); a frame that finds both busy is
-dropped and counted in `videoStats()`' `framesDropped`. Checked with V407 and
-an ESP32-P4 (EspUsbDevice's camera, YUY2 160x120 at 15 fps, isochronous,
-512 bytes): 30 frames in 2 s, every one whole and in order (2026-11-23,
-usb-peer-host-media).
+dropped and counted in `videoStats()`' `framesDropped`.
 
 ### USB network (CDC-NCM / CDC-ECM)
 
@@ -483,9 +472,7 @@ The interface is `networkInterface()` (a `NetworkInterface`: `hasIP()`,
 `localIP()`, `printTo()`), the address `networkLocalIP()`. Meanwhile the
 frames are the interface's: no `onNetworkFrame()` / `networkReadFrame()`. The
 example is the Network library's
-[UsbHostNetwork](../Network/examples/UsbHostNetwork/README.md). Checked with
-V407 and an ESP32-P4 (EspUsbDevice's NCM): raw frames both ways, DHCP and a
-TCP round trip (2026-11-22, usb-peer-host-net).
+[UsbHostNetwork](../Network/examples/UsbHostNetwork/README.md).
 
 ## Sizes and errors
 

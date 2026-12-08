@@ -9,7 +9,7 @@ the core's macros (`<ch32rv_pioc.inc>`) and assembled by the sketch's own clang;
 On X035 / X033 and V205 the PIOC's program SRAM is 4 KiB of the ordinary RAM (X035: the top, the stack then sits below
 it; V205: the bottom, `.data` and the rest above it). The linker sets it aside only for a sketch that uses the PIOC;
 one that does not keeps all its RAM. X035's pads are chosen by the PCFR1 remap (IO0 / IO1 on PC18 / PC19, or IO0 on
-PC7); PC18 / PC19 are SWD's too. The bench test passes on H417, X035 and V205 (PA0, PC7, PB10; 2026-11-19).
+PC7); PC18 / PC19 are SWD's too.
 
 ## What it is for, and its limits
 
@@ -27,7 +27,7 @@ every one of those can be made with the peripherals as well ("Other ways" below)
   PC7, IO1 on PC19).
 - An open-drain single wire (1-Wire and the like) on X033 / X035, whose USART has no open drain: its single-wire
   half duplex stays push-pull (docs/peripheral-support.ja.md, "USART 1線半二重"). The PIOC's pads can be open
-  drain (`setOpenDrain()`; the PiocOneWire example passes on X035 too).
+  drain (`setOpenDrain()`; the PiocOneWire example).
 - A long frame that must not break while the main core is busy with interrupts: SPI + DMA in halves (below) breaks
   the frame when an interrupt comes too late; the PIOC sends from its own SRAM.
 
@@ -80,7 +80,7 @@ done to the clock instead of by the main core".
 
 **Against the ESP32's ULP**: both are a small core that runs apart from the main one and reports when done. But the
 ULP is mainly a watcher while the main core is in deep sleep (low power). The PIOC runs on HCLK, so it stops in any
-sleep that stops the clock (measured on X035, V205 and H417, 2026-11-19):
+sleep that stops the clock:
 
 | The main core | The PIOC |
 |---|---|
@@ -122,8 +122,7 @@ PIOC_END pulses
   included, all at `PIOC_END`, with an `.error` naming the branch.
 - Only PIOC code belongs in such a file: the macros (NOP, AND, RET, CALL ...) take the place of the RISC-V
   instructions of the same names.
-- The output was checked by moving the EVT's 15 programs (5 each for X035, V205 and H417) to `.S` and matching the
-  vendor's `.BIN` byte for byte (2026-11-19). The comparison ran outside this repository; no vendor binary is kept here.
+- No vendor `.BIN` is kept here.
 
 ## From the sketch
 
@@ -147,11 +146,11 @@ void loop() {
 |---|---|
 | `begin(image, io0, io1)` | Stops the PIOC, copies the image into its SRAM, hands the pads to it and runs it from word 1. -1: that pad unused. False on a part without a PIOC, an empty or over-4-KiB image, or a pad the PIOC does not reach |
 | `end()` | Stops it (held in reset, its clock off) and gives the pads back |
-| `setOpenDrain(io, on)` | After `begin()`, IO0's (io 0) or IO1's (1) pad open drain: an output 0 pulls low, a 1 lets go (a bus with a pull-up: 1-Wire, a shared line). `begin()` makes the pads push-pull, and the PIOC's `SFR_PORT_DIR` does not reach a pad routed through the GPIO's AF, so a program lets a line go by writing 1, not by making it an input (checked on V205 and H417, 2026-11-20). False before `begin()` or for a pad not given |
+| `setOpenDrain(io, on)` | After `begin()`, IO0's (io 0) or IO1's (1) pad open drain: an output 0 pulls low, a 1 lets go (a bus with a pull-up: 1-Wire, a shared line). `begin()` makes the pads push-pull, and the PIOC's `SFR_PORT_DIR` does not reach a pad routed through the GPIO's AF, so a program lets a line go by writing 1, not by making it an input. False before `begin()` or for a pad not given |
 | `command(v)` | Writes cmd.in; the program waits with `WAITB WB_DATA_MW_SR_1` and reads it with `MOV SFR_CTRL_WR, A` |
 | `done()` | The program set `SB_INT_REQ` |
 | `waitDone(ms)` | Until `done()`, then cmd.out with the request taken down; -1 on a time-out |
-| `result()` | cmd.out now, the request taken down (`SB_INT_REQ` falls when the host writes cmd.out, not when it reads it; measured on X035 2026-11-19) |
+| `result()` | cmd.out now, the request taken down (`SB_INT_REQ` falls when the host writes cmd.out, not when it reads it) |
 | `onDone(cb)` | The requests by interrupt: it reads cmd.out, takes the request down and calls `cb(cmd.out)` (in the interrupt: keep it short). `nullptr` goes back to `waitDone()` |
 | `writeData(i, p, n)` / `readData(i, p, n)` / `write(i, v)` / `read(i)` | The shared registers d0 .. d31 (`SFR_DATA_REG0` + i) |
 | `loadSram(offset, p, n)` | Data into the program SRAM past the image (from byte `offset`); the program reads it with `RDCODE`, a word (`offset / 2`) at a time. The SRAM is the PIOC's alone while it runs, so this holds it in reset, copies and starts it again from its beginning (d0 .. d31 are cleared too: write them after). The pads float during the reset, so it does not suit a line that must idle high (a UART). False when it would overlap the image or pass 4 KiB |
@@ -163,12 +162,12 @@ PC0, PC2, PE4, PF13, PF14; PB8 / PB9 are SWD's too).
 ## Examples
 
 - [PiocPulses](examples/PiocPulses/README.md): n pulses on IO0 for each command n.
-- [PiocWs2812](examples/PiocWs2812/README.md): WS2812 (NeoPixel) LEDs by the PIOC; the colours go into the SRAM by `loadSram()` and the waits are worked out from `clockHz()`. WireSkein's `rgb_led` passes on H417, X035 and V205 (2026-11-19).
-- [PiocSpiTx](examples/PiocSpiTx/README.md): one more SPI transmitter (SCK on IO0, MOSI on IO1, mode 0, MSB first; CS a GPIO). WireSkein's `spi` passes at 100 kHz and 1 MHz on H417 and V205 (2026-11-20).
-- [PiocUartTx](examples/PiocUartTx/README.md): one more serial transmitter (IO0, 8N1), the bytes through the shared registers 24 at a time. WireSkein's `uart` passes at 9600 .. 1 Mbaud on H417, X035 and V205 (2026-11-19).
-- [PiocIrNec](examples/PiocIrNec/README.md): NEC infrared remote frames with the 38 kHz carrier. WireSkein's `ir` passes on H417, X035 and V205 (2026-11-19).
-- [PiocIrNecRx](examples/PiocIrNecRx/README.md): NEC infrared remote frames received (an IR receiver module's output on IO0, the PIOC decoding a whole frame into 32 bits). On H417, X035 and V205 a plain and an extended address and a repeat code from the probe come out right (2026-11-20).
-- [PiocOneWire](examples/PiocOneWire/README.md): a 1-Wire master (a DS18B20's temperature), the reset, write and read slots timed by the PIOC to the microsecond, the pad open drain by `setOpenDrain()`. WireSkein's `onewire` passes on H417, X035 and V205 on a line with no device (2026-11-20).
-- [PiocDmx](examples/PiocDmx/README.md): a DMX512 controller (32 channels, 40 times a second through an RS-485 driver): the break, the mark after it and the slots at 250 kbit/s 8N2 from the PIOC. WireSkein's `dmx512` reads the packets exactly as sent on H417, X035 and V205 (2026-11-23).
-- [PiocPulseIn](examples/PiocPulseIn/README.md): `pulseIn()` that interrupts do not shake: one period's high and low on IO0 in 8-cycle turns. The probe's PWM measured within 0.5 % on H417, X035 and V205 (2026-11-19).
-- [PiocUartRx](examples/PiocUartRx/README.md): one more serial receiver (IO0, 8N1, up to 24 bytes at a time). Takes the probe's UART at 9600 .. 1 Mbaud on H417, X035 and V205 (2026-11-19).
+- [PiocWs2812](examples/PiocWs2812/README.md): WS2812 (NeoPixel) LEDs by the PIOC; the colours go into the SRAM by `loadSram()` and the waits are worked out from `clockHz()`.
+- [PiocSpiTx](examples/PiocSpiTx/README.md): one more SPI transmitter (SCK on IO0, MOSI on IO1, mode 0, MSB first; CS a GPIO).
+- [PiocUartTx](examples/PiocUartTx/README.md): one more serial transmitter (IO0, 8N1), the bytes through the shared registers 24 at a time.
+- [PiocIrNec](examples/PiocIrNec/README.md): NEC infrared remote frames with the 38 kHz carrier.
+- [PiocIrNecRx](examples/PiocIrNecRx/README.md): NEC infrared remote frames received (an IR receiver module's output on IO0, the PIOC decoding a whole frame into 32 bits).
+- [PiocOneWire](examples/PiocOneWire/README.md): a 1-Wire master (a DS18B20's temperature), the reset, write and read slots timed by the PIOC to the microsecond, the pad open drain by `setOpenDrain()`.
+- [PiocDmx](examples/PiocDmx/README.md): a DMX512 controller (32 channels, 40 times a second through an RS-485 driver): the break, the mark after it and the slots at 250 kbit/s 8N2 from the PIOC.
+- [PiocPulseIn](examples/PiocPulseIn/README.md): `pulseIn()` that interrupts do not shake: one period's high and low on IO0 in 8-cycle turns.
+- [PiocUartRx](examples/PiocUartRx/README.md): one more serial receiver (IO0, 8N1, up to 24 bytes at a time).

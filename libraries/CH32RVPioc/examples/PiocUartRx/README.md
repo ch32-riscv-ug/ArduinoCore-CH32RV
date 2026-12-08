@@ -23,6 +23,3 @@ Every eight characters sent from the adapter print as `PIOC got: ` and those eig
   The bytes go into d8 .. d31 and d7 counts them; when d0 are in, `waitDone()` returns 0.
 - On a time-out before that, read d7 and d8 .. and `begin()` again to stop the wait.
 - The host does not read while the 24 are coming, so taking more needs a pause in the sender.
-
-On H417, X035 (48 MHz) and V205 the 24 bytes the probe's UART sent at 9600, 115200 and 1 Mbaud came in without one
-wrong (2026-11-19, pioc::test_pioc_uart_rx).

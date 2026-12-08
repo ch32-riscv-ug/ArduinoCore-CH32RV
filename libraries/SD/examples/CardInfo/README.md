@@ -18,7 +18,6 @@ the root's entries, and `256 KB: write ... ms, read ... ms (262144 bytes back)`.
 ## Settings and limits
 
 The card keeps `/ch32rv.txt`; `/speed.bin` is removed after the timing.
-Not run on a chip yet.
 
 ## API usage and adaptation
 

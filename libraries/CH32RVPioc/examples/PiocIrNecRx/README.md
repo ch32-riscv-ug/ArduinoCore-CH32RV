@@ -28,7 +28,3 @@ gives `repeat`s.
   d8's bit 0), 1 for a repeat code, 2 for one broken off (a level held for 256 ticks).
 - Without a frame the PIOC waits on, so when `waitDone()` times out the sketch calls `begin()` again to stop it.
 - A low shorter than 6 ms is noise: it is passed over and the next leader waited for.
-
-On H417 (PIOC at 100 MHz), X035 (48 MHz) and V205 (160 MHz), with the probe's spi-controller putting a receiver
-module's output on MOSI (one bit a 562.5 us unit), a plain address (0x00 / 0x45), an extended one (0x1234 / 0x5A) and a
-repeat code come out right (2026-11-20, pioc::test_pioc_nec_rx). Not yet tried with a real module and remote.
