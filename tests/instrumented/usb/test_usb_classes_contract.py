@@ -20,6 +20,7 @@ from usb_host import APP, BulkOnly, PcUsbHost, endpoints, interface
 import bench_ready   # staged beside the test (run_hardware.py)
 
 GUID = "{0B1C2D3E-4F50-6172-8394-A5B6C7D8E9F0}"
+DFU_GUID = "{CD664B38-5621-4F4C-8586-F0D34B2AF93C}"   # CH32RV_USB_DFU_RUNTIME_GUID
 WEBUSB_UUID = bytes.fromhex("38b60834a909a0478bfda0768815b665")
 MS_OS_20_UUID = bytes.fromhex("df60ddd88945c74c9cd2659d9e648a9f")
 
@@ -111,7 +112,8 @@ def test_usb_classes_contract(dut, record_property):
         url = bytes(dev.ctrl_transfer(0xC0, webusb[22], 0, 2, 255))
         assert url[1:3] == bytes([3, 1]) and url[3:] == b"example.com/ch32rv"
 
-        # usb.ms-os-20: WinUSB on the vendor and DFU interfaces, the vendor one with our GUID.
+        # usb.ms-os-20: WinUSB on the vendor and DFU interfaces, the vendor one with our GUID, the DFU runtime with its
+        # own (CH32RV_USB_DFU_RUNTIME_GUID: ch32rv opens it on Windows by it).
         length, code = struct.unpack_from("<HB", msos, 24)
         ms = bytes(dev.ctrl_transfer(0xC0, code, 0, 7, length))
         assert len(ms) == length == struct.unpack_from("<H", ms, 8)[0]
@@ -119,7 +121,7 @@ def test_usb_classes_contract(dut, record_property):
                    if ms[o:o + 4] == bytes([8, 0, 2, 0])]
         assert sorted(subsets) == sorted([itfs[(0xFF, 0x4F)], itfs[(0xFE, 0x01)]]), subsets
         assert ms.count(b"WINUSB") == 2
-        assert utf16(GUID) in ms and ms.count(utf16("DeviceInterfaceGUIDs")) == 1
+        assert utf16(GUID) in ms and utf16(DFU_GUID) in ms and ms.count(utf16("DeviceInterfaceGUIDs")) == 2
 
         # usb.vendor-request and usb.vendor-round-trip.
         assert bytes(dev.ctrl_transfer(0xC1, 0x10, 0, itfs[(0xFF, 0x4F)], 4)) == b"CH32"

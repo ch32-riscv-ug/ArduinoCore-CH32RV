@@ -109,8 +109,9 @@ An upload to the IDE's `ch32rv-hid://` port has ch32rv send it, then write to th
 position (how the bootloaders differ: [USB bootloaders](../../bootloaders/README.md)). It works whatever the sketch's functions are (a keyboard alone too).
 
 - Windows gets WinUSB on it from Microsoft OS 2.0 descriptors (the device is USB 2.01 and answers the BOS): no driver
-  install.
-- It costs 528 bytes of flash and 16 bytes of RAM on V003. `CH32RVSoftUsbDeviceConfig::dfuRuntime = false` leaves the
+  install. Its DeviceInterfaceGUIDs is the DFU runtime's GUID (`CH32RV_USB_DFU_RUNTIME_GUID`), by which ch32rv opens
+  the interface.
+- It costs 632 bytes of flash and 16 bytes of RAM on V003. `CH32RVSoftUsbDeviceConfig::dfuRuntime = false` leaves the
   interface out (the code stays).
 - With a bootloader that does not stay on the application's request (the factory ones), the sketch just starts again.
 

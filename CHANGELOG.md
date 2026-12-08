@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) On Windows, an upload to a running sketch (`ch32rv-app://` on the USB peripheral, `ch32rv-hid://` on the software USB) could not send DFU_DETACH: Windows bound WinUSB to the DFU runtime interface but registered no device interface for ch32rv to open it by. The Microsoft OS 2.0 descriptors of both stacks now give that interface a DeviceInterfaceGUIDs of its own (`CH32RV_USB_DFU_RUNTIME_GUID`), and the software USB's set a revision, so Windows reads it again. The software USB's DFU runtime takes 632 bytes of flash on V003 (104 more).
+- (JA) Windows で、動いているスケッチへの書き込み（USB の周辺機能の `ch32rv-app://`、ソフトウェアの USB の `ch32rv-hid://`）が DFU_DETACH を送れなかった。Windows は DFU ランタイムのインターフェースに WinUSB を当てるが、ch32rv が開くためのデバイスインターフェースを登録していなかった。両方のスタックの Microsoft OS 2.0 の記述子で、このインターフェースに専用の DeviceInterfaceGUIDs（`CH32RV_USB_DFU_RUNTIME_GUID`）を付け、ソフトウェアの USB の組には版も付けて Windows が読み直すようにした。ソフトウェアの USB の DFU ランタイムは V003 で flash 632 バイト（104 増）。
 
 ## 0.33.0
 - (EN) ch32rv 0.53.0: a running sketch with a DFU runtime named CH32RV on the software USB is one `ch32rv-hid://<USB position>` port, labelled by its product; uploading to it sends DFU_DETACH and writes to the HID bootloader at the same position (no button, no SerialSoftUSB needed), and says why when the sketch has no DFU runtime. `monitor --port ch32rv-hid://...` opens by position. The udev rules (60-ch32rv.rules) give access to a device whose DFU runtime is named CH32RV, whatever its VID:PID: install them again on Linux.

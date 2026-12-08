@@ -145,6 +145,10 @@ static constexpr uint8_t CH32RV_USB_DEVICE_MIDI_CIN_PITCH_BEND_CHANGE = 0x0e;
  * Another name keeps the interface working (DFU_DETACH still enters the bootloader) but takes the device out of that
  * list, and on Linux out of reach without a rule of its own. */
 #define CH32RV_USB_DFU_RUNTIME_NAME "CH32RV"
+/* The DeviceInterfaceGUIDs the Microsoft OS 2.0 set gives the DFU runtime interface (both stacks): with WinUSB bound
+ * by the compatible ID alone, Windows registers no device interface for it, and a WinUSB client that finds the
+ * interface through the registry (ch32rv's) cannot open it to send DFU_DETACH. */
+#define CH32RV_USB_DFU_RUNTIME_GUID "{CD664B38-5621-4F4C-8586-F0D34B2AF93C}"
 /* ---------------------------------------------------------- keyboard layouts
  * A layout is the table of what each key types (EspUsbDevice's keymap/ *.h,
  * byte for byte: unshifted, Shift, AltGr, AltGr+Shift as Unicode). Each one is

@@ -262,7 +262,8 @@ struct CH32RVUsbFunctionType {
      * object to call setName() on (the HID interface, the default DFU). */
     const char *CH32RVUsbDeviceConfig::*configName;
     /* Windows should bind WinUSB to this interface (MS OS 2.0): 1 with the
-     * compatible ID alone, 2 with DeviceInterfaceGUIDs as well. */
+     * compatible ID alone, 2 with DeviceInterfaceGUIDs as well (the
+     * device's), 3 with the DFU runtime's (CH32RV_USB_DFU_RUNTIME_GUID). */
     uint8_t winusb;
 };
 

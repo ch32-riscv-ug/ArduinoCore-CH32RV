@@ -195,7 +195,7 @@ static bool beacon_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDesc
 ```
 
 - **`CH32RVUsbFunctionType`**（定数で 1 つ）: 記述子を書く関数、インターフェースの数、1 つのデバイスに置ける数、
-  名前を上書きする `CH32RVUsbDeviceConfig` の項目（無ければ nullptr）、WinUSB（1 は互換 ID だけ、2 は DeviceInterfaceGUIDs も）。
+  名前を上書きする `CH32RVUsbDeviceConfig` の項目（無ければ nullptr）、WinUSB（1 は互換 ID だけ、2 はデバイスの DeviceInterfaceGUIDs も、3 は DFU ランタイムの `CH32RV_USB_DFU_RUNTIME_GUID`）。
 - **記述子を書く関数**は、記述子が要るたびに同じものを書きます。インターフェース番号は `itf` から、エンドポイントの番号は
   `*ep` から取って進めます。`speed` で形が変わります（バルクは 64 / 512 / 1024）。`CH32RVUsbDescriptorWriter` の `bytes()` /
   `put()`、`u8()` / `u16()` / `u24()` / `u32()` で書き、SuperSpeed の周期のエンドポイントは、その前に `superSpeedBurst()` で

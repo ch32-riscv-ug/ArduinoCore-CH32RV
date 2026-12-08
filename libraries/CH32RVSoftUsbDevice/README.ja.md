@@ -104,8 +104,9 @@ IDE の `ch32rv-hid://` の口への書き込みは、ch32rv がこれを送っ�
 機能に関係なく（キーボードだけでも）効きます。
 
 - Windows には、Microsoft OS 2.0 の記述子で WinUSB を付けます（デバイスは USB 2.01 として BOS を返す）。ドライバーの
-  インストールは要りません。
-- 費用は V003 で flash 528 バイト、RAM 16 バイト。`CH32RVSoftUsbDeviceConfig::dfuRuntime = false` でインターフェースを
+  インストールは要りません。`DeviceInterfaceGUIDs` に DFU ランタイムの GUID（`CH32RV_USB_DFU_RUNTIME_GUID`）を載せ、
+  ch32rv はそれでインターフェースを開きます。
+- 費用は V003 で flash 632 バイト、RAM 16 バイト。`CH32RVSoftUsbDeviceConfig::dfuRuntime = false` でインターフェースを
   外せます（コードは残る）。
 - 出荷時のブートローダーのように、アプリの頼みで留まらないものでは、スケッチが起動し直すだけです。
 

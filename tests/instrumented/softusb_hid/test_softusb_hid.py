@@ -19,6 +19,7 @@ usb_util = pytest.importorskip("usb.util")
 
 # The sketch's USB serial number: this build's id (another software-USB board on the bench has its own).
 SERIAL = os.environ.get("CH32_TEST_BUILD_ID", "0001")
+DFU_GUID = "{CD664B38-5621-4F4C-8586-F0D34B2AF93C}"   # CH32RV_USB_DFU_RUNTIME_GUID
 
 
 def _crc16(data):
@@ -117,6 +118,14 @@ def test_softusb_hid(dut):
     dfu = dev.get_active_configuration()[(2, 0)]
     assert (dfu.bInterfaceClass, dfu.bInterfaceSubClass, dfu.bInterfaceProtocol, dfu.bNumEndpoints) == (0xFE, 1, 1, 0)
     assert usb_util.get_string(dev, dfu.iInterface) == "CH32RV"
+    # The BOS points Windows at the Microsoft OS 2.0 set: WinUSB on the DFU interface with its DeviceInterfaceGUIDs
+    # (CH32RV_USB_DFU_RUNTIME_GUID), without which ch32rv cannot open it on Windows.
+    bos = bytes(dev.ctrl_transfer(0x80, 0x06, 0x0F00, 0, 33, timeout=200))
+    length, code = bos[29] | bos[30] << 8, bos[31]
+    ms = bytes(dev.ctrl_transfer(0xC0, code, 0, 7, length, timeout=500))
+    assert len(ms) == length == ms[8] | ms[9] << 8
+    assert ms[18:23] == bytes([8, 0, 2, 0, 2]), "the function subset names the DFU interface"
+    assert b"WINUSB" in ms and DFU_GUID.encode("utf-16-le") in ms
     itf = dev.get_active_configuration()[(1, 0)]
     hid_desc = itf.extra_descriptors                 # the HID descriptor: its wDescriptorLength is bytes 7-8
     length = hid_desc[7] | hid_desc[8] << 8

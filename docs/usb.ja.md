@@ -186,7 +186,8 @@ USB のクロックは系列のドライバが設定するため、必要な発�
 プログラムも、そのまま相手を見つけられます。
 
 - **Microsoft OS 2.0 ディスクリプタ**: Windows がベンダーと DFU のインターフェースに WinUSB をドライバのインストール
-  なしで当てます。ベンダーには `DeviceInterfaceGUIDs`（ホストのアプリが探す GUID）も付けます。
+  なしで当てます。ベンダーには `DeviceInterfaceGUIDs`（ホストのアプリが探す GUID）も付けます。DFU ランタイムには
+  それ専用の GUID（`CH32RV_USB_DFU_RUNTIME_GUID`）を付け、ch32rv はそれでインターフェースを開いて DFU_DETACH を送ります。
   - `config.deviceInterfaceGuid`: 製品ごとに自分の GUID を付けます（`{8-4-4-4-12}` の形。違うと `begin()` が
     `InvalidArgument`）。既定は EspUsbDevice と同じ GUID です。
   - `config.msOs20Layout`: `AUTO`（インターフェースが2つ以上ならサブセット形式、1つなら平らな形式）、`FLAT`、`SUBSETS`。

@@ -70,7 +70,7 @@ static struct {
 
 static uint16_t function_part(const CH32RVUsbDeviceFunction &f)
 {
-    return (uint16_t)((set.subsets ? 8 + 6 : 0) + 20 + (f.winusb() == 2 ? 132 : 0));
+    return (uint16_t)((set.subsets ? 8 + 6 : 0) + 20 + (f.winusb() >= 2 ? 132 : 0));
 }
 
 static uint16_t functions_part(void)
@@ -122,13 +122,13 @@ static void ms_os_20_write(CH32RVUsbDescriptorWriter &w)
         }
         static const uint8_t compat[20] = {20, 0, 3, 0, 'W', 'I', 'N', 'U', 'S', 'B'};
         w.put(compat, sizeof compat);
-        if (f.winusb() == 2) {
+        if (f.winusb() >= 2) {
             static const uint8_t prop[8] = {132, 0, 4, 0, 7, 0, 42, 0};   /* FEATURE_REG_PROPERTY, REG_MULTI_SZ */
             static const uint8_t data_length[2] = {80, 0};
             w.put(prop, sizeof prop);
             put_utf16(w, "DeviceInterfaceGUIDs", false);
             w.put(data_length, sizeof data_length);
-            put_utf16(w, set.guid, true);
+            put_utf16(w, f.winusb() == 3 ? CH32RV_USB_DFU_RUNTIME_GUID : set.guid, true);
         }
     }
 }

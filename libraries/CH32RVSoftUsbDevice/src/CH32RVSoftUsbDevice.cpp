@@ -151,20 +151,27 @@ uint8_t boot_request;
 
 /* ---- the DFU runtime (CH32RVSoftUsbDeviceConfig::dfuRuntime) ---- */
 /* Its interface number, 0xff: none. With it the device is USB 2.01, for the BOS that points Windows at the
- * Microsoft OS 2.0 set (WinUSB on the DFU interface, as CH32RVUsbDevice's: compatible ID only). */
+ * Microsoft OS 2.0 set (WinUSB on the DFU interface with CH32RV_USB_DFU_RUNTIME_GUID, as CH32RVUsbDevice's). */
 uint8_t dfu_itf = 0xff;
 #define CH32RV_SU_DFU_STRING 4
 #define CH32RV_SU_MSOS_CODE 0x02                  /* the vendor request's bRequest: CH32RVUsbDevice's */
-#define CH32RV_SU_MSOS_LEN 46
+#define CH32RV_SU_MSOS_LEN 184
+#define CH32RV_SU_MSOS_HEAD 60                    /* the set's bytes kept as they are; the rest is made from ASCII */
 const uint8_t bos[33] = {5, 0x0f, 33, 0, 1,
                          28, 0x10, 5, 0, 0xdf, 0x60, 0xdd, 0xd8, 0x89, 0x45, 0xc7, 0x4c, 0x9c, 0xd2, 0x65, 0x9d, 0x9e,
                          0x64, 0x8a, 0x9f, 0, 0, 3, 6, CH32RV_SU_MSOS_LEN, 0, CH32RV_SU_MSOS_CODE, 0};
-/* SET_HEADER (Windows 8.1), the configuration's subset, the function's (its first interface, byte 22: dfu_itf) and
- * its compatible ID. */
-const uint8_t msos[CH32RV_SU_MSOS_LEN] = {10, 0, 0, 0, 0, 0, 3, 6, CH32RV_SU_MSOS_LEN, 0,
-                                          8, 0, 1, 0, 0, 0, CH32RV_SU_MSOS_LEN - 10, 0,
-                                          8, 0, 2, 0, 0, 0, CH32RV_SU_MSOS_LEN - 18, 0,
-                                          20, 0, 3, 0, 'W', 'I', 'N', 'U', 'S', 'B'};
+/* SET_HEADER (Windows 8.1), the configuration's subset, the function's (its first interface, byte 22: dfu_itf), its
+ * revision (2: Windows reads the set again when it changes), its compatible ID and the head of its registry property
+ * (REG_MULTI_SZ, a 42-byte name). The rest is msos_tail widened to UTF-16LE: the name, the data's length (80: 'P'
+ * widened) and CH32RV_USB_DFU_RUNTIME_GUID with two NULs. */
+const uint8_t msos[CH32RV_SU_MSOS_HEAD] = {10, 0, 0, 0, 0, 0, 3, 6, CH32RV_SU_MSOS_LEN, 0,
+                                           8, 0, 1, 0, 0, 0, CH32RV_SU_MSOS_LEN - 10, 0,
+                                           8, 0, 2, 0, 0, 0, CH32RV_SU_MSOS_LEN - 18, 0,
+                                           6, 0, 8, 0, 2, 0,
+                                           20, 0, 3, 0, 'W', 'I', 'N', 'U', 'S', 'B', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                           132, 0, 4, 0, 7, 0, 42, 0};
+const char msos_tail[] = "DeviceInterfaceGUIDs\0P" CH32RV_USB_DFU_RUNTIME_GUID "\0";
+static_assert(sizeof msos_tail * 2 == CH32RV_SU_MSOS_LEN - CH32RV_SU_MSOS_HEAD, "the set's tail");
 /* Runtime mode: WILL_DETACH (the device leaves by itself), detach timeout 1000 ms, DFU 1.1; no download claimed -
  * what comes next is the board's HID bootloader. */
 const uint8_t dfu_desc[18] = {9, 4, 0, 0, 0, 0xfe, 1, 1, CH32RV_SU_DFU_STRING,
@@ -328,7 +335,11 @@ __attribute__((noinline)) uint8_t desc_byte(uint16_t k)
         return k & 1u ? 0 : ctl_p[(k - 2u) >> 1];
     }
     if (ctl_src == SRC_MSOS) {
-        return k == 22 ? dfu_itf : msos[k];
+        if (k < CH32RV_SU_MSOS_HEAD) {
+            return k == 22 ? dfu_itf : msos[k];
+        }
+        k = (uint16_t)(k - CH32RV_SU_MSOS_HEAD);
+        return k & 1u ? 0 : (uint8_t)msos_tail[k >> 1];
     }
     const CH32RVSoftUsbDeviceConfig &c = CH32RVSoftUsbCore::config();
     if (k == 2 && dfu_itf != 0xff) {

@@ -230,7 +230,8 @@ static bool beacon_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDesc
 
 - **`CH32RVUsbFunctionType`** (one constant): the descriptor writer, the number of interfaces, how many of the class
   one device takes, the `CH32RVUsbDeviceConfig` field that overrides its name (nullptr for none), and WinUSB (1 the
-  compatible ID alone, 2 with DeviceInterfaceGUIDs too).
+  compatible ID alone, 2 with the device's DeviceInterfaceGUIDs too, 3 with the DFU runtime's,
+  `CH32RV_USB_DFU_RUNTIME_GUID`).
 - **The descriptor writer** writes the same bytes every time it is asked. Interface numbers start at `itf`, endpoint
   numbers are taken from `*ep` (advancing it), and `speed` gives the form (bulk 64 / 512 / 1024). Write with the
   `CH32RVUsbDescriptorWriter`'s `bytes()` / `put()` and `u8()` / `u16()` / `u24()` / `u32()`; for a periodic

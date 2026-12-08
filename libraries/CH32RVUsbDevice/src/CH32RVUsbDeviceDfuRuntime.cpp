@@ -9,10 +9,10 @@
  * the flash, and resets once the download is complete. It is not
  * manifestation tolerant: the reset runs the new image.
  *
- * Windows has no in-box driver for a DFU interface; dfu-util (libusb) needs
- * WinUSB on it, which the Microsoft OS 2.0 set names
- * (CH32RVUsbDevicePlatform.cpp: compatible ID only, no DeviceInterfaceGUIDs -
- * libusb opens a WinUSB device without one). */
+ * Windows has no in-box driver for a DFU interface; dfu-util (libusb) and
+ * ch32rv need WinUSB on it, which the Microsoft OS 2.0 set names
+ * (CH32RVUsbDevicePlatform.cpp), with CH32RV_USB_DFU_RUNTIME_GUID as its
+ * DeviceInterfaceGUIDs: ch32rv (nusb) finds the interface by it. */
 #include "internal/CH32RVUsbDeviceInternal.h"
 
 #include <ch32rv_flash.h>
@@ -73,7 +73,7 @@ static bool dfu_rt_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDesc
 }
 
 static const CH32RVUsbFunctionType dfu_rt_type = {dfu_rt_descriptor, 1, 1,
-                                                  &CH32RVUsbDeviceConfig::dfuRuntimeName, 1};
+                                                  &CH32RVUsbDeviceConfig::dfuRuntimeName, 3};
 
 static CH32RVUsbDeviceDfuRuntime *dfu;
 
