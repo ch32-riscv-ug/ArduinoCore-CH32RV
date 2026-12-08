@@ -211,6 +211,12 @@
     `getFreeSketchSpace()`。`CH32RV_FLASH_SIZE`（= upload.maximum_size）は FS の設定（FSConfig.h、64 KB 以下で小さく）が見る。
     RAM はスタックを RAM の終わりに置くので、ANY は最小のまま（flash とは違う）。
   - 区画を使うのは、例 FlashSettings・FlashSettingsTwoBanks・試験の flash と、ブートローダーの例 4 本（控えの置き場）。
+  - ユーザーの見方（2026-12-08）: `CH32RV_FLASH_STORE` 自体が要らず、それを前提にした今の作りがおかしい。前提にして積んだもの:
+    リンカ 3 本の区画と収まらないときの ASSERT、ch32rv の区画の退避・書き戻しと platform.txt の keep-store・Erase Flash の表示、
+    Update の一時置き場（区画の手前まで）、例 6 本と試験、文書（flash-store・public-api・upload-routes・usb・troubleshooting・
+    Update の README・generate.py・peripheral_matrix.py）。`CH32RV_FLASH_FAR_STORE` も同じ扱い。`CH32RV_FLASH_FAR_CONST`（遅い
+    領域に定数を置く、イメージの一部）は別物。外すなら考えること: 場所を利用者が決めると、Update の一時置き場が利用者のデータを
+    上書きしうる（ESP32 はパーティションの表で分ける。`Update.begin()` に使ってよい範囲を渡すなど）。
   - FLACAP（ESIG）のベンチの読み（selfsys の `getFlashChipSize()`）: V003 16K・V006K8U6 62K・X035 62K・L103 64K・V103 64K・
     V203C8T6 64K・M030 16K・V205RCT6 256K・H417 960K は型番どおり。V203RBT6 160K・V208WBU6 160K・V307VCT6 288K・V407WEU6 576K は
     zero-wait の分け方で選べる最大の値に見える（既定のメニューで動いた後。未確認）。X315MCU6 は 0xE339 KiB（署名が無い）、
