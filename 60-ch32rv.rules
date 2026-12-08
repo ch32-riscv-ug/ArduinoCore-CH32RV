@@ -29,6 +29,13 @@ KERNEL=="hidraw*", SUBSYSTEM=="hidraw", PROGRAM="/bin/sh -c 'od -An -tx1 -v /sys
 # matched by its report descriptor - the top-level collection Usage Page Generic Desktop, Usage
 # 0xff (05 01 09 ff a1 01) holding report ID 0xaa (85 aa).
 KERNEL=="hidraw*", SUBSYSTEM=="hidraw", PROGRAM="/bin/sh -c 'od -An -tx1 -v /sys%p/device/report_descriptor | tr -dc 0-9a-f | grep -o -e 050109ffa101 -e 85aa | sort -u | wc -l | grep -qx 2'", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+# A running CH32RV application under any VID:PID (a sketch picks its own): the USB node of a device
+# whose DFU 1.1 run-time interface (class fe) is named CH32RV (ArduinoCore-CH32RV's CH32RVUsbDevice
+# and CH32RVSoftUsbDevice), for the DFU_DETACH that `isp flash` and `boot hid flash` send to bring
+# up its bootloader. Only that name: the DFU run-time class alone is found on other vendors'
+# devices too (keyboards, docks, security keys), whose raw USB must not be handed out. The
+# interfaces exist from the device's `bind` event on (not yet at `add`), hence ACTION!="remove".
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ACTION!="remove", PROGRAM="/bin/sh -c 'for i in /sys%p/*:*; do grep -qx CH32RV $$i/interface && grep -qx fe $$i/bInterfaceClass && exit 0; done; exit 1'", MODE="0660", GROUP="plugdev", TAG+="uaccess"
 # OEP probes (oep-transports §3): the project's USB ID 1209:4F45. The USB node carries the vendor bulk
 # pair; hidraw carries the OEP HID.
 SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="4f45", MODE="0660", GROUP="plugdev", TAG+="uaccess"

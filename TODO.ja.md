@@ -336,7 +336,7 @@
         RAM +16 B。V006（Keyboard だけ、SerialSoftUSB + Keyboard を含む）・8-1 で DETACH → ブートローダー 0.4〜0.6 秒、
         ベンチの softusb 系 7 ケースと hid が通る。HID の report にベンダーの collection を足す案は、report ID を 1 つ使うと
         全部の report に要るので採らなかった。SerialSoftUSB の CMD `B` はユーザーの指示で互換を考えずに削除。
-      - [ ] [ch32rv] の DFU の経路（2026-12-08 依頼、[ch32rv] が実装して V006 で確認中）: ソフト USB の板を ch32rv-hid の口
+      - [x] [ch32rv] の DFU の経路（2026-12-08 依頼。ch32rv 0.53.0 で入り、同梱した。V006・8-1 で discovery・書き込み・monitor を確認）: ソフト USB の板を ch32rv-hid の口
         1 つにまとめ、boot hid flash が DFU_DETACH で入れる。入るまでリリースしない。入ったら同梱を上げ、ベンチに
         DFU_DETACH からの書き込みの case を足す。
       - [ ] `ch32rv monitor --source hid --port ch32rv-hid://3-3.3.3.2` が「no HID device」で開けないことがあった（/dev/hidraw14 を
