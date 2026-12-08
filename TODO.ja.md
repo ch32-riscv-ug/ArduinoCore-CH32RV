@@ -199,25 +199,26 @@
 
 ## 要望（2026-11-30 ユーザー）
 
-- [ ] **ANY の flash の大きさと「flash の終わり」の決め方（2026-12-08 ユーザー、調査だけ。どうするかは未定）。** ANY を系列の最大に
-  できないかの問い。今は「flash の終わり」をリンクで決めている所が 3 つある: 保存の領域（`.ch32rv_store` を LENGTH(FLASH) の
-  終わりに置く）、Update の一時置き場（`ch32rv_flash_size()` = `_ch32rv_flash_length`、ch32rv_flash_install.c）、
-  `getFreeSketchSpace()`。ほかに `CH32RV_FLASH_SIZE`（= upload.maximum_size）を FS の設定（FSConfig.h、64 KB 以下で小さく）が見る。
-  RAM はスタックを RAM の終わりに置くので、ANY を最大にはできない（flash とは違う）。
-  - 保存の領域を使うのは、例 FlashSettings・FlashSettingsTwoBanks・試験の flash と、ブートローダーの例 4 本（控えの置き場）だけ。
-    ユーザーは「保存の領域は今は仕様に無い」認識。docs/public-api.ja.md は `CH32RV_FLASH_STORE()` を公開の API に挙げている（要確認）。
-  - FLACAP（ESIG、全系列の RM にある。M030 だけ 0x1FFFF3A0）のベンチの読み（selfsys の `getFlashChipSize()`）:
-    V003 16K・V006K8U6 62K・X035 62K・L103 64K・V103 64K・V203C8T6 64K・M030 16K・V205RCT6 256K・H417 960K は型番どおり。
-    V203RBT6 160K・V208WBU6 160K・V307VCT6 288K・V407WEU6 576K は、どれも zero-wait の分け方で選べる最大の値で、既定の
-    メニュー（V307 は 256K・V407 は 512K）のまま動いた後の読み。分け方の設定ではなく、選べる最大を返すように見える（未確認。
-    device-data の worklist にも V407 の FLACAP 576K と USER の食い違いがある）。X315MCU6 は 0xE339 KiB（消去値。署名が
-    書かれていない）で使えない。M030G8R7 は 16K（資料は 64K、device-data で未解決）。
-  - ほかのコア: STM32duino の EEPROM は、ページ式の系列で `LL_GetFlashSize()`（石の flash の大きさのレジスタ）を実行時に読み、
-    最後のページに置く。arduino-pico はボードの flash のメニューからリンクで決める（ANY に当たるものが無い）。
+- [ ] **ANY の flash の大きさと内蔵フラッシュの raw の前提（2026-12-08 ユーザー、調査だけ。どうするかは未定）。**
+  - ユーザーの前提: 保存の機能は持たず、raw のアクセスだけを出す。どこを使うかは利用者が決める。書き込みのツールは「イメージの分だけ
+    書き換え、その先は残す」だけ（イメージの終わりは書き込むファイルの中身で分かるので、保存の区画の番地は要らない）。
+  - 今のずれ: コアの `CH32RV_FLASH_STORE`（リンカが LENGTH(FLASH) の終わりに `.ch32rv_store` を置く。2026-10-28 の PERSIST-01 の
+    「出すもの」の表の「領域の確保（リンカの区画、M13）」から入れた）と、ch32rv がその番地を読んで、スタブの経路（全体を消す方が
+    速い。V307 の 97 KB で全体 4.2 秒、ページごと 30 秒）で区画だけ退避・書き戻す作り。ANY を最大にできない理由はこの区画だった。
+    前提どおりなら、スタブの経路でイメージの分だけを速く消す方法は ch32rv の中の話になる。
+  - ほかに「flash の終わり」をリンクで決めている所: Update の一時置き場（`ch32rv_flash_size()` = `_ch32rv_flash_length`、
+    ch32rv_flash_install.c。使う人向けの機能なので、石の本当の大きさで決めるか、受け取る前に断るかが要る）と
+    `getFreeSketchSpace()`。`CH32RV_FLASH_SIZE`（= upload.maximum_size）は FS の設定（FSConfig.h、64 KB 以下で小さく）が見る。
+    RAM はスタックを RAM の終わりに置くので、ANY は最小のまま（flash とは違う）。
+  - 区画を使うのは、例 FlashSettings・FlashSettingsTwoBanks・試験の flash と、ブートローダーの例 4 本（控えの置き場）。
+  - FLACAP（ESIG）のベンチの読み（selfsys の `getFlashChipSize()`）: V003 16K・V006K8U6 62K・X035 62K・L103 64K・V103 64K・
+    V203C8T6 64K・M030 16K・V205RCT6 256K・H417 960K は型番どおり。V203RBT6 160K・V208WBU6 160K・V307VCT6 288K・V407WEU6 576K は
+    zero-wait の分け方で選べる最大の値に見える（既定のメニューで動いた後。未確認）。X315MCU6 は 0xE339 KiB（署名が無い）、
+    M030G8R7 は 16K（資料は 64K、device-data で未解決）。
+  - ほかのコア: STM32duino の EEPROM は `LL_GetFlashSize()` を実行時に読み最後のページに置く。arduino-pico はボードの flash の
+    メニューからリンクで決める。
   - ch32rv（0.53.0、[ch32rv] の回答）: コードの大きさは WCH-Link・OEP・HID で石の flash と比べて断る（ISP は X035 だけ、DFU は無し）。
-    保存の領域と RAM の側は、どの経路でも比べない。keep-store は、石の外の保存の領域を退避・書き戻そうとする（未測）。
-  - 実行時に石の大きさから決める形（A）にするなら、確かめること: 分け方の系列で FLACAP が何を表すか（オプションバイトと突き合わせ）、
-    X315・M030 のように FLACAP が当てにならない石の扱い、ch32rv の keep-store が番地でなく「石の最後の N バイト」を守る形、費用。
+    保存の区画と RAM の側は比べない。
 
 - [ ] ライブラリのログの残り（黙って false / 0 を返して戻る所）: 内部の部品の関数（端子ごとの試し、制御要求の答え、送り待ち）は、公開の
   入口がまとめて理由を出すので入れていない。公開の関数で足りない所が見つかったら足す。済（2026-12-01）: コアの周辺、同梱の全ライブラリの
