@@ -35,6 +35,7 @@ void ch32rv_su_bus_reset(void)
     ch32rv_su_st.ep_in[0] = nullptr;
     ch32rv_su_st.ep_in[1] = nullptr;
     ch32rv_su_st.ep_tog = 0;
+    ch32rv_su_st.naddr = 0;
     ch32rv_su_st.resets++;
 }
 }
@@ -448,6 +449,7 @@ void handle_setup(const uint8_t *s)
         reboot_to_bootloader();                    /* the request's status ACK was lost: the host has moved on */
     }
     pending_addr = 0;
+    ch32rv_su_st.naddr = 0;                        /* a SETUP to the old address: the status did not get through */
     ctl_iface = nullptr;                           /* a new request: an older one's data stage is over */
     if ((type & 0x7f) == 0x21) {                   /* a class request to an interface: first, the host polls with them */
         if (CH32RVSoftUsbDeviceFunction *i = CH32RVSoftUsbCore::interface(s[4])) {
@@ -485,6 +487,7 @@ void handle_setup(const uint8_t *s)
         }
     } else if (type == 0x00 && req == 5) {
         pending_addr = (uint8_t)(value & 0x7f);
+        ch32rv_su_st.naddr = pending_addr;
         return ep0_begin(true);
     } else if (type == 0x00 && req == 9) {
         configuration = (uint8_t)value;
@@ -579,6 +582,7 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
         if (ctl_status_only && !ctl_more) {
             if (pending_addr) {
                 st.addr = pending_addr;
+                st.naddr = 0;
                 pending_addr = 0;
             }
             if (boot_request) {

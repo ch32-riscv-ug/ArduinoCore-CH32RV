@@ -55,6 +55,7 @@
     .equ ST_DRAW, 44
     .equ ST_TEOP, 60
     .equ ST_NKA, 64
+    .equ ST_NADDR, 66               /* SET_ADDRESS's address, its status's ACK awaited: a token to it is taken as ours */
     .equ ST_RING, 68                /* RING_N slots of 20: raw[4] words, bits (16), the SETUP's number (8) */
     .equ RING_N, CH32RV_SOFTUSB_OUT_SLOTS
     /* the pins, set by begin(): GPIO port base (CFGLR; INDR at +8, BSHR at +0x10), INDR masks, BSHR words, CFGLR */
@@ -297,8 +298,15 @@ istok:                              /* address in bits 8..14, endpoint in 15..18
     andi    t2, t2, 0x7f
     lbu     a3, ST_ADDR(a5)
     beq     t2, a3, 1f
-
-    sb      zero, ST_EXPECT(a5)     /* another device's: no answer, and its DATA is not ours */
+    /* the address SET_ADDRESS gave, before its status's ACK came: the host had the status (the ACK was lost) and
+     * moved on - take the address now, or the device stays at the old one and answers nothing */
+    lbu     a4, ST_NADDR(a5)
+    beqz    a4, 0f
+    bne     t2, a4, 0f
+    sb      a4, ST_ADDR(a5)
+    sb      zero, ST_NADDR(a5)
+    j       1f
+0:  sb      zero, ST_EXPECT(a5)     /* another device's: no answer, and its DATA is not ours */
     j       ret0
 1:  srli    t1, t1, 15
     andi    t1, t1, 0x0f
@@ -564,7 +572,10 @@ tx_go:
     la      s1, wc_sled
     j       cell
     /* A cell is 32 cycles: the work between two writes is kept to 7 instructions, a 0 and a 1 alike (9 after a sixth
-     * 1). */
+     * 1). A word's end falls through to the next word's load, and that word's first bit falls through again: on V006
+     * the taken branches there made the cell late by its whole slack, and its edge came 8 cycles (a quarter of a
+     * cell) late - a host's receiver refused about a third of DATA packets; the bit in a word pays one taken branch
+     * instead. */
 flip:
     xor     t1, t1, a4            /* a 0: the line flips */
     li      tp, -6
@@ -572,7 +583,11 @@ cell:
     WAITC   wc, 1
     sw      t1, 0(a2)
     addi    t2, t2, 32
-    beq     a5, a3, nextw
+    bne     a5, a3, nbit
+nextw:
+    lw      a5, 0(a0)
+    addi    a0, a0, 4
+    beqz    a5, txeop
 nbit:
     andi    ra, a5, 1
     srli    a5, a5, 1
@@ -581,13 +596,9 @@ nbit:
     bnez    tp, cell
     slli    a5, a5, 1             /* the sixth 1: a 0 into the bits, sent next (the word's 1 above them moves up) */
     j       cell
-nextw:
-    lw      a5, 0(a0)
-    addi    a0, a0, 4
-    bnez    a5, nbit
-    la      t1, ch32rv_su_st
-    lw      t1, ST_MBOTH(t1)
-    slli    t1, t1, 16            /* SE0: both pins reset */
+txeop:
+    srli    t1, a4, 16
+    slli    t1, t1, 16            /* SE0: both pins reset (J ^ K's upper half) */
     /* the EOP on the cells' cycle too: written after a plain wait, the last cell came out 1..5 cycles short and
      * hosts behind a hub refused most packets (2026-12-02) */
     la      s1, we1_sled

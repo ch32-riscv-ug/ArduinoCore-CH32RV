@@ -30,7 +30,9 @@ struct SuState {
     volatile uint32_t raw[4];                                                               // 28
     volatile uint32_t draw[4];                                                              // 44: a SETUP's DATA
     volatile uint32_t teop;                                                                 // 60
-    volatile uint8_t nka, ep_tog, pad[2];   /* ep_tog: bit n, EP n's next DATA is DATA1 (the task's) */  // 64
+    /* ep_tog: bit n, EP n's next DATA is DATA1 (the task's). naddr: SET_ADDRESS's address while its status stage's
+     * ACK is awaited, 0 none - a token to it means the host had the status and its ACK was lost: the handler takes it */
+    volatile uint8_t nka, ep_tog, naddr, pad;                                                // 64
     volatile OutSlot ring[CH32RV_SOFTUSB_OUT_SLOTS];                                        // 68: OUT DATA, in order
     /* the pins (begin()): the GPIO port's base, INDR masks (D-'s is its EXTI line too: the line is the pin's bit),
      * BSHR words, CFGLR fields */
@@ -41,6 +43,7 @@ struct SuState {
 };
 static_assert(offsetof(SuState, rbits) == 16 && offsetof(SuState, lastka) == 20 && offsetof(SuState, raw) == 28 &&
               offsetof(SuState, draw) == 44 && offsetof(SuState, teop) == 60 && offsetof(SuState, nka) == 64 &&
+              offsetof(SuState, naddr) == 66 &&
               offsetof(SuState, ring) == 68 && sizeof(OutSlot) == 20 &&
               offsetof(SuState, port) == 68 + 20 * CH32RV_SOFTUSB_OUT_SLOTS &&
               offsetof(SuState, cfg_in) == offsetof(SuState, port) + 16 &&
