@@ -401,6 +401,16 @@ def test_a_product_board_runs_flashing_and_its_own_cases():
     assert cases["gpio"].startswith("skip: a product board")
 
 
+def test_the_weact_v00x_board_runs_its_software_usb():
+    """The WeAct CH32V00x CoreBoard (V006 on 10-1): flashing and the software-USB cases; the generic boards the rest."""
+    items, caps = place.series_needs()
+    weact = dict(chip="CH32V006F8U6", kind="oep", lines={},
+                 record={"board": place.WEACT_V00X_BOARD, "supply": {"from": "usb"}})
+    cases = place.choose_cases(weact, items, caps)
+    running = sorted(c for c, s in cases.items() if s == "run")
+    assert running == sorted(("runtime",) + place.SOFTUSB_CASES), running
+
+
 def test_a_second_port_of_a_kind_is_a_place_of_its_own():
     """Two ports to the host (or to peers): the first is the place's, the rest run_hardware's <target>-<port>; a place
     that chose a port opens that port's entry."""

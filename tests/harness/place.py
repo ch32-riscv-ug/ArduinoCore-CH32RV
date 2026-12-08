@@ -33,13 +33,20 @@ USB_DEVICE_ONLY_PARTS = ("CH32X035F8U6", "CH32X035F7P6", "CH32X035D8U6", "CH32X0
 USB_HOST_NO_PARTS = USB_DEVICE_ONLY_PARTS + ("CH32V203F6P6", "CH32V203G6U6")
 UIAPDUINO_BOARD = "uiapduino:pro-micro-ch32v003-v1.4"
 WEACT_X035_BOARD = "weact:CH32X035-CoreBoard-V1.0"
+WEACT_V00X_BOARD = "weact:CH32V00xFxUx-CoreBoard-V1.0"   # WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoard
+# Boards whose own USB is the software USB (CH32RVSoftUsbDevice) on PD3 / PD4, plugged into the PC.
+SOFTUSB_BOARDS = (UIAPDUINO_BOARD, WEACT_V00X_BOARD)
+SOFTUSB_CASES = ("softusb", "softusb-hid", "softusb-mouse", "softusb-gamepad", "softusb-consumer", "softusb-system",
+                 "softusb-custom")
 # Product boards whose series a generic board also covers (the record's board): their pads are the board's
 # (UIAPduino's PD3 / PD4 are its USB), so the bench runs only the flashing and the board's own cases there; the
 # generic peripheral cases are the generic boards' (v003f4p6 for V003) - the user, 2026-11-19. Not for a series with
 # no official board, whose product board is all the bench has (V407 / V467: VCC-GND's YD-WCHV4x7; M030: the motor
 # board, which keeps its pads by its gpio-drive defect instead): those run every case as any board does.
-PRODUCT_BOARD_CASES = {UIAPDUINO_BOARD: ("runtime", "hid", "softusb", "softusb-hid", "softusb-mouse", "softusb-gamepad",
-                                         "softusb-consumer", "softusb-system", "softusb-custom"),
+PRODUCT_BOARD_CASES = {UIAPDUINO_BOARD: ("runtime", "hid") + SOFTUSB_CASES,
+                       # The WeAct CH32V00x CoreBoards (the V006 one on 10-1): their software USB; the generic V003 / V006
+                       # boards run the rest.
+                       WEACT_V00X_BOARD: ("runtime",) + SOFTUSB_CASES,
                        # The WeAct X035 F8U6 (x035f8u6-abcd): the core's upload path through the board's own USB - the
                        # generic X035 boards run the rest (the user, 2026-11-27).
                        WEACT_X035_BOARD: ("runtime", "usb", "usb-upload")}
@@ -452,10 +459,10 @@ def choose_cases(place, items=None, caps=None):
                     else "skip: the record's supply is not {from: probe}" if oep else "skip: not on an OEP port")
     out["hid"] = ("run" if core.get("board") == UIAPDUINO_BOARD and oep and place["lines"].get("nrst") is not None
                   else "skip: not a UIAPduino board with an nrst line")
-    # SerialSoftUSB: the UIAPduino's own USB (PD3 / PD4) to the PC, flashed over SWIO.
-    out["softusb"] = ("run" if core.get("board") == UIAPDUINO_BOARD and oep else "skip: not a UIAPduino board on an OEP port")
-    for case in ("softusb-hid", "softusb-mouse", "softusb-gamepad", "softusb-consumer", "softusb-system", "softusb-custom"):
-        out[case] = out["softusb"]
+    # CH32RVSoftUsbDevice: the board's own USB (PD3 / PD4) to the PC, flashed over SWIO.
+    for case in SOFTUSB_CASES:
+        out[case] = ("run" if core.get("board") in SOFTUSB_BOARDS and oep
+                     else "skip: not a software-USB board (UIAPduino, WeAct CH32V00x) on an OEP port")
     for defect in core.get("defects", []):
         for feature in defect.get("lose", []):
             for case in FEATURE_CASES.get(feature, ()):

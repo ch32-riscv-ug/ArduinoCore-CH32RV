@@ -311,7 +311,13 @@
       - [ ] WeAct V003 のボタン版（上流の bootloader/ に BTN PD7・SOFT_REBOOT、TIMEOUT_PWR 0 で 1916 / 1916 B）: 8-1 では CMD B の後
         ブートローダーに入ってすぐアプリへ戻った（-32 の列挙の失敗を挟む。8-1 は NRST 有効・D- のプルアップ固定で条件が違う）。WeAct の
         V003 板が無いので詰められず、像は置かずに上流そのままを使う。像と差分は scratchpad の ext/rv003usb/weact_v003。
-      - [ ] ベンチ: V006 の台でも softusb / softusb-hid の試験が走るよう、place.py に WeAct の板（台帳の board 名）を足す。
+      - [x] ベンチ: V006 の台でも softusb / softusb-hid の試験が走るよう、place.py に WeAct の板（台帳の board 名）を足す。
+        → 2026-12-08: 記録 weact:CH32V00xFxUx-CoreBoard-V1.0（[oep] と合わせた、part CH32V006F8U6）。試験のスケッチは PD5 で D- を
+        プルアップし、USB のシリアル番号をビルド ID にして試験がそれで DUT を選ぶ（8-1 と同時に流しても取り違えない）。V006 で
+        runtime と softusb の 7 ケースが PASS。
+      - [ ] V006 のソフト USB の受信が V003 より弱い: softusb の echo が 1179・1303 B/s で転送の失敗 20・25 回（V003 は約 1800 B/s・
+        0〜4 回）。0xFF・0x7F の 64 B の SET も V006 で失敗が多め（300 回中 2〜4、V003 は 0〜2）。V00x の受信のループ（RAM・クロック・
+        GPIO の読み方の違い）を、WireSkein の USB の解読で崩れる所を見て詰める。
         10-2 の口の電源を切っても、Pico の線からの回り込みで V006 が POR にならないことがある（アプリが止まった状態で残った）。
     - 作らないと決めた: 報告 ID でまとめる共有の HID インターフェース（CH32RVUsbDevice の既定の形）は、報告 ID の 1 バイトで
       キーボードが 9 バイトになり低速の 1 パケットに入らない。NKRO は 29 バイト。`HidVendor` は SerialSoftUSB が同じ役。

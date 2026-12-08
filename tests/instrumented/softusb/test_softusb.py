@@ -14,6 +14,8 @@ import pytest
 usb_core = pytest.importorskip("usb.core")
 
 ECHO_BYTES = 8000
+# The sketch's USB serial number: this build's id (another software-USB board on the bench has its own).
+SERIAL = os.environ.get("CH32_TEST_BUILD_ID", "0001")
 
 
 def _crc16(data):
@@ -29,7 +31,7 @@ def _find(deadline):
     while time.monotonic() < deadline:
         for dev in usb_core.find(find_all=True):
             try:
-                if dev.product == "softusb-test":
+                if dev.product == "softusb-test" and dev.serial_number == SERIAL:
                     return dev
             except (usb_core.USBError, ValueError):
                 pass
@@ -67,7 +69,7 @@ def test_softusb_echo(dut, record_property):
     dev = _find(time.monotonic() + 15)
     assert dev is not None, "no USB device named softusb-test came within 15 s"
     # The sketch's CH32RVSoftUsbDeviceConfig: its strings made from ASCII, the default manufacturer.
-    assert (dev.manufacturer, dev.serial_number) == ("ch32-riscv-ug", "0001")
+    assert dev.manufacturer == "ch32-riscv-ug"
     detached = dev.is_kernel_driver_active(0)
     if detached:
         dev.detach_kernel_driver(0)

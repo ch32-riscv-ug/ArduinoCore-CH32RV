@@ -7,6 +7,7 @@ all the time as the kernel's driver would. Over the serial it asks for the class
 arrive (the interrupt IN, its data toggle), then the class requests: SET_REPORT(output) (a keyboard's LEDs),
 GET_REPORT(input), SET_PROTOCOL / GET_PROTOCOL (a boot mouse's 3-byte reports).
 """
+import os
 import threading
 import time
 
@@ -14,6 +15,9 @@ import pytest
 
 usb_core = pytest.importorskip("usb.core")
 usb_util = pytest.importorskip("usb.util")
+
+# The sketch's USB serial number: this build's id (another software-USB board on the bench has its own).
+SERIAL = os.environ.get("CH32_TEST_BUILD_ID", "0001")
 
 
 def _crc16(data):
@@ -29,7 +33,8 @@ def _find(deadline):
     while time.monotonic() < deadline:
         for dev in usb_core.find(find_all=True):
             try:
-                if dev.product == "softusb-test" and dev.get_active_configuration().bNumInterfaces == 2:
+                if (dev.product == "softusb-test" and dev.serial_number == SERIAL
+                        and dev.get_active_configuration().bNumInterfaces == 2):
                     return dev
             except (usb_core.USBError, ValueError):
                 pass
