@@ -55,5 +55,5 @@ The LED flashes twice, briefly, then pauses, once a second. Open the serial moni
 
 - [The sketch](WeActCH32V00xCoreBoard.ino)
 - [CH32RVSoftUsbDevice](../../../../CH32RVSoftUsbDevice/README.md)
-- [rv003usb's bootloaders](../../../../../bootloaders/rv003usb/README.md)
+- [USB bootloaders](../../../../../bootloaders/README.md) (how the images differ, putting one in)
 - [Basic examples: setup and list](../../README.md)

@@ -5,7 +5,7 @@
 Rewrite a software-USB board's HID bootloader (its BOOT area) from the chip itself. On a board with a USB bootloader
 in place it swaps it from the board alone, with no debug probe; the first time, upload this sketch with a debug probe.
 It writes the images of [bootloaders/uiapduino](../../../../bootloaders/uiapduino/README.md) and
-[bootloaders/rv003usb](../../../../bootloaders/rv003usb/README.md); a build carries its chip's only.
+[bootloaders/rv003usb](../../../../bootloaders/rv003usb/README.md); a build carries its chip's only. How the images differ and which to choose: [USB bootloaders](../../../../bootloaders/README.md).
 
 | `IMAGE` | Chip | What |
 |---|---|---|

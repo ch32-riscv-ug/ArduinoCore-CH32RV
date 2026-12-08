@@ -53,5 +53,5 @@ LED が、短く 2 回光ってから休む、を 1 秒ごとに繰り返しま�
 
 - [スケッチ](WeActCH32V00xCoreBoard.ino)
 - [CH32RVSoftUsbDevice](../../../../CH32RVSoftUsbDevice/README.ja.md)
-- [rv003usb のブートローダー](../../../../../bootloaders/rv003usb/README.ja.md)
+- [USB のブートローダー](../../../../../bootloaders/README.ja.md)（像の違いと入れ方）
 - [基本サンプルの準備と一覧](../../README.ja.md)

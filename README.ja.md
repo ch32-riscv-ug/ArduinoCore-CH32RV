@@ -116,7 +116,7 @@ boards.txt            生成物。手編集禁止
 cores/arduino/        コア本体と ArduinoCore-API の固定コピー
 variants/             pin 定義と linker script。生成物
 libraries/            同梱ライブラリと examples
-bootloaders/          ブートローダーの像（「ブートローダを書き込む」で書くもの。今は UIAPduino）
+bootloaders/          ソフトウェアの USB の板の HID ブートローダーの像（UIAPduino、rv003usb。比べ方は bootloaders/README.ja.md）
 debug/                デバッガの設定（OpenOCD の cfg、SVD）
 tools/generate/       ch32-device-data からの生成
 tools/index/          Board Manager 配布物の生成
@@ -157,6 +157,7 @@ Board Manager の配布物は allowlist 方式で作られます。正確な対�
 | `libraries/Network/src/lwip-src/`、`lwip/`、`netif/`（そのヘッダー） | lwIP 2.2.1 | BSD-3-Clause |
 | `libraries/NetworkClientSecure/src/mbedtls-src/`、`mbedtls/`、`psa/`、`tf-psa-crypto/`（そのヘッダー）、`extras/mbedtls-config-check/` | Mbed TLS 4.1.1 | Apache-2.0 または GPL-2.0-or-later |
 | `libraries/CH32RVUsbHost/src/CH32RVUsbHostCdc.cpp` の USB シリアルチップの手順 | TinyUSB の cdc_host.c（Linux のドライバ由来）を書き直したもの | MIT |
-| `bootloaders/uiapduino/`（UIAPduino のブートローダーの像 3 つとパッチ） | rv003usb 7f78d7b5 の bootloader（ch32fun a8242046）、UIAP が公開した出荷時の V1.41 と変更版（YuukiUmeta-UIAP/rv003usb 7ae2940） | MIT（`LICENSE.rv003usb`） |
+| `bootloaders/uiapduino/`（UIAPduino のブートローダーの像 3 つとパッチ） | UIAP の rv003usb のフォーク（YuukiUmeta-UIAP/rv003usb 7ae2940）: 出荷時の V1.41、変更版、それにパッチを当てた softreboot | MIT（`LICENSE.rv003usb`） |
+| `bootloaders/rv003usb/`（rv003usb のブートローダーの像 3 つとパッチ） | rv003usb 7f78d7b5 の bootloader / bootloader_v006（ch32fun a8242046） | MIT（`LICENSE.rv003usb`） |
 
 固定 revision とファイル hash は `vendor/*.lock.toml` に記録し、検証ツールで一致を確認します。

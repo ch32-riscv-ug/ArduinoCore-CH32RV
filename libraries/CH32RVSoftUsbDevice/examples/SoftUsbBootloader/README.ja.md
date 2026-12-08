@@ -5,7 +5,7 @@
 ソフトウェアの USB の板の HID ブートローダー（BOOT 領域）を、石の上で書き換えます。USB のブートローダーがすでに入っている板
 なら、デバッグプローブなしで基板だけで入れ替えられます。初めて入れるときは、このスケッチをデバッグプローブで書き込みます。
 入れられるのは [bootloaders/uiapduino](../../../../bootloaders/uiapduino/README.ja.md) と
-[bootloaders/rv003usb](../../../../bootloaders/rv003usb/README.ja.md) の像で、ビルドする石のものだけがスケッチに入ります。
+[bootloaders/rv003usb](../../../../bootloaders/rv003usb/README.ja.md) の像で、ビルドする石のものだけがスケッチに入ります。像の違いと選び方は [USB のブートローダー](../../../../bootloaders/README.ja.md) にあります。
 
 | `IMAGE` | 石 | もの |
 |---|---|---|

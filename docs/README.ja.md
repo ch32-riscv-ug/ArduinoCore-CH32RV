@@ -22,6 +22,7 @@
 | [logging.ja.md](logging.ja.md) | `log_e` 〜 `log_v` と Core Debug Level、出力先 |
 | [debugger.ja.md](debugger.ja.md) | `arduino-cli debug` と IDE 2 のデバッガ（同梱の ch32rv が GDB サーバー） |
 | [uiapduino-hid-upload.ja.md](uiapduino-hid-upload.ja.md) | UIAPduino の HID 書き込みと復旧 |
+| [../bootloaders/README.ja.md](../bootloaders/README.ja.md) | ソフトウェアの USB の板の HID ブートローダー: 像の違い、ボタンなしの書き込み、入れ方 |
 | [small-sketch.ja.md](small-sketch.ja.md) | スケッチを小さくする: メニュー・出力の経路・書き方の効き目（測った値） |
 | [flash-size.ja.md](flash-size.ja.md) | flash 使用量の調査と削減 |
 | [printf-float.ja.md](printf-float.ja.md) | printf の系統と浮動小数の表示。Floating Point と parseFloat のメニューの選択肢と費用、C との違い、strftime() などの時刻の関数 |

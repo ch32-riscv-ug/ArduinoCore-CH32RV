@@ -23,7 +23,8 @@ IDE port と経路の対応、discovery の設計は [oep-workflow.ja.md](oep-wo
 デバッグ線の経路でも、アプリが SWIO を GPIO にした場合（`pinV32_DisconnectDebug()`）や深い sleep 中は接続できません。
 その場合の復旧は、LinkE の power-off erase か、NRST を配線した OEP の口での `recover --method nrst` です。
 アプリから書き込みモードへ自動で入れるのは、USB を持つ系列の factory USB ISP（DFU_DETACH / 1200bps touch）、H41x の DFU、
-ソフトウェアの USB の HID bootloader（DFU_DETACH）です。どれもアプリの DFU runtime（名前 `CH32RV`）が受けます。
+ソフトウェアの USB の HID bootloader（DFU_DETACH）です。どれもアプリの DFU runtime（名前 `CH32RV`）が受けます。HID bootloader の
+像ごとの違いは [USB のブートローダー](../bootloaders/README.ja.md) にあります。
 
 ## デバッグ線
 

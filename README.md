@@ -122,7 +122,7 @@ boards.txt            generated; do not edit
 cores/arduino/        core and pinned ArduinoCore-API snapshot
 variants/             generated pin definitions and linker scripts
 libraries/            bundled libraries and examples
-bootloaders/          bootloader images (what Burn Bootloader writes; the UIAPduino's for now)
+bootloaders/          HID bootloader images for software-USB boards (the UIAPduino's, rv003usb's; compared in bootloaders/README.md)
 debug/                debugger settings (OpenOCD cfg, SVD)
 tools/generate/       generation from ch32-device-data
 tools/index/          Board Manager release generation
@@ -163,6 +163,7 @@ Third-party material retains its own license.
 | `libraries/Network/src/lwip-src/`, `lwip/`, `netif/` (its headers) | lwIP 2.2.1 | BSD-3-Clause |
 | `libraries/NetworkClientSecure/src/mbedtls-src/`, `mbedtls/`, `psa/`, `tf-psa-crypto/` (its headers), `extras/mbedtls-config-check/` | Mbed TLS 4.1.1 | Apache-2.0 or GPL-2.0-or-later |
 | USB serial chip sequences in `libraries/CH32RVUsbHost/src/CH32RVUsbHostCdc.cpp` | rewritten from TinyUSB's cdc_host.c (after the Linux drivers) | MIT |
-| `bootloaders/uiapduino/` (three UIAPduino bootloader images and a patch) | rv003usb 7f78d7b5's bootloader with ch32fun a8242046; UIAP's published factory V1.41 and its modified build (YuukiUmeta-UIAP/rv003usb 7ae2940) | MIT (`LICENSE.rv003usb`) |
+| `bootloaders/uiapduino/` (three UIAPduino bootloader images and a patch) | UIAP's fork of rv003usb (YuukiUmeta-UIAP/rv003usb 7ae2940): the factory V1.41, its modified build, and softreboot built from it with a patch | MIT (`LICENSE.rv003usb`) |
+| `bootloaders/rv003usb/` (three rv003usb bootloader images and a patch) | rv003usb 7f78d7b5's bootloader / bootloader_v006 (ch32fun a8242046) | MIT (`LICENSE.rv003usb`) |
 
 Pinned revisions and file hashes are recorded in `vendor/*.lock.toml` and checked by the vendor tools.

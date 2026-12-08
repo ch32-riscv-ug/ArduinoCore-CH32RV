@@ -106,7 +106,7 @@ DFU runtime). A host's DFU_DETACH to it is answered, then D- is held low about 1
 BOOT area with 0xB007B007 left at 0x20000780 (bootloaders that stay on the application's request:
 [the UIAPduino's softreboot](../../bootloaders/uiapduino/README.md), [rv003usb's](../../bootloaders/rv003usb/README.md)).
 An upload to the IDE's `ch32rv-hid://` port has ch32rv send it, then write to the bootloader that shows up at the same
-position. It works whatever the sketch's functions are (a keyboard alone too).
+position (how the bootloaders differ: [USB bootloaders](../../bootloaders/README.md)). It works whatever the sketch's functions are (a keyboard alone too).
 
 - Windows gets WinUSB on it from Microsoft OS 2.0 descriptors (the device is USB 2.01 and answers the BOS): no driver
   install.

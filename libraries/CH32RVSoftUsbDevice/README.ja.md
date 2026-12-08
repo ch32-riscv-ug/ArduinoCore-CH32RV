@@ -100,7 +100,7 @@ SoftUsbDevice.begin(config);   // SerialSoftUSB を載せていても、こち�
 CH32RVUsbDevice の DFU ランタイムと同じ）。host がこれに DFU_DETACH を送ると、状態の段を返した後、D- を約 10 ms Low に
 してから、0x20000780 に 0xB007B007 を置いて BOOT 領域へ再起動します（アプリの頼みで留まるブートローダー:
 [UIAPduino の softreboot](../../bootloaders/uiapduino/README.ja.md)、[rv003usb のもの](../../bootloaders/rv003usb/README.ja.md)）。
-IDE の `ch32rv-hid://` の口への書き込みは、ch32rv がこれを送ってから、同じ位置に出たブートローダーへ書きます。スケッチの
+IDE の `ch32rv-hid://` の口への書き込みは、ch32rv がこれを送ってから、同じ位置に出たブートローダーへ書きます（ブートローダーごとの違いは [USB のブートローダー](../../bootloaders/README.ja.md)）。スケッチの
 機能に関係なく（キーボードだけでも）効きます。
 
 - Windows には、Microsoft OS 2.0 の記述子で WinUSB を付けます（デバイスは USB 2.01 として BOS を返す）。ドライバーの
