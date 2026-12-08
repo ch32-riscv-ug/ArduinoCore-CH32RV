@@ -691,7 +691,7 @@ test = "softusb"
 scope = "once"
 
 [[item]]
-id = "softusb-upload"      # an upload to the running sketch's ch32rv-hid:// port: DFU_DETACH, the HID bootloader, the sketch back
+id = "softusb-upload"      # an upload to the running sketch's ch32rv-hid:// port: CMD 'B', the HID bootloader, the sketch back
 test = "softusb-upload"
 scope = "once"
 

@@ -51,8 +51,8 @@ sketch without the serial calls `SoftUsbDevice.begin()`.
 - SerialSoftUSB owns the EXTI 7..0 vector. `attachInterrupt()` on another pin of it still works: the USB interrupt hands
   those lines to the core's dispatch when it ends (late by the USB work).
 - The USB ids default to pid.codes' test pair (`1209:0001`). A product names its own with `begin(vid, pid)`.
-- Uploads go through the board's HID bootloader or a debug probe on SWIO. The device carries a DFU runtime interface by
-  default ("Entering the bootloader" below), so the IDE uploads to a sketch running the software USB with no button.
+- Uploads go through the board's HID bootloader or a debug probe on SWIO. The IDE uploads with no button to a sketch
+  running SerialSoftUSB, or one that declares the DFU runtime ("Entering the bootloader" below).
 
 ## API
 
@@ -87,7 +87,6 @@ defaults are CH32RVUsbDevice's `CH32RVUsbDeviceConfig`'s.
 | `product` | the part number (`"CH32V003F4U6"` ...; the series when the Part Number is ANY) |
 | `serialNumber` | none |
 | `maxPowerMilliamps` | 100 |
-| `dfuRuntime` | true (a DFU runtime interface added last; "Entering the bootloader" below) |
 
 ```cpp
 CH32RVSoftUsbDeviceConfig config;
@@ -101,18 +100,35 @@ pointers).
 
 ## Entering the bootloader
 
-`begin()` adds a DFU runtime interface after the declared functions (no endpoint, named `CH32RV`, as CH32RVUsbDevice's
-DFU runtime). A host's DFU_DETACH to it is answered, then D- is held low about 10 ms and the board restarts into the
-BOOT area with 0xB007B007 left at 0x20000780 (bootloaders that stay on the application's request:
+A running sketch restarts into the bootloader on a host's request: D- is held low about 10 ms, then the board restarts
+into the BOOT area with 0xB007B007 left at 0x20000780 (bootloaders that stay on the application's request:
 [the UIAPduino's softreboot](../../bootloaders/uiapduino/README.md), [rv003usb's](../../bootloaders/rv003usb/README.md)).
-An upload to the IDE's `ch32rv-hid://` port has ch32rv send it, then write to the bootloader that shows up at the same
-position (how the bootloaders differ: [USB bootloaders](../../bootloaders/README.md)). It works whatever the sketch's functions are (a keyboard alone too).
+An upload to the IDE's `ch32rv-hid://` port has ch32rv ask, then write to the bootloader that shows up at the same
+position (how the bootloaders differ: [USB bootloaders](../../bootloaders/README.md)). The request comes one of two
+ways:
 
-- Windows gets WinUSB on it from Microsoft OS 2.0 descriptors (the device is USB 2.01 and answers the BOS): no driver
-  install. Its DeviceInterfaceGUIDs is the DFU runtime's GUID (`CH32RV_USB_DFU_RUNTIME_GUID`), by which ch32rv opens
-  the interface.
-- It costs 632 bytes of flash and 16 bytes of RAM on V003. `CH32RVSoftUsbDeviceConfig::dfuRuntime = false` leaves the
-  interface out (the code stays).
+| The sketch | The request | Cost on V003 |
+|---|---|---|
+| Runs SerialSoftUSB | The frame CMD `B` ([HID Serial](../../docs/hid-serial.md)), always there | 228 bytes of flash |
+| Declares `CH32RVSoftUsbDeviceDfuRuntime` | DFU_DETACH to its DFU runtime interface | 936 bytes of flash, 20 bytes of RAM |
+
+The board restarts once the request's status stage is acknowledged (or at the host's next request, if that
+acknowledgement was lost). A sketch with neither, a keyboard alone for one, is uploaded through the bootloader entered
+by hand (the board's BOOT / RESET) or a debug probe.
+
+```cpp
+#include <CH32RVSoftUsbDeviceHid.h>
+#include <CH32RVSoftUsbDeviceDfuRuntime.h>
+
+CH32RVSoftUsbDeviceHidKeyboard keyboard;
+CH32RVSoftUsbDeviceDfuRuntime dfu;   // declared last: the other interfaces keep their numbers
+```
+
+- The DFU runtime is one interface with no endpoint, named `CH32RV` (as CH32RVUsbDevice's DFU runtime). Windows gets
+  WinUSB on it from Microsoft OS 2.0 descriptors (the device is then USB 2.01 and answers the BOS): no driver install.
+  Its DeviceInterfaceGUIDs is the DFU runtime's GUID (`CH32RV_USB_DFU_RUNTIME_GUID`), by which ch32rv opens the
+  interface. Not declared, none of its code is linked.
+- With both, ch32rv sends DFU_DETACH.
 - With a bootloader that does not stay on the application's request (the factory ones), the sketch just starts again.
 
 ## HID classes

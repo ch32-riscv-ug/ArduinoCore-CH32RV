@@ -19,7 +19,7 @@ It speaks with the factory one's protocol, descriptors and strings, and stays:
 
 - after a RESET-pin reset (RCC_RSTSCKR.PINRSTF), as the factory one;
 - when the application asks: the application leaves 0xB007B007 at 0x20000780 and resets into the BOOT area
-  (FLASH_STATR.BOOT_MODE). CH32RVSoftUsbDevice does this on a DFU_DETACH to its DFU runtime.
+  (FLASH_STATR.BOOT_MODE). CH32RVSoftUsbDevice does this on SerialSoftUSB's CMD `B` or a DFU_DETACH to its DFU runtime.
 
 Anything else (power-on, the probe's reset, a watchdog) starts the sketch at once. Once it stays, it goes on to the
 sketch when the upload ends if a host talks to it, or after about 0.5 s with no host.

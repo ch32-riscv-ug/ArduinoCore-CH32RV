@@ -47,8 +47,8 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 - EXTI の 7..0 のベクタを SerialSoftUSB が持ちます。同じベクタのほかの端子の `attachInterrupt()` は、USB の割り込みの終わりに
   コアの配りへ渡すので使えます（USB の処理の分だけ遅れます）。
 - USB の ID は既定で pid.codes の試験用（`1209:0001`）です。製品では自分の ID を `begin(vid, pid)` で渡してください。
-- 書き込みは、板の HID のブートローダーか、SWIO のデバッグプローブです。デバイスは既定で DFU ランタイムのインターフェース
-  （下の「ブートローダーへの移行」）を持つので、ソフトウェアの USB を動かしているスケッチには、IDE がボタンなしで書き込めます。
+- 書き込みは、板の HID のブートローダーか、SWIO のデバッグプローブです。SerialSoftUSB を動かしているスケッチと、DFU
+  ランタイムを宣言したスケッチには、IDE がボタンなしで書き込めます（下の「ブートローダーへの移行」）。
 
 ## API
 
@@ -83,7 +83,6 @@ CH32RVUsbDevice の `CH32RVUsbDeviceConfig` と同じです。
 | `product` | 型番（`"CH32V003F4U6"` など。Part Number が ANY なら系列） |
 | `serialNumber` | なし |
 | `maxPowerMilliamps` | 100 |
-| `dfuRuntime` | true（DFU ランタイムのインターフェースを最後に足す。下の「ブートローダーへの移行」） |
 
 ```cpp
 CH32RVSoftUsbDeviceConfig config;
@@ -96,18 +95,33 @@ SoftUsbDevice.begin(config);   // SerialSoftUSB を載せていても、こち�
 
 ## ブートローダーへの移行
 
-`begin()` は、宣言した機能の後に DFU ランタイムのインターフェースを 1 つ足します（エンドポイントなし、名前は `CH32RV`。
-CH32RVUsbDevice の DFU ランタイムと同じ）。host がこれに DFU_DETACH を送ると、状態の段を返した後、D- を約 10 ms Low に
-してから、0x20000780 に 0xB007B007 を置いて BOOT 領域へ再起動します（アプリの頼みで留まるブートローダー:
+動いているスケッチは、host に頼まれるとブートローダーへ移ります。D- を約 10 ms Low にしてから、0x20000780 に 0xB007B007 を
+置いて BOOT 領域へ再起動します（アプリの頼みで留まるブートローダー:
 [UIAPduino の softreboot](../../bootloaders/uiapduino/README.ja.md)、[rv003usb のもの](../../bootloaders/rv003usb/README.ja.md)）。
-IDE の `ch32rv-hid://` の口への書き込みは、ch32rv がこれを送ってから、同じ位置に出たブートローダーへ書きます（ブートローダーごとの違いは [USB のブートローダー](../../bootloaders/README.ja.md)）。スケッチの
-機能に関係なく（キーボードだけでも）効きます。
+IDE の `ch32rv-hid://` の口への書き込みは、ch32rv が頼んでから、同じ位置に出たブートローダーへ書きます（ブートローダーごとの
+違いは [USB のブートローダー](../../bootloaders/README.ja.md)）。頼み方は 2 つです。
 
-- Windows には、Microsoft OS 2.0 の記述子で WinUSB を付けます（デバイスは USB 2.01 として BOS を返す）。ドライバーの
+| スケッチ | 頼み方 | V003 での費用 |
+|---|---|---|
+| SerialSoftUSB を動かしている | フレームの CMD `B`（[HID Serial](../../docs/hid-serial.ja.md)）。常に入っている | flash 228 バイト |
+| `CH32RVSoftUsbDeviceDfuRuntime` を宣言している | DFU ランタイムのインターフェースへの DFU_DETACH | flash 936 バイト、RAM 20 バイト |
+
+再起動は、頼みの状態の段に host の ACK が来てからです（その ACK が落ちたときは、host の次の要求で）。どちらも無い
+スケッチ（キーボードだけなど）は、手で入れたブートローダー（板の BOOT / RESET）かデバッグプローブで書き込みます。
+
+```cpp
+#include <CH32RVSoftUsbDeviceHid.h>
+#include <CH32RVSoftUsbDeviceDfuRuntime.h>
+
+CH32RVSoftUsbDeviceHidKeyboard keyboard;
+CH32RVSoftUsbDeviceDfuRuntime dfu;   // 最後に宣言する（ほかのインターフェースの番号が変わらない）
+```
+
+- DFU ランタイムは、エンドポイントの無いインターフェース 1 つで、名前は `CH32RV` です（CH32RVUsbDevice の DFU ランタイムと
+  同じ）。Windows には、Microsoft OS 2.0 の記述子で WinUSB を付けます（デバイスは USB 2.01 として BOS を返す）。ドライバーの
   インストールは要りません。`DeviceInterfaceGUIDs` に DFU ランタイムの GUID（`CH32RV_USB_DFU_RUNTIME_GUID`）を載せ、
-  ch32rv はそれでインターフェースを開きます。
-- 費用は V003 で flash 632 バイト、RAM 16 バイト。`CH32RVSoftUsbDeviceConfig::dfuRuntime = false` でインターフェースを
-  外せます（コードは残る）。
+  ch32rv はそれでインターフェースを開きます。宣言しなければ、そのコードはリンクされません。
+- 両方あるときは、ch32rv は DFU_DETACH を送ります。
 - 出荷時のブートローダーのように、アプリの頼みで留まらないものでは、スケッチが起動し直すだけです。
 
 ## HID のクラス

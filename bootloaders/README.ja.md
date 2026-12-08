@@ -29,16 +29,16 @@ UIAPduino は D- のプルアップが固定で、UIAPduino の像はその配�
 | `rv003usb/rv003usb-v006-7f78d7b5.bin` | V006 | rv003usb のものそのまま（ブートローダーの LED は PC0） | 1209:b003 | PD7 を Low にしたままのリセット、アプリの頼み（host が話しかけたら書き込むまで） | ○ | すぐスケッチ |
 | `rv003usb/rv003usb-v006-led-pc4-7f78d7b5.bin` | V006 | 上のものの、LED を PC4 にしたもの | 1209:b003 | 上と同じ | ○ | すぐスケッチ |
 
-**ボタンなしの書き込み**は、ソフトウェアの USB を動かしているスケッチ（[CH32RVSoftUsbDevice](../libraries/CH32RVSoftUsbDevice/README.ja.md)。
-SerialSoftUSB、キーボードなど）が動いているときに効きます。
+**ボタンなしの書き込み**は、SerialSoftUSB を動かしているスケッチか、DFU ランタイムを宣言したスケッチ
+（[CH32RVSoftUsbDevice](../libraries/CH32RVSoftUsbDevice/README.ja.md) の「ブートローダーへの移行」）が動いているときに効きます。
 
 1. IDE で、そのスケッチの `ch32rv-hid://<USB の位置>` の口を選んで書き込みを押す。
-2. ch32rv がスケッチの DFU ランタイム（インターフェース名 `CH32RV`）に DFU_DETACH を送る。
+2. ch32rv がスケッチにブートローダーへ入るよう頼む（DFU ランタイムがあれば DFU_DETACH、無ければ SerialSoftUSB のフレームの CMD `B`）。
 3. スケッチが、ブートローダーへの頼み（0x20000780 の 0xB007B007、RCC_RSTSCKR の印を消す）を置いて、BOOT 領域へソフトリセットする。
 4. 頼みで留まるブートローダーが、同じ USB の位置に出る。ch32rv がそこへ書いて、スケッチを起動する。
 
-出荷時の UIAPduino の像は 3 で留まらないので、スケッチが起動し直すだけになり、ch32rv が RESET を案内します。USB を動かさない
-スケッチが動いているときは、どの像でも手で入ります（上の「手で入るとき」）。
+出荷時の UIAPduino の像は 3 で留まらないので、スケッチが起動し直すだけになり、ch32rv が RESET を案内します。どちらも持たない
+スケッチ（キーボードだけなど）が動いているときは、どの像でも手で入ります（上の「手で入るとき」）。
 
 ## option bytes
 

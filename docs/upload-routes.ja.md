@@ -12,7 +12,7 @@ IDE port と経路の対応、discovery の設計は [OEP を含む開発ワー�
 |---|---|---|---|---|---|---|
 | WCH-Link / WCH-LinkE | 外付け probe、デバッグ線 | ○ 書き込み、reset、起動確認まで | 不要 | 不要（デバッグモジュールが CPU を止める） | 実装済 | 結線済（`serial`、`wchlink://`） |
 | OEP probe | OEP probe、デバッグ線 | ○ ch32rv の RAM loader で書く | 不要 | 不要 | 実装済 | 結線済（`oep://`、probe の serial port） |
-| HID bootloader（UIAPduino の `1209:b803`、rv003usb の `1209:b003`） | USB のみ | UIAPduino の出荷時のものは入るのが手動。softreboot と rv003usb のものは、ソフトウェアの USB を動かすスケッチからは自動 | UIAPduino の出荷時のもの: 必要（RESET を押したまま USB へ接続し、すぐ離す） | UIAPduino の出荷時のもの: 不可（外部 reset の履歴を確認する）。softreboot と rv003usb のもの: 可能（`CH32RVSoftUsbDevice` の DFU_DETACH） | 実装済（`boot hid flash`、CH32V003 / V006） | 結線済（`ch32rv-hid://`） |
+| HID bootloader（UIAPduino の `1209:b803`、rv003usb の `1209:b003`） | USB のみ | UIAPduino の出荷時のものは入るのが手動。softreboot と rv003usb のものは、ソフトウェアの USB を動かすスケッチからは自動 | UIAPduino の出荷時のもの: 必要（RESET を押したまま USB へ接続し、すぐ離す） | UIAPduino の出荷時のもの: 不可（外部 reset の履歴を確認する）。softreboot と rv003usb のもの: 可能（SerialSoftUSB の CMD `B`、または `CH32RVSoftUsbDevice` の DFU runtime の DFU_DETACH） | 実装済（`boot hid flash`、CH32V003 / V006） | 結線済（`ch32rv-hid://`） |
 | factory USB ISP（`4348:55e0`）、BOOT0 ピンで入る系列 | USB | 入るのが手動 | 必要: BOOT0（V103 は BOOT0 / BOOT1） | 不可（BOOT0 は端子） | 実装済（`isp flash`。V103、V20x、V30x、L103 の bootloader。実機は未確認） | 結線済（`ch32rv-isp://` の口） |
 | factory USB ISP、X033 / X035 | USB | ○ 動いているアプリからは自動 | 初回は必要: PC17（USB D+）を High にして電源投入 | 可能: `CH32RVUsbDevice` の DFU_DETACH または 1200bps touch → boot mode 設定 → software reset | 実装済（X035 で実機確認） | 結線済（`ch32rv-app://`、`ch32rv-isp://` の口。`--entry auto`） |
 | factory USB ISP、X305 / X315 | USB | 未確認 | 未確認 | 可能: X033 / X035 と同じ手順を入れてある（実機は未確認） | 未確認 | 結線済（同じ recipe） |
@@ -23,7 +23,8 @@ IDE port と経路の対応、discovery の設計は [OEP を含む開発ワー�
 デバッグ線の経路でも、アプリが SWIO を GPIO にした場合（`pinV32_DisconnectDebug()`）や深い sleep 中は接続できません。
 その場合の復旧は、LinkE の power-off erase か、NRST を配線した OEP の口での `recover --method nrst` です。
 アプリから書き込みモードへ自動で入れるのは、USB を持つ系列の factory USB ISP（DFU_DETACH / 1200bps touch）、H41x の DFU、
-ソフトウェアの USB の HID bootloader（DFU_DETACH）です。どれもアプリの DFU runtime（名前 `CH32RV`）が受けます。HID bootloader の
+ソフトウェアの USB の HID bootloader（SerialSoftUSB の CMD `B`、または DFU_DETACH）です。DFU_DETACH はアプリの DFU runtime
+（名前 `CH32RV`）が受けます。ソフトウェアの USB では DFU runtime は宣言したときだけ付きます。HID bootloader の
 像ごとの違いは [USB のブートローダー](../bootloaders/README.ja.md) にあります。
 
 ## デバッグ線

@@ -41,9 +41,9 @@ HID route は ELF ではなく Arduino build が生成した `.bin` を使いま
    を 1 回書き込みます（このときは上の通常の手順）。debug probe があれば、ツール > ブートローダを
    書き込むでも入ります（[bootloaders/uiapduino](../bootloaders/uiapduino/README.ja.md)）。書き込みの約束事（`1209:b803`、
    HID の報告）は出荷時と同じで、RESET の手順もそのまま使えます。
-2. **動いている sketch がソフトウェアの USB（[CH32RVSoftUsbDevice](../libraries/CH32RVSoftUsbDevice/README.ja.md)。
-   SerialSoftUSB やキーボードなど）を動かしている。** IDE の port に出る `ch32rv-hid://<USB の位置>` を選んで Upload を
-   押すと、ch32rv が sketch の DFU runtime に DFU_DETACH を送り、sketch が bootloader へ software reset し、bootloader が
+2. **動いている sketch が SerialSoftUSB を動かしているか、DFU runtime を宣言している
+   （[CH32RVSoftUsbDevice](../libraries/CH32RVSoftUsbDevice/README.ja.md)）。** IDE の port に出る `ch32rv-hid://<USB の位置>` を選んで Upload を
+   押すと、ch32rv が sketch に頼み（DFU runtime があれば DFU_DETACH、無ければ SerialSoftUSB の CMD `B`）、sketch が bootloader へ software reset し、bootloader が
    それを見て留まり、そのまま書きます。
 
 USB を動かさない sketch（[UIAPduinoProMicroBasic](../libraries/CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBasic/README.ja.md) の点滅

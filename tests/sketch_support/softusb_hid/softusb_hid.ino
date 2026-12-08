@@ -1,9 +1,11 @@
 // softusb-hid / -mouse / -gamepad / -consumer / -system / -custom cases: SerialSoftUSB and one HID class
 // (CH32RVSoftUsbDeviceHid.h) on the UIAPduino, a composite of two HID interfaces (EP1, EP2): the keyboard, or the class
 // its build flag names (SOFTUSB_MOUSE ...). The host (test_softusb_hid.py) asks over the serial; the class sends only
-// then, and only what does nothing on a PC (F13, a reserved consumer usage, Wake Host).
+// then, and only what does nothing on a PC (F13, a reserved consumer usage, Wake Host). The DFU runtime declared last
+// (interface 2) keeps its descriptors under test; the echo sketch (softusb) has none, so its upload goes by CMD 'B'.
 #include <SerialSoftUSB.h>
 #include <CH32RVSoftUsbDeviceHid.h>
+#include <CH32RVSoftUsbDeviceDfuRuntime.h>
 
 #if defined(SOFTUSB_MOUSE)
 CH32RVSoftUsbDeviceHidMouse mouse;
@@ -28,6 +30,7 @@ CH32RVSoftUsbDeviceHidClass &hid = custom;
 CH32RVSoftUsbDeviceHidKeyboard keyboard;
 CH32RVSoftUsbDeviceHidClass &hid = keyboard;
 #endif
+CH32RVSoftUsbDeviceDfuRuntime dfu;
 
 void setup()
 {

@@ -46,10 +46,6 @@ struct CH32RVSoftUsbDeviceConfig {
     const char *product = CH32RV_USB_DEVICE_PRODUCT;
     const char *serialNumber = nullptr;   /* none by default */
     uint16_t maxPowerMilliamps = 100;
-    /* A DFU runtime interface (no endpoint), added last at begin(), as CH32RVUsbDeviceConfig's: a host's
-     * DFU_DETACH restarts the board into its USB bootloader, whatever the sketch's functions are. Its interface is
-     * named CH32RV_USB_DFU_RUNTIME_NAME, and Microsoft OS 2.0 descriptors bind WinUSB to it on Windows. */
-    bool dfuRuntime = true;
 };
 
 /* One packet as the bus sends it (its bytes from the SYNC with the CRC, 3 a word): an interrupt IN's buffer. */

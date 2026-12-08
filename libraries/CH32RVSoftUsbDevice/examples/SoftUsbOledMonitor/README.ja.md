@@ -50,7 +50,7 @@ OLED の SDA と SCL は、板の I2C の端子（`Wire` の既定）へつな�
   I2C の側です。
 - port が出ない・開けない（Linux）: ch32rv の udev の規則を入れ直す（`ch32rv doctor --emit-udev | sudo tee
   /etc/udev/rules.d/60-ch32rv.rules` の後、`sudo udevadm control --reload-rules && sudo udevadm trigger`、挿し直す）。
-- 書き込みで RESET を求められる: 板のブートローダーが出荷時のもので、アプリの頼み（DFU_DETACH）で留まらない。RESET を押したまま USB をつなげば書けます。自動で書くにはブートローダーを `image_uiapduino_softreboot` に更新します（上の 1）。
+- 書き込みで RESET を求められる: 板のブートローダーが出荷時のもので、アプリの頼み（CMD `B`）で留まらない。RESET を押したまま USB をつなげば書けます。自動で書くにはブートローダーを `image_uiapduino_softreboot` に更新します（上の 1）。
 
 ## メモ
 

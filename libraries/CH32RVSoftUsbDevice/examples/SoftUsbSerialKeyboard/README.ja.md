@@ -12,7 +12,7 @@ CPU Clock は 48 MHz です。
 2. ブートローダーが入っていれば、KEY を押したまま USB をつなぐとブートローダーに入るので、その `ch32rv-hid://` の port に
    書き込みます。プローブで書いてもかまいません。
 3. このスケッチが動いている間は、同じ `ch32rv-hid://` の port のまま、ボタンなしで次のスケッチを書けます（IDE がスケッチの
-   DFU ランタイムにブートローダーへ入るよう頼む）。
+   SerialSoftUSB にブートローダーへ入るよう頼む。CMD `B`）。
 4. シリアルモニターをその port で開いて文字を送ると返ってきます。PC から直接なら `ch32rv monitor --source hid`。
 5. テキストを打てる場所を選んでから KEY を押します。打つ文字は PC のキーボードの配列で決まります（日本語の配列なら
    `keyboard.setLayout(CH32RV_USB_DEVICE_KEYBOARD_LAYOUT_JA_JP);`）。

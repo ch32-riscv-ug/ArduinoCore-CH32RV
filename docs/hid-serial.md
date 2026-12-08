@@ -19,7 +19,7 @@ The host polls with SET_REPORT (its frame) then GET_REPORT (the device's). Both 
 
 | Byte | What |
 |---|---|
-| 0 | bit 6 D (bytes were dropped before this payload), bit 5 S (this frame's sequence bit), bit 4 A (the sequence bit of the last frame taken from the other side), bit 3 SYN (the device started, until the host's first acknowledgement). Other bits 0 |
+| 0 | bit 6 D (bytes were dropped before this payload), bit 5 S (this frame's sequence bit), bit 4 A (the sequence bit of the last frame taken from the other side), bit 3 SYN (the device started, until the host's first acknowledgement), bit 2 CMD (the payload is a command, not data). Other bits 0 |
 | 1 | payload length, 0..59 |
 | 2 | the device's receive room (how much the host's next frame may carry); 0 from the host |
 | 3-61 | payload (0 past the length) |
@@ -50,10 +50,16 @@ loop:
     if pending and f.A == s:  pending = the next bytes;  s ^= 1
 ```
 
-## Entering the bootloader
+## Commands (CMD)
 
-Not part of this convention: the device's DFU runtime interface (`CH32RV`, DFU_DETACH) does it, as on the chips with
-a USB peripheral ([CH32RVSoftUsbDevice](../libraries/CH32RVSoftUsbDevice/README.md)).
+A CMD frame's payload is a command, not data. It leaves the sequence bits as they are.
+
+| Payload | Meaning |
+|---|---|
+| `B` | Enter the bootloader. The device restarts once the SET's status stage is acknowledged (or at the host's next request, if that acknowledgement was lost); SerialSoftUSB holds D- low about 10 ms, leaves 0xB007B007 at 0x20000780 and resets into the BOOT area ([CH32RVSoftUsbDevice](../libraries/CH32RVSoftUsbDevice/README.md)) |
+
+A host sends `B` once and waits for the device to leave and its bootloader to show up at the same position; it asks
+again only if the device is still there after about a second.
 
 ## Host tools
 

@@ -69,6 +69,11 @@ inline uint16_t crc_byte(uint16_t crc, uint8_t b)
     return (uint16_t)((crc >> 8) ^ crc_tab[(uint8_t)(crc ^ b)]);
 }
 uint16_t crc16(const uint8_t *p, int n);
+/* A standard or vendor request to the device itself that the device does not answer (a BOS, a vendor request, a
+ * string past the config's): a declared part's (CH32RVSoftUsbDeviceDfuRuntime's) hook, which answers through
+ * SoftUsbDevice (reply(), replyStream(), statusIn()) and returns true, or false to STALL it. With one, the device
+ * is USB 2.01. nullptr: none (its code not linked). */
+extern bool (*device_request)(const uint8_t *setup);
 /* A DATA (data true: its CRC after) or handshake packet's words. */
 void pack(uint32_t *w, uint8_t pid, const uint8_t *d, int n, bool data);
 /* An 8-byte DATA packet's 12 bytes from the SYNC as 4 full words, its CRC given. */

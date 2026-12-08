@@ -16,7 +16,7 @@ compare, which to use and how to put one in: [USB bootloaders](../README.md).
 
 - **V003**: about 5 s after any reset (power-on too); once a host starts writing, until it is done.
 - **V006**: at a reset with PD7 held low (with PD7 a GPIO), and when the application asks (RCC_RSTSCKR holding the
-  software reset's flag alone; CH32RVSoftUsbDevice does that on DFU_DETACH). Once a host talks to it, until written;
+  software reset's flag alone; CH32RVSoftUsbDevice does that on CMD `B` and DFU_DETACH). Once a host talks to it, until written;
   with no host, the sketch after about 5 s. Its LED is on while it stays. Any other reset starts the sketch at once.
 
 ## From the command line

@@ -9,7 +9,7 @@ It writes the images of [bootloaders/uiapduino](../../../../bootloaders/uiapduin
 
 | `IMAGE` | Chip | What |
 |---|---|---|
-| `image_uiapduino_softreboot` | CH32V003 | this core's (UIAP's V1.41 with an entry on the application's request): stays after a RESET-pin reset and when the application asks (the DFU runtime's DFU_DETACH) |
+| `image_uiapduino_softreboot` | CH32V003 | this core's (UIAP's V1.41 with an entry on the application's request): stays after a RESET-pin reset and when the application asks (CMD `B` or DFU_DETACH) |
 | `image_uiapduino_factory` | CH32V003 | UIAP's factory V1.41: stays only after a RESET-pin reset |
 | `image_uiapduino_anyreset` | CH32V003 | UIAP's modified V1.41: stays a while after any reset |
 | `image_rv003usb_v003` | CH32V003 | rv003usb's own (1209:b003), D-'s pull-up from PD5: about 5 s after any reset |

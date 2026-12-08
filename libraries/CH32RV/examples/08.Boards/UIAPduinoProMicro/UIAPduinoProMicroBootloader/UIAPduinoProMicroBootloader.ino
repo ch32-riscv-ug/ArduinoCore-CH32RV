@@ -65,9 +65,9 @@ static const uint32_t KEYR = 0x40022004u, STATR = 0x4002200Cu, CTLR = 0x40022010
 static const uint32_t KEY1 = 0x45670123u, KEY2 = 0xCDEF89ABu;
 // en: The option bytes' USER byte: START_MODE (bit 5). 1, as shipped (start-mode=boot): the chip starts in the BOOT
 // en: area, so the bootloader enters at a reset or with the board's button. 0 (start-mode=user): it runs only on the
-// en: application's request (the DFU runtime's DFU_DETACH). Once the BOOT area holds the chosen one, it is set to 1.
+// en: application's request (CMD 'B' or DFU_DETACH). Once the BOOT area holds the chosen one, it is set to 1.
 // ja: option bytesのUSER: START_MODE（ビット5）。1は出荷時（start-mode=boot）: BOOT領域から起動し、リセットや板の
-// ja: ボタンでブートローダーに入る。0（start-mode=user）: アプリが頼んだとき（DFUランタイムのDFU_DETACH）だけ動く。
+// ja: ボタンでブートローダーに入る。0（start-mode=user）: アプリが頼んだとき（CMD 'B'かDFU_DETACH）だけ動く。
 // ja: BOOT領域が選んだものになったら1にする。
 static const uint32_t START_MODE = 1u << 5;
 

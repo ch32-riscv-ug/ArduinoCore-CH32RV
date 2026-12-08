@@ -31,17 +31,18 @@ upload.
 | `rv003usb/rv003usb-v006-7f78d7b5.bin` | V006 | rv003usb's own, as it is (its LED on PC0) | 1209:b003 | at a reset with PD7 held low, on the application's request (until written once a host talks to it) | yes | the sketch at once |
 | `rv003usb/rv003usb-v006-led-pc4-7f78d7b5.bin` | V006 | the same with the LED on PC4 | 1209:b003 | as above | yes | the sketch at once |
 
-**An upload with no button** works while a sketch runs the software USB
-([CH32RVSoftUsbDevice](../libraries/CH32RVSoftUsbDevice/README.md): SerialSoftUSB, a keyboard, ...):
+**An upload with no button** works while a sketch runs SerialSoftUSB or declares the DFU runtime
+([CH32RVSoftUsbDevice](../libraries/CH32RVSoftUsbDevice/README.md), "Entering the bootloader"):
 
 1. In the IDE, pick the sketch's `ch32rv-hid://<USB position>` port and press Upload.
-2. ch32rv sends DFU_DETACH to the sketch's DFU runtime (its interface named `CH32RV`).
+2. ch32rv asks the sketch for its bootloader (DFU_DETACH to its DFU runtime if it has one, else SerialSoftUSB's frame
+   CMD `B`).
 3. The sketch leaves the request for the bootloader (0xB007B007 at 0x20000780, RCC_RSTSCKR's flags cleared) and resets
    into the BOOT area.
 4. A bootloader that stays on that request shows up at the same USB position; ch32rv writes to it and starts the sketch.
 
 The UIAPduino's factory image does not stay at step 3: the sketch just starts again and ch32rv asks for RESET. While a
-sketch that does not drive the USB runs, every image is entered by hand ("Entering by hand" above).
+sketch with neither (a keyboard alone and the like) runs, every image is entered by hand ("Entering by hand" above).
 
 ## Option bytes
 

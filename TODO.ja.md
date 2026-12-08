@@ -199,7 +199,17 @@
 
 ## 要望（2026-11-30 ユーザー）
 
-- [ ] **ソフト USB の自動書き込みの入口（2026-12-09 ユーザー: HID 経由と DFU の両方、HID が無いときの DFU の既定、使い方ごとの得失。決定待ち）。**
+- [x] **ソフト USB の自動書き込みの入口（2026-12-09 ユーザー: HID 経由と DFU の両方、HID が無いときの DFU の既定、使い方ごとの得失）。**
+  決定（2026-12-09 ユーザー）: SerialSoftUSB は CMD 'B' を常に持つ（シリアルのスケッチは書き換えが多い）。DFU ランタイムは
+  宣言したときだけ（`CH32RVSoftUsbDeviceDfuRuntime dfu;`、`config.dfuRuntime` は廃止。実行時の false ではコードの大半が残っていた:
+  8,844 → 8,624 B）。キーボードだけのスケッチは入口なし（BOOT / RESET）。返事のフレームは入れない（SET_REPORT の状態ステージで
+  受け取りが分かり、ACK が落ちたら次の SETUP で再起動する）。ch32rv は DFU_DETACH を先に、無ければ CMD 'B'、1 秒後に残っていれば
+  もう 1 回。V003 の flash: キーボードだけ 8,000 B（DFU 宣言 +936 B / RAM +20 B）、シリアル＋キーボード 10,324 B（CMD 'B' +228 B）。
+  ベンチ: V006・8-1 で softusb・softusb-hid・softusb-upload（[ch32rv] の作業中のビルド c7363204）が通った。手での書き込みで
+  DFU_DETACH・CMD 'B' とも 1.3〜1.6 秒（同じイメージ）。
+  - 8-1 で 1 回、プローブで書き直した直後の列挙で SET_CONFIGURATION が STALL（kernel: can't set config #1, error -32）になり、
+    構成なしのまま残った（Linux は再試行しない）。壊れた SETUP に STALL を返す 12-03 の対策が、データ段の無い要求では失敗として
+    返る形。受信側の調査で扱う。
   今の DFU ランタイム（DFU_DETACH）は Windows でも通った（[dev-win]、WeAct V006: arduino-cli upload の往復 9/9、列挙 20/20、
   ドライバー不要。書き込みは Windows 11〜12 秒・Linux 3.6〜5.0 秒、口の種類の表示がアプリでも「bootloader」→ [ch32rv] に報告）。
   入口の試作 `CH32RV_SOFTUSB_ENTRY`（未コミット）を同じ物差しで測った。flash / RAM は V003 で入口なしとの差:

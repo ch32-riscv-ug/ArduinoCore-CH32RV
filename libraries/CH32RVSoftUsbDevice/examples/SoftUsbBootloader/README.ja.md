@@ -9,7 +9,7 @@
 
 | `IMAGE` | 石 | もの |
 |---|---|---|
-| `image_uiapduino_softreboot` | CH32V003 | このコアのもの（UIAP の V1.41 にアプリの頼みで留まる判定を足した）。RESET の端子でのリセットと、アプリが頼んだとき（DFU ランタイムの DFU_DETACH）に留まる |
+| `image_uiapduino_softreboot` | CH32V003 | このコアのもの（UIAP の V1.41 にアプリの頼みで留まる判定を足した）。RESET の端子でのリセットと、アプリが頼んだとき（CMD `B` か DFU_DETACH）に留まる |
 | `image_uiapduino_factory` | CH32V003 | UIAP の出荷時の V1.41。RESET の端子でのリセットの後だけ留まる |
 | `image_uiapduino_anyreset` | CH32V003 | UIAP の変更版 V1.41。どのリセットの後もしばらく留まる |
 | `image_rv003usb_v003` | CH32V003 | rv003usb のものそのまま（1209:b003）。D- のプルアップを PD5 から。どのリセットの後も約 5 秒留まる |

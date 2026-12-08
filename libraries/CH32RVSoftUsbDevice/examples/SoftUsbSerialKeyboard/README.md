@@ -13,7 +13,7 @@ read KEY), CPU Clock 48 MHz.
 2. With the bootloader in, hold KEY while plugging in the USB: the bootloader stays, and you upload to its
    `ch32rv-hid://` port. A debug probe works too.
 3. While this sketch runs, the next one uploads to the same `ch32rv-hid://` port with no button (the IDE asks the
-   sketch's DFU runtime to enter the bootloader).
+   sketch's SerialSoftUSB to enter the bootloader: CMD `B`).
 4. Open the serial monitor on that port and type: it comes back. From a PC directly: `ch32rv monitor --source hid`.
 5. Put the cursor where text can go and press KEY. The characters follow the PC's keyboard layout (for the Japanese
    one, `keyboard.setLayout(CH32RV_USB_DEVICE_KEYBOARD_LAYOUT_JA_JP);`).

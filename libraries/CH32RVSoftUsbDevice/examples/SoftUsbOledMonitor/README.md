@@ -52,7 +52,7 @@ Most modules carry pull-ups on SDA and SCL (4.7-10 kOhm); without them, add them
   `ok` comes back, it is the I2C side.
 - No port, or it does not open (Linux): install ch32rv's udev rules again (`ch32rv doctor --emit-udev | sudo tee
   /etc/udev/rules.d/60-ch32rv.rules`, then `sudo udevadm control --reload-rules && sudo udevadm trigger`, and replug).
-- An upload asks for RESET: the board has the factory bootloader, which does not stay on the application's request (DFU_DETACH). Plug the USB in with RESET held and it writes; to upload automatically, update the bootloader to `image_uiapduino_softreboot` (step 1).
+- An upload asks for RESET: the board has the factory bootloader, which does not stay on the application's request (CMD `B`). Plug the USB in with RESET held and it writes; to upload automatically, update the bootloader to `image_uiapduino_softreboot` (step 1).
 
 ## Notes
 

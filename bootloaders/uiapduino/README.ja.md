@@ -19,7 +19,7 @@ UIAPduino Pro Micro CH32V003 V1.4 の BOOT 領域（0x1FFFF000、1920 バイト�
 
 - RESET の端子でリセットしたとき（RCC_RSTSCKR.PINRSTF）。出荷時のものと同じです。
 - アプリが頼んだとき。アプリは 0x20000780 に 0xB007B007 を置いて、BOOT 領域へソフトリセットします（FLASH_STATR.BOOT_MODE）。
-  CH32RVSoftUsbDevice は、DFU ランタイムに DFU_DETACH が届くとこれをします。
+  CH32RVSoftUsbDevice は、SerialSoftUSB の CMD `B` か、DFU ランタイムへの DFU_DETACH が届くとこれをします。
 
 それ以外（電源投入、プローブのリセット、ウォッチドッグ）は、すぐスケッチを起動します。留まった後は、host が話しかければ
 書き込みが終わるまで、host がいなければ約 0.5 秒で、スケッチへ移ります。

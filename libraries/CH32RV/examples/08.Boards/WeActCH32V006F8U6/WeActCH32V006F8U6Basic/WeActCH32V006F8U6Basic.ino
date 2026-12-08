@@ -16,10 +16,11 @@ void setup()
     pinMode(LED_PIN, OUTPUT);
 
     // en: The USB-C port: software USB on D+ PD3, D- PD4, D-'s pull-up from PD5 - the library's default pins, the
-    // en: wiring of the board and of its rv003usb bootloader. It also carries the DFU runtime, so the next upload goes
-    // en: over this port with no button.
+    // en: wiring of the board and of its rv003usb bootloader. SerialSoftUSB takes the IDE's request for the bootloader
+    // en: (CMD 'B'), so the next upload goes over this port with no button.
     // ja: USB-Cの口: ソフトウェアのUSB。D+ PD3、D- PD4、D-のプルアップをPD5から - ライブラリの既定の端子で、基板と
-    // ja: rv003usbのブートローダーの配線。DFUランタイムも一緒に載るので、次の書き込みはボタンなしでこの口から。
+    // ja: rv003usbのブートローダーの配線。SerialSoftUSBがIDEの頼み（CMD 'B'）でブートローダーに入るので、次の
+    // ja: 書き込みはボタンなしでこの口から。
     SerialSoftUSB.setPins(PD3, PD4, PD5);
     SerialSoftUSB.begin();
 }

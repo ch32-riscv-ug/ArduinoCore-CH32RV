@@ -1,11 +1,11 @@
 """softusb-upload: an upload through the running sketch's software USB, as the IDE does it, with no button.
 
-The board is flashed first through its debug probe with SerialSoftUSB's echo (tests/sketch_support/softusb), whose
-device carries CH32RVSoftUsbDevice's DFU runtime. Then arduino-cli uploads the same image to the sketch's
-ch32rv-hid://<topology> port through the platform's recipe: ch32rv sends DFU_DETACH, the board restarts into its HID
-bootloader at the same position (1209:b803: the UIAPduino's; 1209:b003: rv003usb's), and the image goes in there. The
-bootloader must show up at that position during the upload, and the sketch must come back after it, as this build,
-with its echo working.
+The board is flashed first through its debug probe with SerialSoftUSB's echo (tests/sketch_support/softusb), which
+declares no DFU runtime. Then arduino-cli uploads the same image to the sketch's ch32rv-hid://<topology> port through
+the platform's recipe: ch32rv sends SerialSoftUSB's CMD 'B' frame, the board restarts into its HID bootloader at the
+same position (1209:b803: the UIAPduino's; 1209:b003: rv003usb's), and the image goes in there. The bootloader must
+show up at that position during the upload, and the sketch must come back after it, as this build, with its echo
+working.
 """
 import json
 import pathlib
