@@ -199,6 +199,20 @@
 
 ## 要望（2026-11-30 ユーザー）
 
+- [ ] **ソフト USB の自動書き込みの入口（2026-12-09 ユーザー: HID 経由と DFU の両方、HID が無いときの DFU の既定、使い方ごとの得失。決定待ち）。**
+  今の DFU ランタイム（DFU_DETACH）は Windows でも通った（[dev-win]、WeAct V006: arduino-cli upload の往復 9/9、列挙 20/20、
+  ドライバー不要。書き込みは Windows 11〜12 秒・Linux 3.6〜5.0 秒、口の種類の表示がアプリでも「bootloader」→ [ch32rv] に報告）。
+  入口の試作 `CH32RV_SOFTUSB_ENTRY`（未コミット）を同じ物差しで測った。flash / RAM は V003 で入口なしとの差:
+  DFU +764〜824 B / +12〜16 B、SerialSoftUSB のフレームの CMD 'B' +220 B（シリアルのときだけ）、GET_DESCRIPTOR(文字列 0xB0)
+  +204〜212 B、それに GET_REPORT(feature, ID 0xB0) を足して +252〜260 B（V006 もほぼ同じ）。
+  - 文字列: Windows はキーボードを権限 0 で開いて HidD_GetIndexedString で送れる（キーボード・シリアルとも 3/3）。Linux は usbfs の
+    権限が要り、配っている udev の規則は名前 CH32RV の DFU か SerialSoftUSB の報告の記述子（hidraw）が目印なので、DFU の無い
+    キーボードだけのスケッチは一般ユーザーから触れない（ベンチは試験用の規則で 0.61 秒で入った）。macOS は未確認。
+  - feature: Linux の hidraw は ID 0xB0 をそのまま送る（0.19 秒で入った）が、Windows は記述子に ID の無い HID では 0 で送り届かない
+    （0/3）。キーボードは feature が無く断られる。持ち運べないので外す。
+  - DFU は入口であると同時に目印（udev、ch32rv の discovery、Windows の WinUSB）。HID 経由にするなら目印も決める。
+  - 試作は返事の後すぐ再起動し、host には要求の失敗（Pipe / err 31）が返る。採るなら状態ステージの後に再起動する。
+  - 別件: ENTRY=5 の Echo を書いた直後・リセット後に 1 回ずつ HidUsb の Code 10（約 75 回中 2 回、再現せず）。
 - [ ] **ANY の flash の大きさと内蔵フラッシュの raw の前提（2026-12-08 ユーザー、調査だけ。どうするかは未定）。**
   - ユーザーの前提: 保存の機能は持たず、raw のアクセスだけを出す。どこを使うかは利用者が決める。書き込みのツールは「イメージの分だけ
     書き換え、その先は残す」だけ（イメージの終わりは書き込むファイルの中身で分かるので、保存の区画の番地は要らない）。
