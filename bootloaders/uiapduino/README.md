@@ -31,22 +31,21 @@ ID and the descriptor); they differ in when they stay. rv003usb's own image (120
 
 ## The software-reset entry (experimental)
 
-`uiapduino-softreboot.bin` replaces the factory HID bootloader. It speaks the factory bootloader's protocol (1209:b803, HID report 0xaa, the same
-descriptors and product string), so uploads go as before (`ch32rv boot hid flash`, the IDE's ch32rv-hid port). It
-stays in the bootloader:
+`uiapduino-softreboot.bin` is UIAP's V1.41 source with an entry on the application's request added. It speaks the
+factory bootloader's protocol (1209:b803, HID report 0xaa, the same descriptors and strings), so uploads go as before
+(`ch32rv boot hid flash`, the IDE's ch32rv-hid port). It stays in the bootloader:
 
 - after a RESET-pin reset (RCC_RSTSCKR.PINRSTF), as the factory one: press RESET to upload;
 - when the application asks for it: 0xB007B007 at 0x20000780, then a software reset into the BOOT area
-  (FLASH_STATR.BOOT_MODE). SerialSoftUSB does this when the host sends its CMD frame `B`, so the IDE can upload to a
-  running sketch without RESET (ch32rv sends it first, when it supports it).
+  (FLASH_STATR.BOOT_MODE). CH32RVSoftUsbDevice (`SerialSoftUSB`) does this when the host sends its CMD frame `B`, so
+  the IDE uploads to a running sketch without RESET.
 
 Anything else (power-on, the probe's reset, a watchdog) starts the application at once. Once the host has talked to
 it, it stays until the upload ends; with no host it leaves after about 5 s.
 
 ## Writing it
 
-A debug probe on SWIO. The bundled ch32rv 0.46.0 wrote it through an OEP probe (and the factory image back, read back
-equal, 2026-12-02); through a WCH-LinkE, a later ch32rv (BOOT-area writing, not yet released) is needed:
+A debug probe on SWIO (a WCH-LinkE, an OEP probe):
 
 ```sh
 ch32rv read --range 0x1FFFF000+1920 -o factory-bootloader.bin      # keep the factory one first
@@ -56,18 +55,16 @@ ch32rv flash uiapduino-softreboot.bin --format bin --at 0x1FFFF000
 The other images go the same way, `ch32rv flash <image> --format bin --at 0x1FFFF000` (back to the factory one with
 `uiapduino-factory-v1.41.bin`, or the kept image). In the IDE, Tools > Programmer > WCH-Link, then Tools > Burn
 Bootloader writes softreboot (`arduino-cli burn-bootloader -P wch-link`, with
-`--upload-property upload.probe_args="--probe <address>"` for another probe; checked with an OEP probe).
+`--upload-property upload.probe_args="--probe <address>"` for another probe).
 
 ## How it was built
 
-From [rv003usb](https://github.com/cnlohr/rv003usb) 7f78d7b5 (ch32fun a8242046), its `bootloader/`, with
-`src/rv003usb-uiapduino.patch` (GCC 14.3, xPack riscv-none-elf, 1904 of 1916 bytes):
+From UIAP's [YuukiUmeta-UIAP/rv003usb](https://github.com/YuukiUmeta-UIAP/rv003usb) 7ae2940 (the factory V1.41's
+source), its `bootloader/`, with `src/uiapduino-softreboot.patch` (GCC 13.2, xPack riscv-none-elf, 1916 of 1916 B, MD5
+ed13b1cd063b8820160cf2b136e66873). The assembly, the descriptors and the PID are UIAP's; only these change:
 
-- the entry check above in `main()`; the startup clears RAM only below 0x20000780 (`rv003usb_uiap.S`, a copy of
-  `rv003usb/rv003usb.S`, sets the stack there);
-- D+ PD3, D- PD4 with the fixed pull-up (no USB_PIN_DPU); PID b803; HID report 0xaa only; no manufacturer or serial
-  string (their bytes went to staying once the host talks, `BOOTLOADER_TIMEOUT_USB 0`).
+- `main()`'s check for staying also takes the application's request (0xB007B007 at 0x20000780);
+- the startup clears RAM and puts the stack below 0x20000780 (`rv003usb_uiap.S`, a copy of UIAP's
+  `rv003usb/rv003usb.S`).
 
-Checked on the bench's UIAPduino (2026-12-02): an upload after `B` 11 times out of 11 (the bootloader came up in
-0.3-0.6 s), the RESET-pin entry (the hid case), plain resets go to the application, and writing it and the factory
-image back with ch32rv. rv003usb and UIAP's fork are MIT licensed: `LICENSE.rv003usb` (all three images).
+rv003usb and UIAP's fork are MIT licensed: `LICENSE.rv003usb` (all three images).

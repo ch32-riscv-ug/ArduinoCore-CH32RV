@@ -29,21 +29,21 @@ UIAPduino Pro Micro CH32V003 V1.4 の BOOT 領域（0x1FFFF000、1920 バイト�
 
 ## ソフトリセットで入れるもの（実験的）
 
-`uiapduino-softreboot.bin` は、出荷時の HID ブートローダーと置き換えるものです。出荷時のものと同じ約束事（1209:b803、HID の報告 0xaa、記述子と製品名の文字列も同じ）
-で話すので、書き込みは今までどおりです（`ch32rv boot hid flash`、IDE の ch32rv-hid の口）。次のときに留まります。
+`uiapduino-softreboot.bin` は、UIAP の V1.41 のソースにアプリの頼みで留まる判定を足したものです。出荷時のものと同じ約束事
+（1209:b803、HID の報告 0xaa、記述子と文字列も同じ）で話すので、書き込みは今までどおりです（`ch32rv boot hid flash`、IDE の
+ch32rv-hid の口）。次のときに留まります。
 
 - RESET の端子でリセットしたとき（RCC_RSTSCKR.PINRSTF）。出荷時のものと同じで、RESET を押して書き込めます。
 - アプリが頼んだとき。0x20000780 に 0xB007B007 を置いて、BOOT 領域へソフトリセットします（FLASH_STATR.BOOT_MODE）。
-  SerialSoftUSB は、host が CMD のフレーム `B` を送るとこれをします。なので IDE は、動いているスケッチに RESET なしで
-  書き込めます（ch32rv が対応すれば、まずこれを送ります）。
+  CH32RVSoftUsbDevice（`SerialSoftUSB`）は、host が CMD のフレーム `B` を送るとこれをします。なので IDE は、動いている
+  スケッチに RESET なしで書き込めます。
 
 それ以外（電源投入、プローブのリセット、ウォッチドッグ）は、すぐアプリを起動します。host が話しかけた後は書き込みが
 終わるまで留まり、host がいなければ約 5 秒でアプリへ移ります。
 
 ## 書き方
 
-SWIO のデバッグプローブが要ります。同梱の ch32rv 0.46.0 は、OEP のプローブ経由で書けました（出荷時の像も書き戻せて、
-読み戻しで一致。2026-12-02）。WCH-LinkE 経由では、BOOT 領域に書ける後の ch32rv（未リリース）が要ります。
+SWIO のデバッグプローブ（WCH-LinkE、OEP のプローブ）が要ります。
 
 ```sh
 ch32rv read --range 0x1FFFF000+1920 -o factory-bootloader.bin      # 先に出荷時のものを控える
@@ -53,18 +53,15 @@ ch32rv flash uiapduino-softreboot.bin --format bin --at 0x1FFFF000
 ほかの像も同じように `ch32rv flash <像> --format bin --at 0x1FFFF000` で書きます（出荷時に戻すなら
 `uiapduino-factory-v1.41.bin`。控えた像でも同じ）。IDE では、ツール > 書き込み装置 > WCH-Link を選び、ツール > ブートローダを
 書き込むで softreboot を書きます（`arduino-cli burn-bootloader -P wch-link`。ほかのプローブは
-`--upload-property upload.probe_args="--probe <address>"`。OEP のプローブで確かめた）。
+`--upload-property upload.probe_args="--probe <address>"`）。
 
 ## 作り方
 
-[rv003usb](https://github.com/cnlohr/rv003usb) 7f78d7b5（ch32fun a8242046）の `bootloader/` に
-`src/rv003usb-uiapduino.patch` を当てて作りました（GCC 14.3、xPack の riscv-none-elf、1916 バイトのうち 1904 バイト）。
+UIAP の [YuukiUmeta-UIAP/rv003usb](https://github.com/YuukiUmeta-UIAP/rv003usb) 7ae2940（出荷時の V1.41 のソース）の
+`bootloader/` に `src/uiapduino-softreboot.patch` を当てて作りました（GCC 13.2、xPack の riscv-none-elf、1916 / 1916 B、
+MD5 ed13b1cd063b8820160cf2b136e66873）。アセンブリ・記述子・PID は UIAP のもののままで、変えたのは次だけです。
 
-- `main()` に上の入り方の判定。起動時に消す RAM を 0x20000780 より下に限る（`rv003usb_uiap.S` は `rv003usb/rv003usb.S`
-  の写しで、スタックをそこに置く）。
-- D+ が PD3、D- が PD4 で固定のプルアップ（USB_PIN_DPU なし）、PID b803、HID の報告は 0xaa だけ。製造者とシリアルの
-  文字列は無し（その分のバイトで、host が話した後は留まる `BOOTLOADER_TIMEOUT_USB 0` を入れた）。
+- `main()` の留まる判定に、アプリの頼み（0x20000780 の 0xB007B007）を足す。
+- 起動時に消す RAM とスタックを 0x20000780 より下にする（`rv003usb_uiap.S` は UIAP の `rv003usb/rv003usb.S` の写し）。
 
-ベンチの UIAPduino で確かめたこと（2026-12-02）: `B` の後の書き込みが 11 回とも成功（ブートローダーは 0.3〜0.6 秒で出る）、
-RESET の端子での入り方（hid の試験）、素のリセットでアプリへ行くこと、ch32rv でこれと出荷時の像を書き換えられること。
 rv003usb とその UIAP のフォークは MIT ライセンスです（`LICENSE.rv003usb`。3 つの像とも）。

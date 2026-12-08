@@ -89,6 +89,9 @@ def test_bootloader_images():
         assert len((folder / name).read_bytes()) <= 1920, name
     factory = (folder / "uiapduino-factory-v1.41.bin").read_bytes()
     assert hashlib.sha256(factory).hexdigest().startswith("968da9139808dd19")
+    # This core's: UIAP's 7ae2940 with src/uiapduino-softreboot.patch (bootloaders/uiapduino/README.md).
+    softreboot = (folder / "uiapduino-softreboot.bin").read_bytes()
+    assert hashlib.md5(softreboot).hexdigest() == "ed13b1cd063b8820160cf2b136e66873"
     anyreset = (folder / "uiapduino-uiap-anyreset-v1.41.bin").read_bytes()
     assert hashlib.md5(anyreset).hexdigest() == "2a028642169a94897eb96066520e1411"
     rv003usb = (REPO / "bootloaders/rv003usb/rv003usb-v003-7f78d7b5.bin").read_bytes()

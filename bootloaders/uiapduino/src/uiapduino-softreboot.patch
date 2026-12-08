@@ -1,0 +1,46 @@
+--- a/bootloader/bootloader.c
++++ b/softreboot/bootloader.c
+@@ -262,8 +262,13 @@
+ 	// enable interrupt
+ 	NVIC_EnableIRQ( EXTI7_0_IRQn );
+ 
+-	if (!(RCC->RSTSCKR & (1<<26)))
+-		boot_usercode();
++	// Stay on a RESET-pin reset (PINRSTF, as UIAP's V1.41), or when the application asked for it by leaving
++	// 0xB007B007 at 0x20000780 before a software reset into the BOOT area (the startup clears RAM only below it).
++	{
++		volatile uint32_t * magic = (volatile uint32_t *)0x20000780;
++		if( *magic == 0xB007B007 ) *magic = 0;
++		else if( !( RCC->RSTSCKR & (1<<26) ) ) boot_usercode();
++	}
+ 
+ 	// Bootloader timeout / localpad: 
+ 	// localpad counting up to 0 is used for timeout
+--- a/bootloader/Makefile
++++ b/softreboot/Makefile
+@@ -4,7 +4,7 @@
+ CH32FUN:=../ch32v003fun/ch32fun
+ TARGET_MCU:=CH32V003
+ 
+-ADDITIONAL_C_FILES+=../rv003usb/rv003usb.S
++ADDITIONAL_C_FILES+=rv003usb_uiap.S
+ SYSTEM_C:=
+ EXTRA_CFLAGS:=-I. -I../lib -DUSE_TINY_BOOT -I../rv003usb
+ 
+--- a/rv003usb/rv003usb.S
++++ b/softreboot/rv003usb_uiap.S (a copy of rv003usb/rv003usb.S)
+@@ -864,11 +864,12 @@
+ #if __GNUC__ > 10
+ .option arch, +zicsr
+ #endif
+-	la sp, _eusrstack  // SP = 0x20000800
++	la sp, _eusrstack - 128  // sp = 0x20000780: the top 128 bytes keep what an application left (the bootloader
++	                         // request at 0x20000780)
+ 	li a0, 0x80
+ 	csrw mstatus, a0
+ 	csrw mtvec, 3
+-	addi a0, sp, -2048 // A0 = 0x20000000
++	addi a0, sp, -1920 // A0 = 0x20000000 (RAM below 0x20000780 cleared)
+ 	addi gp, a0, 0x3fc // GP = 0x200003fc
+ 	c.li a4, 0
+ 1:	c.sw a4, 0(a0)	// Clear RAM
