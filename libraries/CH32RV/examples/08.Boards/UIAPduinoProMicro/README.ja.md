@@ -18,11 +18,11 @@ USB（HID のブートローダー）を選んで書き込みます。
 - **自動で書く（RESET なし）には、ブートローダーの更新が要ります:** 例の [SoftUsbBootloader](../../../../CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.ja.md)
   を既定の `IMAGE`（`image_uiapduino_softreboot`）のまま 1 回書き込み（このときは上の手順）、ブートローダーをこのコアのもの（softreboot）に
   入れ替えます（デバッグプローブがあれば、ツール > ブートローダを書き込むでも入ります）。そのうえで、動いているスケッチが
-  [SerialSoftUSB](../../../../SerialSoftUSB/README.ja.md) を動かしていれば、port に出る `ch32rv-hid://<USB の位置>`
+  [SerialSoftUSB](../../../../CH32RVSoftUsbDevice/README.ja.md) を動かしていれば、port に出る `ch32rv-hid://<USB の位置>`
   「HID serial」を選んで「書き込み」を押すだけで書けます（ch32rv がスケッチにブートローダーへ入るよう頼み、そのまま書く）。
 - **このスケッチは USB を動かしません。** ブートローダーを更新しても、このスケッチが動いている板への次の書き込みは、上の
   RESET の手順が要ります。いつも自動で書きたいスケッチには SerialSoftUSB を入れます（例:
-  [SoftUsbEcho](../../../../SerialSoftUSB/examples/SoftUsbEcho/README.ja.md)）。
+  [SoftUsbEcho](../../../../CH32RVSoftUsbDevice/examples/SoftUsbEcho/README.ja.md)）。
 
 ## 操作と期待する結果
 
@@ -32,7 +32,7 @@ USB（HID のブートローダー）を選んで書き込みます。
 
 基板の USB は、書き込みのためのブートローダーのものです。CH32V003 に USB の周辺機能は無いので、スケッチが動いている間は、
 USB はスケッチが自分で動かさない限り何もしません。`Serial` は UART で、USB には出ません。USB で読み書きするには
-[SerialSoftUSB](../../../../SerialSoftUSB/README.ja.md)（GPIO で動かすソフトウェアの USB、実験的）を使います。ほかには次のどちらかを足します。
+[SerialSoftUSB](../../../../CH32RVSoftUsbDevice/README.ja.md)（GPIO で動かすソフトウェアの USB、実験的）を使います。ほかには次のどちらかを足します。
 
 - **UART:** USB-UART の変換器を TX = 15（PD5）・RX = 16（PD6）・GND につなぎ、`Serial.begin(115200)` で使います。
 - **デバッグの線:** WCH-LinkE を SWIO（11 = PD1）・GND につなぐと、`SerialSDI` や `SerialDMSeq` で、UART の配線なしに

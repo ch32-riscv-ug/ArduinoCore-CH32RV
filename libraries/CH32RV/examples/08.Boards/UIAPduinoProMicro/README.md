@@ -18,12 +18,12 @@ and the board's USB port (the HID bootloader), then upload.
 - **Uploading automatically (no RESET) needs the bootloader updated:** upload the example
   [SoftUsbBootloader](../../../../CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md) once with its default `IMAGE` (`image_uiapduino_softreboot`), by the steps above,
   to replace the bootloader with this core's (softreboot); with a debug probe, Tools > Burn Bootloader puts it in too.
-  Then, while the running sketch drives [SerialSoftUSB](../../../../SerialSoftUSB/README.md), pick the port
+  Then, while the running sketch drives [SerialSoftUSB](../../../../CH32RVSoftUsbDevice/README.md), pick the port
   `ch32rv-hid://<USB position>` "HID serial" and press Upload (ch32rv asks the sketch to go into its bootloader, then
   writes).
 - **This sketch does not drive the USB.** Even with the bootloader updated, the next upload to a board running it needs
   the RESET steps above. A sketch you want to keep uploading automatically carries SerialSoftUSB (for instance
-  [SoftUsbEcho](../../../../SerialSoftUSB/examples/SoftUsbEcho/README.md)).
+  [SoftUsbEcho](../../../../CH32RVSoftUsbDevice/examples/SoftUsbEcho/README.md)).
 
 ## Steps and expected results
 
@@ -33,7 +33,7 @@ The on-board LED flashes twice, briefly, then pauses, over and over.
 
 The board's USB belongs to the bootloader that uploads sketches. CH32V003 has no USB peripheral, so while a
 sketch runs the USB does nothing unless the sketch drives it. `Serial` is the UART and never reaches USB; to talk
-over USB, use [SerialSoftUSB](../../../../SerialSoftUSB/README.md) (software USB on the GPIO, experimental).
+over USB, use [SerialSoftUSB](../../../../CH32RVSoftUsbDevice/README.md) (software USB on the GPIO, experimental).
 Otherwise add one of these:
 
 - **UART:** wire a USB-UART adapter to TX = 15 (PD5), RX = 16 (PD6) and GND, and use `Serial.begin(115200)`.

@@ -1,5 +1,7 @@
 # CH32RVSoftUsbDevice（実験的）
 
+[English](README.md)
+
 USB の線を GPIO につないだ CH32V003 と CH32V00x（V002 / V004 / V005 / V006 / V007、M007）で、USB の低速デバイスを
 ソフトウェアで動かします。載せられるのは、シリアルの口（`SerialSoftUSB`）と、HID のクラス（キーボード・マウス・ゲームパッド・メディアキー・システム制御・自分の報告の記述子）です。
 どれもドライバーの要らない HID です。シリアルは [HID シリアル](../../docs/hid-serial.ja.md) で話し、PC 側は同梱の ch32rv の

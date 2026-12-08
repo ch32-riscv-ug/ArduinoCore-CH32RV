@@ -1,5 +1,7 @@
 # CH32RV
 
+[日本語](README.ja.md)
+
 Three things live here: the **`CH32RV` object** for the chip as a whole, the
 **examples for the core's own APIs**, and the **register-level escape hatch**.
 

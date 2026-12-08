@@ -38,6 +38,7 @@
 | [architecture.ja.md](architecture.ja.md) | コンポーネント境界と依存方向 |
 | [device-data.ja.md](device-data.ja.md) | `ch32-device-data` の固定と生成物の更新方法 |
 | [board-layer-rules.ja.md](board-layer-rules.ja.md) | series、part、製品 board、sketch の責務 |
+| [link-rules.ja.md](link-rules.ja.md) | 文書のリンクの書き方（相対パス、同じ言語の版へ、対の版へのリンク）と検査 |
 | [timer-design.ja.md](timer-design.ja.md) | SysTick/TIM の所有権と競合規則 |
 | [network-stack.ja.md](network-stack.ja.md) | IP スタックの選定（検討中の提案）：候補の比較、大きさ、系列ごとの段階、H417 の LAN |
 | [h417-bench.ja.md](h417-bench.ja.md) | CH32H417 評価ボードで SS を挿したまま書き込みと復旧を回す手順、やってはいけないこと |

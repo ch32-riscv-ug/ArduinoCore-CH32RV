@@ -1,5 +1,7 @@
 # SerialSDI
 
+[English](README.md)
+
 デバッグモジュール経由のシリアル出力です。**UARTもpinも配線も要りません。**
 
 `data0`/`data1`の2ワードはRISC-Vデバッグモジュールのabstract data registerで、

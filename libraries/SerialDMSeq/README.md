@@ -1,5 +1,7 @@
 # SerialDMSeq
 
+[日本語](README.ja.md)
+
 A two-way terminal over the debug module's data registers, **with no UART, no
 pin and no wiring** - and one where **no byte is lost or doubled** on the way.
 

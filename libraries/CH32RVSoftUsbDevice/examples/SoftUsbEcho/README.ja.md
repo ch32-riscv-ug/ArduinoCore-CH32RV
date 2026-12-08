@@ -1,5 +1,7 @@
 # SoftUsbEcho
 
+[English](README.md)
+
 host が SerialSoftUSB に送ったものが、そのまま返ります。UIAPduino Pro Micro CH32V003 V1.4（CPU Clock 48 MHz）用です。
 
 1. スケッチを書き込む（板のいつもの経路: HID のブートローダーか、SWIO のデバッグプローブ）。出荷時のブートローダーでは、

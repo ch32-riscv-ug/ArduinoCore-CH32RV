@@ -1,5 +1,7 @@
 # Servo
 
+[日本語](README.ja.md)
+
 Up to twelve RC servos on any pins. One timer drives them in turn: it raises a
 servo's pin, interrupts when that servo's pulse is over, lowers it and moves on,
 then idles out the rest of the 20 ms frame. That is how the AVR library works,

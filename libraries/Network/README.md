@@ -1,5 +1,7 @@
 # Network
 
+[日本語](README.ja.md)
+
 IPv4 networking on lwIP, with the API of ESP32's Arduino core 3.x Network library (`Network`, `NetworkInterface`, `NetworkClient`, `NetworkServer`, `NetworkUDP`). The design is in [docs/network-stack.ja.md](../../docs/network-stack.ja.md).
 
 `ETH` is an object of type `NetworkEthernet`, `Network` of `NetworkManager` and `MDNS` of `NetworkMdns`, one each, which the library provides (do not make others). The USB host's `usb.networkInterface()` returns a `NetworkUsbHost` (a `NetworkInterface`).

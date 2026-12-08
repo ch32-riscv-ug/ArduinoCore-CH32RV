@@ -1,5 +1,7 @@
 # CH32RVSoftUsbDevice (experimental)
 
+[日本語](README.ja.md)
+
 A low-speed USB device done in software on CH32V003 and the CH32V00x family (V002 / V004 / V005 / V006 / V007, M007)
 with the USB lines on GPIO. It carries a serial port (`SerialSoftUSB`) and HID classes (keyboard, mouse, gamepad, media keys, system control, your own report descriptor), all HIDs
 that need no driver. The serial speaks [HID Serial](../../docs/hid-serial.md); the bundled ch32rv's

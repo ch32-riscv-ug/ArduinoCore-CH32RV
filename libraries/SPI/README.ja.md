@@ -1,5 +1,7 @@
 # SPI
 
+[English](README.md)
+
 CH32のSPIペリフェラルを使う実装(polling)です。controllerのほか、そう頼んだtransactionではperipheral(slave)になります(下)。
 pinは`SPI.begin(sck, miso, mosi, ss)`で指定します。
 チップセレクトは他のArduinoコアと同じく**ただのGPIO**です。

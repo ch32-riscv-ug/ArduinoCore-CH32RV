@@ -1,5 +1,7 @@
 # Wire (I2C)
 
+[日本語](README.ja.md)
+
 Master/slave I2C on the CH32's own peripheral. Name the pins as on an ESP32:
 `Wire.begin(sda, scl)` or `Wire.begin(sda, scl, 400000)`.
 Libraries take the bus as `TwoWire *` (`&Wire`), and a `SoftWire` passes there too.

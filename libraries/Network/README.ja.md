@@ -1,5 +1,7 @@
 # Network
 
+[English](README.md)
+
 lwIP の上の IPv4 のネットワークです。API は ESP32 の Arduino コア 3.x の Network ライブラリに合わせています(`Network`、`NetworkInterface`、`NetworkClient`、`NetworkServer`、`NetworkUDP`)。設計は [docs/network-stack.ja.md](../../docs/network-stack.ja.md) にあります。
 
 `ETH` は `NetworkEthernet` 型、`Network` は `NetworkManager` 型、`MDNS` は `NetworkMdns` 型のオブジェクトで、ライブラリが 1 つずつ用意します（自分では作りません）。USB ホストの `usb.networkInterface()` が返すのは `NetworkUsbHost` 型（`NetworkInterface` を継いだもの）です。

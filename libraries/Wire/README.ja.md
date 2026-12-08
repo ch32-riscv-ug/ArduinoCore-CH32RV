@@ -1,5 +1,7 @@
 # Wire (I2C)
 
+[English](README.md)
+
 CH32のI2Cペリフェラルを使うmaster/slave実装です。pinはESP32と同じ形で
 指定します: `Wire.begin(sda, scl)`、`Wire.begin(sda, scl, 400000)`。
 ライブラリには`TwoWire *`(`&Wire`)で渡し、`SoftWire`もそこへ渡せます。

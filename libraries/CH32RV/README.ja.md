@@ -1,5 +1,7 @@
 # CH32RV
 
+[English](README.md)
+
 ここには core API の examples、レジスタレベルの逃げ道、チップ全体を扱う `CH32RV` オブジェクトが入っています。
 
 ## `CH32RV` オブジェクト (CH32RVSystem.h)

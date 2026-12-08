@@ -1,5 +1,7 @@
 # SerialDMDATA
 
+[日本語](README.ja.md)
+
 A two-way terminal over the debug module's data registers, **with no UART, no
 pin and no wiring**.
 

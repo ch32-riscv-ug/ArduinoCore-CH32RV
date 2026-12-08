@@ -1,5 +1,7 @@
 # SerialSDI
 
+[日本語](README.ja.md)
+
 Serial output through the debug module, with **no UART, no pin and no wiring**.
 
 The two words `data0`/`data1` are the RISC-V debug module's abstract data

@@ -1,5 +1,7 @@
 # SerialDMDATA
 
+[English](README.md)
+
 debug moduleのdataレジスタ経由の双方向ターミナルです。
 **UARTもpinも配線も要りません。**
 

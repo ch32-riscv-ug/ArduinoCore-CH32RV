@@ -1,5 +1,7 @@
 # SPI
 
+[日本語](README.ja.md)
+
 SPI on the CH32's own peripheral, polled: a controller, or a peripheral (slave)
 in a transaction that asks for one (below). Name the pins with
 `SPI.begin(sck, miso, mosi, ss)`; chip select is an ordinary GPIO, as on every

@@ -1,5 +1,7 @@
 # SoftUsbEcho
 
+[日本語](README.ja.md)
+
 What a host sends over SerialSoftUSB comes back. For the UIAPduino Pro Micro CH32V003 V1.4 (CPU Clock 48 MHz).
 
 1. Upload the sketch (the board's usual route: its HID bootloader, or a debug probe on SWIO). The factory bootloader is

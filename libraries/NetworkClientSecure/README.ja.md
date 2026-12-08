@@ -1,5 +1,7 @@
 # NetworkClientSecure
 
+[English](README.md)
+
 Network ライブラリの `NetworkClient` の上の TLS です。API は ESP32 の Arduino コア 3.x の `NetworkClientSecure` に合わせています。中身は Mbed TLS 4.1(長期サポート版、2029 年 3 月まで)で、選んだ理由は [docs/network-stack.ja.md](../../docs/network-stack.ja.md) にあります。
 
 ## 対象と今の状態

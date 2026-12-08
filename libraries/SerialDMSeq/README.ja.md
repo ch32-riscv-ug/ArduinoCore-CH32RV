@@ -1,5 +1,7 @@
 # SerialDMSeq
 
+[English](README.md)
+
 debug moduleのデータレジスタを通る双方向の端末です。**UARTもピンも配線も不要**で、
 しかも途中で**1 byteも落ちず、二重にもなりません**。
 
