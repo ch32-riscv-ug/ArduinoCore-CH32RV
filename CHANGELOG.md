@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+
+## 0.33.0
 - (EN) ch32rv 0.53.0: a running sketch with a DFU runtime named CH32RV on the software USB is one `ch32rv-hid://<USB position>` port, labelled by its product; uploading to it sends DFU_DETACH and writes to the HID bootloader at the same position (no button, no SerialSoftUSB needed), and says why when the sketch has no DFU runtime. `monitor --port ch32rv-hid://...` opens by position. The udev rules (60-ch32rv.rules) give access to a device whose DFU runtime is named CH32RV, whatever its VID:PID: install them again on Linux.
 - (JA) ch32rv 0.53.0: ソフトウェアの USB で、名前 CH32RV の DFU ランタイムを持つスケッチが、製品名の付いた `ch32rv-hid://<USB の位置>` の口 1 つになった。そこへの書き込みは DFU_DETACH を送り、同じ位置の HID ブートローダーへ書く（ボタンも SerialSoftUSB も要らない）。DFU ランタイムの無いスケッチでは理由を出す。`monitor --port ch32rv-hid://...` が位置で開く。udev の規則（60-ch32rv.rules）が、VID:PID に関わらず名前 CH32RV の DFU ランタイムを持つ機器に権限を付ける。Linux では入れ直す。
 - (EN) CH32RV's 08.Boards examples are in a folder per board (PPVisionCH32X035, UIAPduinoProMicro, WeActCH32V003F4U6, WeActCH32V006F8U6, WeActCH32X035); a board's starting example is `<board>Basic` (was `<board>`). The software-USB boards each have a `<board>Bootloader` that writes the board's own USB bootloader (UIAPduinoProMicroBootloader: softreboot), the same sketch as CH32RVSoftUsbDevice's SoftUsbBootloader with the image chosen.
