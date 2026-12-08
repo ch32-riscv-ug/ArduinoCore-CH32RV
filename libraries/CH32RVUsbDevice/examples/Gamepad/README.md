@@ -1,6 +1,6 @@
 # Gamepad
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Generated HID gamepad input with six axes, a hat and a button bitmap.
 
@@ -35,6 +35,6 @@ Reports describe full state, not changes. Clear a button bit on release and send
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [Gamepad.ino](Gamepad.ino)

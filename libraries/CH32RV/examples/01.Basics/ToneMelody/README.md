@@ -18,11 +18,11 @@ The scale plays once at startup. Reset to repeat. An active buzzer does not foll
 
 ## Adapting the example
 
-The `delay()` calls schedule the next note. Replace them with time-based state when handling other inputs. Check [timer sharing (Japanese)](../../../../../docs/timer-design.ja.md) when combining PWM or other timer users.
+The `delay()` calls schedule the next note. Replace them with time-based state when handling other inputs. Check [timer sharing](../../../../../docs/timer-design.ja.md) (Japanese) when combining PWM or other timer users.
 
 ## Related documentation
 
 - [Sketch](ToneMelody.ino)
 - [Basic example setup and index](../../README.md)
 - [Example guide](../../../../../docs/examples.md)
-- [Sketch composition guide (Japanese)](../../../../../docs/sketch-guide.ja.md)
+- [Sketch composition guide](../../../../../docs/sketch-guide.ja.md) (Japanese)

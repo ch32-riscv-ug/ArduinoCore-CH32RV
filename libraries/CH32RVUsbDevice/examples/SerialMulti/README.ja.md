@@ -1,6 +1,6 @@
 # SerialMulti
 
-English: [README.md](README.md)
+[English](README.md)
 
 一つの USB デバイスに独立した二つの CDC ポートを作ります。Console と Data Link を分け、ログと機械向け通信を別の端末で確認できます。
 

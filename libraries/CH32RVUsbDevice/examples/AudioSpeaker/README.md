@@ -1,6 +1,6 @@
 # AudioSpeaker
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A UAC1 playback sink counting received PCM bytes on UART; it does not drive a speaker or DAC.
 
@@ -37,6 +37,6 @@ Enumeration alone does not start audio. Check stream-start events from the host.
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [AudioSpeaker.ino](AudioSpeaker.ino)

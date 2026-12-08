@@ -15,7 +15,7 @@
 実行カバレッジは別 artifact で contract × target × environment × observation の結果を記録します。
 実機の結果の集計は [tests/coverage.toml](../tests/coverage.toml)（何をどの範囲で確かめるか）と
 [tests/coverage.py](../tests/coverage.py)（`run_hardware.py` の結果との突き合わせ）で行います（使い方は
-[tests/README.ja.md](../tests/README.ja.md) の「カバレッジ」）。
+[tests の README](../tests/README.ja.md) の「カバレッジ」）。
 特定系列のテストファイルの存在を、その系列の実機 PASS に変換しません。
 リリース状態や、意味のない機能数・テスト数・割合は持ちません。
 
@@ -23,7 +23,7 @@
 
 通常のpytestとCIはunit/・platform/の実機不要検査です。
 実機契約は tests/run_hardware.py の case で、case ごとの試験・観測・保証しないものは
-[tests/README.ja.md](../tests/README.ja.md) の「実機契約」の表が正です（ここには写しません）。
+[tests の README](../tests/README.ja.md) の「実機契約」の表が正です（ここには写しません）。
 系列ごとに何が通ったかは、coverage.py の報告（最新の実行の結果）で見ます。
 
 | 入口 | 保証するもの | 保証しないもの |
@@ -119,7 +119,7 @@ hardware の厳密な周波数期待値をそのまま適用しません。
 
 実装根拠: [wiring_analog.c](../cores/arduino/wiring_analog.c)、
 [wiring_pwm.c](../cores/arduino/wiring_pwm.c)、[CH32RVTimer.h](../cores/arduino/CH32RVTimer.h)、
-[Servo](../libraries/Servo/)。
+[Servo](../libraries/Servo/README.ja.md)。
 
 | 契約 | 実装 | 現行の試験 / 旧検証の参考 | 不足する保証 / 必要設備 |
 |---|---|---|---|
@@ -152,7 +152,7 @@ ADC の rail テストは channel の大きな異常検出には有用ですが�
 ## USB・電源・HID
 
 実装根拠: [CH32RVUsbDevice](../libraries/CH32RVUsbDevice/README.ja.md)、
-[CH32RVUsbPd](../libraries/CH32RVUsbPd/)、[UIAPduino HID](uiapduino-hid-upload.ja.md)。
+[CH32RVUsbPd](../libraries/CH32RVUsbPd/README.ja.md)、[UIAPduino HID](uiapduino-hid-upload.ja.md)。
 
 | 契約 | 実装 | 現行の試験 / 旧検証の参考 | 不足する保証 / 必要設備 |
 |---|---|---|---|

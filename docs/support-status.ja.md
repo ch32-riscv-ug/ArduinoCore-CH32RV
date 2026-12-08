@@ -2,7 +2,7 @@
 
 全系列を `Generic <SERIES>` として build でき、同梱の `ch32rv` で書き込めます。
 「実装済（未検証）」は、ch32rv が同じ family の手順で書き込みますが、その系列では実機で確認していないものです。
-経路別、probe 別の対応は [upload-routes.ja.md](upload-routes.ja.md) を参照してください。
+経路別、probe 別の対応は [書き込み経路](upload-routes.ja.md) を参照してください。
 
 | 系列 | build | upload |
 |---|---|---|
@@ -83,7 +83,7 @@ PD0〜PD7、PD9〜PD15、PE0〜PE1、PE7〜PE15、PF0〜PF5、PF11〜PF14 は、
 |---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader upload。UART / GPIO / ADC / I2C / SPI は Generic CH32V003 の実装を使用 |
 
-ペリフェラル単位の実装範囲は [peripheral-support.ja.md](peripheral-support.ja.md) を参照してください。
+ペリフェラル単位の実装範囲は [ペリフェラル対応表(family別)](peripheral-support.ja.md) を参照してください。
 
 CH32V407 / V467 の RET6・VET6・WEU6 も、同じメニューで 2 通りに分けられます。オプションバイト USER の bit 6（RAM_CODE_MOD、RM p.587）で決まり、既定は出荷時の 512 KB + 200 KB です。
 

@@ -1,6 +1,6 @@
 # PowerSource
 
-English: [README.md](README.md)
+[English](README.md)
 
 PD Source の protocol と、VBUS スイッチ・可変電源を接続する callback の骨格です。そのままでは実電源を制御しません。
 

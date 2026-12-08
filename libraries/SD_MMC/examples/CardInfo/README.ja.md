@@ -1,6 +1,6 @@
 # CardInfo
 
-English: [README.md](README.md)
+[English](README.md)
 
 SDIO でつなぐ SD カードの種類と大きさ、ファイルの書き込みと読み戻し、ルートの一覧、256 KB の書き込みと読み出しとその時間を
 表示します。

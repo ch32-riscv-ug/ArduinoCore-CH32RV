@@ -1,6 +1,6 @@
 # USBVendor
 
-English: [README.md](README.md)
+[English](README.md)
 
 HID ではない vendor-specific interface に bulk IN/OUT と EP0 vendor request を用意します。WebUSB と WinUSB 用の descriptor も有効にします。
 

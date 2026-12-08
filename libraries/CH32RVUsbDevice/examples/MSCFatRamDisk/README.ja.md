@@ -1,6 +1,6 @@
 # MSCFatRamDisk
 
-English: [README.md](README.md)
+[English](README.md)
 
 10 KiB の RAM に FAT12 を作り、PC が書いた `CONFIG.TXT` を取り出す例です。
 

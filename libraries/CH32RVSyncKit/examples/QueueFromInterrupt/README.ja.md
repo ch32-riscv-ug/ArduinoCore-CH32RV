@@ -1,6 +1,6 @@
 # QueueFromInterrupt
 
-English: [README.md](README.md)
+[English](README.md)
 
 割り込みから `loop()` へ、`Queue` で値を渡します。ISR は押した時刻を入れてすぐ戻り、表示は `loop()` が行います。
 

@@ -1,6 +1,6 @@
 # MSCSdCard
 
-English: [README.md](README.md)
+[English](README.md)
 
 SPI の SD カードを USB MSC の媒体として PC へ公開します。ファイルシステムは PC が扱います。
 

@@ -1,6 +1,6 @@
 # MSCFileSystem
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 One FAT volume for the sketch and a PC. The sketch writes `FROM_CH32.TXT`,
 then shows the volume to the PC as a USB drive; when the PC ejects it, the

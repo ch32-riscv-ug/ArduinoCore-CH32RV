@@ -1,6 +1,6 @@
 # USBSerial
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A bidirectional UART-console bridge to a CDC-ACM device or supported USB-UART adapter.
 
@@ -38,6 +38,6 @@ This example consumes input before writing each byte and does not retain failed 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [USBSerial.ino](USBSerial.ino)

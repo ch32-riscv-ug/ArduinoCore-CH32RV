@@ -1,6 +1,6 @@
 # SerialUpdate
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Receives a length and an image over the UART (`Serial`), checks it, then switches to it.
 

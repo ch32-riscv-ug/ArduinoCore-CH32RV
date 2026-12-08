@@ -591,7 +591,7 @@
 ## 未実装の機能（一番先にやる。2026-11-14 ユーザー）
 
 機能は基本すべて作る。作らないのは特殊なもの（今は BLE だけ）で、ユーザーが決める。実装が無い・実機が無いを理由に外さない。
-一覧と優先の案・試験の種類は [docs/unimplemented.ja.md](docs/unimplemented.ja.md)（184 行: 優先 1 が 47、2 が 126、範囲の判断が
+一覧と優先の案・試験の種類は [未実装の機能](docs/unimplemented.ja.md)（184 行: 優先 1 が 47、2 が 126、範囲の判断が
 10、除外 1）。確かめる機材が無いものも先に実装し、試験と配線の案を用意して「配線待ち」にする。
 
 - [ ] 優先の案をユーザーと決める。範囲の判断が要るもの（RTOS の port、EVT / SPL 互換、ベンダ IDE 互換、CH32F、無線 SoC
@@ -599,7 +599,7 @@
 
 ## テスト計画
 
-計画は [tests/TEST_PLAN.ja.md](tests/TEST_PLAN.ja.md)、常設ベンチの案は [tests/BENCH.ja.md](tests/BENCH.ja.md)。
+計画は [テスト計画](tests/TEST_PLAN.ja.md)、常設ベンチの案は [常設ベンチの構成](tests/BENCH.ja.md)。
 
 - [ ] **TST-01 現状の照合**: 計画・coverage・library 実装・runner・実行 artifact の不整合を一覧化する。
   各契約を再利用/作り直し/対象外候補に分け、理由を書く。文書上の実機確認と今回の未測定を混同しない。
@@ -1158,13 +1158,13 @@ docs/toolchain.ja.md。
 
 ## 永続化
 
-決めてコアに入れた（PERSIST-01、[docs/flash-store.ja.md](docs/flash-store.ja.md)）。
+決めてコアに入れた（PERSIST-01、[フラッシュへの保存](docs/flash-store.ja.md)）。
 
 - 残り（必要になったら）: キーと値の保存、内蔵フラッシュ上のファイルシステム（大きい系列だけ）、書き込みツールの既定の消去範囲。
 
 ## examples
 
-例を足すときの決まりは [docs/examples-build-rules.ja.md](docs/examples-build-rules.ja.md)。
+例を足すときの決まりは [examples のビルド規則](docs/examples-build-rules.ja.md)。
 
 - [ ] 実機での確認がまだのもの: 第1弾（UART の操作、PWM の波形、ハードウェアの I2C の対向通信・相手不在・復旧、外部 SPI Flash の ID）、
   第2弾（ボタンの押下・長押し・解放、可変抵抗と PWM、USB の再接続時の中立、ゲームパッドの軸・両端・中立帯を PC の確認画面で）。
@@ -1195,7 +1195,7 @@ docs/toolchain.ja.md。
   同じ機能が複数の SDK にあるときは代表例だけを記す。これは全系列で利用可能という意味ではない。
 - **A は既存 API で例を組み立てる候補、B は公開 API・ドライバ・ライブラリの採否や拡張も先に検討する候補。**
   SDK に例があるだけで、Arduino の API があるとは扱わない。実装側の検討は
-  [FEATURE_CANDIDATES.ja.md](FEATURE_CANDIDATES.ja.md) と対応付け、着手時にソースと対象ハードウェアで確かめる。
+  [追加機能の採否検討](FEATURE_CANDIDATES.ja.md) と対応付け、着手時にソースと対象ハードウェアで確かめる。
   サポート状況・測定値・版ごとの制約はこの一覧へ複製せず、各ライブラリの説明へ集約する。
 ### A. 既存 API を使って追加する例
 
@@ -1373,7 +1373,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
 
 ## 系列で限られているもの
 
-[docs/peripheral-support.ja.md](docs/peripheral-support.ja.md) の ○ / ◐ の中身と、[docs/peripheral-plan.ja.md](docs/peripheral-plan.ja.md) の B（後で）。
+[ペリフェラル対応表(family別)](docs/peripheral-support.ja.md) の ○ / ◐ の中身と、[未実装の周辺の洗い直し（2026-10-28）](docs/peripheral-plan.ja.md) の B（後で）。
 
 - [ ] V20x の zero-wait でない flash（2026-12-04 ユーザー: 状況を調べて TODO に。ch32fun の examples_v20x/extendedflash が使って
   いる）。調べたこと:

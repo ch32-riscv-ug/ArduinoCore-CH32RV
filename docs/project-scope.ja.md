@@ -11,8 +11,8 @@ ArduinoCore-CH32RV は、WCH の CH32 RISC-V マイコンを Arduino IDE と ard
 - compiler、書き込みツール、Board Manager 配布物を再現可能に固定する
 - 対応状況を「ビルド可能」「書き込み可能」「実機確認済み」に分けて表示する
 
-個別系列と型番の状態は [support-status.ja.md](support-status.ja.md)、API ごとの状態は
-[peripheral-support.ja.md](peripheral-support.ja.md) が正本です。
+個別系列と型番の状態は [系列ごとの実装範囲](support-status.ja.md)、API ごとの状態は
+[ペリフェラル対応表(family別)](peripheral-support.ja.md) が正本です。
 
 ## 再設計の進め方
 
@@ -44,4 +44,4 @@ ArduinoCore-CH32RV は、WCH の CH32 RISC-V マイコンを Arduino IDE と ard
 2. 同梱 `ch32rv` が対象を識別し、安全に書き込める
 3. 実機でコアの動作を確認している
 
-README や board 名だけで 3 を暗示せず、[support-status.ja.md](support-status.ja.md) に明記します。
+README や board 名だけで 3 を暗示せず、[系列ごとの実装範囲](support-status.ja.md) に明記します。

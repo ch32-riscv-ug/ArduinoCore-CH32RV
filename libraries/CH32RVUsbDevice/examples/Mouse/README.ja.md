@@ -1,6 +1,6 @@
 # Mouse
 
-English: [README.md](README.md)
+[English](README.md)
 
 相対移動、ホイール、左ボタンを順に送る USB マウスです。物理スイッチやセンサは使いません。
 

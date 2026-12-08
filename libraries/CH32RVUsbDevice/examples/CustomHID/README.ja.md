@@ -1,6 +1,6 @@
 # CustomHID
 
-English: [README.md](README.md)
+[English](README.md)
 
 独自の report descriptor を渡して、8-byte Input report だけを持つ HID を作ります。
 

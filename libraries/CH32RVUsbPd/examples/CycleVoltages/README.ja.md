@@ -1,6 +1,6 @@
 # CycleVoltages
 
-English: [README.md](README.md)
+[English](README.md)
 
 ボタン操作で充電器の固定 PDO を順に選び、契約値を UART に表示します。
 

@@ -21,7 +21,7 @@ ch32-data の BLE.csv には CH57x / CH58x / CH59x（BLE の単体の石）と V
 
 ## 周辺
 
-ch32-hal の README の表（✅ = 動く見込み、❓ = 未試験）と src を、こちらの [unimplemented.ja.md](unimplemented.ja.md) と比べました。
+ch32-hal の README の表（✅ = 動く見込み、❓ = 未試験）と src を、こちらの [未実装の機能](unimplemented.ja.md) と比べました。
 
 **向こうにあって、こちらに無いもの**
 - **I3C**（V4x7・H41x）: こちらは未実装（優先 2）。ch32-hal は src/i3c（DMA つき）と例 hal_i3c（V467）を持っています。
@@ -52,7 +52,7 @@ V00X・CH641・CH643 などは ❓ が多く、こちらの方が確かめた系
 - **CH585**: 広告・スキャン・接続・GATT（ペリフェラルとセントラル）まで、macOS と Android で通っています。
 - **CH32V208**: RF の初期化・チャネル・送受信の基本・割込みまで。接続はまだです。
 - CH592 は RF の煙試験だけです。CH583・CH572・CH595 はまだです。
-- このコアでは BLE は作らない決定です（[unimplemented.ja.md](unimplemented.ja.md) の冒頭。ユーザー、2026-11-14）。
+- このコアでは BLE は作らない決定です（[未実装の機能](unimplemented.ja.md) の冒頭。ユーザー、2026-11-14）。
   V208 の BLE を検討し直すときは、wchble の `rf::family::ch32v208` が出発点になります。ベンダーのバイナリに頼らずに済みます。
 
 ## 拾える知見

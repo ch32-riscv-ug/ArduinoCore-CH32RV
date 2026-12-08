@@ -1,5 +1,7 @@
 # SoftUsbKeyboard
 
+[English](README.md)
+
 ソフトウェアの USB のキーボードです。5 番（PC3）を GND に落とすと `Hello from CH32V003!` と改行を打ちます。基板の LED
 （2 番、PC0）は PC の Caps Lock を表します。UIAPduino Pro Micro CH32V003 V1.4（CPU Clock 48 MHz）用です。
 
@@ -13,5 +15,3 @@
 シリアルの口と一緒に載せるときは `#include <SerialSoftUSB.h>` を足して `SerialSoftUSB.begin()` を呼びます（RESET なしの書き込みと
 `ch32rv monitor --source hid` が使えます）。1 つのデバイスに載るのは、シリアルを含めて 2 つまでです
 （[ライブラリの README](../../README.ja.md)）。
-
-English: [README.md](README.md)

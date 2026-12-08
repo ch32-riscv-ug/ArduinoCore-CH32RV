@@ -36,7 +36,7 @@ void loop() {
 ## Pins and timers
 
 - **Any route.** A timer's pads on any route the chip offers: the default pads, the pads a remap moves the timer to, and on V205, X305/X315 and H41x each pad's alternate function (the variant's `CH32RV_TIMER_PADS`; `ch32rv_timer_pad_find()` in [CH32RVTimer.h](../../cores/arduino/CH32RVTimer.h)). A pad on several timers takes the first free one. On the families with one AFIO field per timer, a pad on another route moves all of that timer's pads.
-- **The timer is borrowed whole** ([timer resource contract](../../docs/timer-design.ja.md)), politely: `begin()` is false when `analogWrite()`, `tone()`, Servo or another library has it. An object whose timer is taken over later stops (`isAttached()` false). `end()` leaves its pads plain low outputs.
+- **The timer is borrowed whole** ([timer resource contract](../../docs/timer-design.ja.md) (Japanese)), politely: `begin()` is false when `analogWrite()`, `tone()`, Servo or another library has it. An object whose timer is taken over later stops (`isAttached()` false). `end()` leaves its pads plain low outputs.
 
 ## CH32RVComplementaryPwm
 

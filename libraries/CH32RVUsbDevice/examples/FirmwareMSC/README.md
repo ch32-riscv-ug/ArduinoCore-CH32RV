@@ -1,6 +1,6 @@
 # FirmwareMSC
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A USB drive: copy a `.uf2` (or the `.bin`) onto it and the board switches to that firmware.
 

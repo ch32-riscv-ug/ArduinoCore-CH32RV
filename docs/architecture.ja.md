@@ -44,7 +44,7 @@ Generic board は series 単位です。variant は series の pad、peripheral 
 Part Number メニューが型番ごとの memory layout を選びます。製品 board は同じ series の実装を使い、
 基板固有の印刷番号、LED、bootloader、upload protocol だけを追加します。
 
-詳細は [board-layer-rules.ja.md](board-layer-rules.ja.md) と
+詳細は [Board、series、part、sketch の責務](board-layer-rules.ja.md) と
 [ADR-0005](adr/0005-board-structure-and-fqbn.ja.md) を参照してください。
 
 ## 同梱ライブラリ

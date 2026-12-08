@@ -1,6 +1,6 @@
 # KeyboardMouse
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Keyboard and mouse functions sharing one HID interface, distinguished by report ID.
 
@@ -35,6 +35,6 @@ Movement and a click follow keyboard input and may change focus. For physical co
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [KeyboardMouse.ino](KeyboardMouse.ino)

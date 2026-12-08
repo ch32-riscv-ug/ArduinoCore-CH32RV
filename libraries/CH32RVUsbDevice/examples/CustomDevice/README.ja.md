@@ -1,6 +1,6 @@
 # CustomDevice
 
-English: [README.md](README.md)
+[English](README.md)
 
 CDC、DFU runtime、Vendor HID を組み合わせ、製品名や VID/PID を設定する例です。Vendor HID の Output report は Input report として返します。
 

@@ -34,4 +34,4 @@ A peripheral is used from one core only (`Serial` the V5F, `Serial1` the V3F). N
 - [Sketch](DualCoreMessages.ino)
 - [Basic example setup and index](../../../README.md)
 - [DualCoreV3F](../DualCoreV3F/README.md)
-- [The cores of the CH32H417](../../../../../../docs/h417-cores-design.ja.md)
+- [The cores of the CH32H417](../../../../../../docs/h417-cores-design.ja.md) (Japanese)

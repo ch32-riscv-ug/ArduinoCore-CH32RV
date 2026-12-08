@@ -1,6 +1,6 @@
 # AudioStreams
 
-English: [README.md](README.md)
+[English](README.md)
 
 USB オーディオの機器（UAC1 / UAC2: USB のヘッドセット、マイク、スピーカー、オーディオのデバイスにした ESP32 など）の
 PCM のストリームを表示し、出力に 440 Hz の正弦波を流して、入力のピークのレベルを 1 秒ごとに UART に表示します。

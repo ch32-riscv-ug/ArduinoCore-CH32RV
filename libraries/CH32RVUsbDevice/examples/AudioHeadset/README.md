@@ -1,6 +1,6 @@
 # AudioHeadset
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A UAC1 playback/capture loopback returning PC playback PCM through the recording stream.
 
@@ -36,6 +36,6 @@ When processing audio, preserve channel ordering and signed PCM range. This samp
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [AudioHeadset.ino](AudioHeadset.ino)

@@ -1,6 +1,6 @@
 # ListProfiles
 
-English: [README.md](README.md)
+[English](README.md)
 
 PD 充電器の PDO を一覧表示し、9 V を要求します。読み出し専用の例ではなく、VBUS 電圧が実際に変わります。
 

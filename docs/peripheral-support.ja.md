@@ -10,7 +10,7 @@ uv run --no-project python tools/generate/peripheral_matrix.py \
 列はfamily(EVTの単位)ごとで、セルは**このcoreがそのfamilyで使えるか**です。siliconにあるかどうかは、EVTに**そのペリフェラルの例があるか**(例の中のサブフォルダ、たとえば`RCC/MCO`や`TIM/Encoder`も含む)と、`ch32-device-data`の`index/register_blocks.csv`に**レジスタのブロックがあるか**のどちらかで判断しています(EVTは**参照のみ**で、このrepositoryには取り込みません)。
 family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無いなど)は備考に書きます。
 
-「状態」と各セルはこのcoreの実装状況で、生成ではなく`peripheral_matrix.py`の`STATUS`と`CELLS`で維持管理しています。実機で確かめた範囲は[test-coverage.ja.md](test-coverage.ja.md)を見てください。
+「状態」と各セルはこのcoreの実装状況で、生成ではなく`peripheral_matrix.py`の`STATUS`と`CELLS`で維持管理しています。実機で確かめた範囲は[実装・テストカバレッジ](test-coverage.ja.md)を見てください。
 
 | 記号 | 意味 |
 |---|---|
@@ -27,7 +27,7 @@ family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無�
 | 実装済 | 公開APIと実装がある |
 | 一部実装 | 備考に記載した範囲だけ実装がある |
 | 未実装 | siliconに機能はあるがcoreの公開API/実装がない |
-| 除外 | 作らないと決めたもの(ユーザーの判断。今はBLEだけ)。ほかはすべて作る。未実装の一覧と順番は[unimplemented.ja.md](unimplemented.ja.md) |
+| 除外 | 作らないと決めたもの(ユーザーの判断。今はBLEだけ)。ほかはすべて作る。未実装の一覧と順番は[未実装の機能](unimplemented.ja.md) |
 
 ## 基本ペリフェラル
 

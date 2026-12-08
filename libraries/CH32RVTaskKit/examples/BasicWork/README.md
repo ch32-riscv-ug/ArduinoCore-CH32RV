@@ -1,6 +1,6 @@
 # BasicWork
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Two pieces of work that run only on their trigger: an LED on a `Period`, and a line reader when the UART has bytes. `loop()` is one `runOnce()`, the one place either runs.
 

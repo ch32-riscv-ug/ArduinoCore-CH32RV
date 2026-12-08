@@ -1,6 +1,6 @@
 # USBVendor
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A non-HID vendor interface with bulk IN/OUT, EP0 vendor requests and WebUSB/WinUSB descriptors.
 
@@ -78,6 +78,6 @@ Do not pass a local array and return while it is in use. Plan FIFO/direct-transf
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [USBVendor.ino](USBVendor.ino)

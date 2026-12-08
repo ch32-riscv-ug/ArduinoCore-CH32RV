@@ -1,6 +1,6 @@
 # AudioMicrophone
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A UAC1 capture source generating a 440-Hz test tone instead of using a physical microphone.
 
@@ -36,6 +36,6 @@ For a real ADC, match sampling time, signed representation, byte order and chann
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [AudioMicrophone.ino](AudioMicrophone.ino)

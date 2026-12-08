@@ -1,6 +1,6 @@
 # CriticalSection
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Reads several variables an ISR writes as one consistent snapshot. `CriticalSection` masks this core's interrupts for its scope only.
 

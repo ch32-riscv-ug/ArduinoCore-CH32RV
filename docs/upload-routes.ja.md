@@ -2,7 +2,7 @@
 
 系列と製品ボードごとに、どの経路で書き込めるか、書き込みモードへどう入るかをまとめます。
 書き込みツールは同梱の `ch32rv` に一本化しています（[ADR-0008](adr/0008-upload-strategy.ja.md)）。
-IDE port と経路の対応、discovery の設計は [oep-workflow.ja.md](oep-workflow.ja.md) §3 を参照してください。
+IDE port と経路の対応、discovery の設計は [OEP を含む開発ワークフロー](oep-workflow.ja.md) §3 を参照してください。
 
 文書基準: ch32rv 0.25.1（`tools/index/tools_ch32rv.json`）、ch32-device-data@e6062d6。
 
@@ -79,12 +79,12 @@ probe 側を SWIO だけにする必要があります。
 
 | 製品ボード | 標準の経路 | 他の経路 |
 |---|---|---|
-| UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader。RESET を押したまま USB へ接続し、すぐ離す。自動で書くには、ブートローダーを softreboot に更新し、スケッチで SerialSoftUSB を動かす（[uiapduino-hid-upload.ja.md](uiapduino-hid-upload.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
+| UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader。RESET を押したまま USB へ接続し、すぐ離す。自動で書くには、ブートローダーを softreboot に更新し、スケッチで SerialSoftUSB を動かす（[UIAPduino Pro Micro CH32V003 V1.4 の HID 書き込み](uiapduino-hid-upload.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
 | WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoard（Generic CH32V003 / CH32V006 で使う） | HID bootloader（rv003usb、1209:b003）。初めはプローブで板の例（WeActCH32V003F4U6Bootloader / WeActCH32V006F8U6Bootloader）を書き込んで入れる。ソフトウェアの USB を動かすスケッチからは自動（[WeActCH32V006F8U6Basic](../libraries/CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
 
 - OEP の「未確認」の系列は、同じ RAM loader を LinkE 経由で V003 / V006 / V103 / V203 / V307 / L103 / X035 / V205 / X315 に対して確認済みです。
 - 初代の WCH-Link（CH549）の firmware 2.11 では、CH32V103R8T6 に書いたあと target が起動しませんでした（probe-rs で書いた記録）。ベンチでの確認は LinkE 2.22、CH549 Link 2.12 です。
-- 「USB device」の列はハードウェアの有無です。このコアの USB device の対応は [usb.ja.md](usb.ja.md) にあります。
+- 「USB device」の列はハードウェアの有無です。このコアの USB device の対応は [USB の使い方（デバイス・ホスト・PD）](usb.ja.md) にあります。
 
 ## 書き込みの前に全体を消すか（Erase All Flash Before Sketch Upload）
 
@@ -92,7 +92,7 @@ probe 側を SWIO だけにする必要があります。
 
 | 項目 | ch32rv に渡すもの | 動き |
 |---|---|---|
-| Disabled（既定） | 何も渡さない（ch32rv の既定 `--erase keep-store`） | スケッチの入るページだけを消して書き、ほかは残す。`CH32RV_FLASH_STORE` で確保した末尾も残す。WCH-Link と OEP では、ch32rv が退避して書き戻す（[flash-store.ja.md](flash-store.ja.md)） |
+| Disabled（既定） | 何も渡さない（ch32rv の既定 `--erase keep-store`） | スケッチの入るページだけを消して書き、ほかは残す。`CH32RV_FLASH_STORE` で確保した末尾も残す。WCH-Link と OEP では、ch32rv が退避して書き戻す（[フラッシュへの保存](flash-store.ja.md)） |
 | Enabled | `--erase chip` | 先にチップ全体を消す。WCH-Link、OEP、工場の ISP で効く |
 
 - 値は書き込みの設定（`upload.erase_args`）なので、切り替えても再ビルドは起きません。
@@ -199,7 +199,7 @@ IDE では、bootloader が出す `ch32rv-isp://` の口を選んで書きます
 
 **2 回目からは BOOT は要りません。** 書き込んだスケッチが `CH32RVUsbDevice` で USB を動かしていれば（`SerialUSB` など。
 DFU ランタイムが既定で付きます）、ch32rv の discovery が `ch32rv-app://<USB シリアル>` の口（表示は「<製品名> <USB シリアル> (<シリアルポート>)」、例「CH32X035F8U6 AFC6ABCD17D0BC3D (COM6)」）を
-出します。その口を選んで書き込みを押すと、DFU_DETACH（または 1200bps touch）で ISP に入れてから書きます（[usb.ja.md](usb.ja.md)）。
+出します。その口を選んで書き込みを押すと、DFU_DETACH（または 1200bps touch）で ISP に入れてから書きます（[USB の使い方（デバイス・ホスト・PD）](usb.ja.md)）。
 同じデバイスの CDC のシリアルポート（`COMx`、`/dev/ttyACM…`）を選んでも同じように書けます（ch32rv が
 CH32RV のスケッチのシリアルポートだと見分けて、`isp flash --entry auto` で書きます）。Windows でスケッチの DFU ランタイムに
 ドライバが付かないときは、1200bps touch で入れます。
@@ -210,7 +210,7 @@ X305 / X315 は、電源投入時に BOOT 領域から起動する設定（`STAR
 
 ## USB を使う経路を足すときの前提
 
-- アプリから書き込みモードへ入るには、アプリが `CH32RVUsbDevice` で USB を動かしている必要があります（[usb.ja.md](usb.ja.md)）。
+- アプリから書き込みモードへ入るには、アプリが `CH32RVUsbDevice` で USB を動かしている必要があります（[USB の使い方（デバイス・ホスト・PD）](usb.ja.md)）。
 - factory USB ISP は WCH 独自の protocol で、USB DFU class ではありません。書き込みは ch32rv の `isp` が担当します。
 
 ### アプリの USB から書き込みモードへ入る
@@ -243,7 +243,7 @@ V002–V007 / M007 では、UIAPduino と同じソフトウェア USB（rv003usb
 
 ## 更新手順
 
-ch32rv の version を上げたときは、次の内容をこの文書と [support-status.ja.md](support-status.ja.md) に反映します。
+ch32rv の version を上げたときは、次の内容をこの文書と [系列ごとの実装範囲](support-status.ja.md) に反映します。
 
 - `ch32rv db list --json` から作り直した `tools/index/ch32rv_chips.csv`
 - ch32rv の CHANGELOG にある、実機確認した系列と probe

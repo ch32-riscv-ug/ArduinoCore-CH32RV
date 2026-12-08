@@ -13,7 +13,7 @@ and the board's USB port (the HID bootloader), then upload.
 
 - **The factory bootloader is entered by hand every time:** pick the port `ch32rv-bootloader://WAIT_FOR_BOOT`, press
   Upload, and once it waits, plug the USB in with RESET held and let go as soon as it is in. The upload goes to the
-  bootloader (`1209:b803`) when it appears ([UIAPduino HID uploads, Japanese](../../../../../../docs/uiapduino-hid-upload.ja.md)).
+  bootloader (`1209:b803`) when it appears ([UIAPduino HID uploads](../../../../../../docs/uiapduino-hid-upload.ja.md) (Japanese)).
   The factory bootloader stays only after a reset on the RESET pin, so the IDE cannot enter it without RESET.
 - **Uploading automatically (no RESET) needs the bootloader updated:** upload
   [UIAPduinoProMicroBootloader](../UIAPduinoProMicroBootloader/README.md) from the same folder once, by the steps above,
@@ -38,7 +38,7 @@ Otherwise add one of these:
 
 - **UART:** wire a USB-UART adapter to TX = 15 (PD5), RX = 16 (PD6) and GND, and use `Serial.begin(115200)`.
 - **The debug wire:** a WCH-LinkE on SWIO (11 = PD1) and GND reads `SerialSDI` or `SerialDMSeq` with no
-  UART wiring ([debug output, Japanese](../../../../../../docs/debug-output.ja.md)).
+  UART wiring ([debug output](../../../../../../docs/debug-output.ja.md) (Japanese)).
 
 ## Board pins
 
@@ -63,4 +63,4 @@ alternatives (PC1 / PC0) are I2C's SDA and the LED; use a free GPIO such as 5 / 
 - [UIAPduinoProMicroBootloader](../UIAPduinoProMicroBootloader/README.md) (swapping the bootloader from the board alone)
 - [Basic example setup and index](../../../README.md)
 - [Example guide](../../../../../../docs/examples.md)
-- [Sketch composition guide (Japanese)](../../../../../../docs/sketch-guide.ja.md)
+- [Sketch composition guide](../../../../../../docs/sketch-guide.ja.md) (Japanese)

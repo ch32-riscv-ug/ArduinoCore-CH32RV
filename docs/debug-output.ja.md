@@ -83,7 +83,7 @@ wlink）で有効にして、Link を開かない `uart` で読みます。戻�
 ツールメニューに Monitor Source はありません（IDE 2 では上の保存のため、変えても効かないため）。
 
 `uart` 以外の source を選ぶと debug で attach するので、走っている firmware のクロックが組み直されることがあり、V103 / V205 では
-register が 1 つ壊れることがあります（[chip-caveats.ja.md](chip-caveats.ja.md)）。モニターの窓の先頭に
+register が 1 つ壊れることがあります（[系列ごとの注意点](chip-caveats.ja.md)）。モニターの窓の先頭に
 `[ch32rv monitor] attaching may have changed the target clock` が出たら attach した印です（Auto の `wchlink://` は走らせ直すので出ません）。
 
 CLI では次の形です。

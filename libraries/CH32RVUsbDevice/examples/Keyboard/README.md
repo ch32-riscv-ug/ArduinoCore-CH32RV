@@ -1,6 +1,6 @@
 # Keyboard
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A USB keyboard sending text, JIS symbols and a raw HID usage, while receiving Lock LED output reports.
 
@@ -36,6 +36,6 @@ For physical buttons, call `pressUsage()` on press and `releaseUsage()` or `rele
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [Keyboard.ino](Keyboard.ino)

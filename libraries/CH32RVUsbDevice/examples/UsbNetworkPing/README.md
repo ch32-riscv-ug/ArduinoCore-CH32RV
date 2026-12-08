@@ -1,6 +1,6 @@
 # UsbNetworkPing
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A CDC-NCM device answering ARP and IPv4 ping directly from Ethernet frames, without an IP stack, web server or Internet connection.
 
@@ -36,6 +36,6 @@ Use distinct PC and `MY_IP` addresses in the same subnet; change both if they co
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [UsbNetworkPing.ino](UsbNetworkPing.ino)

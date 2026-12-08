@@ -1,6 +1,6 @@
 # KeyboardMouse
 
-English: [README.md](README.md)
+[English](README.md)
 
 一つの HID インターフェースにキーボードとマウスを合成する例です。Report ID で二つの機能を区別します。
 

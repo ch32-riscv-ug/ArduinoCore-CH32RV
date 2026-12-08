@@ -18,11 +18,11 @@ Acquire with `ch32rv_timer_try_acquire()`, then call `ch32rv_timer_apply_base()`
 
 ## Adapting the example
 
-The ISR only counts. `onQuiesce()` runs synchronously and must not re-enter timer management. Prefer [Timing](../../01.Basics/Timing/README.md) for ordinary periodic work; see the [timer design contract (Japanese)](../../../../../docs/timer-design.ja.md) for low-level use.
+The ISR only counts. `onQuiesce()` runs synchronously and must not re-enter timer management. Prefer [Timing](../../01.Basics/Timing/README.md) for ordinary periodic work; see the [timer design contract](../../../../../docs/timer-design.ja.md) (Japanese) for low-level use.
 
 ## Related documentation
 
 - [Sketch](TimerResource.ino)
 - [Basic example setup and index](../../README.md)
 - [Example guide](../../../../../docs/examples.md)
-- [Sketch composition guide (Japanese)](../../../../../docs/sketch-guide.ja.md)
+- [Sketch composition guide](../../../../../docs/sketch-guide.ja.md) (Japanese)

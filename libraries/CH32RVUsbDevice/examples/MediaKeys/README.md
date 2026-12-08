@@ -1,6 +1,6 @@
 # MediaKeys
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Consumer media-key reports plus a declared System Control function.
 
@@ -34,6 +34,6 @@ For buttons, debounce and call `click()` on the press transition. Calling it on 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [MediaKeys.ino](MediaKeys.ino)

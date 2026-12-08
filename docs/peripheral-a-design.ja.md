@@ -8,7 +8,7 @@
 - 全体構成の決定 [ADR-0016](adr/0016-execution-model.ja.md)。
 - [スケッチの組み立て方](sketch-guide.ja.md)の 3 つの規則(割り込みは合図だけ、待たない、自分の関数は自分が呼んだ場所で動く)。
 - [Timer resource の契約](timer-design.ja.md)(TIM はリースで借りる)。
-- 永続化は [flash-store.ja.md](flash-store.ja.md) を正本にし、ここでは他の項目との接点だけを書く。
+- 永続化は [フラッシュへの保存](flash-store.ja.md) を正本にし、ここでは他の項目との接点だけを書く。
 
 ## 1. 対象
 
@@ -206,7 +206,7 @@ E1・E3 の結果(2026-10-28。V003 と X035 は AWU、V307 は RTC のアラー
 
 ### 5.3 永続化
 
-`ch32rv_flash.h`（raw と領域の確保、[flash-store.ja.md](flash-store.ja.md)）として実装した。ほかの項目との接点は 2 つ。
+`ch32rv_flash.h`（raw と領域の確保、[フラッシュへの保存](flash-store.ja.md)）として実装した。ほかの項目との接点は 2 つ。
 - CPU が止まる系列での、`millis()` と通信への影響(4.2、4.5)。
 - 休止の参加者にはならない。書き込みは呼び出しの中で終わるため。
 

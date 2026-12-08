@@ -1,6 +1,6 @@
 # CompositeHidCdcMsc
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A composite keyboard, CDC port and ten-KiB FAT RAM disk, with keyboard input commanded over CDC.
 
@@ -36,6 +36,6 @@ Changing a disk from the sketch while the host has it mounted can conflict with 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [CompositeHidCdcMsc.ino](CompositeHidCdcMsc.ino)

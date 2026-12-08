@@ -1,6 +1,6 @@
 # MIDI
 
-English: [README.md](README.md)
+[English](README.md)
 
 USB MIDI 1.0 の Note / Control Change を自動送信し、受信 packet を UART に表示します。
 

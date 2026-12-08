@@ -1,6 +1,6 @@
 # MSC
 
-English: [README.md](README.md)
+[English](README.md)
 
 RAM を16×512 bytesの raw block device として公開します。SCSI やブロック転送の確認用です。
 

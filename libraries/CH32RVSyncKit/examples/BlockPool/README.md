@@ -1,6 +1,6 @@
 # BlockPool
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Records too big to copy: the ISR borrows a block from a pool, fills it and sends the pointer through a `Queue`; `loop()` uses it and returns it.
 

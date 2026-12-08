@@ -1,6 +1,6 @@
 # CustomDevice
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A configurable composite device combining CDC, DFU runtime and Vendor HID, with a HID output-to-input echo.
 
@@ -36,6 +36,6 @@ CDC and HID are separate channels. If implementing the same protocol on both, de
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [CustomDevice.ino](CustomDevice.ino)

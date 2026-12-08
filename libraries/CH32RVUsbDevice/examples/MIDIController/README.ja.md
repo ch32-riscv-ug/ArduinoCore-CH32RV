@@ -1,6 +1,6 @@
 # MIDIController
 
-English: [README.md](README.md)
+[English](README.md)
 
 可変抵抗で CC74、ボタンで Note 60 を送る USB MIDI コントローラです。
 

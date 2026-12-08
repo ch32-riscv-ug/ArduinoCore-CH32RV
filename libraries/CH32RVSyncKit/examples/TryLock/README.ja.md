@@ -1,6 +1,6 @@
 # TryLock
 
-English: [README.md](README.md)
+[English](README.md)
 
 `loop()` が何回かに分けて埋めるバッファを、その間 ISR に触らせません。ISR は待てないので、ロックを試して取られていれば飛ばします。
 

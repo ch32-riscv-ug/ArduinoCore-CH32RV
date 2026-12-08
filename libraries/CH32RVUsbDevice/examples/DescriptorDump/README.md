@@ -1,6 +1,6 @@
 # DescriptorDump
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Prints, on the UART, what the device shows the host - the device,
 configuration, BOS, Microsoft OS 2.0, string and HID report descriptors - and

@@ -10,7 +10,7 @@
 - 保護を外すと、コードの flash が全部消えます（`CH32RV_FLASH_STORE` の保存も）。
 - 掛かっていなければ何もしないので、Enabled のままでも害はありません。
 
-詳しくは [upload-routes.ja.md](upload-routes.ja.md) の「読み出し保護を外して書くか」。
+詳しくは [書き込み経路](upload-routes.ja.md) の「読み出し保護を外して書くか」。
 
 ## USB で書くとき、BOOT（DOWNLOAD）キーで入れたのに書けない
 
@@ -21,7 +21,7 @@
 - **2 回目からは BOOT は要りません。** 書いたスケッチが `SerialUSB` などで USB を動かしていれば、`ch32rv-app://` の口かその
   シリアルポートを選んで書けます（DFU_DETACH か 1200bps touch で bootloader に入れてから書く）。
 
-詳しくは [upload-routes.ja.md](upload-routes.ja.md)、[usb.ja.md](usb.ja.md)。
+詳しくは [書き込み経路](upload-routes.ja.md)、[USB の使い方（デバイス・ホスト・PD）](usb.ja.md)。
 
 ## Linux で WCH-Link や OEP probe が一覧に出ない、開けない
 
@@ -51,7 +51,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 
 - **書き込みは RESET を押してから。** 出荷時の HID の bootloader は、RESET の端子でリセットしたときだけ留まります
   （アプリからのソフトリセットやウォッチドッグのリセットでは留まらない）。`WAIT_FOR_BOOT` を選んで書き込みを押し、待ちに
-  入ってから RESET を押します（[uiapduino-hid-upload.ja.md](uiapduino-hid-upload.ja.md)）。
+  入ってから RESET を押します（[UIAPduino Pro Micro CH32V003 V1.4 の HID 書き込み](uiapduino-hid-upload.ja.md)）。
 - **RESET なしで書きたいとき**は、アプリの頼みでも留まるブートローダー（softreboot）に置き換えます。ソフトウェアの USB を
   動かすスケッチへは、DFU runtime の DFU_DETACH で入って書きます（[bootloaders/uiapduino](../bootloaders/uiapduino/README.ja.md)）。
 - **RESET で入った後、リセットするたびに bootloader に戻る。** RESET の印（RCC_RSTSCKR.PINRSTF）が残るためで、出荷時の

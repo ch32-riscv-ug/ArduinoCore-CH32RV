@@ -1,6 +1,6 @@
 # NotifyCounter
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Counts events without data: the ISR calls `notify()`, `loop()` takes them with `tryTakeAll()`.
 

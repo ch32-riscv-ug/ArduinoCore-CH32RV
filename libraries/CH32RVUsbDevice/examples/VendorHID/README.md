@@ -1,6 +1,6 @@
 # VendorHID
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Vendor-defined HID input, output and feature reports, distinct from the bulk-based USBVendor example.
 
@@ -35,6 +35,6 @@ When adding commands, define command identifiers and lengths, then check `report
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [VendorHID.ino](VendorHID.ino)

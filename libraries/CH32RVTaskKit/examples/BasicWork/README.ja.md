@@ -1,6 +1,6 @@
 # BasicWork
 
-English: [README.md](README.md)
+[English](README.md)
 
 起動条件があるときだけ動く 2 つの仕事です。`Period` で LED を切り替え、UART にバイトが来たときだけ行を読みます。`loop()` は `runOnce()` を 1 回呼ぶだけで、どちらもそこでだけ動きます。
 

@@ -26,11 +26,11 @@ arduino-cli compile --fqbn ch32-riscv-ug:ch32rv:CH32X035:part=CH32X035C8T6 \
 3. Inspect its interfaces with DeviceInfo and choose the matching class example.
 4. Check I/O, unplug and replug behavior with a matching device.
 
-Generated `sketch.yaml` profiles declare build conditions, not host-capable hardware. A series profile can compile on a part without host support. See the [build rules](../../../docs/examples-build-rules.ja.md).
+Generated `sketch.yaml` profiles declare build conditions, not host-capable hardware. A series profile can compile on a part without host support. See the [build rules](../../../docs/examples-build-rules.ja.md) (Japanese).
 
 ## Task processing and selection
 
-The host stack runs after `loop()` and during `delay()`. Call `usb.task()` in long processing loops. Callbacks run only from `deliverEvents()`, which each example calls at the top of `loop()`; they may use blocking APIs but should remain short. Several examples set a flag and open or transfer from `loop()`. See the [guide (Japanese)](../../../docs/sketch-guide.ja.md).
+The host stack runs after `loop()` and during `delay()`. Call `usb.task()` in long processing loops. Callbacks run only from `deliverEvents()`, which each example calls at the top of `loop()`; they may use blocking APIs but should remain short. Several examples set a flag and open or transfer from `loop()`. See the [guide](../../../docs/sketch-guide.ja.md) (Japanese).
 
 | API/state | Meaning |
 |---|---|
@@ -58,7 +58,7 @@ For hubs, composite devices, class coverage and capacity limits, consult the [li
 | Storage reader never ready | Media presence and the library known limitations |
 | Serial losses | Polling frequency, return values and compile-time ring/FIFO sizes |
 
-See the [library API](../README.md) and [peer tests](../../../tests/peer/usb/README.ja.md) for support and verification boundaries.
+See the [library API](../README.md) and [peer tests](../../../tests/peer/usb/README.ja.md) (Japanese) for support and verification boundaries.
 
 ## Examples
 

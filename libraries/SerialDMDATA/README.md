@@ -38,7 +38,7 @@ framing. It is not bundled; build it from that repository and run
 
 The protocol is implemented here from its documented framing; no ch32fun code
 is used. Per-OS instructions are in
-[docs/debug-output.ja.md](../../docs/debug-output.ja.md) (Japanese).
+[debug output](../../docs/debug-output.ja.md) (Japanese).
 
 ## It cannot share a sketch with SerialSDI
 

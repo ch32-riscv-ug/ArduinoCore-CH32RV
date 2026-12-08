@@ -1,6 +1,6 @@
 # AdcStreamStats
 
-English: [README.md](README.md)
+[English](README.md)
 
 アナログの端子を 1 本、DMA で連続して取り込み、1 秒ごとに、届いた数、最小・最大・平均、取りこぼしを表示します。
 

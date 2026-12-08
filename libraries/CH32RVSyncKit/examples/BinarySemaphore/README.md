@@ -1,6 +1,6 @@
 # BinarySemaphore
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 "It happened" once: the ISR calls `give()`, `loop()` calls `tryTake()`. A second `give()` before the take is refused.
 

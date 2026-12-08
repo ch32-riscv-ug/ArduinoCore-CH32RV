@@ -1,6 +1,6 @@
 # CcidReader
 
-English: [README.md](README.md)
+[English](README.md)
 
 USB CCID リーダーでカードを起動し、ATR と SELECT MF の status word を表示します。
 

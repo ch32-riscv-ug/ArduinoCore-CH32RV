@@ -1,6 +1,6 @@
 # PpsVoltageControl
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Sets the voltage of a USB PD charger's PPS range (a range chosen in 20 mV steps) from the UART, in mV. Handles a charger
 without PPS, a voltage outside the range, a refusal and unplugging.

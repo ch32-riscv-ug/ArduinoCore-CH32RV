@@ -1,6 +1,6 @@
 # DeadlinePeriod
 
-English: [README.md](README.md)
+[English](README.md)
 
 `delay()` を使わずに 2 つの予定を同時に進めます。`Period` で LED を点滅し、`Deadline` で UART の入力を 5 秒待ちます。
 

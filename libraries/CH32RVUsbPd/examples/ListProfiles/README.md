@@ -1,6 +1,6 @@
 # ListProfiles
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Lists charger PDOs and requests 9 V. This actively changes VBUS voltage rather than only inspecting capabilities.
 
@@ -37,6 +37,6 @@ Listing and requesting happen once during startup. For later connection/replacem
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbPd API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [ListProfiles.ino](ListProfiles.ino)

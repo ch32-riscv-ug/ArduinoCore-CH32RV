@@ -1,6 +1,6 @@
 # Serial
 
-English: [README.md](README.md)
+[English](README.md)
 
 明示的に宣言した CDC ポートの送受信と、ホストによる line coding・DTR/RTS の変更を観察します。USB 通信とハードウェア UART ログを使い分ける例です。
 

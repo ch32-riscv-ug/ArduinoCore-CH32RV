@@ -24,4 +24,4 @@ Choose the board and exact Part Number, and check each pin against the schematic
 
 Diagnostics use hardware `Serial` at 115200 baud, 8N1: adapter RX ← board TX, adapter TX → board RX, common GND. Match I/O levels. This UART is separate from USB HID and does not automatically appear through the board's USB connector.
 
-See [example build rules](../../../../../docs/examples-build-rules.ja.md), [upload routes](../../../../../docs/upload-routes.ja.md) and the [example index](../../../../../docs/examples.md).
+See [example build rules](../../../../../docs/examples-build-rules.ja.md) (Japanese), [upload routes](../../../../../docs/upload-routes.ja.md) (Japanese) and the [example index](../../../../../docs/examples.md).

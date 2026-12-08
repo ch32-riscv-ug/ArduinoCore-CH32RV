@@ -1,6 +1,6 @@
 # SerialUSBEcho
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A minimal CDC ACM device using the predefined `SerialUSB`. It echoes received bytes and sends a counter once a second while the terminal is open.
 
@@ -36,6 +36,6 @@ The echo operates on bytes, not lines. Disable terminal local echo to distinguis
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [SerialUSBEcho.ino](SerialUSBEcho.ino)

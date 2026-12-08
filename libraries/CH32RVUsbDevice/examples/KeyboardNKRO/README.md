@@ -1,6 +1,6 @@
 # KeyboardNKRO
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 An NKRO bitmap report holding ten keys plus Left Shift, with six-key reports retained for boot protocol.
 
@@ -37,6 +37,6 @@ Repeated `pressUsage()` calls send intermediate states. Build a report and send 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [KeyboardNKRO.ino](KeyboardNKRO.ino)

@@ -1,6 +1,6 @@
 # VideoCamera
 
-English: [README.md](README.md)
+[English](README.md)
 
 カメラセンサなしで YUY2 カラーバーと動く白いブロックを生成する UVC デバイスです。
 

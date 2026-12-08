@@ -75,7 +75,7 @@ WCH純正のツールでも有効にできます。
 
 転送を有効にしたままだと、LinkEが先に文字を取るので、ch32rvの`sdi`・`auto`では読めません（ch32rvが警告
 `sdi-quiet`で`ch32rv monitor sdi off`を案内します）。
-**詳しくは[docs/debug-output.ja.md](../../docs/debug-output.ja.md)にあります。**
+**詳しくは[デバッグ出力](../../docs/debug-output.ja.md)にあります。**
 
 ## printf()の出力先を変える
 

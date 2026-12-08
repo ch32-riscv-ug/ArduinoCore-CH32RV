@@ -17,4 +17,4 @@ Every 10 ms a line such as `ADC_CONTINUOUS pin=64 raw=2047 mV=1650`: the average
 
 ## Before running
 
-Output is the hardware `Serial` at 115200 baud 8N1. The generated `sketch.yaml` has the build profiles. See also the [build rules](../../../../../docs/examples-build-rules.ja.md) and the [upload routes](../../../../../docs/upload-routes.ja.md).
+Output is the hardware `Serial` at 115200 baud 8N1. The generated `sketch.yaml` has the build profiles. See also the [build rules](../../../../../docs/examples-build-rules.ja.md) (Japanese) and the [upload routes](../../../../../docs/upload-routes.ja.md) (Japanese).

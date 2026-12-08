@@ -16,4 +16,4 @@ Every second it prints `Alarm 1, count at it 0, 3 ms into the period`: the alarm
 
 ## Before running
 
-Output is hardware `Serial` at 115200 baud, 8N1. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../../docs/examples-build-rules.ja.md) and [upload routes](../../../../../docs/upload-routes.ja.md).
+Output is hardware `Serial` at 115200 baud, 8N1. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../../docs/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../../docs/upload-routes.ja.md) (Japanese).

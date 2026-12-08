@@ -1,6 +1,6 @@
 # BlockPool
 
-English: [README.md](README.md)
+[English](README.md)
 
 コピーしたくない大きさの記録を、プールのブロックで貸し借りします。ISR が借りて書き、ポインタを `Queue` で送り、`loop()` が使って返します。
 

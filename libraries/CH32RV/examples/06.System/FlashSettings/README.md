@@ -4,7 +4,7 @@
 
 Keep a few settings in the internal flash and read them back after a reset. The smallest form: one page, rewritten in place. No extra component is needed.
 
-**An example for advanced use.** For data that must last, an SD card or an I2C EEPROM is the recommended place. The limits of the internal flash are listed in [storing in flash](../../../../../docs/flash-store.ja.md).
+**An example for advanced use.** For data that must last, an SD card or an I2C EEPROM is the recommended place. The limits of the internal flash are listed in [storing in flash](../../../../../docs/flash-store.ja.md) (Japanese).
 
 ## Operation and API
 
@@ -20,10 +20,10 @@ A power cut while saving loses the settings (the next start uses the defaults). 
 
 ## Cost
 
-The load and save part called from `setup()` alone adds about 440 B on V003 and 500 B on X035. RAM does not grow (one page of stack while saving). Per-series values are in [storing in flash](../../../../../docs/flash-store.ja.md).
+The load and save part called from `setup()` alone adds about 440 B on V003 and 500 B on X035. RAM does not grow (one page of stack while saving). Per-series values are in [storing in flash](../../../../../docs/flash-store.ja.md) (Japanese).
 
 ## Before running
 
 Select your board and exact Part Number. UART logging uses hardware `Serial` at 115200 baud, 8N1: connect adapter RX to board TX, adapter TX to board RX, and common GND.
 
-Uploading again keeps what was saved (Tools > Erase All Flash Before Sketch Upload on its default, Disabled); Enabled erases it. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../../docs/examples-build-rules.ja.md) and [upload routes](../../../../../docs/upload-routes.ja.md).
+Uploading again keeps what was saved (Tools > Erase All Flash Before Sketch Upload on its default, Disabled); Enabled erases it. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../../docs/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../../docs/upload-routes.ja.md) (Japanese).

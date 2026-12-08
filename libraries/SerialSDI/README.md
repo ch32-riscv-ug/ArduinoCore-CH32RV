@@ -82,7 +82,7 @@ WCH's own tools switch it on too:
 
 With forwarding left on, the LinkE takes the characters first, so ch32rv's `sdi` and `auto` get nothing
 (ch32rv warns `sdi-quiet` and points at `ch32rv monitor sdi off`).
-**Details are in [docs/debug-output.ja.md](../../docs/debug-output.ja.md) (Japanese).**
+**Details are in [debug output](../../docs/debug-output.ja.md) (Japanese).**
 
 ## Retargeting printf()
 

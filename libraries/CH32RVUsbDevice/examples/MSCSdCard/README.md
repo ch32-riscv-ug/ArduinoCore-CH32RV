@@ -1,6 +1,6 @@
 # MSCSdCard
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 An SPI SD card exposed as USB mass storage; the PC owns the filesystem.
 
@@ -35,6 +35,6 @@ The PC owns the filesystem. Mounting it simultaneously from the MCU risks confli
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [MSCSdCard.ino](MSCSdCard.ino)

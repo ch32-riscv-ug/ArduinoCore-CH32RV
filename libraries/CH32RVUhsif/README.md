@@ -6,7 +6,7 @@ The UHSIF (universal high-speed interface) of the CH32H415 / H416 / H417: a
 clocked state machine on an 8-, 16- or 32-bit data bus that writes RAM through socket
 DMA. WCH publishes no registers, only a binary library (`libUHSIF.a`); this
 library does not use it and is built from measurements on the chip (the
-notes, in Japanese: [docs/h417-uhsif.ja.md](../../docs/h417-uhsif.ja.md)).
+notes: [the CH32H417 UHSIF analysis](../../docs/h417-uhsif.ja.md) (Japanese)).
 
 To capture like a logic analyzer, [CH32RVLogicCapture](../CH32RVLogicCapture/README.md)'s
 `begin(CH32RVLogicUhsif::Data, rate)`, built on this library, is the simple way.
@@ -30,7 +30,7 @@ FPGA-style and SoC-style slaves, which exist only as tables inside
 `libUHSIF.a`), driving the bus, an external clock, the control lines as
 outputs, a 24-bit bus. What the block does not have (serial in / out, CRC, any pin
 on any bit) is in "FX3 由来の機能" of
-[docs/h417-uhsif.ja.md](../../docs/h417-uhsif.ja.md) (Japanese).
+[the CH32H417 UHSIF analysis](../../docs/h417-uhsif.ja.md) (Japanese).
 
 ## Pins
 

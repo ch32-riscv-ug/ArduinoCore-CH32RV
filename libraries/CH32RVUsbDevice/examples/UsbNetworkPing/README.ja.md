@@ -1,6 +1,6 @@
 # UsbNetworkPing
 
-English: [README.md](README.md)
+[English](README.md)
 
 CDC-NCM の Ethernet フレームから ARP と IPv4 ping に応答します。IP スタックを持たず、Web サーバーやインターネット接続は提供しません。
 

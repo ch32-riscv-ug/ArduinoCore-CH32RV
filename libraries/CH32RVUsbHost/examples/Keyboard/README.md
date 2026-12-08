@@ -1,6 +1,6 @@
 # Keyboard
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 USB keyboard ASCII input printed on UART, with Caps/Num Lock LED updates.
 
@@ -35,6 +35,6 @@ Caps/Num state is shared across the sample. Track it by address for independent 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [Keyboard.ino](Keyboard.ino)

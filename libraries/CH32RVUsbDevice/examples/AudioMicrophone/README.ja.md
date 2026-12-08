@@ -1,6 +1,6 @@
 # AudioMicrophone
 
-English: [README.md](README.md)
+[English](README.md)
 
 実マイクの代わりに440 Hzのテスト音を生成する UAC1 Capture です。
 

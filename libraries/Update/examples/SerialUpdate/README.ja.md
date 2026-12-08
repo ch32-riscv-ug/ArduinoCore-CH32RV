@@ -1,6 +1,6 @@
 # SerialUpdate
 
-English: [README.md](README.md)
+[English](README.md)
 
 UART（`Serial`）で長さとイメージを受け取り、確かめてから入れ替えます。
 

@@ -1,6 +1,6 @@
 # MIDIInterface
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A bidirectional bridge between USB MIDI and 31250-baud UART MIDI messages.
 
@@ -35,6 +35,6 @@ UART-to-USB input uses a simple parser for basic channel voice messages. It does
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [MIDIInterface.ino](MIDIInterface.ino)

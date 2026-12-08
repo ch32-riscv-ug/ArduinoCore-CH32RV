@@ -1,6 +1,6 @@
 # PowerSource
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A PD source protocol template with callbacks for a VBUS switch and adjustable supply. As supplied it only logs; it does not control a physical supply.
 
@@ -37,6 +37,6 @@ Verify initial 5 V, voltage changes, detach and reset with the physical circuit.
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbPd API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [PowerSource.ino](PowerSource.ino)

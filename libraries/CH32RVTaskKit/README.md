@@ -42,4 +42,4 @@ The times of `WorkStats` / `RoundStats` include interrupts that ran meanwhile (n
 
 ## Examples
 
-[examples/README.md](examples/README.md). How this fits with interrupts, not waiting and callbacks: [the guide to putting a sketch together (Japanese)](../../docs/sketch-guide.ja.md).
+[CH32RVTaskKit examples](examples/README.md). How this fits with interrupts, not waiting and callbacks: [the guide to putting a sketch together](../../docs/sketch-guide.ja.md) (Japanese).

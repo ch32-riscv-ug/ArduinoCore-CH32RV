@@ -2,13 +2,18 @@
 
     python tools/docs/check_links.py            # every problem, then a count per kind
     python tools/docs/check_links.py --summary  # the counts only
-    python tools/docs/check_links.py --fix      # point language links at the page's own language
+    python tools/docs/check_links.py --fix      # point language links at the page's own language, put the counterpart
+                                                # link in its form, add (Japanese), name pages by title, link READMEs
 
 Kinds:
   broken     a relative link whose file does not exist
   language   a Japanese page (*.ja.md) linking to an English page that has a Japanese version, or an English page
              linking to a Japanese page that has an English version
   pair       a page with a counterpart in the other language that does not link to it
+  pairform   the link to the counterpart is not the line `[English](X.md)` / `[日本語](X.ja.md)` right under the title
+  mark       an English page links to a Japanese-only page without " (Japanese)" right after the link
+  pathtext   a link to a page whose text is a file name (`[usb.ja.md](usb.ja.md)`): the text is the page's name in words
+  folder     a link to a folder that has a README: link the README in the page's language
 Links to the web, to anchors in the same page and into work/ are not checked.
 """
 import argparse
@@ -55,6 +60,8 @@ def check(page):
         if "work" in target.relative_to(REPO).parts if target.is_relative_to(REPO) else False:
             continue
         line = text.count("\n", 0, m.start()) + 1
+        if target.is_dir() and (target / "README.md").exists():
+            out.append(("folder", line, href))
         if not target.exists():
             out.append(("broken", line, href))
             continue
@@ -65,10 +72,50 @@ def check(page):
                 out.append(("language", line, f"{href} (a Japanese page links to the English one)"))
             elif not is_ja(page) and is_ja(target) and counterpart(target):
                 out.append(("language", line, f"{href} (an English page links to the Japanese one)"))
+        if target.suffix == ".md" and target.exists() and target != page.resolve() and \
+                (own is None or target != own.resolve()):
+            if PATH_TEXT.fullmatch(m.group(0)[1:m.group(0).index("](")]):
+                out.append(("pathtext", line, m.group(0)))
+            ja_only = is_ja(target) and not counterpart(target)
+            if not is_ja(page) and ja_only and not JA_MARK.match(text, m.end()):
+                out.append(("mark", line, href))
+            elif not is_ja(page) and not ja_only and STALE_MARK.match(text, m.end()):
+                out.append(("mark", line, f"{href} has an English version: drop (Japanese)"))
     other = counterpart(page)
     if other and other.resolve() not in targets:
         out.append(("pair", 1, f"no link to {other.name}"))
+    elif other and pair_line(page) is None:
+        out.append(("pairform", 1, f"the link to {other.name} is not the line {pair_text(page)} under the title"))
     return out
+
+
+PATH_TEXT = re.compile(r"[\w./-]+\.md")
+JA_MARK = re.compile(r"\s*\(Japanese[);,]")
+STALE_MARK = re.compile(r" \(Japanese\)")
+
+
+def pair_text(page):
+    other = counterpart(page)
+    return f"[English]({other.name})" if is_ja(page) else f"[日本語]({other.name})"
+
+
+def pair_line(page):
+    """The index of the counterpart link's line when it is in its form right under the title, else None."""
+    lines = page.read_text(encoding="utf-8").split("\n")
+    title = next((i for i, x in enumerate(lines) if x.startswith("# ")), None)
+    if title is None:
+        return None
+    i = title + 1
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    return i if i < len(lines) and lines[i].strip() == pair_text(page) else None
+
+
+def title_of(target):
+    for x in target.read_text(encoding="utf-8").split("\n"):
+        if x.startswith("# "):
+            return x[2:].strip().replace("`", "")
+    return None
 
 
 def fix(page):
@@ -84,6 +131,10 @@ def fix(page):
         path, _, anchor = href.partition("#")
         target = (page.parent / path).resolve()
         own = counterpart(page)
+        if path and target.is_dir() and (target / "README.md").exists():
+            readme = "README.ja.md" if is_ja(page) and (target / "README.ja.md").exists() else "README.md"
+            n += 1
+            return m.group(0).replace(href, path.rstrip("/") + "/" + readme + ("#" + anchor if anchor else ""), 1)
         if not path.endswith(".md") or not target.exists() or target == page.resolve() or \
                 (own is not None and target == own.resolve()):
             return m.group(0)
@@ -99,9 +150,96 @@ def fix(page):
     # Only outside code: split on fences and code spans, rewrite the prose parts.
     parts = re.split(r"(```.*?```|`[^`\n]*`)", text, flags=re.S)
     parts = [p if i % 2 else LINK.sub(repl, p) for i, p in enumerate(parts)]
-    if n:
-        page.write_text("".join(parts), encoding="utf-8")
+    parts = [p if i % 2 else LINK.sub(lambda m: name_and_mark(page, m, p), p) for i, p in enumerate(parts)]
+    parts = [p if i % 2 else drop_stale_marks(page, p) for i, p in enumerate(parts)]
+    text = "".join(parts)
+    text, k = pair_fix(page, text)
+    n += k + NAMED[0]
+    NAMED[0] = 0
+    if text != page.read_text(encoding="utf-8"):
+        page.write_text(text, encoding="utf-8")
     return n
+
+
+NAMED = [0]
+
+
+def name_and_mark(page, m, part):
+    """A page link named by its file gets the page's title (same language only); an English page's link to a
+    Japanese-only page gets " (Japanese)"."""
+    href = m.group(1)
+    if re.match(r"^[a-z][a-z0-9+.-]*:", href) or href.startswith("#"):
+        return m.group(0)
+    path = href.partition("#")[0]
+    target = (page.parent / path).resolve()
+    own = counterpart(page)
+    if not path.endswith(".md") or not target.exists() or target == page.resolve() or \
+            (own is not None and target == own.resolve()):
+        return m.group(0)
+    out = m.group(0)
+    text = out[1:out.index("](")]
+    if PATH_TEXT.fullmatch(text) and is_ja(page) == is_ja(target) and title_of(target):
+        out = "[" + title_of(target) + out[out.index("]("):]
+        NAMED[0] += 1
+    if not is_ja(page) and is_ja(target) and not counterpart(target) and not JA_MARK.match(part, m.end()):
+        out += " (Japanese)"
+        NAMED[0] += 1
+    return out
+
+
+def drop_stale_marks(page, part):
+    """An English page's " (Japanese)" after a link to a page that is English (or has an English version) goes."""
+    if is_ja(page):
+        return part
+
+    def repl(m):
+        path = m.group(1).partition("#")[0]
+        if re.match(r"^[a-z][a-z0-9+.-]*:", m.group(1)) or not path.endswith(".md"):
+            return m.group(0)
+        target = (page.parent / path).resolve()
+        if target.exists() and is_ja(target) and not counterpart(target):
+            return m.group(0)
+        NAMED[0] += 1
+        return m.group(0)[:-len(" (Japanese)")]
+
+    return re.sub(LINK.pattern + r" \(Japanese\)", repl, part)
+
+
+PAIR_LABEL = re.compile(r"^\s*(?:>\s*)?(?:English|日本語|Japanese|英語|英語版|日本語版)\s*[:：]\s*(\[[^\]]*\]\(([^)]+)\))\s*$")
+
+
+def pair_fix(page, text):
+    """Put the counterpart link in its form, right under the title: a line that is only a labelled counterpart link
+    ("English: [README.md](README.md)") is replaced. Lines with more on them are left for a person."""
+    other = counterpart(page)
+    if other is None or pair_line(page) is not None and text == page.read_text(encoding="utf-8"):
+        return text, 0
+    lines = text.split("\n")
+    title = next((i for i, x in enumerate(lines) if x.startswith("# ")), None)
+    if title is None:
+        return text, 0
+    found = None
+    for i, x in enumerate(lines):
+        mm = PAIR_LABEL.match(x)
+        if (mm and mm.group(2).lstrip("./") == other.name) or x.strip() == pair_text(page):
+            found = i
+            break
+    if found is None:
+        return text, 0
+    i = title + 1
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    if found == i and lines[i].strip() == pair_text(page):
+        return text, 0
+    del lines[found]
+    if found > 0 and found < len(lines) and not lines[found - 1].strip() and not lines[found].strip():
+        del lines[found]
+    lines[title + 1:title + 1] = ["", pair_text(page)]
+    j = title + 3
+    while j < len(lines) and not lines[j].strip():
+        del lines[j]
+    lines.insert(j, "")
+    return "\n".join(lines), 1
 
 
 def main():
@@ -117,7 +255,7 @@ def main():
             counts[kind] = counts.get(kind, 0) + 1
             if not args.summary:
                 print(f"{page.relative_to(REPO)}:{line}: {kind}: {what}")
-    for kind in ("broken", "language", "pair"):
+    for kind in ("broken", "language", "pair", "pairform", "mark", "pathtext", "folder"):
         print(f"{kind}: {counts.get(kind, 0)}")
     return 1 if counts else 0
 

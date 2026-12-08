@@ -1,6 +1,6 @@
 # WorkStats
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Which piece of work is slow? Each Work counts and times its runs and the executor counts its rounds. One Work takes about 3 ms on purpose.
 

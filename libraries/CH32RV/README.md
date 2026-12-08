@@ -461,7 +461,7 @@ warnings belong on the tin:
 
 1. **This layer is not kept from release to release.** The names are this core's own,
    not a vendor SDK's, and they can change between releases. What a release keeps is in
-   [the public API](../../docs/public-api.ja.md).
+   [the public API](../../docs/public-api.ja.md) (Japanese).
 2. **The core is using these registers too.** Writing `AFIO_PCFR1` by hand
    while `Serial` or `Wire` is open fights `begin()` and `setRoute()`, and the
    symptom is a peripheral that moves pins the next time it is opened.

@@ -1,6 +1,6 @@
 # Test plan
 
-> 日本語: [TEST_PLAN.ja.md](TEST_PLAN.ja.md)
+[日本語](TEST_PLAN.ja.md)
 
 This document outlines the test plan.
 The bench's reference environment is native Linux. A plain pytest runs the board-free checks in unit/ and platform/.
@@ -43,7 +43,7 @@ make thousands of combinations for a single sketch. Not all can run on hardware,
    - Only what is known to interact is tried in combination (USB × clock, timer sharing × PWM / tone / Servo and so on).
 5. **What was checked is recorded**. The peripheral table tells "checked on hardware" from "built only", and a combination not checked is not made to look checked.
 
-The permanent bench ([BENCH.ja.md](BENCH.ja.md), Japanese) is chosen along 4: per family the part with the most features, and boundary parts where code splits by part.
+The permanent bench ([the bench layout](BENCH.ja.md) (Japanese)) is chosen along 4: per family the part with the most features, and boundary parts where code splits by part.
 
 ## Test stages and roles (2026-11-14)
 

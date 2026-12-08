@@ -1,6 +1,6 @@
 # SmartCardReader
 
-English: [README.md](README.md)
+[English](README.md)
 
 カード自体をスケッチで模擬する1スロットの CCID リーダーです。実カードや接触型カード回路は接続しません。
 

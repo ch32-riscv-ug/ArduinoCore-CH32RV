@@ -1,6 +1,6 @@
 # AudioStreams
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Lists a USB audio device's PCM streams (UAC1 / UAC2: a USB headset, microphone, speaker, an ESP32 running an audio
 device ...), plays a 440 Hz sine on its output and prints the input's peak level every second on the UART.

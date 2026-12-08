@@ -1,6 +1,6 @@
 # Mouse
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 UART inspection of USB mouse relative movement, wheel and button bitmap.
 
@@ -34,6 +34,6 @@ For missing proprietary controls, inspect the interface with [DeviceInfo](../Dev
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [Mouse.ino](Mouse.ino)

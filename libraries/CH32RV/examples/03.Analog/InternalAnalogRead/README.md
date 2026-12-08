@@ -20,4 +20,4 @@ The sketch averages 16 readings, because one reading is noisy. Do not call these
 
 Select your board and exact Part Number. Output is hardware `Serial` at 115200 baud, 8N1: connect adapter RX to board TX, adapter TX to board RX, and common GND. The board's USB connector does not automatically carry this UART.
 
-The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../../docs/examples-build-rules.ja.md) and [upload routes](../../../../../docs/upload-routes.ja.md).
+The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../../docs/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../../docs/upload-routes.ja.md) (Japanese).

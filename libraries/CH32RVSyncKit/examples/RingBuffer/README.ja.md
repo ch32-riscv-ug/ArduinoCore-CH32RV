@@ -1,6 +1,6 @@
 # RingBuffer
 
-English: [README.md](README.md)
+[English](README.md)
 
 大きさの決まったバイト列です。UART から打った行を `Ring` に溜め、改行で 1 行として処理します。`write()` は入る分だけ取ります。
 

@@ -1,6 +1,6 @@
 # NotifyBits
 
-English: [README.md](README.md)
+[English](README.md)
 
 種類の違うイベントを 1 つにまとめます。ISR ごとにビットを立て、`loop()` は「どれか」か「全部」を `tryWaitBits()` で調べます。
 

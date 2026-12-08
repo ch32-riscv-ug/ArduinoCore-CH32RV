@@ -1,6 +1,6 @@
 # SerialUSBEcho
 
-English: [README.md](README.md)
+[English](README.md)
 
 定義済みの `SerialUSB` だけで始める CDC ACM の最小例です。受信したバイトをそのまま返し、端末を開いている間は毎秒カウンタを送ります。
 

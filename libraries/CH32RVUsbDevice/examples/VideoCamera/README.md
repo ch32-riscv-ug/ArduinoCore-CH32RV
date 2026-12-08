@@ -1,6 +1,6 @@
 # VideoCamera
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A sensor-free UVC device generating YUY2 color bars and a moving white block.
 
@@ -37,6 +37,6 @@ Keep `drawingFrame` stable during a frame. With `sendFrame()`, retain the image 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [VideoCamera.ino](VideoCamera.ino)

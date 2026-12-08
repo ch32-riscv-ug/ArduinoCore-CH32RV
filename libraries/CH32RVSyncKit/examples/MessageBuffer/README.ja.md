@@ -1,6 +1,6 @@
 # MessageBuffer
 
-English: [README.md](README.md)
+[English](README.md)
 
 長さの違うメッセージを丸ごと扱います。`trySend()` は全部入れるか何も入れないか、`tryReceive()` は 1 件丸ごと取り出します。
 

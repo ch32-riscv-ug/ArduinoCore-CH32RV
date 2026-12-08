@@ -1,6 +1,6 @@
 # KeyboardNKRO
 
-English: [README.md](README.md)
+[English](README.md)
 
 NKRO の bitmap report で10キーと Left Shift を同時送信します。boot protocol では6キー形式に切り替わることも観察できます。
 

@@ -26,4 +26,4 @@ A function on the V3F runs with interrupts on and may use a peripheral the V5F d
 
 - [Sketch](DualCoreV3F.ino)
 - [Basic example setup and index](../../../README.md)
-- [The cores of the CH32H417](../../../../../../docs/h417-cores-design.ja.md)
+- [The cores of the CH32H417](../../../../../../docs/h417-cores-design.ja.md) (Japanese)

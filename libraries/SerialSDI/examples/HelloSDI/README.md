@@ -18,7 +18,7 @@ Call `SerialSDI.begin()`, then `print()`/`println()`. The baud argument does not
 
 ## Adapting the example
 
-The host must collect SDI output too. Check [debug output (Japanese)](../../../../docs/debug-output.ja.md) for probe/series requirements. Do not share these debug registers with SerialDMDATA or SerialDMSeq in the same sketch.
+The host must collect SDI output too. Check [debug output](../../../../docs/debug-output.ja.md) (Japanese) for probe/series requirements. Do not share these debug registers with SerialDMDATA or SerialDMSeq in the same sketch.
 
 ## Related documentation
 

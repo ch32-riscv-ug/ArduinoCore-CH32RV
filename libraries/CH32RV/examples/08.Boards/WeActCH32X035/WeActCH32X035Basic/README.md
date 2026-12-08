@@ -22,7 +22,7 @@ the Part Number CH32X035F8U6.
 - **After a sketch that does not drive the USB:** the next upload takes the first-time steps again (the DOWNLOAD key).
   To keep uploading automatically, have the sketch keep a `CH32RVUsbDevice` USB device up (`SerialUSB.begin()` or the like).
 
-See [upload routes (Japanese)](../../../../../../docs/upload-routes.ja.md).
+See [upload routes](../../../../../../docs/upload-routes.ja.md) (Japanese).
 
 ## Steps and expected results
 

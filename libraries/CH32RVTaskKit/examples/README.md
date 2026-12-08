@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-Short pieces of work run by their triggers. In each, only `runOnce()` in `loop()` runs work. Start with [BasicWork](BasicWork/README.md) and end with [ButtonBlinkConsole](ButtonBlinkConsole/README.md); the [guide to putting a sketch together (Japanese)](../../../docs/sketch-guide.ja.md) explains the model step by step.
+Short pieces of work run by their triggers. In each, only `runOnce()` in `loop()` runs work. Start with [BasicWork](BasicWork/README.md) and end with [ButtonBlinkConsole](ButtonBlinkConsole/README.md); the [guide to putting a sketch together](../../../docs/sketch-guide.ja.md) (Japanese) explains the model step by step.
 
 ## Boards and connections
 

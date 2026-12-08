@@ -1,6 +1,6 @@
 # NotifyBits
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Several kinds of event in one object: each ISR raises a bit, `loop()` asks for any or all of them with `tryWaitBits()`.
 

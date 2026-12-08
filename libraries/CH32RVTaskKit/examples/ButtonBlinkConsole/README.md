@@ -1,9 +1,9 @@
 # ButtonBlinkConsole
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A button, a blinking LED and UART commands in one sketch: everything the
-[guide to putting a sketch together (Japanese)](../../../../docs/sketch-guide.ja.md) builds up to.
+[guide to putting a sketch together](../../../../docs/sketch-guide.ja.md) (Japanese) builds up to.
 Four pieces of work, each started by a different trigger:
 
 | Work | Trigger | What it does |
@@ -53,7 +53,7 @@ When adding commands, preserve incremental line accumulation and avoid waiting f
 
 ## Related documentation
 
-- [How a sketch is put together (Japanese)](../../../../docs/sketch-guide.ja.md)
+- [How a sketch is put together](../../../../docs/sketch-guide.ja.md) (Japanese)
 - [Shared setup](../README.md)
 - [CH32RVTaskKit API](../../README.md)
 - [CH32RVSyncKit API](../../../CH32RVSyncKit/README.md)

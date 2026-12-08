@@ -19,4 +19,4 @@ Every 100 ms the pulse pin goes high for 20 µs, 50 µs after `fire()`. The seco
 
 ## Before running
 
-Output is hardware `Serial` at 115200 baud, 8N1. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../docs/examples-build-rules.ja.md) and [upload routes](../../../../docs/upload-routes.ja.md).
+Output is hardware `Serial` at 115200 baud, 8N1. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../docs/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../docs/upload-routes.ja.md) (Japanese).

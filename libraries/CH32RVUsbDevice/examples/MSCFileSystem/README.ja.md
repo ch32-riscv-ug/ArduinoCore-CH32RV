@@ -1,6 +1,6 @@
 # MSCFileSystem
 
-English: [README.md](README.md)
+[English](README.md)
 
 スケッチと PC で 1 つの FAT のボリュームを使います。スケッチが `FROM_CH32.TXT` を書いてから、ボリュームを
 USB のドライブとして PC に見せます。PC が取り外すと、スケッチが取り戻して中身（PC のファイルも）を一覧し、

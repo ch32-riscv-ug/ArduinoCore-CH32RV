@@ -1,6 +1,6 @@
 # RamDisk
 
-English: [README.md](README.md)
+[English](README.md)
 
 32 KB の RAM に FAT のボリュームを作り、ファイルを書き、途中でディレクトリを作りながらログに追記し、
 全体を一覧してからログを読み戻します。

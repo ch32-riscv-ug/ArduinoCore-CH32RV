@@ -50,7 +50,7 @@ Distinguish USB roles first: Device connects as a peripheral to a PC or another 
 After `SerialEcho`, try the fixed-buffer [line receiver](../libraries/CH32RV/examples/04.Serial/SerialLineReceiver/README.md) and [binary packet receiver](../libraries/CH32RV/examples/04.Serial/SerialPacketReceiver/README.md) to process input incrementally.
 [SerialReceiveEvent](../libraries/CH32RV/examples/04.Serial/SerialReceiveEvent/README.md) takes a message at once when the line goes quiet; [SerialFlowControl](../libraries/CH32RV/examples/04.Serial/SerialFlowControl/README.md) (RTS / CTS), [SerialRS485](../libraries/CH32RV/examples/04.Serial/SerialRS485/README.md) (a transceiver's driver enable) and [SerialHalfDuplex](../libraries/CH32RV/examples/04.Serial/SerialHalfDuplex/README.md) (one wire) show the UART's other modes; [SerialDmaBuffers](../libraries/CH32RV/examples/04.Serial/SerialDmaBuffers/README.md) takes a 1 Mbaud stream into larger buffers moved by DMA.
 [SystemInfo](../libraries/CH32RV/examples/06.System/SystemInfo/README.md), [ResetReason](../libraries/CH32RV/examples/06.System/ResetReason/README.md) and [WatchdogRecovery](../libraries/CH32RV/examples/06.System/WatchdogRecovery/README.md) introduce system APIs using only UART; [WindowWatchdog](../libraries/CH32RV/examples/06.System/WindowWatchdog/README.md) (the window watchdog) and [RtcAlarm](../libraries/CH32RV/examples/06.System/RtcAlarm/README.md) (the RTC's calendar and alarm, sleeping until it, backup registers) go further.
-[FlashSettings](../libraries/CH32RV/examples/06.System/FlashSettings/README.md) and [FlashSettingsTwoBanks](../libraries/CH32RV/examples/06.System/FlashSettingsTwoBanks/README.md) keep settings in the internal flash; they are for advanced use - read [storing in flash](flash-store.ja.md) for the limits and costs first.
+[FlashSettings](../libraries/CH32RV/examples/06.System/FlashSettings/README.md) and [FlashSettingsTwoBanks](../libraries/CH32RV/examples/06.System/FlashSettingsTwoBanks/README.md) keep settings in the internal flash; they are for advanced use - read [storing in flash](flash-store.ja.md) (Japanese) for the limits and costs first.
 After `Fade`, use [PwmFrequency](../libraries/CH32RV/examples/03.Analog/PwmFrequency/README.md) to distinguish frequency from duty.
 
 ## From physical input to USB HID
@@ -64,11 +64,11 @@ After [AnalogInputToPwm](../libraries/CH32RV/examples/01.Basics/AnalogInputToPwm
 
 1. Read the `.ino` and its README. Check the exact part, power, input voltage and pins.
 2. Choose the board and Part Number, then adapt pin constants to the PCB.
-3. Upload using an appropriate [upload route (Japanese)](upload-routes.ja.md).
+3. Upload using an appropriate [upload route](upload-routes.ja.md) (Japanese).
 4. Open the monitor or class application and compare the steps with the expected results.
 5. Change one thing at a time. Check failure returns, disconnects and absent-input behavior too.
 
-In Arduino IDE, open File → Examples → library name. For CLI builds, replace the board selection and sketch path in the common guide's command. Profiles describe build conditions, not verified hardware operation; see [example build rules (Japanese)](examples-build-rules.ja.md).
+In Arduino IDE, open File → Examples → library name. For CLI builds, replace the board selection and sketch path in the common guide's command. Profiles describe build conditions, not verified hardware operation; see [example build rules](examples-build-rules.ja.md) (Japanese).
 
 ## Before combining examples
 
@@ -81,4 +81,4 @@ In Arduino IDE, open File → Examples → library name. For CLI builds, replace
 | Execution context | Distinguish ISR, `loop()`, notification callbacks and response providers |
 | Waiting and retries | Demonstration `delay()` calls and verbose output can hold up other input or transfer work |
 
-The [sketch composition guide (Japanese)](sketch-guide.ja.md) explains elapsed-time checks, ISR handoff, `deliverEvents()` and short work functions. For supported series and implementation limits, use the library README, [USB support table](usb.ja.md#対応状況) and [peripheral guide](peripheral-support.ja.md), rather than duplicating them in every example.
+The [sketch composition guide](sketch-guide.ja.md) (Japanese) explains elapsed-time checks, ISR handoff, `deliverEvents()` and short work functions. For supported series and implementation limits, use the library README, [USB support table](usb.ja.md#対応状況) (Japanese) and [peripheral guide](peripheral-support.ja.md) (Japanese), rather than duplicating them in every example.

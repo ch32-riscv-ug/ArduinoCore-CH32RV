@@ -1,6 +1,6 @@
 # NotifyCounter
 
-English: [README.md](README.md)
+[English](README.md)
 
 データ無しで回数だけを伝えます。ISR が `notify()`、`loop()` が `tryTakeAll()` で取り出します。
 

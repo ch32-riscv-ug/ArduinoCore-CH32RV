@@ -1,6 +1,6 @@
 # SerialEvents
 
-English: [README.md](README.md)
+[English](README.md)
 
 USB の callback がどこで動くかを確かめる例です。`onRx()`・`onLineState()`・`onLineCoding()` は、`loop()` の
 `deliverEvents()` の中でだけ動きます。10 秒ごとに `loop()` が `delay()` で 3 秒ふさがり、その間も USB の

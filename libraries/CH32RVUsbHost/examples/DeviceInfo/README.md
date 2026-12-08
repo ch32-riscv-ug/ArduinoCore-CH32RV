@@ -1,6 +1,6 @@
 # DeviceInfo
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 UART device identity, strings, interfaces and endpoints: the first check for host wiring.
 
@@ -36,6 +36,6 @@ Enumeration does not establish class usability. Next check the class's `*Ready()
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [DeviceInfo.ino](DeviceInfo.ino)

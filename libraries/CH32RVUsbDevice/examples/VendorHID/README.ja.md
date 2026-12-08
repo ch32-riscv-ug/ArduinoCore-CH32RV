@@ -1,6 +1,6 @@
 # VendorHID
 
-English: [README.md](README.md)
+[English](README.md)
 
 vendor-defined HID の Input、Output、Feature report を観察します。bulk を使う USBVendor とは別の例です。
 

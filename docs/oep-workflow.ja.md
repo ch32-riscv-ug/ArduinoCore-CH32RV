@@ -1,7 +1,7 @@
 # OEP を含む開発ワークフロー
 
 IDE port、discovery、probe の serial port、monitor、pytest の道具の分担と、リポジトリをまたぐ決まりを置く。経路ごとの状態と
-系列ごとの入り方は [upload-routes.ja.md](upload-routes.ja.md) が正本で、個々の仕様は各リポジトリの文書が正。口（port）は probe に
+系列ごとの入り方は [書き込み経路](upload-routes.ja.md) が正本で、個々の仕様は各リポジトリの文書が正。口（port）は probe に
 保存したピンのラベル `S.N` の `S`、アドレスは `oep://<probe>[/<port>[/<target>]]`（oep-spec host guide §5.3）、素の端末への
 コンソールは probe.config の `console-passthrough`。
 
@@ -48,7 +48,7 @@ wire（線。debug の線を駆動するインターフェース: `oep.wire.rvsw
 
 ### 3.1 対応する経路
 
-経路の一覧と状態は [upload-routes.ja.md](upload-routes.ja.md)。どの経路も書き込みツールは ch32rv 1 つで、IDE port の protocol
+経路の一覧と状態は [書き込み経路](upload-routes.ja.md)。どの経路も書き込みツールは ch32rv 1 つで、IDE port の protocol
 （`serial`、`wchlink`、`oep`、`ch32rv-hid`、`ch32rv-app`、`ch32rv-isp`）で経路が決まる。factory UART ISP と独自の bootloader
 （UF2 / UART）は未実装（docs/unimplemented.ja.md）。ARM の SWD（`oep.wire.swd`、LinkE の DAP モード）は、この core の target には出てこない。
 

@@ -1,6 +1,6 @@
 # MSCFatRamDisk
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A ten-KiB FAT12 RAM disk that reads back a `CONFIG.TXT` file written by the PC.
 
@@ -36,6 +36,6 @@ For text, leave one byte for a terminator and write `\0` at the length `readFile
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [MSCFatRamDisk.ino](MSCFatRamDisk.ino)

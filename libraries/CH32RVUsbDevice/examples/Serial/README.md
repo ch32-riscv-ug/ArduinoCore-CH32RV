@@ -1,6 +1,6 @@
 # Serial
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 An explicitly declared CDC port with UART diagnostics for line coding, DTR/RTS and received data.
 
@@ -37,6 +37,6 @@ The sample discards CR, converts LF to CRLF, and prefixes each other character w
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [Serial.ino](Serial.ino)

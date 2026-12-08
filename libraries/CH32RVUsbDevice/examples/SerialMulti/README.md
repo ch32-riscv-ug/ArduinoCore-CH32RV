@@ -1,6 +1,6 @@
 # SerialMulti
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Two independent CDC ports, Console and Data Link, on one USB device.
 
@@ -36,6 +36,6 @@ For a machine protocol, remove the periodic `data tick` output and per-character
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [SerialMulti.ino](SerialMulti.ino)

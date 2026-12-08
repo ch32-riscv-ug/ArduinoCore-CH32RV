@@ -20,4 +20,4 @@ The same callback path serves the other EXTI lines that are not pins: `CH32RV.at
 
 Select your board and exact Part Number. UART logging uses hardware `Serial` at 115200 baud, 8N1: connect adapter RX to board TX, adapter TX to board RX, and common GND, at compatible I/O voltages. Keep the supply within the chip's operating range while lowering it.
 
-The generated `sketch.yaml` supplies build profiles. A successful build does not verify wiring or hardware behavior. See [build rules](../../../../../docs/examples-build-rules.ja.md) and [upload routes](../../../../../docs/upload-routes.ja.md).
+The generated `sketch.yaml` supplies build profiles. A successful build does not verify wiring or hardware behavior. See [build rules](../../../../../docs/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../../docs/upload-routes.ja.md) (Japanese).

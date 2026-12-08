@@ -1,6 +1,6 @@
 # VendorBulk
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A vendor bulk interface bridge: UART input to bulk OUT, and received bulk IN shown as hex.
 
@@ -35,6 +35,6 @@ Connection events also occur for non-vendor devices. Select the intended interfa
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [VendorBulk.ino](VendorBulk.ino)

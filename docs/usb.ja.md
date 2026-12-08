@@ -4,11 +4,11 @@
 
 | ライブラリ | 役割 | スケッチから |
 |---|---|---|
-| [CH32RVUsbDevice](../libraries/CH32RVUsbDevice/) | チップの USB をデバイスとして使う（CDC・HID・MIDI・ベンダー・MSC・CCID・ネットワーク・オーディオ・ビデオ・DFU ランタイム・DFU のダウンロード・UF2 のドライブ） | `#include <CH32RVUsbDevice.h>` |
-| [CH32RVUsbPd](../libraries/CH32RVUsbPd/) | USB-C の PD 充電器に電圧を頼む（シンク）、PD で電圧を出す（ソース） | `#include <CH32RVUsbPd.h>` |
-| [CH32RVUsbHost](../libraries/CH32RVUsbHost/) | チップの USB をホストとして使う（HID・CDC シリアル・MIDI・MSC・ベンダー・CCID） | `#include <CH32RVUsbHost.h>` |
+| [CH32RVUsbDevice](../libraries/CH32RVUsbDevice/README.ja.md) | チップの USB をデバイスとして使う（CDC・HID・MIDI・ベンダー・MSC・CCID・ネットワーク・オーディオ・ビデオ・DFU ランタイム・DFU のダウンロード・UF2 のドライブ） | `#include <CH32RVUsbDevice.h>` |
+| [CH32RVUsbPd](../libraries/CH32RVUsbPd/README.ja.md) | USB-C の PD 充電器に電圧を頼む（シンク）、PD で電圧を出す（ソース） | `#include <CH32RVUsbPd.h>` |
+| [CH32RVUsbHost](../libraries/CH32RVUsbHost/README.ja.md) | チップの USB をホストとして使う（HID・CDC シリアル・MIDI・MSC・ベンダー・CCID） | `#include <CH32RVUsbHost.h>` |
 
-ホストは [CH32RVUsbHost](../libraries/CH32RVUsbHost/)（`#include <CH32RVUsbHost.h>`）です（[ホスト](#ホストch32rvusbhost)）。
+ホストは [CH32RVUsbHost](../libraries/CH32RVUsbHost/README.ja.md)（`#include <CH32RVUsbHost.h>`）です（[ホスト](#ホストch32rvusbhost)）。
 ESP32 の EspUsbDevice v3 と API をどう合わせたかは、[EspUsbDevice v3 との API の合わせ方](usb-espusbdevice-v3.ja.md) にあります。
 
 ## サンプルから始める
@@ -152,7 +152,7 @@ Microsoft OS 2.0 の大きさは、どれも RAM に組み立てて置かず、�
 変えません（`CH32RVUsbDeviceConfig`、`setName()`、`vendorID()` などで実行時に変えます）。残っている define は、既定の
 DFU ランタイムをビルドから外す `CH32RV_USB_NO_DEFAULT_DFU` だけです。
 
-例: [SerialMulti](../libraries/CH32RVUsbDevice/examples/SerialMulti/)（CDC を2つ）
+例: [SerialMulti](../libraries/CH32RVUsbDevice/examples/SerialMulti/README.ja.md)（CDC を2つ）
 
 ### コントローラと速度
 
@@ -275,9 +275,9 @@ H41x の自己書き換えに対応した構成では、DFU_DETACH 後に DFU mo
 
 | クラス | ホスト側 | エンドポイント | 例 |
 |---|---|---|---|
-| `CH32RVUsbDeviceDfu`（DFU 1.1、DFU mode） | `dfu-util -a Firmware -D <sketch>.ino.bin`、`ch32rv boot dfu flash` | なし（EP0 だけ） | [FirmwareDFU](../libraries/CH32RVUsbDevice/examples/FirmwareDFU/) |
-| `CH32RVUsbDeviceMscFirmwareDisk`（MSC） | ファイルマネージャで `.uf2`（または `.bin`）をドライブへコピー | バルク 1 組 | [FirmwareMSC](../libraries/CH32RVUsbDevice/examples/FirmwareMSC/) |
-| [Update](../libraries/Update/) ライブラリ（arduino-esp32 の `Update`） | 何でも（UART、CDC、ベンダーなど、スケッチが運ぶ） | — | [SerialUpdate](../libraries/Update/examples/SerialUpdate/) |
+| `CH32RVUsbDeviceDfu`（DFU 1.1、DFU mode） | `dfu-util -a Firmware -D <sketch>.ino.bin`、`ch32rv boot dfu flash` | なし（EP0 だけ） | [FirmwareDFU](../libraries/CH32RVUsbDevice/examples/FirmwareDFU/README.ja.md) |
+| `CH32RVUsbDeviceMscFirmwareDisk`（MSC） | ファイルマネージャで `.uf2`（または `.bin`）をドライブへコピー | バルク 1 組 | [FirmwareMSC](../libraries/CH32RVUsbDevice/examples/FirmwareMSC/README.ja.md) |
+| [Update](../libraries/Update/README.ja.md) ライブラリ（arduino-esp32 の `Update`） | 何でも（UART、CDC、ベンダーなど、スケッチが運ぶ） | — | [SerialUpdate](../libraries/Update/examples/SerialUpdate/README.ja.md) |
 
 どれも同じコアの部品（`internal/ch32rv_update.h`、`ch32rv_flash.h` の staging と `ch32rv_flash_install()`）で書きます。
 使わないスケッチには何もリンクされません。
@@ -428,7 +428,7 @@ CH32RV がデバイス）。デバイスの側は、サスペンドをかけら�
 ## PD（CH32RVUsbPd）
 
 USB-C の PD 充電器から、固定電圧や PPS の電圧を受け取ります（シンク、`USBPD`）。板を PD の電源にすることも
-できます（ソース、`USBPDSource`。例: [PowerSource](../libraries/CH32RVUsbPd/examples/PowerSource/)）。電源の切り替えは
+できます（ソース、`USBPDSource`。例: [PowerSource](../libraries/CH32RVUsbPd/examples/PowerSource/README.ja.md)）。電源の切り替えは
 スケッチのコールバックで行い、実際にその電圧が出ているかはライブラリの範囲外です。シンクとソースは同時には動きません。
 
 ```cpp
@@ -452,8 +452,8 @@ void loop() { }                     // begin() が PPS の契約を保つ
 この要求で VBUS 自体が9 Vに上がります。電源入力回路・負荷の定格を確認し、
 最初の接続は [PD サンプルの準備](../libraries/CH32RVUsbPd/examples/README.ja.md)に従ってください。
 
-- 例: [ListProfiles](../libraries/CH32RVUsbPd/examples/ListProfiles/)（充電器が出せる電圧の一覧）、
-  [CycleVoltages](../libraries/CH32RVUsbPd/examples/CycleVoltages/)（ボタンで固定電圧を切り替える）
+- 例: [ListProfiles](../libraries/CH32RVUsbPd/examples/ListProfiles/README.ja.md)（充電器が出せる電圧の一覧）、
+  [CycleVoltages](../libraries/CH32RVUsbPd/examples/CycleVoltages/README.ja.md)（ボタンで固定電圧を切り替える）
 - 詳しくは [CH32RVUsbPd の README](../libraries/CH32RVUsbPd/README.ja.md)。
 - PD とデバイスは同じ USB-C で同時に使えます（CC は PC14 / PC15、データは PC16 / PC17）。ただし、データ
   通信のできる PD 電源（PD に対応した PC のポートなど）でなければ、両方が同時に役立つ場面はありません。

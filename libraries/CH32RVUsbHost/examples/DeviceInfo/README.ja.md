@@ -1,6 +1,6 @@
 # DeviceInfo
 
-English: [README.md](README.md)
+[English](README.md)
 
 接続機器の identity、文字列、interface、endpoint を UART に表示します。Host 配線の最初の確認に使います。
 

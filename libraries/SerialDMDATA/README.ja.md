@@ -35,7 +35,7 @@ IDEではprobeのportを選び、monitorの`source`を`dmdata`にします。
 同梱していません。使う場合は同repositoryからbuildして`minichlink -T`を実行します。
 
 プロトコルは公開されているframingから実装したもので、ch32funのコードは使っていません。
-OSごとの手順は[docs/debug-output.ja.md](../../docs/debug-output.ja.md)にまとめてあります。
+OSごとの手順は[デバッグ出力](../../docs/debug-output.ja.md)にまとめてあります。
 
 ## SerialSDIとは同じsketchで使えません
 

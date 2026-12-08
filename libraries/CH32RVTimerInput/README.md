@@ -43,7 +43,7 @@ void loop() {
 - **Usable pins.** A timer channel's pad on any route the chip offers: the default pads, the pads a remap moves the timer to, and on V205, X305/X315 and H41x each pad's alternate function (the variant's `CH32RV_TIMER_PADS`, `ch32rv_timer_pad_find()` in [CH32RVTimer.h](../../cores/arduino/CH32RVTimer.h)). `CH32RVPulseCapture` and `CH32RVEncoder` need channel 1 or 2 (the slave reset and the encoder mode are wired to those two); `CH32RVInputCapture` takes any channel. A pad on several timers takes the first one that is free.
 - **Other pins.** `begin()` / `attach*()` return false. An encoder's A and B must be channels 1 and 2 of the same timer, on the same route.
 - **A remap moves the whole timer.** On the families with one AFIO field per timer, connecting a pad on another route moves all of that timer's pads.
-- **The timer is borrowed whole** ([timer resource contract](../../docs/timer-design.ja.md)). If `analogWrite()`, `tone()` or Servo already holds it, the call returns false.
+- **The timer is borrowed whole** ([timer resource contract](../../docs/timer-design.ja.md) (Japanese)). If `analogWrite()`, `tone()` or Servo already holds it, the call returns false.
 - **When another user takes the timer later.** If `analogWrite()` or another user takes the same timer afterwards, this object stops: `read()` returns false, `getCount()` keeps its last value and `isAttached()` is false.
 - **Clock and low-power modes.** Timer ticks are the timer's clock (`ch32rv_timer_clock_hz()`) divided by the prescaler each class picks. In stop and standby the timer stops too, and edges in between are not counted.
 

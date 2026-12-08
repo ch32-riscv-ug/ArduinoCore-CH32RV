@@ -1,6 +1,6 @@
 # MSCBlockDump
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 USB storage INQUIRY/capacity and a hex dump of the first block, without a filesystem.
 
@@ -35,6 +35,6 @@ The first block is not the first byte of a file. File access requires partition/
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [MSCBlockDump.ino](MSCBlockDump.ino)

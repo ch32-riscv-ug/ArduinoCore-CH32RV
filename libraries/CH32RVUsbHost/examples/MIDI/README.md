@@ -1,6 +1,6 @@
 # MIDI
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 UART logging of USB MIDI messages, with periodic transmission of Note 60.
 
@@ -34,6 +34,6 @@ USB processing continues during `delay(200)`, but notifications wait for the nex
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [MIDI.ino](MIDI.ino)

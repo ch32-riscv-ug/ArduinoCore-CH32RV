@@ -1,6 +1,6 @@
 # AudioHeadset
 
-English: [README.md](README.md)
+[English](README.md)
 
 UAC1 Playback と Capture を同時に公開し、PC から再生された PCM を録音側へ返すループバックです。
 

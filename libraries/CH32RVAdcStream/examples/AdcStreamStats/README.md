@@ -1,6 +1,6 @@
 # AdcStreamStats
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Captures one analog pin continuously by DMA and prints, each second, how many values arrived, their minimum, maximum and mean, and any lost halves.
 

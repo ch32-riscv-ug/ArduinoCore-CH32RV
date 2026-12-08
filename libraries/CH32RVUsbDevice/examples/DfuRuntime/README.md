@@ -1,6 +1,6 @@
 # DfuRuntime
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A CDC-free DFU runtime upload entry. Holding PA1 low makes `onDetach()` refuse the transition.
 
@@ -31,12 +31,12 @@ DFU runtime is attached by default; the explicit object installs the veto callba
 
 The detach callback runs inside USB request processing. Keep it to a short state check, such as whether a motor or write operation is active. Separate the decision from cleanup so refusal does not change application state.
 
-Runtime is the interface for entering an update path. Whether it enters factory ISP or DFU mode, and which tool writes firmware, depends on the series. Follow the [USB upload guide (Japanese)](../../../../docs/usb.ja.md#書き込み); runtime enumeration alone does not imply `dfu-util -D` support.
+Runtime is the interface for entering an update path. Whether it enters factory ISP or DFU mode, and which tool writes firmware, depends on the series. Follow the [USB upload guide](../../../../docs/usb.ja.md#書き込み) (Japanese); runtime enumeration alone does not imply `dfu-util -D` support.
 
 ## Related documentation
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [DfuRuntime.ino](DfuRuntime.ino)

@@ -1,6 +1,6 @@
 # MIDIInterface
 
-English: [README.md](README.md)
+[English](README.md)
 
 USB MIDI と 31250 bps UART の MIDI メッセージを双方向に変換する例です。
 

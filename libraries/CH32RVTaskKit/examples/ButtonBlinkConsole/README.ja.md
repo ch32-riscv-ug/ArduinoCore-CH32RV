@@ -1,6 +1,6 @@
 # ButtonBlinkConsole
 
-English: [README.md](README.md)
+[English](README.md)
 
 ボタン、LED の点滅、UART のコマンドを 1 つのスケッチにまとめる例です。[スケッチの組み立て方](../../../../docs/sketch-guide.ja.md)
 で順に見てきた書き方を、全部使います。仕事は 4 つで、それぞれ違う起動条件で動きます。

@@ -1,6 +1,6 @@
 # Mouse
 
-English: [README.md](README.md)
+[English](README.md)
 
 USB マウスの相対移動、ホイール、ボタン bitmap を UART で観察します。
 

@@ -18,4 +18,4 @@ To measure your own signal set `SELF_TEST 0` and feed it to the pin printed at s
 
 ## Before running
 
-Output is hardware `Serial` at 115200 baud, 8N1: connect adapter RX to board TX, adapter TX to board RX, and common GND. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../docs/examples-build-rules.ja.md) and [upload routes](../../../../docs/upload-routes.ja.md).
+Output is hardware `Serial` at 115200 baud, 8N1: connect adapter RX to board TX, adapter TX to board RX, and common GND. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../docs/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../docs/upload-routes.ja.md) (Japanese).

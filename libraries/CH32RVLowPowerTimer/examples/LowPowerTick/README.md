@@ -19,4 +19,4 @@ After upload it prints something like `LPTIM at 1250 Hz` (from LSI's nominal rat
 
 ## Before you run it
 
-The output is on the hardware `Serial` at 115200 baud, 8N1. The generated `sketch.yaml` has the build profiles. See also the [build rules](../../../../docs/examples-build-rules.ja.md) and the [upload routes](../../../../docs/upload-routes.ja.md).
+The output is on the hardware `Serial` at 115200 baud, 8N1. The generated `sketch.yaml` has the build profiles. See also the [build rules](../../../../docs/examples-build-rules.ja.md) (Japanese) and the [upload routes](../../../../docs/upload-routes.ja.md) (Japanese).

@@ -1,6 +1,6 @@
 # CustomHID
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A custom report descriptor defining an eight-byte input-only HID report.
 
@@ -34,6 +34,6 @@ An Input-only descriptor does not provide Output reception. Add Output/Feature d
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [CustomHID.ino](CustomHID.ino)

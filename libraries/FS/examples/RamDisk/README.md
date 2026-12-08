@@ -1,6 +1,6 @@
 # RamDisk
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A FAT volume in 32 KB of RAM: format it, write a file, append to a log in a
 directory made on the way, list everything and read the log back.

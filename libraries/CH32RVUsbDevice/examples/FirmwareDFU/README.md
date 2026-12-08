@@ -1,6 +1,6 @@
 # FirmwareDFU
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Takes a new firmware over USB DFU (download) while the sketch keeps running, checks it, then switches to it.
 

@@ -1,6 +1,6 @@
 # MSCBlockDump
 
-English: [README.md](README.md)
+[English](README.md)
 
 USB メモリの INQUIRY と容量を表示し、先頭ブロックを hex dump します。ファイルシステムは使いません。
 

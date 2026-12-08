@@ -1,6 +1,6 @@
 # RingBuffer
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A fixed-size byte stream: characters typed on the UART are collected in a `Ring` and handled per line. `write()` takes what fits.
 

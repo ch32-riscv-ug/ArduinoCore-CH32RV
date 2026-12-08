@@ -1,5 +1,7 @@
 # SoftUsbKeyboard
 
+[日本語](README.ja.md)
+
 A keyboard over USB done in software. Pin 5 (PC3) to GND types `Hello from CH32V003!` and a newline; the board's LED
 (pin 2, PC0) shows the PC's Caps Lock. For the UIAPduino Pro Micro CH32V003 V1.4 (CPU Clock 48 MHz).
 
@@ -13,5 +15,3 @@ A keyboard over USB done in software. Pin 5 (PC3) to GND types `Hello from CH32V
 To have the serial port beside it, add `#include <SerialSoftUSB.h>` and call `SerialSoftUSB.begin()` (uploads without
 RESET and `ch32rv monitor --source hid` then work). A device carries two functions, the serial included
 ([the library's README](../../README.md)).
-
-日本語: [README.ja.md](README.ja.md)

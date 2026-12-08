@@ -1,6 +1,6 @@
 # SerialEvents
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Shows where the USB callbacks run. `onRx()`, `onLineState()` and `onLineCoding()` run only inside
 `deliverEvents()` in `loop()`. Every 10 s `loop()` is busy for 3 s in `delay()`: USB keeps working
@@ -44,7 +44,7 @@ Storage is finite. Slow reading fills buffers and can make the USB host wait. Ke
 
 ## Related documentation
 
-- [How a sketch is put together (Japanese)](../../../../docs/sketch-guide.ja.md): interrupts, not waiting, callbacks
+- [How a sketch is put together](../../../../docs/sketch-guide.ja.md) (Japanese): interrupts, not waiting, callbacks
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
 

@@ -1,6 +1,6 @@
 # VendorBulk
 
-English: [README.md](README.md)
+[English](README.md)
 
 vendor-specific bulk interface を開き、UART 入力を OUT へ送り、IN の受信を hex 表示します。
 

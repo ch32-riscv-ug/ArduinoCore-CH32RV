@@ -1,6 +1,6 @@
 # CardInfo
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 What an SD card over SPI is, a file written and read back, the root listed, and 256 KB
 written and read with the time each took.

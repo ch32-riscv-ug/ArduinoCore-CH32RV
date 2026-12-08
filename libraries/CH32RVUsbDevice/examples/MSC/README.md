@@ -1,6 +1,6 @@
 # MSC
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 An eight-KiB RAM-backed raw block device for SCSI and block-transfer checks.
 
@@ -35,6 +35,6 @@ For another medium, use `onRead()` / `onWrite()` or a storage object. The byte p
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [MSC.ino](MSC.ino)

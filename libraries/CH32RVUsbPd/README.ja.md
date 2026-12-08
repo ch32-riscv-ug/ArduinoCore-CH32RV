@@ -3,7 +3,7 @@
 [English](README.md)
 
 定義済みのオブジェクトは `USBPD` です。USB デバイスと合わせた使い方は
-[docs/usb.ja.md](../../docs/usb.ja.md) にあります。
+[USB の使い方（デバイス・ホスト・PD）](../../docs/usb.ja.md) にあります。
 
 ```cpp
 #include <CH32RVUsbPd.h>

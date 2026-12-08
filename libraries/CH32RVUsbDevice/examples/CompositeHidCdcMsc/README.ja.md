@@ -1,6 +1,6 @@
 # CompositeHidCdcMsc
 
-English: [README.md](README.md)
+[English](README.md)
 
 キーボード、CDC、10 KiB FAT RAM ディスクを一つの USB デバイスにまとめます。CDC からキーボード入力を指示できます。
 

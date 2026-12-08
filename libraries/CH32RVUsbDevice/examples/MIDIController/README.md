@@ -1,6 +1,6 @@
 # MIDIController
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A potentiometer controlling CC74 and a button controlling Note 60 over USB MIDI.
 
@@ -34,6 +34,6 @@ The sample updates remembered CC/button state before sending, so a failed value 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [MIDIController.ino](MIDIController.ino)

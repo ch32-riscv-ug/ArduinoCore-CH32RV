@@ -45,7 +45,7 @@ that move one place each second. `Serial` (115200 baud, 8N1) shows how long each
 
 Pick the board and the exact Part Number and check the sketch's pins against the schematic. The generated `sketch.yaml`
 has the build profiles; a successful build is not a check of the wiring or of the hardware. See also the
-[build rules](../../../../docs/examples-build-rules.ja.md) and the [upload routes](../../../../docs/upload-routes.ja.md).
+[build rules](../../../../docs/examples-build-rules.ja.md) (Japanese) and the [upload routes](../../../../docs/upload-routes.ja.md) (Japanese).
 
 ## Related
 

@@ -1,6 +1,6 @@
 # AdcTriggered
 
-Japanese: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Converts one analog pin once per tick of a timer at 1000 conversions a second, prints each second how many came in, then switches to one conversion per rising edge of the first pin that can trigger the ADC on this chip, and prints every conversion as it lands.
 

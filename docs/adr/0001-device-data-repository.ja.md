@@ -20,4 +20,4 @@ ArduinoCore-CH32RV は固定 revision の consumer とし、生成物と lock fi
 - 採用 commit と manifest hash を `vendor/ch32-device-data.lock.toml` に記録する
 - 手書き例外を増やさず、再利用可能な修正は上流へ入れて再生成する
 
-詳細は [device-data.ja.md](../device-data.ja.md) を参照してください。
+詳細は [Device data の利用](../device-data.ja.md) を参照してください。

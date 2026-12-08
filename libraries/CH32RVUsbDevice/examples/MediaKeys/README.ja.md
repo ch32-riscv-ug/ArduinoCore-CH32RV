@@ -1,6 +1,6 @@
 # MediaKeys
 
-English: [README.md](README.md)
+[English](README.md)
 
 音量・再生・トラック操作の Consumer Control と、System Control の宣言例です。
 

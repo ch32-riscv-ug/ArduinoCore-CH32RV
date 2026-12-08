@@ -1,6 +1,6 @@
 # PpsVoltageControl
 
-English: [README.md](README.md)
+[English](README.md)
 
 USB PD 充電器の PPS（電圧を 20 mV 刻みで選べる範囲）の電圧を、UART から mV で決めます。PPS の無い充電器、範囲の外の電圧、
 断られたとき、抜いたときを扱います。

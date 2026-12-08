@@ -75,4 +75,4 @@ UHSIF は実装済み（CH32RVUhsif）、残りは一覧の各行の優先に従
 
 ## 次の一歩
 
-A は入ったので、次は B から選ぶ。A の機能の全体設計の下書きは [peripheral-a-design.ja.md](peripheral-a-design.ja.md)。
+A は入ったので、次は B から選ぶ。A の機能の全体設計の下書きは [A の機能の全体設計(下書き)](peripheral-a-design.ja.md)。

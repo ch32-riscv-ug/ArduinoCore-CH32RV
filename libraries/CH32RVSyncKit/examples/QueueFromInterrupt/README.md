@@ -1,6 +1,6 @@
 # QueueFromInterrupt
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 An interrupt hands values to `loop()` through a `Queue`. The ISR stores the press time and returns; `loop()` prints.
 

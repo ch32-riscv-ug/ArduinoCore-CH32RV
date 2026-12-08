@@ -1,6 +1,6 @@
 # WorkFromInterrupt
 
-English: [README.md](README.md)
+[English](README.md)
 
 割り込みは仕事をせず、仕事を頼みます。ISR は押した時刻を `Queue` に入れて `post()` し、`loop()` の `runOnce()` が処理します。
 

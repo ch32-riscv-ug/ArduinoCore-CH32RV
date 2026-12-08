@@ -1,6 +1,6 @@
 # CriticalSection
 
-English: [README.md](README.md)
+[English](README.md)
 
 ISR が書く複数の変数を、矛盾のない 1 組として読みます。`CriticalSection` のスコープの間だけこのコアの割り込みを止めます。
 

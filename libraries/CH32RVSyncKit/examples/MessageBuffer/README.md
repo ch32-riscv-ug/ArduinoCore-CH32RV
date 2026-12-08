@@ -1,6 +1,6 @@
 # MessageBuffer
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Messages of different lengths, each kept whole: `trySend()` stores all or nothing, `tryReceive()` returns one whole message.
 

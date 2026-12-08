@@ -1,6 +1,6 @@
 # BinarySemaphore
 
-English: [README.md](README.md)
+[English](README.md)
 
 「起きた」を 1 回だけ伝えます。ISR が `give()`、`loop()` が `tryTake()`。取り出す前の 2 回目の `give()` は断られます。
 

@@ -1,6 +1,6 @@
 # FirmwareMSC
 
-English: [README.md](README.md)
+[English](README.md)
 
 `.uf2`（または `.bin`）をコピーすると、そのファームウェアに入れ替わる USB ドライブです。
 

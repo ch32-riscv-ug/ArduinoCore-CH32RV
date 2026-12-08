@@ -1,6 +1,6 @@
 # DeadlinePeriod
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Two schedules at once without `delay()`: a `Period` blinks an LED and a `Deadline` waits 5 s for UART input.
 

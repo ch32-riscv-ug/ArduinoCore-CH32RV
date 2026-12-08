@@ -80,7 +80,7 @@
 
 1 台でおよそ 16 本です。I2C のプルアップは、切り替えられる形で基板の側に置きます。
 
-台ごとに、試験がスキップしないために足すとよい端子は [BENCH-WIRING.ja.md](BENCH-WIRING.ja.md)（`tests/bench_wiring.py` が
+台ごとに、試験がスキップしないために足すとよい端子は [OEP の配線の望ましい形（ファミリーごと）](BENCH-WIRING.ja.md)（`tests/bench_wiring.py` が
 プローブのラベルと device-data から書く）にまとめています。
 
 ### ラベルの規約

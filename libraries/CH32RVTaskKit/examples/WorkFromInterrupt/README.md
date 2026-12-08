@@ -1,6 +1,6 @@
 # WorkFromInterrupt
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 An interrupt does not do the work, it asks for it: the ISR puts the press time in a `Queue` and calls `post()`; `runOnce()` in `loop()` handles it.
 

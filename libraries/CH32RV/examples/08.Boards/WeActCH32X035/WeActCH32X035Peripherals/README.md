@@ -18,7 +18,7 @@ Use the target board and match UART/SPI wiring to the sketch pin table. USB CDC 
 - **After a sketch that does not drive the USB:** the next upload takes the first-time steps again (the DOWNLOAD key).
   To keep uploading automatically, have the sketch keep a `CH32RVUsbDevice` USB device up (`SerialUSB.begin()` or the like).
 
-See [WeActCH32X035](../../WeActCH32X035/WeActCH32X035Basic/README.md) and [upload routes (Japanese)](../../../../../../docs/upload-routes.ja.md).
+See [WeActCH32X035](../../WeActCH32X035/WeActCH32X035Basic/README.md) and [upload routes](../../../../../../docs/upload-routes.ja.md) (Japanese).
 
 ## Steps and expected results
 
@@ -50,11 +50,11 @@ This template targets the WeAct CH32X035 Core Board with CH32X035F8U6. Use the s
 
 Only one optional I2C pair can be enabled: SDA PC18 / SCL PC19 replaces debug-pin use, or SDA PC17 / SCL PC16 replaces USB data. For PC18 / PC19, call `CH32RV.releaseDebugPins()` before `Wire.begin()` (without it `Wire.begin()` returns false; after it no WCH-Link or OEP probe can attach until the next reset, so upload over USB). Uncomment `<Wire.h>`, the chosen pair and `Wire.begin()` together, after disabling the conflicting function. The package does not expose every USART route, so do not assume `Serial` must use USART1.
 
-The DOWNLOAD key participates in the board's factory-upload entry. Follow the [upload routes (Japanese)](../../../../../../docs/upload-routes.ja.md) rather than treating it as an ordinary application button.
+The DOWNLOAD key participates in the board's factory-upload entry. Follow the [upload routes](../../../../../../docs/upload-routes.ja.md) (Japanese) rather than treating it as an ordinary application button.
 
 ## Related documentation
 
 - [Sketch](WeActCH32X035Peripherals.ino)
 - [Basic example setup and index](../../../README.md)
 - [Example guide](../../../../../../docs/examples.md)
-- [Sketch composition guide (Japanese)](../../../../../../docs/sketch-guide.ja.md)
+- [Sketch composition guide](../../../../../../docs/sketch-guide.ja.md) (Japanese)

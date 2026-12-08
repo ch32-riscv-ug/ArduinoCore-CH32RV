@@ -9,7 +9,7 @@ API は [EspUsbDevice](https://github.com/tanakamasayuki/EspUsbDevice) と名前
 移植時には下記の API 差分と、CH32 の pin・RAM・endpoint・帯域の制約を確認します。
 v3（TinyUSB を使わない版）との合わせ方と、残した違いの理由は [EspUsbDevice v3 との API の合わせ方](../../docs/usb-espusbdevice-v3.ja.md) にあります。
 土台はこのライブラリ自身のデバイススタックで、TinyUSB は使いません（[ADR-0012](../../docs/adr/0012-usb-stack.ja.md)）。
-使い方の全体は [docs/usb.ja.md](../../docs/usb.ja.md) にあります。
+使い方の全体は [USB の使い方（デバイス・ホスト・PD）](../../docs/usb.ja.md) にあります。
 
 ```cpp
 #include <CH32RVUsbDevice.h>
@@ -81,7 +81,7 @@ void loop() {
   USB controller ごとの対応は [USB の対応表](../../docs/usb.ja.md#対応状況) にあります。
 - **ファームウェア更新**: `CH32RVUsbDeviceDfu`（DFU のダウンロード）と `CH32RVUsbDeviceMscFirmwareDisk`（UF2 / `.bin` のドライブ）。
   イメージはスケッチの後ろの flash に置いて確かめ、再起動のときに先頭へコピーします（
-  [docs/usb.ja.md](../../docs/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ)）。
+  [USB の使い方（デバイス・ホスト・PD）](../../docs/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ)）。
 - **CDC とベンダーの直接転送（`writeDirect()`。共通の土台 `CH32RVUsbDeviceBulkStream` のもの）は全系列で使えます。** 呼び出し側のバッファから、そのまま 1 回の転送で
   送ります（`onDirectTxComplete()` で返るまで、バッファは触らず残してください。送り終えても、リセットや `end()` で
   止まっても、必ず 1 回返ります）。ビルド時の設定は要らず、整列の決まりもありません（USBSS は 4 バイト境界なら DMA で

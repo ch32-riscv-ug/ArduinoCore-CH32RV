@@ -6,7 +6,7 @@ Connect the board as a USB device to a PC or another host. Start with [SerialUSB
 
 ## Preparation and first checks
 
-1. Check the exact part, controller and clock requirements in the [USB support table (Japanese)](../../../docs/usb.ja.md#対応状況). A series-wide build does not validate every package or hardware configuration.
+1. Check the exact part, controller and clock requirements in the [USB support table](../../../docs/usb.ja.md#対応状況) (Japanese). A series-wide build does not validate every package or hardware configuration.
 2. Use the connector wired to the MCU's USB data pins and a data-capable cable. Distinguish it from a connector wired only to a USB-UART bridge.
 3. In Arduino IDE, choose the board and exact Part Number, then File → Examples → CH32RVUsbDevice. Use a working upload route for the initial upload.
 4. Open an application for the class: CDC, HID, audio and so on. Not every class appears as a serial port.
@@ -18,7 +18,7 @@ arduino-cli compile --fqbn ch32-riscv-ug:ch32rv:CH32X035:part=CH32X035F8U6 \
   libraries/CH32RVUsbDevice/examples/SerialUSBEcho
 ```
 
-For development checks, confirm CLI resolves this working tree. See [example build rules (Japanese)](../../../docs/examples-build-rules.ja.md) for `sketch.yaml` and memory conditions.
+For development checks, confirm CLI resolves this working tree. See [example build rules](../../../docs/examples-build-rules.ja.md) (Japanese) for `sketch.yaml` and memory conditions.
 
 ## Keep UART diagnostics separate from USB communication
 
@@ -83,7 +83,7 @@ USB processing runs after `loop()` and during `delay()`. `device.task()` can adv
 
 Pending storage is finite. Depending on the class, the peer may wait, notifications may coalesce, or observation records may be dropped. An `onRx()` amount is not a message boundary. Use actual read lengths, and copy callback data if it must outlive the callback.
 
-[SerialEvents](SerialEvents/README.md) demonstrates this flow. The [sketch composition guide (Japanese)](../../../docs/sketch-guide.ja.md) explains the execution model.
+[SerialEvents](SerialEvents/README.md) demonstrates this flow. The [sketch composition guide](../../../docs/sketch-guide.ja.md) (Japanese) explains the execution model.
 
 ## Adapting examples
 
@@ -108,7 +108,7 @@ The sample VID/PID `1209:0001` is a test identity. Use identifiers appropriate f
 | Enumerates but cannot be used | Class application, report/PCM format, interface and endpoint selection |
 | Loss only under load | Return values, long callbacks, read frequency and traffic volume |
 
-Update entry and actual programming method depend on the series. See [USB upload](../../../docs/usb.ja.md#書き込み) and [upload routes](../../../docs/upload-routes.ja.md), both in Japanese. Avoid unintentionally triggering 1200-bps touch during normal CDC tests.
+Update entry and actual programming method depend on the series. See [USB upload](../../../docs/usb.ja.md#書き込み) (Japanese) and [upload routes](../../../docs/upload-routes.ja.md) (Japanese), both in Japanese. Avoid unintentionally triggering 1200-bps touch during normal CDC tests.
 
 ## Examples
 

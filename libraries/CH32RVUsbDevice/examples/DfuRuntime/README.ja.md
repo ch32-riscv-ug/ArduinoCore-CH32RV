@@ -1,6 +1,6 @@
 # DfuRuntime
 
-English: [README.md](README.md)
+[English](README.md)
 
 CDC を持たない DFU runtime インターフェースで、USB から更新への移行を試します。PA1 が Low の間は `onDetach()` が移行を拒否します。
 

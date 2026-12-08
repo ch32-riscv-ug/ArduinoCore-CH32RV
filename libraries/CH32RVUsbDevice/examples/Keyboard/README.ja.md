@@ -1,6 +1,6 @@
 # Keyboard
 
-English: [README.md](README.md)
+[English](README.md)
 
 USB キーボードとして、文字列・JIS 記号・raw HID usage を送信し、Lock LED の Output report を受信します。
 

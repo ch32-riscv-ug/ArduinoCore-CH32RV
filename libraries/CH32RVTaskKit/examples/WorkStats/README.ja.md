@@ -1,6 +1,6 @@
 # WorkStats
 
-English: [README.md](README.md)
+[English](README.md)
 
 どの仕事が遅いかを数字で見ます。仕事ごとに回数と時間を数え、実行器は巡回の回数を数えます。片方の仕事はわざと約 3 ms かかります。
 

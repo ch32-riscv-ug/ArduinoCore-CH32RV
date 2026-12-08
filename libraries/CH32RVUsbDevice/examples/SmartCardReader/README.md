@@ -1,6 +1,6 @@
 # SmartCardReader
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A one-slot CCID reader whose card is emulated in software; no physical card interface is needed.
 
@@ -40,6 +40,6 @@ For additional APDUs, validate header and Lc against available bytes and keep re
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [SmartCardReader.ino](SmartCardReader.ino)

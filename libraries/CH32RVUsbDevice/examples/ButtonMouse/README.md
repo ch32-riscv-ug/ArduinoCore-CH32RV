@@ -20,7 +20,7 @@ Try a quick tap, long hold, and reconnect with the switch held. On reconnect the
 
 ## USB state and report API
 
-The device and HID function are declared before `setup()`. `device.begin(config)` starts the stack; it does not mean the host has finished enumeration. `device.ready()` checks whether the host configured it. Use the MCU's USB data connector and a data cable; HID is not a serial port. See the [USB Device guide](../README.md) and [USB support table](../../../../docs/usb.ja.md#対応状況) for controller, clock and wiring requirements.
+The device and HID function are declared before `setup()`. `device.begin(config)` starts the stack; it does not mean the host has finished enumeration. `device.ready()` checks whether the host configured it. Use the MCU's USB data connector and a data cable; HID is not a serial port. See the [USB Device guide](../README.md) and [USB support table](../../../../docs/usb.ja.md#対応状況) (Japanese) for controller, clock and wiring requirements.
 
 `deliverEvents()` runs the registered `onBusEvent()` notification from the loop. Reset or reconfiguration disarms button input. After a stable release, a new press can operate the host. Unplugging and reconnecting while holding the switch therefore does not create an immediate press. This does not implement remote wake from host sleep.
 
@@ -32,4 +32,4 @@ Choose the board and exact Part Number, and check each pin against the schematic
 
 Diagnostics use hardware `Serial` at 115200 baud, 8N1: adapter RX ← board TX, adapter TX → board RX, common GND. Match I/O levels. This UART is separate from USB HID and does not automatically appear through the board's USB connector.
 
-See [example build rules](../../../../docs/examples-build-rules.ja.md), [upload routes](../../../../docs/upload-routes.ja.md) and the [example index](../../../../docs/examples.md).
+See [example build rules](../../../../docs/examples-build-rules.ja.md) (Japanese), [upload routes](../../../../docs/upload-routes.ja.md) (Japanese) and the [example index](../../../../docs/examples.md).

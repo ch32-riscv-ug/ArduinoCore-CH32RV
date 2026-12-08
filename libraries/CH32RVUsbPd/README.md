@@ -3,7 +3,7 @@
 [日本語](README.ja.md)
 
 The predefined object is `USBPD`. Using it together with the USB device is
-covered in [docs/usb.ja.md](../../docs/usb.ja.md) (Japanese).
+covered in [the USB guide](../../docs/usb.ja.md) (Japanese).
 
 ```cpp
 #include <CH32RVUsbPd.h>

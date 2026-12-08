@@ -1,6 +1,6 @@
 # MIDI
 
-English: [README.md](README.md)
+[English](README.md)
 
 USB MIDI 機器の受信メッセージを UART に表示し、Note 60 を周期的に送ります。
 

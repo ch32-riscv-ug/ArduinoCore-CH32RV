@@ -1,6 +1,6 @@
 # DescriptorDump
 
-English: [README.md](README.md)
+[English](README.md)
 
 ホストに見せている記述子(デバイス、構成、BOS、Microsoft OS 2.0、文字列、HID のレポート)と、ホストが送ってきた
 制御要求、バスのイベントを、UART に表示します。ドライバが結び付かないときなどに、何をやり取りしたかを見る例です。

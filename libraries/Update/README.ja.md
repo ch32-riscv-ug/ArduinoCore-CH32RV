@@ -1,6 +1,6 @@
 # Update
 
-English: [README.md](README.md)
+[English](README.md)
 
 動いているスケッチを、受け取った新しいイメージで置き換えます。arduino-esp32 の `Update` と同じ名前・エラー番号です。
 運ぶ手段（UART、USB の CDC やベンダー、ネットワーク）はスケッチが選びます。USB の DFU と UF2 のドライブは

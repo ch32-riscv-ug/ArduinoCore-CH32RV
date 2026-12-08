@@ -1,6 +1,6 @@
 # USBSerial
 
-English: [README.md](README.md)
+[English](README.md)
 
 CDC-ACM または対応 USB-UART アダプタを接続し、ボードの UART モニタと双方向に中継します。
 

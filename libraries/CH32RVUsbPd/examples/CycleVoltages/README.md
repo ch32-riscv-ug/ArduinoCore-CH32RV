@@ -1,6 +1,6 @@
 # CycleVoltages
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A button cycles through the charger fixed-voltage PDOs and logs contract values.
 
@@ -36,6 +36,6 @@ Requests wait for negotiation and must not run in an ISR. Confirm a fixed PDO wa
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbPd API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [CycleVoltages.ino](CycleVoltages.ino)

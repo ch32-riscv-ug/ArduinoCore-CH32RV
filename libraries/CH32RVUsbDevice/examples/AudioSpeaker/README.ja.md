@@ -1,6 +1,6 @@
 # AudioSpeaker
 
-English: [README.md](README.md)
+[English](README.md)
 
 UAC1 Playback で受信した PCM を数えて UART に表示します。スピーカーや DAC への出力は実装していません。
 

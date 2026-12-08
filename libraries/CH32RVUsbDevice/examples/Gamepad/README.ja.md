@@ -1,6 +1,6 @@
 # Gamepad
 
-English: [README.md](README.md)
+[English](README.md)
 
 6軸、ハット、ボタン bitmap を持つ HID ゲームパッドのテスト入力を送ります。
 

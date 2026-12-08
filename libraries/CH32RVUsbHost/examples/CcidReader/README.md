@@ -1,6 +1,6 @@
 # CcidReader
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 A USB CCID reader example printing card ATR and a SELECT MF status word.
 
@@ -36,6 +36,6 @@ SELECT MF support depends on the card. The emulated [SmartCardReader](../../../C
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [CcidReader.ino](CcidReader.ino)

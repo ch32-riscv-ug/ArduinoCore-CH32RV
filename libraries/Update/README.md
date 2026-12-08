@@ -1,6 +1,6 @@
 # Update
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Replaces the running sketch with a new image it received. The names and error codes are arduino-esp32's `Update`.
 The sketch picks the transport (UART, a USB CDC or vendor interface, the network). CH32RVUsbDevice's

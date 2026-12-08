@@ -14,7 +14,7 @@ WCH の EVT（~/dev_wch/<系列>/EVT/EXAM）で、機能がバイナリ（.a）�
 - EVT 全体にも LICENSE の文書はありません。EVT の中で LICENSE を持つのは、同梱の第三者のもの（FatFs、lwIP、LVGL、CoreMark、
   LiteOS）だけです。
 - U ディスクのライブラリ（CHRV3UFI）の古いヘッダーは「Copyright (C) W.ch 1999-2019」だけです。
-- このコアの方針（[vendor-policy.ja.md](vendor-policy.ja.md)）は「利用条件を確認できない file は取り込みません」なので、今のままでは
+- このコアの方針（[第三者ソースの取込方針](vendor-policy.ja.md)）は「利用条件を確認できない file は取り込みません」なので、今のままでは
   どれもコアに入れられません。使うなら、WCH に再配布の条件を確かめるか、スケッチの利用者が自分で EVT から持ってくる形になります。
 
 ## 一覧
@@ -45,6 +45,6 @@ WCH の EVT（~/dev_wch/<系列>/EVT/EXAM）で、機能がバイナリ（.a）�
 
 - **UHSIF:** H417 で取り込みを速くするには、これが要ります（WeAct の LogicAnalyzerV2 は、入力 16 本を UHSIF の
   PORT16〜31 につないで、200 MHz × 16 ch を取っています）。レジスタは非公開ですが、FX3 の GPIF II と同じ作りと分かり、
-  ライブラリを使わずに取り込めるようにしました（CH32RVUhsif、[h417-uhsif.ja.md](h417-uhsif.ja.md)）。
+  ライブラリを使わずに取り込めるようにしました（CH32RVUhsif、[CH32H417 の UHSIF の解析](h417-uhsif.ja.md)）。
 - **タッチキー:** 自前で書くには、各系列の TKEY のレジスタが RM にあるかを先に確かめます。
 - **BLE（V208）:** 無線の部分の資料が無いので、自前では難しいと思われます。

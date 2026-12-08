@@ -1,6 +1,6 @@
 # Keyboard
 
-English: [README.md](README.md)
+[English](README.md)
 
 接続した USB キーボードの ASCII 入力を UART に表示し、Caps/Num Lock LED を更新します。
 

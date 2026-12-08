@@ -1,6 +1,6 @@
 # TryLock
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 `loop()` fills a buffer in several steps and an ISR must not touch it meanwhile. The ISR cannot wait, so it tries the lock and skips when it is taken.
 

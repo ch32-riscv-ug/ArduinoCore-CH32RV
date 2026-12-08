@@ -1,6 +1,6 @@
 # MIDI
 
-日本語: [README.ja.md](README.ja.md)
+[日本語](README.ja.md)
 
 Generated USB MIDI 1.0 notes and control changes, with received packets logged on UART.
 
@@ -35,6 +35,6 @@ The periodic log records a transmission attempt, not the success of every send. 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide (Japanese)](../../../../docs/usb.ja.md)
+- [USB guide](../../../../docs/usb.ja.md) (Japanese)
 
 [MIDI.ino](MIDI.ino)
