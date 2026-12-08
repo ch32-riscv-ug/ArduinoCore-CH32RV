@@ -936,7 +936,7 @@ CH32V006.menu.part.CH32V006F8U6.build.part=CH32V006F8U6
 CH32V006.menu.part.CH32V006F8U6.build.ldscript=ch32v006_62k_8k.ld
 CH32V006.menu.part.CH32V006F8U6.upload.maximum_size=63488
 CH32V006.menu.part.CH32V006F8U6.upload.maximum_data_size=8192
-CH32V006.menu.part.CH32V006F8U6.build.ch32rv_chip=CH32V006
+CH32V006.menu.part.CH32V006F8U6.build.ch32rv_chip=CH32V006F8U6
 
 CH32V006.menu.part.CH32V006F8U7=CH32V006F8U7 (QFN20, 62K/8K)
 CH32V006.menu.part.CH32V006F8U7.build.part=CH32V006F8U7
@@ -8468,7 +8468,7 @@ WEACT_V006F8U6.menu.part.ANY.build.part=CH32V006F8U6
 WEACT_V006F8U6.menu.part.ANY.build.ldscript=ch32v006_62k_8k.ld
 WEACT_V006F8U6.menu.part.ANY.upload.maximum_size=63488
 WEACT_V006F8U6.menu.part.ANY.upload.maximum_data_size=8192
-WEACT_V006F8U6.menu.part.ANY.build.ch32rv_chip=CH32V006
+WEACT_V006F8U6.menu.part.ANY.build.ch32rv_chip=CH32V006F8U6
 
 WEACT_V006F8U6.menu.clock.48=48 MHz (default)
 WEACT_V006F8U6.menu.clock.48.build.f_cpu=48000000L
