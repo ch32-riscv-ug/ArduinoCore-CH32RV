@@ -37,8 +37,8 @@ factory bootloader's protocol (1209:b803, HID report 0xaa, the same descriptors 
 
 - after a RESET-pin reset (RCC_RSTSCKR.PINRSTF), as the factory one: press RESET to upload;
 - when the application asks for it: 0xB007B007 at 0x20000780, then a software reset into the BOOT area
-  (FLASH_STATR.BOOT_MODE). CH32RVSoftUsbDevice (`SerialSoftUSB`) does this when the host sends its CMD frame `B`, so
-  the IDE uploads to a running sketch without RESET.
+  (FLASH_STATR.BOOT_MODE). CH32RVSoftUsbDevice does this when the host sends DFU_DETACH to its DFU runtime interface
+  (`CH32RV`), so the IDE uploads to a sketch running the software USB without RESET.
 
 Anything else (power-on, the probe's reset, a watchdog) starts the application at once. Once the host has talked to
 it, it stays until the upload ends; with no host it leaves after about 0.5 s.

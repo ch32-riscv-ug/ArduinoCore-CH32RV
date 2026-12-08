@@ -33,7 +33,7 @@ const uint8_t itf_desc[25] = {
 /* ---- the serial frames ---- */
 /* A SET's frame as it comes, 8 bytes at a time: its header, a running CRC, the payload straight into rxq past rx_t
  * (not yet counted), counted once the CRC holds. */
-uint8_t in_hdr[3], in_first, in_room;
+uint8_t in_hdr[3], in_room;
 uint16_t in_crc, in_crc_got;
 uint8_t frame_in = 0xff;           /* bytes of a SET collected; 0xff: none expected */
 uint8_t rxq[CH32RV_SOFTUSB_RX_BUFFER_SIZE], txq[CH32RV_SOFTUSB_TX_BUFFER_SIZE];
@@ -97,9 +97,6 @@ void frame_chunk(const uint8_t *b8)
             in_hdr[idx] = v;
         } else if (idx < 62) {
             const uint8_t k = (uint8_t)(idx - 3u);
-            if (k == 0) {
-                in_first = v;
-            }
             if (k < in_room) {
                 rxq[(rx_t + k) & RX_MASK] = v;     /* past rx_t: not counted until the CRC holds */
             }
@@ -120,10 +117,6 @@ void frame_chunk(const uint8_t *b8)
     }
     frames_in++;
     set_stk = CH32RV_SU_STK_CNT;
-    if ((f0 & 0x04u) && n >= 1 && in_first == 'B') {
-        SerialSoftUSB.device().rebootToBootloaderAfterThisRequest();   /* CMD 'B': once this SET's status stage is done */
-        return;
-    }
     if (((f0 >> 4) & 1u) == s_bit) {
         s_bit ^= 1u;
         syn = 0;

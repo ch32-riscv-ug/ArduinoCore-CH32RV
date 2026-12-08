@@ -12,7 +12,7 @@ IDE port と経路の対応、discovery の設計は [oep-workflow.ja.md](oep-wo
 |---|---|---|---|---|---|---|
 | WCH-Link / WCH-LinkE | 外付け probe、デバッグ線 | ○ 書き込み、reset、起動確認まで | 不要 | 不要（デバッグモジュールが CPU を止める） | 実装済 | 結線済（`serial`、`wchlink://`） |
 | OEP probe | OEP probe、デバッグ線 | ○ ch32rv の RAM loader で書く | 不要 | 不要 | 実装済 | 結線済（`oep://`、probe の serial port） |
-| HID bootloader（UIAPduino、`1209:b803`） | USB のみ | 出荷時のものは入るのが手動。softreboot に更新すれば、SerialSoftUSB のスケッチからは自動 | 出荷時のもの: 必要（RESET を押したまま USB へ接続し、すぐ離す） | 出荷時のもの: 不可（外部 reset の履歴を確認する）。softreboot: 可能（SerialSoftUSB の CMD `B`） | 実装済（`boot hid flash`、CH32V003、16 KiB まで） | 結線済（`ch32rv-hid://`） |
+| HID bootloader（UIAPduino の `1209:b803`、rv003usb の `1209:b003`） | USB のみ | UIAPduino の出荷時のものは入るのが手動。softreboot と rv003usb のものは、ソフトウェアの USB を動かすスケッチからは自動 | UIAPduino の出荷時のもの: 必要（RESET を押したまま USB へ接続し、すぐ離す） | UIAPduino の出荷時のもの: 不可（外部 reset の履歴を確認する）。softreboot と rv003usb のもの: 可能（`CH32RVSoftUsbDevice` の DFU_DETACH） | 実装済（`boot hid flash`、CH32V003 / V006） | 結線済（`ch32rv-hid://`） |
 | factory USB ISP（`4348:55e0`）、BOOT0 ピンで入る系列 | USB | 入るのが手動 | 必要: BOOT0（V103 は BOOT0 / BOOT1） | 不可（BOOT0 は端子） | 実装済（`isp flash`。V103、V20x、V30x、L103 の bootloader。実機は未確認） | 結線済（`ch32rv-isp://` の口） |
 | factory USB ISP、X033 / X035 | USB | ○ 動いているアプリからは自動 | 初回は必要: PC17（USB D+）を High にして電源投入 | 可能: `CH32RVUsbDevice` の DFU_DETACH または 1200bps touch → boot mode 設定 → software reset | 実装済（X035 で実機確認） | 結線済（`ch32rv-app://`、`ch32rv-isp://` の口。`--entry auto`） |
 | factory USB ISP、X305 / X315 | USB | 未確認 | 未確認 | 可能: X033 / X035 と同じ手順を入れてある（実機は未確認） | 未確認 | 結線済（同じ recipe） |
@@ -22,7 +22,8 @@ IDE port と経路の対応、discovery の設計は [oep-workflow.ja.md](oep-wo
 
 デバッグ線の経路でも、アプリが SWIO を GPIO にした場合（`pinV32_DisconnectDebug()`）や深い sleep 中は接続できません。
 その場合の復旧は、LinkE の power-off erase か、NRST を配線した OEP の口での `recover --method nrst` です。
-アプリから書き込みモードへ自動で入れるのは、USB を持つ系列の factory USB ISP（DFU_DETACH / 1200bps touch）と、H41x の DFU です。
+アプリから書き込みモードへ自動で入れるのは、USB を持つ系列の factory USB ISP（DFU_DETACH / 1200bps touch）、H41x の DFU、
+ソフトウェアの USB の HID bootloader（DFU_DETACH）です。どれもアプリの DFU runtime（名前 `CH32RV`）が受けます。
 
 ## デバッグ線
 
@@ -78,8 +79,7 @@ probe 側を SWIO だけにする必要があります。
 | 製品ボード | 標準の経路 | 他の経路 |
 |---|---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader。RESET を押したまま USB へ接続し、すぐ離す。自動で書くには、ブートローダーを softreboot に更新し、スケッチで SerialSoftUSB を動かす（[uiapduino-hid-upload.ja.md](uiapduino-hid-upload.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
-| WeAct CH32V003F4U6 CoreBoard | HID bootloader（rv003usb、1209:b003）。初めはプローブでツール > ブートローダを書き込む。どのリセットの後も約 5 秒留まり、SerialSoftUSB のスケッチからは自動（[bootloaders/rv003usb](../bootloaders/rv003usb/README.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
-| WeAct CH32V006F8U6 CoreBoard | HID bootloader（rv003usb、1209:b003）。初めはプローブでツール > ブートローダを書き込む。KEY を押したままリセットで入り、SerialSoftUSB のスケッチからは自動（[bootloaders/rv003usb](../bootloaders/rv003usb/README.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
+| WeAct CH32V00x CoreBoard（Generic CH32V003 / CH32V006 で使う） | HID bootloader（rv003usb、1209:b003）。初めはプローブで例 SoftUsbBootloader を書き込んで入れる。ソフトウェアの USB を動かすスケッチからは自動（[WeActCH32V00xCoreBoard](../libraries/CH32RV/examples/08.Boards/WeActCH32V00xCoreBoard/README.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
 
 - OEP の「未確認」の系列は、同じ RAM loader を LinkE 経由で V003 / V006 / V103 / V203 / V307 / L103 / X035 / V205 / X315 に対して確認済みです。
 - 初代の WCH-Link（CH549）の firmware 2.11 では、CH32V103R8T6 に書いたあと target が起動しませんでした（probe-rs で書いた記録）。ベンチでの確認は LinkE 2.22、CH549 Link 2.12 です。
@@ -96,7 +96,8 @@ probe 側を SWIO だけにする必要があります。
 
 - 値は書き込みの設定（`upload.erase_args`）なので、切り替えても再ビルドは起きません。
 - H41x の DFU の経路は、チップ全体を消せません。Enabled を選ぶと、ch32rv が書き込みを断ります（exit 24）。
-- UIAPduino と WeAct CH32V00x CoreBoard の板は HID のブートローダーでしか書かないので、このメニューがありません。
+- UIAPduino の板は HID のブートローダーでしか書かないので、このメニューがありません。汎用ボードで `ch32rv-hid://` の口へ
+  書くときも、HID のブートローダーは全体を消せないので、Enabled を選ぶと ch32rv が書き込みを断ります。
 
 ## 読み出し保護を外して書くか（Remove Read Protection Before Sketch Upload）
 

@@ -52,8 +52,8 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 - **書き込みは RESET を押してから。** 出荷時の HID の bootloader は、RESET の端子でリセットしたときだけ留まります
   （アプリからのソフトリセットやウォッチドッグのリセットでは留まらない）。`WAIT_FOR_BOOT` を選んで書き込みを押し、待ちに
   入ってから RESET を押します（[uiapduino-hid-upload.ja.md](uiapduino-hid-upload.ja.md)）。
-- **RESET なしで書きたいとき**は、アプリの頼みでも留まるブートローダーに置き換えられます（実験的。SerialSoftUSB の CMD `B`
-  で入る。[bootloaders/uiapduino](../bootloaders/uiapduino/README.ja.md)）。
+- **RESET なしで書きたいとき**は、アプリの頼みでも留まるブートローダー（softreboot）に置き換えます。ソフトウェアの USB を
+  動かすスケッチへは、DFU runtime の DFU_DETACH で入って書きます（[bootloaders/uiapduino](../bootloaders/uiapduino/README.ja.md)）。
 - **RESET で入った後、リセットするたびに bootloader に戻る。** RESET の印（RCC_RSTSCKR.PINRSTF）が残るためで、出荷時の
   bootloader も同じです。電源を入れ直すと印が消えます。
 - **SWIO のプローブで書くと、長い書き込みが途中で落ちる。** 板の USB の D- が Low の間（variant が PD4 を Low に押さえる、

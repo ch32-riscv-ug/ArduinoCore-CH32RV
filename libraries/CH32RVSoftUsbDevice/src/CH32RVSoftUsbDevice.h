@@ -23,6 +23,15 @@
 #define CH32RV_SOFTUSB_SUPPORTED 1
 #endif
 
+/* The pins begin() takes when neither setPins() nor the board (PIN_USB_DP / PIN_USB_DM / PIN_USB_DPU) names them:
+ * rv003usb's wiring - D+ PD3, D- PD4, D-'s 1.5 kohm pull-up from PD5 -, the one its bootloaders
+ * (bootloaders/rv003usb) take. -1 for the pull-up: wired to 3.3 V. Change them in build_opt.h. */
+#ifndef CH32RV_SOFTUSB_DEFAULT_DP
+#define CH32RV_SOFTUSB_DEFAULT_DP PD3
+#define CH32RV_SOFTUSB_DEFAULT_DM PD4
+#define CH32RV_SOFTUSB_DEFAULT_DPU PD5
+#endif
+
 class CH32RVSoftUsbDevice;
 class CH32RVSoftUsbDeviceFunction;
 
@@ -37,6 +46,10 @@ struct CH32RVSoftUsbDeviceConfig {
     const char *product = CH32RV_USB_DEVICE_PRODUCT;
     const char *serialNumber = nullptr;   /* none by default */
     uint16_t maxPowerMilliamps = 100;
+    /* A DFU runtime interface (no endpoint), added last at begin(), as CH32RVUsbDeviceConfig's: a host's
+     * DFU_DETACH restarts the board into its USB bootloader, whatever the sketch's functions are. Its interface is
+     * named CH32RV_USB_DFU_RUNTIME_NAME, and Microsoft OS 2.0 descriptors bind WinUSB to it on Windows. */
+    bool dfuRuntime = true;
 };
 
 /* One packet as the bus sends it (its bytes from the SYNC with the CRC, 3 a word): an interrupt IN's buffer. */
@@ -98,8 +111,8 @@ class CH32RVSoftUsbDevice {
 public:
     constexpr CH32RVSoftUsbDevice() {}
     /* D+ and D- (two pins 0..7 of one port) and, where D-'s 1.5 kohm pull-up hangs on a pin, that pin (driven high
-     * to attach). Before begin(); a board that wires its own USB (PIN_USB_DP / PIN_USB_DM) needs none. false: not
-     * two such pins. */
+     * to attach). Before begin(); without it begin() takes the board's (PIN_USB_DP / PIN_USB_DM / PIN_USB_DPU), else
+     * CH32RV_SOFTUSB_DEFAULT_DP / DM / DPU. false: not two such pins. */
     bool setPins(int dp, int dm, int dpu = -1);
     /* Attach with the functions declared on it. false where the software USB cannot run (not CH32V003 / V00x /
      * M007 at 48 MHz, or no pins), with no function, or with a third function that has an interrupt endpoint. */

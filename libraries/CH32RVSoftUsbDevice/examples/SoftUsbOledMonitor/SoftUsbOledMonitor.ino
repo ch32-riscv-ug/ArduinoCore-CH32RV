@@ -130,13 +130,10 @@ static void show_graph()
 
 void setup()
 {
-#ifndef PIN_USB_DP
-  // en: A board without its own USB lines (not a UIAPduino): D+ and D- (two pins 0..7 of one port; D- pulled up by
-  // en: 1.5 kohm). A UIAPduino names its own, whichever chip it carries.
-  // ja: USBの端子を持たない板（UIAPduino以外）: D+とD-（同じポートの0..7の2本。D-は1.5 kΩでプルアップ）。UIAPduinoは
-  // ja: 載っている石に依らず、板が自分の端子を持つ。
-  SerialSoftUSB.setPins(PD3, PD4);
-#endif
+  // en: The USB pins: the UIAPduino names its own; elsewhere the library's default (rv003usb's wiring: D+ PD3, D- PD4,
+  // en: D-'s 1.5 kohm pull-up from PD5). Other wiring: SerialSoftUSB.setPins(dp, dm[, dpu]) here.
+  // ja: USBの端子: UIAPduinoは板が持つ。ほかはライブラリの既定（rv003usbの配線: D+ PD3、D- PD4、D-の1.5 kΩの
+  // ja: プルアップをPD5から）。違う配線ならここでSerialSoftUSB.setPins(dp, dm[, dpu])。
   SerialSoftUSB.begin();
   Wire.begin();                       // en: the board's I2C pins / ja: 板のI2Cの端子
   Wire.setClock(400000);

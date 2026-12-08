@@ -149,6 +149,48 @@ const uint8_t str0[] = {4, 3, 0x09, 0x04};
 
 uint8_t boot_request;
 
+/* ---- the DFU runtime (CH32RVSoftUsbDeviceConfig::dfuRuntime) ---- */
+/* Its interface number, 0xff: none. With it the device is USB 2.01, for the BOS that points Windows at the
+ * Microsoft OS 2.0 set (WinUSB on the DFU interface, as CH32RVUsbDevice's: compatible ID only). */
+uint8_t dfu_itf = 0xff;
+#define CH32RV_SU_DFU_STRING 4
+#define CH32RV_SU_MSOS_CODE 0x02                  /* the vendor request's bRequest: CH32RVUsbDevice's */
+#define CH32RV_SU_MSOS_LEN 46
+const uint8_t bos[33] = {5, 0x0f, 33, 0, 1,
+                         28, 0x10, 5, 0, 0xdf, 0x60, 0xdd, 0xd8, 0x89, 0x45, 0xc7, 0x4c, 0x9c, 0xd2, 0x65, 0x9d, 0x9e,
+                         0x64, 0x8a, 0x9f, 0, 0, 3, 6, CH32RV_SU_MSOS_LEN, 0, CH32RV_SU_MSOS_CODE, 0};
+/* SET_HEADER (Windows 8.1), the configuration's subset, the function's (its first interface, byte 22: dfu_itf) and
+ * its compatible ID. */
+const uint8_t msos[CH32RV_SU_MSOS_LEN] = {10, 0, 0, 0, 0, 0, 3, 6, CH32RV_SU_MSOS_LEN, 0,
+                                          8, 0, 1, 0, 0, 0, CH32RV_SU_MSOS_LEN - 10, 0,
+                                          8, 0, 2, 0, 0, 0, CH32RV_SU_MSOS_LEN - 18, 0,
+                                          20, 0, 3, 0, 'W', 'I', 'N', 'U', 'S', 'B'};
+/* Runtime mode: WILL_DETACH (the device leaves by itself), detach timeout 1000 ms, DFU 1.1; no download claimed -
+ * what comes next is the board's HID bootloader. */
+const uint8_t dfu_desc[18] = {9, 4, 0, 0, 0, 0xfe, 1, 1, CH32RV_SU_DFU_STRING,
+                              9, 0x21, 0x08, 0xe8, 0x03, 64, 0, 0x10, 0x01};
+bool dfu_setup(CH32RVSoftUsbDeviceFunction &, const uint8_t *s)
+{
+    static const uint8_t status[6] = {0, 0, 0, 0, 0, 0};   /* OK, appIDLE */
+    const uint16_t wlen = (uint16_t)(s[6] | (s[7] << 8));
+    if (s[0] == 0x21 && s[1] == 0) {               /* DFU_DETACH: leave once its status stage is acknowledged */
+        SoftUsbDevice.rebootToBootloaderAfterThisRequest();
+        SoftUsbDevice.statusIn();
+        return true;
+    }
+    if (s[0] == 0xa1 && (s[1] == 3 || s[1] == 5)) {   /* GETSTATUS, GETSTATE */
+        SoftUsbDevice.reply(s[1] == 3 ? status : status + 4, s[1] == 3 ? 6 : 1, wlen);
+        return true;
+    }
+    return false;
+}
+const CH32RVSoftUsbFunctionType dfu_type = {dfu_desc, sizeof dfu_desc, 0, nullptr, 0, dfu_setup, nullptr, nullptr,
+                                            nullptr};
+class CH32RVSoftUsbDeviceDfuRuntime : public CH32RVSoftUsbDeviceFunction {
+public:
+    CH32RVSoftUsbDeviceDfuRuntime() : CH32RVSoftUsbDeviceFunction(dfu_type) {}
+};
+
 /* A software reset into the BOOT area, the reset flags cleared first and 0xB007B007 left at 0x20000780. The
  * bootloaders that stay on an application's request see one or the other: the UIAPduino's softreboot one
  * (bootloaders/uiapduino) the word, rv003usb's with SOFT_REBOOT_TO_BOOTLOADER (bootloaders/rv003usb: the WeAct
@@ -181,7 +223,7 @@ uint8_t boot_request;
 /* ---- control transfers (the software interrupt, below the USB one) ---- */
 /* A reply goes out in 8-byte chunks from two slots: the handler sends the slot at in_cur and moves to the other on
  * the host's ACK; the task fills a slot as soon as it is free, so the host's IN finds the next chunk ready. */
-enum : uint8_t { SRC_BYTES, SRC_DEVICE, SRC_CONFIG, SRC_STRING, SRC_STREAM };
+enum : uint8_t { SRC_BYTES, SRC_DEVICE, SRC_CONFIG, SRC_STRING, SRC_STREAM, SRC_MSOS };
 const uint8_t *ctl_p;
 CH32RVSoftUsbDeviceFunction *ctl_iface;  /* SRC_STREAM: who makes the chunks; also who took the data stage */
 uint16_t ctl_left, ctl_off;
@@ -237,7 +279,7 @@ struct CH32RVSoftUsbCore {
                 if (k == 2) {
                     return number(i);
                 }
-                if (k == t.endpointOffset) {
+                if (k == t.endpointOffset && k) {   /* 0: no endpoint */
                     return (uint8_t)(0x81u + number(i));
                 }
                 if (k - 16u < 2u && t.reportDescriptor) {
@@ -285,7 +327,16 @@ __attribute__((noinline)) uint8_t desc_byte(uint16_t k)
         }
         return k & 1u ? 0 : ctl_p[(k - 2u) >> 1];
     }
+    if (ctl_src == SRC_MSOS) {
+        return k == 22 ? dfu_itf : msos[k];
+    }
     const CH32RVSoftUsbDeviceConfig &c = CH32RVSoftUsbCore::config();
+    if (k == 2 && dfu_itf != 0xff) {
+        return 0x01;                               /* bcdUSB 2.01: the BOS */
+    }
+    if (k == 3 && dfu_itf != 0xff) {
+        return 0x02;
+    }
     if (k - 8u < 6u) {
         const uint16_t id = k < 10 ? c.vid : k < 12 ? c.pid : c.deviceVersion;
         return (uint8_t)(k & 1u ? id >> 8 : id);
@@ -403,13 +454,17 @@ void handle_setup(const uint8_t *s)
             return ep0_reply(SRC_CONFIG, nullptr, CH32RVSoftUsbCore::config_length(count), wlen);
         }
         if (dt == 3 && di == 0) return ep0_reply(SRC_BYTES, str0, sizeof str0, wlen);
-        if (dt == 3 && di - 1u < 3u) {
+        if (dt == 3 && di - 1u < 4u) {
             const CH32RVSoftUsbDeviceConfig &c = CH32RVSoftUsbCore::config();
-            const char *s = di == 1 ? c.manufacturer : di == 2 ? c.product : c.serialNumber;
+            const char *s = di == 1 ? c.manufacturer : di == 2 ? c.product : di == 3 ? c.serialNumber
+                                                                                     : CH32RV_USB_DFU_RUNTIME_NAME;
             if (s) {
                 return string_reply(s, wlen);
             }
         }
+        if (dt == 0x0f && dfu_itf != 0xff) return ep0_reply(SRC_BYTES, bos, sizeof bos, wlen);
+    } else if (type == 0xc0 && req == CH32RV_SU_MSOS_CODE && s[4] == 7 && dfu_itf != 0xff) {
+        return ep0_reply(SRC_MSOS, nullptr, CH32RV_SU_MSOS_LEN, wlen);
     } else if (type == 0x81 && req == 6 && (value >> 8) == 0x22) {
         if (CH32RVSoftUsbDeviceFunction *i = CH32RVSoftUsbCore::interface(s[4])) {
             const CH32RVSoftUsbFunctionType &t = CH32RVSoftUsbCore::type(i);
@@ -597,22 +652,29 @@ bool CH32RVSoftUsbDevice::begin(uint16_t vid, uint16_t pid)
 bool CH32RVSoftUsbDevice::begin(const CH32RVSoftUsbDeviceConfig &c)
 {
     end();
-#if defined(PIN_USB_DP) && defined(PIN_USB_DM)
     if (_dp < 0) {
+#if defined(PIN_USB_DP) && defined(PIN_USB_DM)
 #ifdef PIN_USB_DPU
-        setPins(PIN_USB_DP, PIN_USB_DM, PIN_USB_DPU);   /* the board's own USB lines, D-'s pull-up from a pin */
+        setPins(PIN_USB_DP, PIN_USB_DM, PIN_USB_DPU);   /* a product board's own USB lines, D-'s pull-up from a pin */
 #else
-        setPins(PIN_USB_DP, PIN_USB_DM);           /* the board's own USB lines */
+        setPins(PIN_USB_DP, PIN_USB_DM);           /* a product board's own USB lines */
+#endif
+#else
+        /* rv003usb's wiring, which its bootloaders (bootloaders/rv003usb) take too */
+        setPins(CH32RV_SOFTUSB_DEFAULT_DP, CH32RV_SOFTUSB_DEFAULT_DM, CH32RV_SOFTUSB_DEFAULT_DPU);
 #endif
     }
-#endif
     if (_dp < 0) {
-        log_e("CH32RVSoftUsbDevice: no D+ / D- pins: setPins(dp, dm) first");
+        log_e("CH32RVSoftUsbDevice: no D+ / D- pins: setPins(dp, dm[, dpu]) first");
         return false;
     }
     if (!_first) {
         log_e("CH32RVSoftUsbDevice: no function declared on it");
         return false;
+    }
+    if (c.dfuRuntime && dfu_itf == 0xff) {
+        static CH32RVSoftUsbDeviceDfuRuntime builtin;   /* the last interface: the others keep their numbers */
+        dfu_itf = builtin.interfaceNumber();
     }
     for (CH32RVSoftUsbDeviceFunction *i = _first; i; i = i->_next) {
         if (i->_type.endpointOffset && i->_number >= 2) {

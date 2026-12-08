@@ -8,8 +8,9 @@ UIAPduino（CH32V003。V006 など V00x の板も同じ書き方で使える）�
 
 ## 必要なもの
 
-- UIAPduino（今ある板は Pro Micro CH32V003 V1.4。ボードはその板、CPU Clock 48 MHz）。USB の端子を持たない V00x の板でも、
-  スケッチの `setPins(PD3, PD4)` を自分の D+ / D- にすれば動きます（D- は 1.5 kΩ で 3.3 V へプルアップ）
+- UIAPduino（今ある板は Pro Micro CH32V003 V1.4。ボードはその板、CPU Clock 48 MHz）。ほかの V00x の板は、
+  ライブラリの既定の端子（rv003usb の配線: D+ PD3、D- PD4、D- の 1.5 kΩ のプルアップを PD5 から）か、スケッチで
+  `SerialSoftUSB.setPins()` に渡した端子で動きます
 - SH1106 の 128x64 の OLED モジュール（I2C、アドレス 0x3C。0x3D のものはスケッチの `OLED_ADDRESS` を変える）
 - ライブラリ TinyGFX 0.3.0（ライブラリマネージャーで「TinyGFX」）
 
@@ -29,7 +30,7 @@ OLED の SDA と SCL は、板の I2C の端子（`Wire` の既定）へつな�
 ## 操作
 
 1. 書き込む。最初は板の HID のブートローダーで（IDE の port は `ch32rv-bootloader://WAIT_FOR_BOOT` を選んで書き込みを押し、RESET を押したまま USB をつないで、すぐ離す）。
-   RESET なしで書くには、ブートローダーを CMD `B` で留まるものに更新します（例の
+   RESET なしで書くには、ブートローダーをアプリの頼みで留まるものに更新します（例の
    [SoftUsbBootloader](../SoftUsbBootloader/README.ja.md) で `image_uiapduino_softreboot`。
    [bootloaders/uiapduino](../../../../bootloaders/uiapduino/README.ja.md)）。更新すると、2 回目からは下の port のまま RESET なしで書けます。
 2. 板は USB に HID シリアル（`1209:0001`）として現れ、IDE の port に `ch32rv-hid://<USB の位置>`「HID serial」が出ます。
@@ -49,7 +50,7 @@ OLED の SDA と SCL は、板の I2C の端子（`Wire` の既定）へつな�
   I2C の側です。
 - port が出ない・開けない（Linux）: ch32rv の udev の規則を入れ直す（`ch32rv doctor --emit-udev | sudo tee
   /etc/udev/rules.d/60-ch32rv.rules` の後、`sudo udevadm control --reload-rules && sudo udevadm trigger`、挿し直す）。
-- 書き込みで RESET を求められる: 板のブートローダーが出荷時のもので、CMD `B` で留まらない。RESET を押したまま USB をつなげば書けます。自動で書くにはブートローダーを `image_uiapduino_softreboot` に更新します（上の 1）。
+- 書き込みで RESET を求められる: 板のブートローダーが出荷時のもので、アプリの頼み（DFU_DETACH）で留まらない。RESET を押したまま USB をつなげば書けます。自動で書くにはブートローダーを `image_uiapduino_softreboot` に更新します（上の 1）。
 
 ## メモ
 

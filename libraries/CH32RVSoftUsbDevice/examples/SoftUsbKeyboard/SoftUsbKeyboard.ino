@@ -18,11 +18,10 @@ void setup()
 #ifdef LED_BUILTIN
     pinMode(LED_BUILTIN, OUTPUT);
 #endif
-#ifndef PIN_USB_DP
-    // en: A board without its own USB lines: D+ and D- (two pins 0..7 of one port; D- pulled up by 1.5 kohm).
-    // ja: USB の端子を持たない板: D+ と D-（同じポートの 0..7 の 2 本。D- は 1.5 kΩ でプルアップ）。
-    SoftUsbDevice.setPins(PD3, PD4);
-#endif
+    // en: The USB pins: the board's own, else the library's default (rv003usb's wiring: D+ PD3, D- PD4, D-'s pull-up
+    // en: from PD5). Other wiring: SoftUsbDevice.setPins(dp, dm[, dpu]) here.
+    // ja: USB の端子: 板のもの、無ければライブラリの既定（rv003usb の配線: D+ PD3、D- PD4、D- のプルアップを PD5 から）。
+    // ja: 違う配線ならここで SoftUsbDevice.setPins(dp, dm[, dpu])。
     // en: The layout of the host's keyboard decides the keys write() presses: US by default.
     // ja: write() が押すキーは host のキーボードの配列で決まる。既定は US。
     // keyboard.setLayout(CH32RV_USB_DEVICE_KEYBOARD_LAYOUT_JA_JP);

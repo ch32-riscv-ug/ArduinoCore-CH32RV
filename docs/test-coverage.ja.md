@@ -105,7 +105,7 @@ V205RCT6/X315MCU6 の LinkE・RVSWD のみで、初期化・constructor・DMSEQ 
 | SerialDMSeq | あり | 間接利用: 多くの sketch の Console | 損失、buffer、host 不在、再接続、reset の独立契約。対応 probe と別観測経路 |
 | SerialSDI | あり | 現行: console-sdi::test_console_sdi | buffer、host 不在、reset。RX を想定しない |
 | SerialDMDATA | あり | 現行: console-dmdata::test_console_two_way | 容量・host 不在・再接続 |
-| SerialSoftUSB（V003 の GPIO の USB、UIAPduino） | あり（2026-12-02、UIAPduino で通る、3826 B/s・転送の失敗 0、2026-12-02） | 現行: softusb::test_softusb_echo（PC が HID の feature report を 64 バイトのフレームで読み書きし、8000 バイトの乱数の往復が全部戻る。ハブの転送の取りこぼしは再送で埋まる）。CMD `B` から独自のブートローダーで書く手順は手で 11 回（[bootloaders/uiapduino](../bootloaders/uiapduino/README.ja.md)） | CMD `B` の書き込みを case にすること（ch32rv の対応待ち）、ほかの V00x の板、ハブを通さない口 |
+| SerialSoftUSB（V003 の GPIO の USB、UIAPduino） | あり（2026-12-02、UIAPduino で通る、3826 B/s・転送の失敗 0、2026-12-02） | 現行: softusb::test_softusb_echo（PC が HID の feature report を 64 バイトのフレームで読み書きし、8000 バイトの乱数の往復が全部戻る。ハブの転送の取りこぼしは再送で埋まる）。softusb-hid などは DFU ランタイムのインターフェース（`CH32RV`）も確かめる | DFU_DETACH からの書き込みを case にすること、ほかの V00x の板、ハブを通さない口 |
 
 Wire slave は、プローブの i2c-controller を独立 master にして、単一 I2C の DUT でも検証します（旧の同一 DUT 内の
 I2C1 master と I2C2 slave の折返しは使いません）。

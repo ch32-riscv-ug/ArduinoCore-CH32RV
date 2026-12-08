@@ -12,8 +12,7 @@ USB の線を GPIO につないだ CH32V003 と CH32V00x（V002 / V004 / V005 / 
 
 void setup()
 {
-    SerialSoftUSB.setPins(PC1, PC2);   // D+, D-（USB の端子を持つ板、UIAPduino などは不要）
-    SerialSoftUSB.begin();
+    SerialSoftUSB.begin();   // D+ PD3、D- PD4、D- のプルアップを PD5 から（違う配線なら先に setPins()）
 }
 void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftUSB.read()); }
 ```
@@ -31,25 +30,25 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 - [SoftUsbOledMonitor](examples/SoftUsbOledMonitor/README.ja.md): 送った行を SH1106 の OLED に出し、数を棒グラフにする
   （ライブラリ TinyGFX を使う）。
 - [SoftUsbKeyboard](examples/SoftUsbKeyboard/README.ja.md): 端子を GND に落とすと文字を打つキーボード。Caps Lock を LED に出す。
-- [SoftUsbSerialKeyboard](examples/SoftUsbSerialKeyboard/README.ja.md): HID シリアル（echo）と、KEY で 1 行打つキーボードの 2 つを載せる（WeAct CH32V006F8U6 CoreBoard）。
+- [SoftUsbSerialKeyboard](examples/SoftUsbSerialKeyboard/README.ja.md): HID シリアル（echo）と、KEY で 1 行打つキーボードの 2 つを載せる（WeAct CH32V006F8U6 CoreBoard の KEY と LED）。
 - [SoftUsbBootloader](examples/SoftUsbBootloader/README.ja.md): 板の HID ブートローダー（UIAPduino のもの、rv003usb のもの）を、デバッグプローブなしで基板だけで入れ替える。
 
 ## 使える板と条件
 
 - CH32V003・V002・V004・V005・V006・V007・M007、CPU Clock 48 MHz。ほかの系列・クロックでは `begin()` が false を返します。
-- D+ と D- は同じポートの 0〜7 番の 2 本（`setPins(dp, dm)`）。D- は 1.5 kΩ で 3.3 V へプルアップします（固定の抵抗か、
-  端子から: `setPins(dp, dm, dpu)` の dpu を High にしてつなぐ）。USB の端子を持つ板（variant の `PIN_USB_DP` / `PIN_USB_DM`、端子からプルアップするなら
-  `PIN_USB_DPU`。UIAPduino は PD3 / PD4、WeAct CH32V00x CoreBoard は PD3 / PD4 / PD5）では `setPins()` は要りません。
-- host との通信が動く板: UIAPduino（V003、PD3 / PD4、D- のプルアップは固定）と WeAct CH32V006F8U6 CoreBoard（V006、PD3 / PD4、
-  D- のプルアップは PD5 から）。M007・V002・V004・V005・V007 はビルドのみ（V006 と同じ受信・送信の処理）。
+- D+ と D- は同じポートの 0〜7 番の 2 本です。D- は 1.5 kΩ で 3.3 V へプルアップします（固定の抵抗か、端子から: dpu を High に
+  してつなぐ）。端子は、`setPins(dp, dm, dpu)`、板の定義（variant の `PIN_USB_DP` / `PIN_USB_DM` / `PIN_USB_DPU`。UIAPduino は
+  PD3 / PD4）、ライブラリの既定の順に決まります。既定は rv003usb の配線（D+ PD3、D- PD4、D- のプルアップを PD5 から）で、
+  [rv003usb のブートローダー](../../bootloaders/rv003usb/README.ja.md) と同じです。build_opt.h の `CH32RV_SOFTUSB_DEFAULT_DP` /
+  `_DM` / `_DPU` で変えられます。PD3 などが無い package では、`setPins()` を先に呼びます。
+- host との通信が動く板: UIAPduino（V003、PD3 / PD4、D- のプルアップは固定）と WeAct CH32V006F8U6 CoreBoard（V006、既定の端子。
+  [WeActCH32V00xCoreBoard](../CH32RV/examples/08.Boards/WeActCH32V00xCoreBoard/README.ja.md)）。M007・V002・V004・V005・V007 は
+  ビルドのみ（V006 と同じ受信・送信の処理）。
 - EXTI の 7..0 のベクタを SerialSoftUSB が持ちます。同じベクタのほかの端子の `attachInterrupt()` は、USB の割り込みの終わりに
   コアの配りへ渡すので使えます（USB の処理の分だけ遅れます）。
 - USB の ID は既定で pid.codes の試験用（`1209:0001`）です。製品では自分の ID を `begin(vid, pid)` で渡してください。
-- 書き込みは今までどおり（板の HID のブートローダーか、SWIO のデバッグプローブ）。host が CMD のフレームで中身 `B` を送ると、
-  D- を約 10 ms Low にしてから、0x20000780 に 0xB007B007 を置いて BOOT 領域へ再起動します。この印で留まるブートローダーなら、
-  そのまま書き込みを受けます（UIAPduino 向けに試している、rv003usb のブートローダーにこの判定を足したもので、0.3〜0.6 秒で
-  1209:b803 が出て、書き込みは 11 回とも成功。2026-12-02、bootloaders/uiapduino）。UIAPduino の出荷時のブートローダーは RESET の端子のリセットでしか
-  留まらないので、その場合はスケッチが起動し直すだけです。
+- 書き込みは、板の HID のブートローダーか、SWIO のデバッグプローブです。デバイスは既定で DFU ランタイムのインターフェース
+  （下の「ブートローダーへの移行」）を持つので、ソフトウェアの USB を動かしているスケッチには、IDE がボタンなしで書き込めます。
 
 ## API
 
@@ -84,6 +83,7 @@ CH32RVUsbDevice の `CH32RVUsbDeviceConfig` と同じです。
 | `product` | 型番（`"CH32V003F4U6"` など。Part Number が ANY なら系列） |
 | `serialNumber` | なし |
 | `maxPowerMilliamps` | 100 |
+| `dfuRuntime` | true（DFU ランタイムのインターフェースを最後に足す。下の「ブートローダーへの移行」） |
 
 ```cpp
 CH32RVSoftUsbDeviceConfig config;
@@ -93,6 +93,21 @@ SoftUsbDevice.begin(config);   // SerialSoftUSB を載せていても、こち�
 ```
 
 文字列は ASCII で、デバイスが動いている間残るもの（文字列の定数など）を渡します（`begin()` はポインタを持つ）。
+
+## ブートローダーへの移行
+
+`begin()` は、宣言した機能の後に DFU ランタイムのインターフェースを 1 つ足します（エンドポイントなし、名前は `CH32RV`。
+CH32RVUsbDevice の DFU ランタイムと同じ）。host がこれに DFU_DETACH を送ると、状態の段を返した後、D- を約 10 ms Low に
+してから、0x20000780 に 0xB007B007 を置いて BOOT 領域へ再起動します（アプリの頼みで留まるブートローダー:
+[UIAPduino の softreboot](../../bootloaders/uiapduino/README.ja.md)、[rv003usb のもの](../../bootloaders/rv003usb/README.ja.md)）。
+IDE の `ch32rv-hid://` の口への書き込みは、ch32rv がこれを送ってから、同じ位置に出たブートローダーへ書きます。スケッチの
+機能に関係なく（キーボードだけでも）効きます。
+
+- Windows には、Microsoft OS 2.0 の記述子で WinUSB を付けます（デバイスは USB 2.01 として BOS を返す）。ドライバーの
+  インストールは要りません。
+- 費用は V003 で flash 528 バイト、RAM 16 バイト。`CH32RVSoftUsbDeviceConfig::dfuRuntime = false` でインターフェースを
+  外せます（コードは残る）。
+- 出荷時のブートローダーのように、アプリの頼みで留まらないものでは、スケッチが起動し直すだけです。
 
 ## HID のクラス
 
@@ -243,8 +258,7 @@ usage 0x52）です。デバイスの実装に依らない約束事なので、�
   （最初の NAK の間に、作業がチャンク 0〜2 を組み終えていた）。中身のチャンクを組む関数を RAM に置く案は RAM が 176 B 要り、
   V003 の余り（約 120 B）に入りません。
 - 2026-12-02: echo（pyusb、20000 バイトを 3 回、100000 バイトを 1 回）で片方向 13.7〜15.7 KB/s、転送の失敗 0。64 バイトの
-  SET 1.6 ms・GET 1.7 ms（中央値）。ベンチの softusb の試験も合格。CMD `B` でのブートローダー入り（0.48〜0.59 秒）も 3 回とも
-  通りました。
+  SET 1.6 ms・GET 1.7 ms（中央値）。ベンチの softusb の試験も合格。
 - 同じ口の rv003usb の demo_hidapi（全部を割り込みの中で処理）に同じ 64 バイトの報告で SET と GET をさせると、SET 1.5〜1.6 ms・
   GET 1.3〜1.4 ms、片方向 18.7〜20.7 KB/s（中身 63 バイト）。255 バイトの報告では 25.3 KB/s。SET（10 取引）は同じ速さで、
   1 取引は約 155 µs（rv003usb 約 147 µs）。差は GET の初めです: host の最初の IN は SETUP の約 20 µs 後に来て、room（受けの

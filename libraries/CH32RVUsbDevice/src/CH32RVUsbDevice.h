@@ -77,11 +77,7 @@ enum CH32RVUsbDeviceMsOs20Layout : uint8_t {
 #define CH32RV_USB_VIDEO_NAME "Camera"
 #define CH32RV_USB_NET_NAME "Network"
 #define CH32RV_USB_CCID_NAME "Smart card reader"
-/* The DFU runtime's: ch32rv's discovery lists a device whose DFU runtime
- * interface carries "CH32RV" as an upload port. Another name keeps the
- * interface working (DFU_DETACH still enters the bootloader) but takes the
- * device out of that list. */
-#define CH32RV_USB_DFU_RUNTIME_NAME "CH32RV"
+/* The DFU runtime's name: CH32RV_USB_DFU_RUNTIME_NAME (CH32RVUsbDeviceTypes.h). */
 /* CH32RVUsbDeviceDfu's (DFU download): what `dfu-util -a` picks it by. */
 #define CH32RV_USB_DFU_NAME "Firmware"
 /* SCSI INQUIRY of CH32RVUsbDeviceMsc (8 / 16 / 4 characters) and the FAT RAM

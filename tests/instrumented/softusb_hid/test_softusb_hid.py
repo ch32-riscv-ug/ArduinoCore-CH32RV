@@ -1,7 +1,8 @@
 """softusb-hid / -mouse / -gamepad / -consumer / -system / -custom: SerialSoftUSB and one HID class on the UIAPduino's
 software USB (libraries/CH32RVSoftUsbDevice; the sketch's build flag picks the class).
 
-A composite of two HID interfaces: the serial (interface 0, EP1) and the class (interface 1, EP2). The host takes both
+A composite of two HID interfaces: the serial (interface 0, EP1) and the class (interface 1, EP2), then the device's own
+DFU runtime (interface 2, no endpoint, named CH32RV: DFU_DETACH restarts it into its bootloader). The host takes both
 interfaces from the kernel first, so nothing the class sends reaches this PC's input, and reads the class's endpoint
 all the time as the kernel's driver would. Over the serial it asks for the class's reports and checks them as they
 arrive (the interrupt IN, its data toggle), then the class requests: SET_REPORT(output) (a keyboard's LEDs),
@@ -34,7 +35,7 @@ def _find(deadline):
         for dev in usb_core.find(find_all=True):
             try:
                 if (dev.product == "softusb-test" and dev.serial_number == SERIAL
-                        and dev.get_active_configuration().bNumInterfaces == 2):
+                        and dev.get_active_configuration().bNumInterfaces == 3):
                     return dev
             except (usb_core.USBError, ValueError):
                 pass
@@ -112,7 +113,10 @@ REPORTS = {
 
 def test_softusb_hid(dut):
     dev = _find(time.monotonic() + 15)
-    assert dev is not None, "no 2-interface USB device named softusb-test came within 15 s"
+    assert dev is not None, "no 3-interface USB device named softusb-test came within 15 s"
+    dfu = dev.get_active_configuration()[(2, 0)]
+    assert (dfu.bInterfaceClass, dfu.bInterfaceSubClass, dfu.bInterfaceProtocol, dfu.bNumEndpoints) == (0xFE, 1, 1, 0)
+    assert usb_util.get_string(dev, dfu.iInterface) == "CH32RV"
     itf = dev.get_active_configuration()[(1, 0)]
     hid_desc = itf.extra_descriptors                 # the HID descriptor: its wDescriptorLength is bytes 7-8
     length = hid_desc[7] | hid_desc[8] << 8

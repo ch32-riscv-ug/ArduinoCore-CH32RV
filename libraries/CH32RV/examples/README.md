@@ -108,6 +108,7 @@ Blink needs the actual board LED assigned to `LED_BUILTIN`. Use a product-board 
 | [WeActCH32X035Peripherals](08.Boards/WeActCH32X035Peripherals/README.md) | USB, PD, two UARTs, SPI, ADC and PWM together on the same board. |
 | [WeActCH32X035OledSH1106](08.Boards/WeActCH32X035OledSH1106/README.md) | An SH1106 OLED on the WeAct CH32X035's PC18 / PC19, drawn with U8g2 (the debug pads released, uploads over USB). |
 | [WeActCH32X035OledSH1106TinyGFX](08.Boards/WeActCH32X035OledSH1106TinyGFX/README.md) | The same SH1106 OLED drawn with TinyGFX (a whole-screen buffer; only the pages that changed are sent). |
+| [WeActCH32V00xCoreBoard](08.Boards/WeActCH32V00xCoreBoard/README.md) | The smallest start for the WeAct CH32V00x CoreBoard (CH32V006F8U6 / CH32V003F4U6): blink the LED and print on its USB-C software USB (with the bootloader in, USB alone uploads and shows it). |
 | [PPVisionCH32X035](08.Boards/PPVisionCH32X035/README.md) | ppvision's CH32X035 board: its 160x80 ST7735 LCD with Adafruit's library, two buttons and four LEDs (pins read from the board's sample sources). |
 | [PPVisionCH32X035TinyGFX](08.Boards/PPVisionCH32X035TinyGFX/README.md) | The same board's LCD drawn with TinyGFX (the same buttons and LEDs). |
 | [UIAPduinoProMicro](08.Boards/UIAPduinoProMicro/README.md) | Blink the UIAPduino Pro Micro's LED by its printed number (USB alone); the README maps the pins and says how to see Serial. |

@@ -19,34 +19,35 @@ scratchpad in HID report 0xaa): `ch32rv boot hid flash` and the IDE's `ch32rv-hi
   `src/rv003usb-v006-led-pc4.patch` on it (2968 of 3324 B, MD5 19c1d0fd00e4c125c2dced47d0e7c214): on a board with
   something on PC0, PC0 is not driven while the bootloader runs.
 
-The image each board burns (Tools > Burn Bootloader):
+Boards and images:
 
 | Board | Image |
 |---|---|
 | WeAct CH32V003F4U6 CoreBoard | `rv003usb-v003-7f78d7b5.bin` |
 | WeAct CH32V006F8U6 CoreBoard | `rv003usb-v006-led-pc4-7f78d7b5.bin` (the board's LED1 is on PC4) |
+| Another board with rv003usb's wiring | the chip's `rv003usb-v003-7f78d7b5.bin` / `rv003usb-v006-7f78d7b5.bin` |
 
 - **When the application asks**: the application clears the reset flags (RCC_RSTSCKR.RMVF) and resets into the BOOT
   area (FLASH_STATR.BOOT_MODE). The V006 image stays when RSTSCKR holds the software reset's flag alone.
-  CH32RVSoftUsbDevice (`SerialSoftUSB`) does this when the host sends its CMD frame `B`, so the IDE uploads to a running
-  sketch without a reset.
+  CH32RVSoftUsbDevice does this when the host sends DFU_DETACH to its DFU runtime interface (`CH32RV`), so the IDE
+  uploads to a sketch running the software USB with no button.
 
 ## Option bytes
 
-Starting in the BOOT area (`start-mode=boot`) is needed. The V006 images also need PD7 a GPIO (`reset-pin=off`: PD7 is
-off NRST, and the bootloader and sketches read it; the WeAct board's KEY button). Tools > Burn Bootloader sets them, then writes the
-image.
+- **START_MODE**: starting in the BOOT area (`start-mode=boot`), as shipped. With `start-mode=user` the bootloader
+  runs only when the application asks, never at a reset or a power-on.
+- **V006's PD7 (RST_MODE)**: NRST as shipped. Then no button on PD7 enters the bootloader; only the application's
+  request does. For the button too, upload a sketch built with Tools > Reset Pin set to GPIO (`reset-pin=off`).
 
 ## Writing it
 
-A board that already has a USB bootloader (one of these, or the UIAPduino's) swaps it from the board alone with the
-[SoftUsbBootloader](../../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md) example. The first time,
-or with a broken BOOT area, connect a debug probe (a WCH-LinkE, an OEP probe) to SWIO (PD1), GND and 3.3 V. In the IDE: choose the board, Tools >
-Programmer > WCH-Link, Tools > Burn Bootloader. On the command line:
+The example [SoftUsbBootloader](../../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md) rewrites the
+BOOT area from the chip itself. Upload it over USB on a board that has a USB bootloader already (an image above or a
+UIAPduino one), or with a debug probe (WCH-LinkE, an OEP probe on SWIO (PD1), GND and 3.3 V) the first time or with
+a broken BOOT area. From the command line:
 
 ```sh
 ch32rv read --range 0x1FFF0000+3328 -o boot-orig.bin                  # keep the BOOT area first (V003: 0x1FFFF000+1920)
-ch32rv target option set start-mode=boot reset-pin=off --yes          # the V003 board: start-mode=boot only
 ch32rv flash rv003usb-v006-led-pc4-7f78d7b5.bin --format bin --at 0x1FFF0000
 ```
 

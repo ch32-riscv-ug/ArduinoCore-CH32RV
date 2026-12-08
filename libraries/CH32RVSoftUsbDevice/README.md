@@ -12,8 +12,7 @@ that need no driver. The serial speaks [HID Serial](../../docs/hid-serial.md); t
 
 void setup()
 {
-    SerialSoftUSB.setPins(PC1, PC2);   // D+, D- (a board with its own USB pins, the UIAPduino and the like: not needed)
-    SerialSoftUSB.begin();
+    SerialSoftUSB.begin();   // D+ PD3, D- PD4, D-'s pull-up from PD5 (other wiring: setPins() first)
 }
 void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftUSB.read()); }
 ```
@@ -33,27 +32,27 @@ sketch without the serial calls `SoftUsbDevice.begin()`.
   (uses the TinyGFX library).
 - [SoftUsbKeyboard](examples/SoftUsbKeyboard/README.md): a keyboard that types when a pin goes to GND; Caps Lock on
   the LED.
-- [SoftUsbSerialKeyboard](examples/SoftUsbSerialKeyboard/README.md): two functions, the HID serial (an echo) and a keyboard that types a line on KEY (WeAct CH32V006F8U6 CoreBoard).
+- [SoftUsbSerialKeyboard](examples/SoftUsbSerialKeyboard/README.md): two functions, the HID serial (an echo) and a keyboard that types a line on KEY (the WeAct CH32V006F8U6 CoreBoard's KEY and LED).
 - [SoftUsbBootloader](examples/SoftUsbBootloader/README.md): swaps the board's HID bootloader (the UIAPduino's, rv003usb's) from the board alone, without a debug probe.
 
 ## Boards and conditions
 
 - CH32V003, V002, V004, V005, V006, V007 and M007 at CPU Clock 48 MHz. Elsewhere `begin()` returns false.
-- D+ and D- on two pins 0..7 of one port (`setPins(dp, dm)`), D- pulled up to 3.3 V by 1.5 kohm (a fixed resistor, or
-  from a pin: `setPins(dp, dm, dpu)` drives dpu high to attach). A board with its own USB pins (the variant's
-  `PIN_USB_DP` / `PIN_USB_DM`, and `PIN_USB_DPU` for a pull-up from a pin; the UIAPduino's PD3 / PD4, the WeAct
-  CH32V00x CoreBoards' PD3 / PD4 / PD5) needs no `setPins()`.
+- D+ and D- on two pins 0..7 of one port, D- pulled up to 3.3 V by 1.5 kohm (a fixed resistor, or from a pin driven
+  high to attach). The pins come from `setPins(dp, dm, dpu)`, else the board (the variant's `PIN_USB_DP` /
+  `PIN_USB_DM` / `PIN_USB_DPU`; the UIAPduino's PD3 / PD4), else the library's default: rv003usb's wiring (D+ PD3, D-
+  PD4, D-'s pull-up from PD5), the one [rv003usb's bootloaders](../../bootloaders/rv003usb/README.md) take.
+  `CH32RV_SOFTUSB_DEFAULT_DP` / `_DM` / `_DPU` in build_opt.h change it. On a package without PD3 and the like, call
+  `setPins()` first.
 - Boards it talks to a host on: the UIAPduino (V003, PD3 / PD4, D-'s pull-up fixed) and the WeAct CH32V006F8U6
-  CoreBoard (V006, PD3 / PD4, D-'s pull-up from PD5). M007, V002, V004, V005 and V007 are built only (the V006's
-  receiver and transmitter).
+  CoreBoard (V006, the default pins;
+  [WeActCH32V00xCoreBoard](../CH32RV/examples/08.Boards/WeActCH32V00xCoreBoard/README.md)). M007, V002, V004, V005 and
+  V007 are built only (the V006's receiver and transmitter).
 - SerialSoftUSB owns the EXTI 7..0 vector. `attachInterrupt()` on another pin of it still works: the USB interrupt hands
   those lines to the core's dispatch when it ends (late by the USB work).
 - The USB ids default to pid.codes' test pair (`1209:0001`). A product names its own with `begin(vid, pid)`.
-- Uploads go as before (the board's HID bootloader, or a debug probe on SWIO). A host's CMD frame with the payload `B`
-  restarts the board into the BOOT area with 0xB007B007 left at 0x20000780 (after D- is held low about 10 ms): a
-  bootloader that stays on that request then takes the upload (the one being tried for the UIAPduino, a rv003usb
-  bootloader with that check, came up 1209:b803 in 0.3-0.6 s, 11 uploads out of 11, 2026-12-02; bootloaders/uiapduino). The UIAPduino's
-  factory bootloader stays only after a RESET-pin reset, so with it the sketch just starts again.
+- Uploads go through the board's HID bootloader or a debug probe on SWIO. The device carries a DFU runtime interface by
+  default ("Entering the bootloader" below), so the IDE uploads to a sketch running the software USB with no button.
 
 ## API
 
@@ -88,6 +87,7 @@ defaults are CH32RVUsbDevice's `CH32RVUsbDeviceConfig`'s.
 | `product` | the part number (`"CH32V003F4U6"` ...; the series when the Part Number is ANY) |
 | `serialNumber` | none |
 | `maxPowerMilliamps` | 100 |
+| `dfuRuntime` | true (a DFU runtime interface added last; "Entering the bootloader" below) |
 
 ```cpp
 CH32RVSoftUsbDeviceConfig config;
@@ -98,6 +98,21 @@ SoftUsbDevice.begin(config);   // with SerialSoftUSB on it too, begin here
 
 The strings are ASCII and must last while the device runs (string constants and the like: `begin()` keeps the
 pointers).
+
+## Entering the bootloader
+
+`begin()` adds a DFU runtime interface after the declared functions (no endpoint, named `CH32RV`, as CH32RVUsbDevice's
+DFU runtime). A host's DFU_DETACH to it is answered, then D- is held low about 10 ms and the board restarts into the
+BOOT area with 0xB007B007 left at 0x20000780 (bootloaders that stay on the application's request:
+[the UIAPduino's softreboot](../../bootloaders/uiapduino/README.md), [rv003usb's](../../bootloaders/rv003usb/README.md)).
+An upload to the IDE's `ch32rv-hid://` port has ch32rv send it, then write to the bootloader that shows up at the same
+position. It works whatever the sketch's functions are (a keyboard alone too).
+
+- Windows gets WinUSB on it from Microsoft OS 2.0 descriptors (the device is USB 2.01 and answers the BOS): no driver
+  install.
+- It costs 528 bytes of flash and 16 bytes of RAM on V003. `CH32RVSoftUsbDeviceConfig::dfuRuntime = false` leaves the
+  interface out (the code stays).
+- With a bootloader that does not stay on the application's request (the factory ones), the sketch just starts again.
 
 ## HID classes
 
@@ -253,8 +268,7 @@ The host talks [HID Serial](../../docs/hid-serial.md) (frames in a 64-byte featu
   took its NAK away but added more at chunks 1 and 2 (the first NAK's wait had let the task build chunks 0-2), so it
   is not in. The payload chunk's builder in RAM would need 176 B, more than a V003 has left (about 120 B).
 - 2026-12-02: echoes (pyusb, 20000 bytes three times, 100000 once) at 13.7-15.7 KB/s each way, no transfer failing; a
-  64-byte SET in 1.6 ms and a GET in 1.7 ms (medians). The bench's softusb case passes. CMD `B` into the bootloader
-  (0.48-0.59 s) passed three times out of three.
+  64-byte SET in 1.6 ms and a GET in 1.7 ms (medians). The bench's softusb case passes.
 - rv003usb's demo_hidapi on the same port (all handled in its interrupt), made to SET and GET the same 64-byte
   reports: SET 1.5-1.6 ms, GET 1.3-1.4 ms, 18.7-20.7 KB/s each way (63 bytes of payload); with 255-byte reports
   25.3 KB/s. A SET (10 transactions) is as fast, about 155 us a transaction (rv003usb about 147 us). The difference

@@ -242,12 +242,13 @@ tools.ch32rv.cmd.windows=ch32rv.exe
 #            name the probe's saved pin labels give, S of S.swdio / S.swio)
 #   ch32rv-hid  ch32rv-hid://<topology>, the board's own HID port at that USB
 #            position (ch32rv 0.47.0): a sketch speaking HID Serial (docs/
-#            hid-serial.md; SerialSoftUSB) or an rv003usb-style HID bootloader
-#            (UIAPduino's b803, rv003usb's b003, or any by its report
-#            descriptor). Uploading from the sketch asks it for its bootloader
-#            (CMD 'B', again while it stays) and writes once it shows up at the
-#            same position, else the RESET hint; the address stays, so the IDE
-#            keeps the port across an upload
+#            hid-serial.md; SerialSoftUSB), a sketch with CH32RVSoftUsbDevice's
+#            DFU runtime, or an rv003usb-style HID bootloader (UIAPduino's b803,
+#            rv003usb's b003, or any by its report descriptor). Uploading from
+#            the sketch asks it for its bootloader (DFU_DETACH, again while it
+#            stays) and writes once it shows up at the same position, else the
+#            RESET hint; the address stays, so the IDE keeps the port across an
+#            upload
 #   ch32rv-app  ch32rv-app://<USB serial>, a running sketch with CH32RVUsbDevice's
 #            DFU runtime (its interface named "CH32RV"); written over USB alone
 #   ch32rv-isp  ch32rv-isp://<USB position>, the factory USB bootloader (1a86:55e0)
@@ -303,17 +304,12 @@ tools.ch32rv.program.pattern="{path}/{cmd}" flash "{build.path}/{build.project_n
 
 # Tools > Burn Bootloader with a probe programmer (WCH-Link): the board's
 # bootloader.file (under bootloaders/) into the BOOT area at bootloader.address.
-# Only a board that names one has it (UIAPduino: bootloaders/uiapduino, the WeAct
-# CH32V00x CoreBoards: bootloaders/rv003usb; 0.46.0
-# wrote it through an OEP probe, a WCH-LinkE needs a later ch32rv). Nothing to
-# erase first: the write erases the pages it covers and reads them back. The
-# erase step runs the board's bootloader.prepare instead - the option bytes its
-# bootloader needs (WeAct CH32V00x CoreBoards: start in the BOOT area) - or only
-# `ch32rv version`.
-bootloader.prepare=version
+# Only a board that names one has it (UIAPduino: bootloaders/uiapduino). Nothing to
+# erase first: the write erases the pages it covers and reads them back, so the
+# erase step only runs `ch32rv version`.
 tools.ch32rv.erase.params.verbose=
 tools.ch32rv.erase.params.quiet=
-tools.ch32rv.erase.pattern="{path}/{cmd}" {bootloader.prepare}
+tools.ch32rv.erase.pattern="{path}/{cmd}" version
 tools.ch32rv.bootloader.params.verbose=--verbose
 tools.ch32rv.bootloader.params.quiet=
 tools.ch32rv.bootloader.pattern="{path}/{cmd}" flash "{runtime.platform.path}/bootloaders/{bootloader.file}" --format bin --at {bootloader.address} --chip {build.ch32rv_chip} --reset run --non-interactive --progress none {bootloader.verbose} {upload.probe_args}

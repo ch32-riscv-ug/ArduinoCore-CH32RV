@@ -8,11 +8,10 @@
 
 void setup()
 {
-#ifndef PIN_USB_DP
-    // en: A board without its own USB lines: D+ and D- (two pins 0..7 of one port; D- pulled up by 1.5 kohm).
-    // ja: USB の端子を持たない板: D+ と D-（同じポートの 0..7 の 2 本。D- は 1.5 kΩ でプルアップ）。
-    SerialSoftUSB.setPins(PD3, PD4);
-#endif
+    // en: The pins: the board's own (PIN_USB_DP / DM), else the library's default - rv003usb's wiring, D+ PD3, D- PD4,
+    // en: D-'s 1.5 kohm pull-up from PD5. Other wiring: SerialSoftUSB.setPins(dp, dm[, dpu]) before begin().
+    // ja: 端子: 板のもの（PIN_USB_DP / DM）、無ければライブラリの既定 - rv003usb の配線、D+ PD3、D- PD4、D- の 1.5 kΩ の
+    // ja: プルアップを PD5 から。違う配線なら begin() の前に SerialSoftUSB.setPins(dp, dm[, dpu])。
     // en: pid.codes' test ids by default; a product names its own: begin(vid, pid).
     // ja: 既定は pid.codes の試験用の ID。製品では自分の ID を begin(vid, pid) で渡す。
     SerialSoftUSB.begin();

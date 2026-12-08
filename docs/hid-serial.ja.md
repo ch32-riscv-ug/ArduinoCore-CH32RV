@@ -19,7 +19,7 @@ host は SET_REPORT（自分のフレームを送る）、続けて GET_REPORT�
 
 | バイト | 内容 |
 |---|---|
-| 0 | bit 6 D（この中身の前に捨てたバイトがある）、bit 5 S（このフレームの番号）、bit 4 A（相手から最後に受け取ったフレームの番号）、bit 3 SYN（デバイスが起動した。host の最初の受け取りまで）、bit 2 CMD（中身はデータでなく命令）。ほかのビットは 0 |
+| 0 | bit 6 D（この中身の前に捨てたバイトがある）、bit 5 S（このフレームの番号）、bit 4 A（相手から最後に受け取ったフレームの番号）、bit 3 SYN（デバイスが起動した。host の最初の受け取りまで）。ほかのビットは 0 |
 | 1 | 中身の長さ 0〜59 |
 | 2 | デバイスの受けの空き（host の次のフレームに載せてよいバイト数）。host のフレームでは 0 |
 | 3〜61 | 中身（長さより後ろは 0） |
@@ -49,20 +49,16 @@ loop:
     if pending and f.A == s:  pending = 次の分;  s ^= 1
 ```
 
-## 命令（CMD）
+## ブートローダーへの入り方
 
-CMD のフレームの中身は、データでなく命令です。
-
-| 中身 | 意味 |
-|---|---|
-| `B` | ブートローダーに入る。SerialSoftUSB は D- を約 10 ms Low にしてから、0x20000780 に 0xB007B007 を置いて BOOT 領域へ再起動する（[bootloaders/uiapduino](../bootloaders/uiapduino/README.ja.md)） |
+この約束事には含みません。デバイスの DFU runtime のインターフェース（`CH32RV`、DFU_DETACH）で入ります。USB の
+周辺機能を持つ石と同じです（[CH32RVSoftUsbDevice](../libraries/CH32RVSoftUsbDevice/README.ja.md)）。
 
 ## host の道具
 
 - ch32rv の `monitor --source hid [--port VID:PID|<HID のパス>]`（同梱の版に入るまでは作業中）。`--port` を省くと上の usage を
   持つ 1 台を探す。パスは hidapi の示すもの（Linux なら `/dev/hidrawN`）。`CH32RV_HID_STATS` で poll と失敗の数、
   `CH32RV_HID_TRACE` でフレームを出す。IDE の Serial Monitor（pluggable monitor）にはまだ出ない。
-- ch32rv の `boot hid flash` は、ブートローダーが見つからなければ CMD `B` を送ってから書き込みます。
 - Linux では hidraw を開く権限が要ります。ch32rv の udev の規則（`doctor --emit-udev`）は、VID:PID ではなく上の usage で
   `uaccess` を付けます。hidraw が開けないとき（規則が無い）は、USB の node から HID の interface をカーネルから外し、class の
   制御要求で同じことをします（node の権限が要る）。ch32rv はそのとき Ctrl-C / SIGTERM でループを終え、ドライバーを戻してから

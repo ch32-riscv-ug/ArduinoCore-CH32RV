@@ -35,8 +35,8 @@ ch32rv-hid の口）。次のときに留まります。
 
 - RESET の端子でリセットしたとき（RCC_RSTSCKR.PINRSTF）。出荷時のものと同じで、RESET を押して書き込めます。
 - アプリが頼んだとき。0x20000780 に 0xB007B007 を置いて、BOOT 領域へソフトリセットします（FLASH_STATR.BOOT_MODE）。
-  CH32RVSoftUsbDevice（`SerialSoftUSB`）は、host が CMD のフレーム `B` を送るとこれをします。なので IDE は、動いている
-  スケッチに RESET なしで書き込めます。
+  CH32RVSoftUsbDevice は、host が DFU ランタイムのインターフェース（`CH32RV`）に DFU_DETACH を送るとこれをします。なので IDE
+  は、ソフトウェアの USB を動かしているスケッチに RESET なしで書き込めます。
 
 それ以外（電源投入、プローブのリセット、ウォッチドッグ）は、すぐアプリを起動します。host が話しかけた後は書き込みが
 終わるまで留まり、host がいなければ約 0.5 秒でアプリへ移ります。

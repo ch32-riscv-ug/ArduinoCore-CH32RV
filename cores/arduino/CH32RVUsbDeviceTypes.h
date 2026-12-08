@@ -140,6 +140,11 @@ static constexpr uint8_t CH32RV_USB_DEVICE_MIDI_CIN_PITCH_BEND_CHANGE = 0x0e;
 #define CH32RV_USB_DEVICE_PRODUCT "CH32RV Arduino"
 #endif
 #endif
+/* The DFU runtime interface's name (CH32RVUsbDevice and CH32RVSoftUsbDevice): ch32rv's discovery lists a device
+ * whose DFU runtime interface carries "CH32RV" as an upload port, and its udev rule gives access by it on Linux.
+ * Another name keeps the interface working (DFU_DETACH still enters the bootloader) but takes the device out of that
+ * list, and on Linux out of reach without a rule of its own. */
+#define CH32RV_USB_DFU_RUNTIME_NAME "CH32RV"
 /* ---------------------------------------------------------- keyboard layouts
  * A layout is the table of what each key types (EspUsbDevice's keymap/ *.h,
  * byte for byte: unshifted, Shift, AltGr, AltGr+Shift as Unicode). Each one is

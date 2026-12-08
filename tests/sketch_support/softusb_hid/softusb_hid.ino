@@ -31,11 +31,9 @@ CH32RVSoftUsbDeviceHidClass &hid = keyboard;
 
 void setup()
 {
-#ifndef PIN_USB_DP
-    /* The bench builds the boards as their generic series: their USB lines. D-'s pull-up from PD5 is the WeAct
-     * CH32V00x CoreBoards' (rv003usb's wiring); the UIAPduino's is fixed and leaves PD5 alone (it only goes high). */
-    SerialSoftUSB.setPins(PD3, PD4, PD5);
-#endif
+    /* The bench builds the boards as their generic series: CH32RVSoftUsbDevice's default pins (rv003usb's wiring,
+     * D-'s pull-up from PD5: the WeAct CH32V00x CoreBoards'). The UIAPduino's pull-up is fixed and leaves PD5 alone
+     * (it only goes high). */
     CH32RVSoftUsbDeviceConfig config;
     config.product = "softusb-test";     /* what the host finds it by */
 #ifdef BENCH_BUILD_ID

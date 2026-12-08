@@ -19,7 +19,7 @@ The host polls with SET_REPORT (its frame) then GET_REPORT (the device's). Both 
 
 | Byte | What |
 |---|---|
-| 0 | bit 6 D (bytes were dropped before this payload), bit 5 S (this frame's sequence bit), bit 4 A (the sequence bit of the last frame taken from the other side), bit 3 SYN (the device started, until the host's first acknowledgement), bit 2 CMD (the payload is a command, not data). Other bits 0 |
+| 0 | bit 6 D (bytes were dropped before this payload), bit 5 S (this frame's sequence bit), bit 4 A (the sequence bit of the last frame taken from the other side), bit 3 SYN (the device started, until the host's first acknowledgement). Other bits 0 |
 | 1 | payload length, 0..59 |
 | 2 | the device's receive room (how much the host's next frame may carry); 0 from the host |
 | 3-61 | payload (0 past the length) |
@@ -50,13 +50,10 @@ loop:
     if pending and f.A == s:  pending = the next bytes;  s ^= 1
 ```
 
-## Commands (CMD)
+## Entering the bootloader
 
-A CMD frame's payload is a command, not data.
-
-| Payload | Meaning |
-|---|---|
-| `B` | Enter the bootloader. SerialSoftUSB holds D- low for about 10 ms, leaves 0xB007B007 at 0x20000780 and resets into the BOOT area ([bootloaders/uiapduino](../bootloaders/uiapduino/README.md)) |
+Not part of this convention: the device's DFU runtime interface (`CH32RV`, DFU_DETACH) does it, as on the chips with
+a USB peripheral ([CH32RVSoftUsbDevice](../libraries/CH32RVSoftUsbDevice/README.md)).
 
 ## Host tools
 
@@ -64,7 +61,6 @@ A CMD frame's payload is a command, not data.
   `--port` it looks for the one device with the usage above. The path is hidapi's (`/dev/hidrawN` on Linux).
   `CH32RV_HID_STATS` prints the polls and failures, `CH32RV_HID_TRACE` the frames. It is not in the IDE's Serial
   Monitor (pluggable monitor) yet.
-- ch32rv's `boot hid flash` sends CMD `B` first when no bootloader is there.
 - On Linux the hidraw node needs permission. ch32rv's udev rule (`doctor --emit-udev`) gives `uaccess` by the usage
   above, not by VID:PID. Where the hidraw node does not open (no rule), ch32rv detaches the HID interface from the
   kernel on the USB node and sends the same class control requests (the node needs permission); it then ends its loop

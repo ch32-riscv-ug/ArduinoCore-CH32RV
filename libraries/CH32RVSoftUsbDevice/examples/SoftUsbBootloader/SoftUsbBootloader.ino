@@ -7,52 +7,47 @@
 // en: Upload it the usual way (through the bootloader in place). At start it keeps the bootloader it replaces in the
 // en: last flash pages (the first time only), writes the one chosen below and reads it back. Upload it again with
 // en: IMAGE_BACKUP to put the kept one back. The LED: a few short blinks, then off - the chosen one is in place; fast
-// en: blinking - it was not written (the reason on SerialSoftUSB). With a broken BOOT area, write a bootloader with a
-// en: debug probe (Tools > Burn Bootloader).
+// en: blinking - it was not written (the reason on SerialSoftUSB). The first time, or with a broken BOOT area, upload
+// en: this sketch with a debug probe.
 // ja: いつもどおり（今のブートローダーで）書き込む。起動すると、置き換えるブートローダーをフラッシュの最後のページに
 // ja: 控え（最初の1回だけ）、下で選んだものを書いて読み戻す。IMAGE_BACKUPで書き込み直すと、控えたものに戻す。LED: 短く
-// ja: 数回点滅して消える - 選んだものになった。速い点滅 - 書かなかった（理由はSerialSoftUSBに出す）。BOOT領域が壊れたら、
-// ja: デバッグプローブで書く（ツール > ブートローダを書き込む）。
+// ja: 数回点滅して消える - 選んだものになった。速い点滅 - 書かなかった（理由はSerialSoftUSBに出す）。初めて入れるときと
+// ja: BOOT領域が壊れたときは、このスケッチをデバッグプローブで書き込む。
 #include <SerialSoftUSB.h>
 #include <ch32rv_flash.h>
 
 #include "images.h"
 
-// en: The image to write. By default the board's own (what Tools > Burn Bootloader writes); to pick another, define
-// en: IMAGE here. The chip's images (images.h):
+// en: The image to write. By default the UIAPduino's own (softreboot) on the UIAPduino board, rv003usb's own for the
+// en: chip elsewhere (its wiring: CH32RVSoftUsbDevice's default pins); to pick another, define IMAGE here. The chip's
+// en: images (images.h):
 // en:   CH32V003: image_uiapduino_softreboot (this core's: UIAP's V1.41, also stays when the application asks),
 // en:             image_uiapduino_factory (UIAP's V1.41 as shipped: only after a RESET-pin reset),
 // en:             image_uiapduino_anyreset (UIAP's modified V1.41: a while after any reset) - these three for the
 // en:             UIAPduino's wiring (D-'s pull-up fixed) -, image_rv003usb_v003 (rv003usb's own: D-'s pull-up from
 // en:             PD5, about 5 s after any reset).
 // en:   CH32V006: image_rv003usb_v006 (rv003usb's own: PD7 held low at a reset, or the application's request; its LED
-// en:             on PC0), image_rv003usb_v006_led_pc4 (the same, LED on PC4).
+// en:             on PC0), image_rv003usb_v006_led_pc4 (the same, LED on PC4: the WeAct CH32V006F8U6 CoreBoard's).
 // en: IMAGE_BACKUP: the kept one.
-// ja: 書く像。既定は板のもの（ツール > ブートローダを書き込むが書くもの）。ほかを選ぶならここでIMAGEを定義する。石ごとの像
-// ja: （images.h）:
+// ja: 書く像。既定はUIAPduinoのボードではUIAPduinoのもの（softreboot）、ほかでは石のrv003usbそのまま（その配線は
+// ja: CH32RVSoftUsbDeviceの既定の端子）。ほかを選ぶならここでIMAGEを定義する。石ごとの像（images.h）:
 // ja:   CH32V003: image_uiapduino_softreboot（このコアのもの: UIAPのV1.41に、アプリが頼んだときも留まる判定を足した）、
 // ja:             image_uiapduino_factory（UIAPの出荷時のV1.41: RESETの端子でのリセットの後だけ）、
 // ja:             image_uiapduino_anyreset（UIAPの変更版V1.41: どのリセットの後もしばらく）- この3つはUIAPduinoの配線
 // ja:             （D-のプルアップが固定）のもの -、image_rv003usb_v003（rv003usbそのまま: D-のプルアップをPD5から、どの
 // ja:             リセットの後も約5秒）。
 // ja:   CH32V006: image_rv003usb_v006（rv003usbそのまま: PD7をLowにしたままのリセットか、アプリの頼み。LEDはPC0）、
-// ja:             image_rv003usb_v006_led_pc4（同じもので、LEDがPC4）。
+// ja:             image_rv003usb_v006_led_pc4（同じもので、LEDがPC4: WeAct CH32V006F8U6 CoreBoardのもの）。
 // ja: IMAGE_BACKUP: 控えたもの。
 // #define IMAGE image_rv003usb_v003
 
 #ifndef IMAGE
 #if defined(ARDUINO_UIAPDUINO_V003_V14)
 #define IMAGE image_uiapduino_softreboot
-#elif defined(ARDUINO_WEACT_V003F4U6)
+#elif defined(CH32RV_SERIES_CH32V003)
 #define IMAGE image_rv003usb_v003
-#elif defined(ARDUINO_WEACT_V006F8U6)
-#define IMAGE image_rv003usb_v006_led_pc4
 #else
-// en: Another board: its USB wiring is not known here, and a bootloader for other wiring leaves it with no USB
-// en: bootloader. Define IMAGE above for its wiring (and its USB pins, setPins() in setup()).
-// ja: ほかの板: USBの配線がここでは分からず、違う配線のブートローダーを書くとUSBのブートローダーが無くなる。上でその
-// ja: 配線のIMAGEを定義する（USBの端子も、setup()のsetPins()で）。
-#error "SoftUsbBootloader: pick the UIAPduino or a WeAct CH32V00x CoreBoard, or define IMAGE for this board's wiring"
+#define IMAGE image_rv003usb_v006
 #endif
 #endif
 
@@ -87,8 +82,8 @@ static const uint32_t KEPT_MARK = 0x4B425355u;   // "USBK"
 static const uint32_t KEYR = 0x40022004u, STATR = 0x4002200Cu, CTLR = 0x40022010u, ADDR = 0x40022014u,
                       MODEKEYR = 0x40022024u, BOOT_MODEKEYR = 0x40022028u;
 static const uint32_t KEY1 = 0x45670123u, KEY2 = 0xCDEF89ABu;
-// en: The option bytes' USER byte: START_MODE (bit 5: 1 starts in the BOOT area), RST_MODE (bits 4:3: 11, PD7 a GPIO).
-// ja: option bytesのUSER: START_MODE（ビット5: 1でBOOT領域から起動）、RST_MODE（ビット4:3: 11でPD7がGPIO）。
+// en: The option bytes' USER byte: START_MODE (bit 5: 1 starts in the BOOT area).
+// ja: option bytesのUSER: START_MODE（ビット5: 1でBOOT領域から起動）。
 static const uint32_t OB_RDPR_USER = 0x1FFFF800u;   // RDPR, nRDPR, USER, nUSER: a word (USER is byte 2)
 
 static bool idle()
@@ -156,36 +151,17 @@ static bool kept_present()
     return tail[0] == KEPT_MARK && tail[1] == crc32(kept, BOOTLOADER_BYTES);
 }
 
-// en: What the option bytes leave out for the chosen image: a bootloader the chip never starts, or a button the
-// en: bootloader cannot read. The sketch does not change them (a debug probe's Burn Bootloader sets them).
-// ja: 選んだ像に足りないoption bytesの設定: 石が起動しないブートローダー、読めないボタン。スケッチは変えない（デバッグ
-// ja: プローブのブートローダを書き込むが設定する）。
-static const char *options_missing(const uint32_t *image)
-{
-    const uint32_t user = (REG(OB_RDPR_USER) >> 16) & 0xFFu;
-    if (!(user & (1u << 5))) {
-        return "the option bytes start the chip in the user flash (start-mode=user): set start-mode=boot with a debug "
-               "probe (Tools > Burn Bootloader)";
-    }
-#if defined(CH32RV_SERIES_CH32V006)
-    if (image != IMAGE_BACKUP && ((user >> 3) & 3u) != 3u) {
-        return "PD7 is NRST in the option bytes: the bootloader cannot read it; set reset-pin=off with a debug probe "
-               "(Tools > Burn Bootloader)";
-    }
-#else
-    (void)image;
-#endif
-    return nullptr;
-}
+// en: Said, not changed: with START_MODE 0 (start-mode=user, not the factory setting) the bootloader runs only when the
+// en: application asks for it (the DFU runtime's DFU_DETACH), never at a reset or a power-on, so no button enters it.
+// ja: 知らせるだけで変えない: START_MODEが0（start-mode=user、出荷時の設定ではない）なら、ブートローダーはアプリが頼んだ
+// ja: とき（DFUランタイムのDFU_DETACH）だけ動き、リセットや電源投入では動かないので、ボタンでは入れない。
+static bool starts_in_user_flash() { return !((REG(OB_RDPR_USER) >> 16) & (1u << 5)); }
 
 static const char *swap()
 {
     const uint32_t *image = IMAGE;
     if (image == IMAGE_BACKUP && !kept_present()) {
         return "nothing kept to put back";
-    }
-    if (const char *why = options_missing(image)) {
-        return why;
     }
     if (!differing(image)) {
         return nullptr;                                      // already there
@@ -225,7 +201,7 @@ static const char *swap()
     REG(CTLR) |= 0x8080u;                                    // lock again (FLOCK, LOCK)
     interrupts();
     if (failed || differing(image)) {
-        return "the BOOT area does not read back equal: write it with a debug probe (Tools > Burn Bootloader)";
+        return "the BOOT area does not read back equal: upload this sketch with a debug probe";
     }
     return nullptr;
 }
@@ -273,12 +249,8 @@ void setup()
 #ifdef LED_BUILTIN
     pinMode(LED_BUILTIN, OUTPUT);
 #endif
-    // en: A board without its own USB lines (IMAGE defined above): its D+, D- and, for rv003usb's wiring, the pin
-    // en: D-'s pull-up hangs on.
-    // ja: USBの端子を持たない板（上でIMAGEを定義したとき）: D+、D-と、rv003usbの配線ならD-のプルアップの端子。
-#ifndef PIN_USB_DP
-    SerialSoftUSB.setPins(PD3, PD4, PD5);
-#endif
+    // en: The board's USB pins, else CH32RVSoftUsbDevice's default (rv003usb's wiring); other wiring: setPins() first.
+    // ja: 板のUSBの端子、無ければCH32RVSoftUsbDeviceの既定（rv003usbの配線）。違う配線ならsetPins()を先に。
     SerialSoftUSB.begin();
     crc_image = crc32((const uint8_t *)IMAGE, BOOTLOADER_BYTES);
     crc_before = crc32((const uint8_t *)BOOT, BOOTLOADER_BYTES);
@@ -297,6 +269,9 @@ void loop()
         say_crc("BOOT area before ", crc_before, name_before);
         say_crc("BOOT area after  ", crc_after, name_after);
         SerialSoftUSB.println(result ? result : "the BOOT area holds the chosen bootloader");
+        if (starts_in_user_flash()) {
+            SerialSoftUSB.println("start-mode=user: the bootloader runs only on the application's request");
+        }
     }
 #ifdef LED_BUILTIN
     if (result) {

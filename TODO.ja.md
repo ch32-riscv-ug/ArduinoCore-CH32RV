@@ -324,6 +324,21 @@
         アプリの BOOT 領域の書き込みがプローブでつなぐまで効かないことがある（1 回目は効かず、プローブのリセットの後に効いた）。
       - [x] ベンチの試験が V006 の option bytes の reset-pin を NRST に戻していた（BENCH_MENUS の resetpin=reset）。記録に
         options resetpin=gpio を足し、option bytes を reset-pin=off に戻した。
+      - [x] 2026-12-08 ユーザー: WeAct の板は素直な DevBoard なので独立のボードを外す（UIAPduino はシルクの番号を振り直すので
+        独立のまま）。WEACT_V006F8U6 / WEACT_V003F4U6 と variant、`bootloader.prepare` を削除。ソフト USB の既定の端子を
+        ライブラリ側に（`CH32RV_SOFTUSB_DEFAULT_DP` / `DM` / `DPU` = PD3 / PD4 / PD5、rv003usb の配線。順は setPins()、板の
+        PIN_USB_*、既定）。ブートローダーは例 SoftUsbBootloader をプローブで書いて入れる（既定の像は石の rv003usb のもの、
+        option bytes は確かめて知らせるだけ）。板の例 08.Boards/WeActCH32V00xCoreBoard。
+        START_MODE・RST_MODE の出荷時の値は boot・NRST（V006）。start-mode=user でも、アプリの頼み（BOOT_MODE + ソフトリセット）で
+        BOOT 領域に入れることを V006・8-1 で確かめた（各 3 回）。start-mode はメニューにしない（ADR-0017 の規則 4 のまま）。
+      - [x] 自動書き込みの受け口を SoftUsbDevice へ（2026-12-08 ユーザー）: DFU ランタイム（`CH32RV`、エンドポイントなし、
+        BOS と MS OS 2.0 で WinUSB、bcdUSB 2.01）を begin() が最後に足す。DFU_DETACH で今までの再起動。V003 で flash +528 B・
+        RAM +16 B。V006（Keyboard だけ、SerialSoftUSB + Keyboard を含む）・8-1 で DETACH → ブートローダー 0.4〜0.6 秒、
+        ベンチの softusb 系 7 ケースと hid が通る。HID の report にベンダーの collection を足す案は、report ID を 1 つ使うと
+        全部の report に要るので採らなかった。SerialSoftUSB の CMD `B` はユーザーの指示で互換を考えずに削除。
+      - [ ] [ch32rv] の DFU の経路（2026-12-08 依頼、[ch32rv] が実装して V006 で確認中）: ソフト USB の板を ch32rv-hid の口
+        1 つにまとめ、boot hid flash が DFU_DETACH で入れる。入るまでリリースしない。入ったら同梱を上げ、ベンチに
+        DFU_DETACH からの書き込みの case を足す。
       - [ ] `ch32rv monitor --source hid --port ch32rv-hid://3-3.3.3.2` が「no HID device」で開けないことがあった（/dev/hidraw14 を
         名指しすれば開ける。SoftUsbBootloader と SoftUsbEcho の V006、同じ日の前には開けた）。再現を取って [ch32rv] へ。
       - [ ] V006 のソフト USB の受信が V003 より弱い: softusb の echo が 1179・1303 B/s で転送の失敗 20・25 回（V003 は約 1800 B/s・
@@ -348,8 +363,7 @@
     BOOT 領域へ再起動。ch32fun の minichlink（b003fun）がアプリをブートローダーへ入れるのに使う。合わせると ch32fun の道具から RESET
     なしで入れられるが、HID は 1 つの報告に ID を付けると全部に要り、64 バイトのフレームの頭に ID のバイトが付く（約束事の変更、
     ch32rv の受け側と udev のルールに関わる）。また rv003usb の再起動はこちらのブートローダーが留まる印（0x20000780）を置かない。
-    合わせるかは [ch32rv] と相談する案。CMD 'B' は今のまま。rv003usb の再起動の feature report と
-    CMD 'B' の比べ。
+    → 2026-12-08: どちらでもなく DFU ランタイム（DFU_DETACH）にまとめ、CMD 'B' は削除した。
     2026-12-02 夜: 送りながら NRZI と詰め物を作る送信にした（受け皿は SYNC から CRC までの 12 バイト、1 セル 7 命令、6 つ目の 1 の後は
     ビットの列に 0 を差し込む）。CRC はバイトの表、__mulsi3 をなくし、割り込みの出口で保留を消した（パケットごとの約 460 サイクルの
     空の割り込み）。echo は片方向 13.7〜15.7 KB/s・失敗 0、ベンチの softusb は合格。同じ 64 バイトの報告の rv003usb は 18.7〜20.7 KB/s
