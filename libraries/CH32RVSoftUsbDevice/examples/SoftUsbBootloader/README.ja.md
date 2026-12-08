@@ -56,8 +56,9 @@ WeAct CH32V006F8U6 CoreBoard では `image_rv003usb_v006_led_pc4` を選びま�
 
 ## 気をつけること
 
-- option bytes は変えません。START_MODE が `start-mode=user`（出荷時の値ではない）のときは、ブートローダーはアプリが頼んだとき
-  だけ動き、ボタンでは入れないので、その旨を `SerialSoftUSB` に出します。CH32V006 の PD7 は、出荷時は NRST です。PD7 の
+- BOOT 領域が選んだ像になったら、START_MODE を出荷時の `start-mode=boot` にします（違っていれば option bytes を書き換えて
+  一度リセット）。`start-mode=user` のままだと、ブートローダーはアプリが頼んだときだけ動き、リセットやボタンでは入れません。
+  ほかの option bytes は変えません。CH32V006 の PD7 は、出荷時は NRST です。PD7 の
   ボタンでブートローダーに入るには、ツール > Reset Pin を GPIO にしたスケッチを書きます。
 - 書いている間に電源が切れると、BOOT 領域が壊れ、USB で書き込めなくなります。そのときはこのスケッチをデバッグプローブで
   書き込み直します（`ch32rv flash` で像を直接書いてもよい）。

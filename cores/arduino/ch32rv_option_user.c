@@ -25,11 +25,13 @@
  * set stops (a loop a debugger can halt): when the option bytes already hold
  * it and the chip still runs another (128 KB + 192 KB on a lot without it),
  * and when the flash is read-protected. A reset pin that cannot be set is
- * left as it is and the sketch runs; so is a watchdog. */
+ * left as it is and the sketch runs; so is a watchdog.
+ *
+ * ch32rv_option_user_set() (ch32rv_option.h) is the same rewrite for a
+ * sketch: nothing of it is linked unless a menu or the sketch uses it. */
 #include <stdint.h>
 
-#if defined(CH32RV_RAMSPLIT_USER) || defined(CH32RV_RSTPIN_USER) || defined(CH32RV_IWDG_USER)
-
+#include "ch32rv_option.h"
 #include "internal/ch32rv_registers.h"
 
 #define FLASH_KEYR   CH32RV_REG32(CH32RV_FLASH_BASE + 0x04u)
@@ -118,6 +120,21 @@ static void rewrite(uint32_t value, uint32_t mask)
     stop();
 }
 
+uint32_t ch32rv_option_user(void)
+{
+    return loaded_user();
+}
+
+bool ch32rv_option_user_set(uint32_t value, uint32_t mask)
+{
+    value &= mask & 0xFFu;
+    const int n = needs(value, mask & 0xFFu);
+    if (n > 0) {
+        rewrite(value, mask & 0xFFu);
+    }
+    return n == 0;
+}
+
 #if defined(CH32RV_RAMSPLIT_USER)
 __attribute__((used, noinline)) void ch32rv_ramsplit_check(void)
 {
@@ -147,6 +164,4 @@ __attribute__((used, noinline)) void ch32rv_iwdg_check(void)
         rewrite(CH32RV_IWDG_USER, CH32RV_IWDG_MASK);
     }
 }
-#endif
-
 #endif

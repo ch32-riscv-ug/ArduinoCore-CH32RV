@@ -46,7 +46,9 @@ sketch that does not drive the USB runs, every image is entered by hand ("Enteri
 ## Option bytes
 
 - **START_MODE** (V003, V006): shipped starting in the BOOT area (`start-mode=boot`), which every image takes. With
-  `start-mode=user` a bootloader runs only on the application's request, never at a reset, a power-on or a button.
+  `start-mode=user` a bootloader runs only on the application's request, never at a reset, a power-on or a button. The
+  boards' `<board>Bootloader` examples (and SoftUsbBootloader) set it back to `start-mode=boot` once the BOOT area is
+  right.
 - **V006's PD7** (RST_MODE): NRST as shipped, so the WeAct board's KEY is a reset button. Then KEY does not enter the
   bootloader and only the upload with no button works. For KEY to enter it, upload a sketch built with Tools > Reset
   Pin set to GPIO.

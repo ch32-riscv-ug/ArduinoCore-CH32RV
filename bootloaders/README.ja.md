@@ -43,7 +43,8 @@ SerialSoftUSB、キーボードなど）が動いているときに効きます�
 ## option bytes
 
 - **START_MODE**（V003・V006）: 出荷時は BOOT 領域から起動（`start-mode=boot`）で、どの像もこれで使います。`start-mode=user` に
-  すると、ブートローダーはアプリの頼みのときだけ動き、リセット・電源投入・ボタンでは動きません。
+  すると、ブートローダーはアプリの頼みのときだけ動き、リセット・電源投入・ボタンでは動きません。板の `<板>Bootloader` の例
+  （と SoftUsbBootloader）は、BOOT 領域を確かめた後に `start-mode=boot` に戻します。
 - **V006 の PD7**（RST_MODE）: 出荷時は NRST で、WeAct の板の KEY はリセットボタンです。その間は KEY でブートローダーに入れず、
   ボタンなしの書き込みだけが使えます。KEY で入るには、ツール > Reset Pin を GPIO にしたスケッチを書きます。
 

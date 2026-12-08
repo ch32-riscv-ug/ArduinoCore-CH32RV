@@ -23,7 +23,7 @@ WeAct CH32V006F8U6 CoreBoard と USB ケーブルです。ボードは Generic C
 ## 気をつけること
 
 - 書いている間に電源が切れると、BOOT 領域が壊れて USB で書き込めなくなります。そのときはデバッグプローブでこのスケッチを書き直します。
-- option bytes は変えません。像ごとの違いと option bytes は [USB のブートローダー](../../../../../../bootloaders/README.ja.md) にあります。
+- BOOT 領域が選んだ像になったら、START_MODE を出荷時の `start-mode=boot` にします（違っていれば option bytes を書き換えて一度リセット）。ほかの option bytes は変えません。像ごとの違いと option bytes は [USB のブートローダー](../../../../../../bootloaders/README.ja.md) にあります。
 - 処理はライブラリの例 [SoftUsbBootloader](../../../../../CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.ja.md) と同じで、`images.h` は
   `tools/generate/softusb_bootloader_images.py` が作ります（手で変えない）。
 

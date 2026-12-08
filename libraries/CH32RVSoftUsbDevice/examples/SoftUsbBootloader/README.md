@@ -59,8 +59,9 @@ debug probe's Erase All) removes it.
 
 ## Notes
 
-- It does not change the option bytes. With START_MODE at `start-mode=user` (not as shipped) the bootloader runs only
-  when the application asks and no button enters it; the sketch says so on `SerialSoftUSB`. CH32V006's PD7 is NRST as
+- Once the BOOT area holds the chosen image, it sets START_MODE to `start-mode=boot`, as shipped (rewriting the option
+  bytes and resetting once when it differs): with `start-mode=user` the bootloader runs only when the application asks,
+  never at a reset or with a button. The rest of the option bytes it leaves alone. CH32V006's PD7 is NRST as
   shipped: for a button on PD7 to enter the bootloader, upload a sketch built with Tools > Reset Pin set to GPIO.
 - Power lost while it writes leaves the BOOT area broken and no USB upload: upload this sketch again with a debug probe
   (or write an image directly with `ch32rv flash`).

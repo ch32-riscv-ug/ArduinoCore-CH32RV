@@ -24,7 +24,7 @@ back the one kept first.
 ## Notes
 
 - Power lost while it writes leaves the BOOT area broken and no USB upload: upload this sketch again with a debug probe.
-- It leaves the option bytes alone. How the images differ, and the option bytes: [USB bootloaders](../../../../../../bootloaders/README.md).
+- Once the BOOT area holds the chosen image, it sets START_MODE to `start-mode=boot`, as shipped (rewriting the option bytes and resetting once when it differs); the rest of the option bytes it leaves alone. How the images differ, and the option bytes: [USB bootloaders](../../../../../../bootloaders/README.md).
 - It works as the library's example [SoftUsbBootloader](../../../../../CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md);
   `images.h` is made by `tools/generate/softusb_bootloader_images.py` (do not edit it).
 

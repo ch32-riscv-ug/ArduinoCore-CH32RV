@@ -8,13 +8,17 @@
 // en: last flash pages (the first time only), writes the one chosen below and reads it back. Upload it again with
 // en: IMAGE_BACKUP to put the kept one back. The LED: a few short blinks, then off - the chosen one is in place; fast
 // en: blinking - it was not written (the reason on SerialSoftUSB). The first time, or with a broken BOOT area, upload
-// en: this sketch with a debug probe.
+// en: this sketch with a debug probe. With the BOOT area right, it also sets the chip to start there (START_MODE,
+// en: start-mode=boot, as shipped), so a reset or the board's button enters the bootloader.
 // ja: いつもどおり（今のブートローダーで）書き込む。起動すると、置き換えるブートローダーをフラッシュの最後のページに
 // ja: 控え（最初の1回だけ）、下で選んだものを書いて読み戻す。IMAGE_BACKUPで書き込み直すと、控えたものに戻す。LED: 短く
 // ja: 数回点滅して消える - 選んだものになった。速い点滅 - 書かなかった（理由はSerialSoftUSBに出す）。初めて入れるときと
 // ja: BOOT領域が壊れたときは、このスケッチをデバッグプローブで書き込む。
+// ja: BOOT領域が正しくなったら、そこから起動する設定（START_MODE、start-mode=boot、出荷時のもの）にもする。リセットや
+// ja: 板のボタンでブートローダーに入れる。
 #include <SerialSoftUSB.h>
 #include <ch32rv_flash.h>
+#include <ch32rv_option.h>
 
 #include "images.h"
 
@@ -57,9 +61,13 @@ static const uint32_t KEPT_MARK = 0x4B425355u;   // "USBK"
 static const uint32_t KEYR = 0x40022004u, STATR = 0x4002200Cu, CTLR = 0x40022010u, ADDR = 0x40022014u,
                       MODEKEYR = 0x40022024u, BOOT_MODEKEYR = 0x40022028u;
 static const uint32_t KEY1 = 0x45670123u, KEY2 = 0xCDEF89ABu;
-// en: The option bytes' USER byte: START_MODE (bit 5: 1 starts in the BOOT area).
-// ja: option bytesのUSER: START_MODE（ビット5: 1でBOOT領域から起動）。
-static const uint32_t OB_RDPR_USER = 0x1FFFF800u;   // RDPR, nRDPR, USER, nUSER: a word (USER is byte 2)
+// en: The option bytes' USER byte: START_MODE (bit 5). 1, as shipped (start-mode=boot): the chip starts in the BOOT
+// en: area, so the bootloader enters at a reset or with the board's button. 0 (start-mode=user): it runs only on the
+// en: application's request (the DFU runtime's DFU_DETACH). Once the BOOT area holds the chosen one, it is set to 1.
+// ja: option bytesのUSER: START_MODE（ビット5）。1は出荷時（start-mode=boot）: BOOT領域から起動し、リセットや板の
+// ja: ボタンでブートローダーに入る。0（start-mode=user）: アプリが頼んだとき（DFUランタイムのDFU_DETACH）だけ動く。
+// ja: BOOT領域が選んだものになったら1にする。
+static const uint32_t START_MODE = 1u << 5;
 
 static bool idle()
 {
@@ -125,12 +133,6 @@ static bool kept_present()
     const volatile uint32_t *tail = (const volatile uint32_t *)(kept + BOOTLOADER_BYTES);
     return tail[0] == KEPT_MARK && tail[1] == crc32(kept, BOOTLOADER_BYTES);
 }
-
-// en: Said, not changed: with START_MODE 0 (start-mode=user, not the factory setting) the bootloader runs only when the
-// en: application asks for it (the DFU runtime's DFU_DETACH), never at a reset or a power-on, so no button enters it.
-// ja: 知らせるだけで変えない: START_MODEが0（start-mode=user、出荷時の設定ではない）なら、ブートローダーはアプリが頼んだ
-// ja: とき（DFUランタイムのDFU_DETACH）だけ動き、リセットや電源投入では動かないので、ボタンでは入れない。
-static bool starts_in_user_flash() { return !((REG(OB_RDPR_USER) >> 16) & (1u << 5)); }
 
 static const char *swap()
 {
@@ -231,6 +233,11 @@ void setup()
     crc_before = crc32((const uint8_t *)BOOT, BOOTLOADER_BYTES);
     name_before = boot_name(crc_before);
     result = swap();
+    // en: START_MODE to 1 when it is 0: the option bytes are rewritten and the chip resets once (this runs again).
+    // ja: START_MODEが0なら1にする: option bytesを書き換えて一度リセットする（もう一度ここを通る）。
+    if (!result && !ch32rv_option_user_set(START_MODE, START_MODE)) {
+        result = "start-mode could not be set to boot (read-protected?)";
+    }
     crc_after = crc32((const uint8_t *)BOOT, BOOTLOADER_BYTES);
     name_after = boot_name(crc_after);
 }
@@ -244,9 +251,6 @@ void loop()
         say_crc("BOOT area before ", crc_before, name_before);
         say_crc("BOOT area after  ", crc_after, name_after);
         SerialSoftUSB.println(result ? result : "the BOOT area holds the chosen bootloader");
-        if (starts_in_user_flash()) {
-            SerialSoftUSB.println("start-mode=user: the bootloader runs only on the application's request");
-        }
     }
 #ifdef LED_BUILTIN
     if (result) {
