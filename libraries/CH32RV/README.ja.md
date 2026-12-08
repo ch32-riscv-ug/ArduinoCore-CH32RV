@@ -402,7 +402,6 @@ PA0が64、PB0が96、その間のほとんどの番号はpadに対応しませ�
 | [PPVisionCH32X035](examples/08.Boards/PPVisionCH32X035/README.ja.md) | ppvision CH32X035（CH32X035G8U6） | 160×80 の ST7735 の液晶（SPI1、CS PB4 / DC PB1 / RST PB0）を Adafruit のライブラリで、ボタン（PB8 / PB6）、LED（PA0、PA1、PC0、PC3）、`SerialUSB` |
 | [PPVisionCH32X035TinyGFX](examples/08.Boards/PPVisionCH32X035TinyGFX/README.ja.md) | ppvision CH32X035（CH32X035G8U6） | 同じ液晶を TinyGFX で（Google Fonts の Silkscreen を拡大）、ボタンと LED は同じ |
 | [UIAPduinoProMicro](examples/08.Boards/UIAPduinoProMicro/README.ja.md) | UIAPduino Pro Micro CH32V003 V1.4 | LED（PC0 = 印刷の 2）の点滅だけ。基板の USB はブートローダーのもので、スケッチが使うには SerialSoftUSB（Serial は PD5 / PD6 の UART、または SWIO に WCH-LinkE）。README に端子の対応表 |
-| [UIAPduinoBootloader](examples/08.Boards/UIAPduinoBootloader/README.ja.md) | UIAPduino Pro Micro CH32V003 V1.4 | USB のブートローダーを、デバッグプローブなしで基板だけで入れ替える（出荷時の V1.41・UIAP の変更版・このコアのもの、控えから戻すことも） |
 
 どちらも実機で動作を確かめています（2026-10-14）。
 

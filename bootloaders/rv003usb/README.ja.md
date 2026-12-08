@@ -39,7 +39,9 @@ BOOT 領域から起動する設定（`start-mode=boot`）が要ります。V006
 
 ## 書き方
 
-デバッグプローブ（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V につなぎます。IDE では、板を選んでツール > 書き込み装置 >
+USB のブートローダーがすでに入っている板（この表の像か UIAPduino のもの）なら、例の
+[SoftUsbBootloader](../../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.ja.md) で基板だけで入れ替えられます。
+初めて入れるときや、BOOT 領域が壊れたときは、デバッグプローブ（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V につなぎます。IDE では、板を選んでツール > 書き込み装置 >
 WCH-Link、ツール > ブートローダを書き込む。コマンドなら:
 
 ```sh

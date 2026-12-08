@@ -3,7 +3,7 @@
 [日本語](README.ja.md)
 
 Three images of the UIAPduino's own for the BOOT area (0x1FFFF000, 1920 bytes) of the UIAPduino Pro Micro CH32V003 V1.4. Swap them from the board
-alone, without a debug probe, with the [UIAPduinoBootloader](../../libraries/CH32RV/examples/08.Boards/UIAPduinoBootloader/README.md)
+alone, without a debug probe, with the [SoftUsbBootloader](../../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md)
 example, or with a probe through `ch32rv flash` ("Writing it" below). The IDE's Tools > Burn Bootloader writes this
 core's (softreboot). All three speak the same
 writing protocol (HID report 0xaa, 1209:b803), so sketches upload the same with any of them (ch32rv finds them by the
@@ -12,7 +12,7 @@ ID and the descriptor); they differ in when they stay. rv003usb's own image (120
 
 | Image | The example's `IMAGE` | Stays |
 |---|---|---|
-| `uiapduino-softreboot.bin` | `image_softreboot` | after a RESET-pin reset and when the application asks (below); otherwise the application at once |
+| `uiapduino-softreboot.bin` | `image_uiapduino_softreboot` | after a RESET-pin reset and when the application asks (below); otherwise the application at once |
 | `uiapduino-factory-v1.41.bin` | `image_factory` | after a RESET-pin reset only (the factory one) |
 | `uiapduino-uiap-anyreset-v1.41.bin` | `image_anyreset` | a while after any reset (power-on too: without a host, the application after the wait) |
 

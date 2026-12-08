@@ -39,7 +39,9 @@ image.
 
 ## Writing it
 
-Connect a debug probe (a WCH-LinkE, an OEP probe) to SWIO (PD1), GND and 3.3 V. In the IDE: choose the board, Tools >
+A board that already has a USB bootloader (one of these, or the UIAPduino's) swaps it from the board alone with the
+[SoftUsbBootloader](../../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md) example. The first time,
+or with a broken BOOT area, connect a debug probe (a WCH-LinkE, an OEP probe) to SWIO (PD1), GND and 3.3 V. In the IDE: choose the board, Tools >
 Programmer > WCH-Link, Tools > Burn Bootloader. On the command line:
 
 ```sh

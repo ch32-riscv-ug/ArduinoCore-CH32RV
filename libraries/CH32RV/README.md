@@ -453,7 +453,6 @@ board (fqbn) only (`board:`, `docs/examples-build-rules.ja.md`).
 | [PPVisionCH32X035](examples/08.Boards/PPVisionCH32X035/README.md) | ppvision CH32X035 (CH32X035G8U6) | The 160x80 ST7735 LCD (SPI1, CS PB4 / DC PB1 / RST PB0) with Adafruit's library, the buttons (PB8 / PB6) and LEDs (PA0, PA1, PC0, PC3), `SerialUSB` |
 | [PPVisionCH32X035TinyGFX](examples/08.Boards/PPVisionCH32X035TinyGFX/README.md) | ppvision CH32X035 (CH32X035G8U6) | The same LCD with TinyGFX (Google Fonts' Silkscreen, scaled), the same buttons and LEDs |
 | [UIAPduinoProMicro](examples/08.Boards/UIAPduinoProMicro/README.md) | UIAPduino Pro Micro CH32V003 V1.4 | The LED (PC0, printed 2) blinking, nothing more: the board's USB is the bootloader's, and a sketch reaches it through SerialSoftUSB (Serial is the UART on PD5 / PD6, or a WCH-LinkE on SWIO). The README maps the pins |
-| [UIAPduinoBootloader](examples/08.Boards/UIAPduinoBootloader/README.md) | UIAPduino Pro Micro CH32V003 V1.4 | Swaps the USB bootloader from the board alone, without a debug probe (the factory V1.41, UIAP's modified build, this core's; or back to the kept one) |
 
 Both were run on the boards (2026-10-14).
 

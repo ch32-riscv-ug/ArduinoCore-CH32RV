@@ -11,11 +11,11 @@
 // ja: USBはスケッチが動かさない限り（SerialSoftUSB）何もしない。このスケッチは動かさないので、目に見えるのはLEDだけ。
 //
 // en: Uploading: with the factory bootloader, every upload needs RESET held while the USB is plugged in. The IDE
-// en: uploads with no RESET only after the bootloader is updated to this core's (the example UIAPduinoBootloader,
-// en: IMAGE image_softreboot) and only while the running sketch drives SerialSoftUSB - this one does not, so even
+// en: uploads with no RESET only after the bootloader is updated to this core's (the example SoftUsbBootloader,
+// en: IMAGE image_uiapduino_softreboot) and only while the running sketch drives SerialSoftUSB - this one does not, so even
 // en: then its next upload needs RESET. README.md has the steps.
 // ja: 書き込み: 出荷時のブートローダーでは、毎回RESETを押したままUSBをつなぐ。IDEがRESETなしで書けるのは、
-// ja: ブートローダーをこのコアのもの（例のUIAPduinoBootloader、IMAGEはimage_softreboot）に更新したうえで、
+// ja: ブートローダーをこのコアのもの（例のSoftUsbBootloader、IMAGEはimage_uiapduino_softreboot）に更新したうえで、
 // ja: 動いているスケッチがSerialSoftUSBを動かしているときだけ。このスケッチは動かさないので、更新した後も次の
 // ja: 書き込みはRESETが要る。手順はREADME.ja.md。
 //

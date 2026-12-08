@@ -315,6 +315,14 @@
         → 2026-12-08: 記録 weact:CH32V00xFxUx-CoreBoard-V1.0（[oep] と合わせた、part CH32V006F8U6）。試験のスケッチは PD5 で D- を
         プルアップし、USB のシリアル番号をビルド ID にして試験がそれで DUT を選ぶ（8-1 と同時に流しても取り違えない）。V006 で
         runtime と softusb の 7 ケースが PASS。
+      - [x] rv003usb のブートローダーも基板だけで書けるように（2026-12-08 ユーザー）: UIAPduinoBootloader を CH32RVSoftUsbDevice の
+        例 SoftUsbBootloader にまとめた（石ごとの像、板ごとの既定、ほかの板は IMAGE の名指し、option bytes は確かめるだけ）。
+        8-1 で softreboot ⇄ rv003usb の V003、V006 で LED PC4 ⇄ オリジナルを入れ替えて読み戻しが一致。8-1 は前からの癖どおり、
+        アプリの BOOT 領域の書き込みがプローブでつなぐまで効かないことがある（1 回目は効かず、プローブのリセットの後に効いた）。
+      - [x] ベンチの試験が V006 の option bytes の reset-pin を NRST に戻していた（BENCH_MENUS の resetpin=reset）。記録に
+        options resetpin=gpio を足し、option bytes を reset-pin=off に戻した。
+      - [ ] `ch32rv monitor --source hid --port ch32rv-hid://3-3.3.3.2` が「no HID device」で開けないことがあった（/dev/hidraw14 を
+        名指しすれば開ける。SoftUsbBootloader と SoftUsbEcho の V006、同じ日の前には開けた）。再現を取って [ch32rv] へ。
       - [ ] V006 のソフト USB の受信が V003 より弱い: softusb の echo が 1179・1303 B/s で転送の失敗 20・25 回（V003 は約 1800 B/s・
         0〜4 回）。0xFF・0x7F の 64 B の SET も V006 で失敗が多め（300 回中 2〜4、V003 は 0〜2）。V00x の受信のループ（RAM・クロック・
         GPIO の読み方の違い）を、WireSkein の USB の解読で崩れる所を見て詰める。

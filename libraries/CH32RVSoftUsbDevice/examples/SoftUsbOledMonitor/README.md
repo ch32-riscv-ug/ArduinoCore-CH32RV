@@ -31,7 +31,7 @@ Most modules carry pull-ups on SDA and SCL (4.7-10 kOhm); without them, add them
 1. Upload. The first time through the board's HID bootloader (in the IDE pick the port `ch32rv-bootloader://WAIT_FOR_BOOT`
    and press Upload, then plug the USB in with RESET held and let go at once). Uploading with no RESET needs the bootloader
    updated to one that stays on CMD `B` (the example
-   [UIAPduinoBootloader](../../../CH32RV/examples/08.Boards/UIAPduinoBootloader/README.md) with `image_softreboot`;
+   [SoftUsbBootloader](../SoftUsbBootloader/README.md) with `image_uiapduino_softreboot`;
    [bootloaders/uiapduino](../../../../bootloaders/uiapduino/README.md)); then later uploads go through the port below with no RESET.
 2. The board shows up as a HID serial (`1209:0001`), and the IDE lists the port `ch32rv-hid://<USB position>`, "HID serial".
 3. Open the Serial Monitor on that port and send lines. From a terminal: `ch32rv monitor --source hid`.
@@ -51,7 +51,7 @@ Most modules carry pull-ups on SDA and SCL (4.7-10 kOhm); without them, add them
   `ok` comes back, it is the I2C side.
 - No port, or it does not open (Linux): install ch32rv's udev rules again (`ch32rv doctor --emit-udev | sudo tee
   /etc/udev/rules.d/60-ch32rv.rules`, then `sudo udevadm control --reload-rules && sudo udevadm trigger`, and replug).
-- An upload asks for RESET: the board has the factory bootloader, which does not stay on CMD `B`. Plug the USB in with RESET held and it writes; to upload automatically, update the bootloader to `image_softreboot` (step 1).
+- An upload asks for RESET: the board has the factory bootloader, which does not stay on CMD `B`. Plug the USB in with RESET held and it writes; to upload automatically, update the bootloader to `image_uiapduino_softreboot` (step 1).
 
 ## Notes
 

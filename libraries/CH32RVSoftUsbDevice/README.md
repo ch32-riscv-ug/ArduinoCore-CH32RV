@@ -31,6 +31,8 @@ sketch without the serial calls `SoftUsbDevice.begin()`.
   (uses the TinyGFX library).
 - [SoftUsbKeyboard](examples/SoftUsbKeyboard/README.md): a keyboard that types when a pin goes to GND; Caps Lock on
   the LED.
+- [SoftUsbSerialKeyboard](examples/SoftUsbSerialKeyboard/README.md): two functions, the HID serial (an echo) and a keyboard that types a line on KEY (WeAct CH32V006F8U6 CoreBoard).
+- [SoftUsbBootloader](examples/SoftUsbBootloader/README.md): swaps the board's HID bootloader (the UIAPduino's, rv003usb's) from the board alone, without a debug probe.
 
 ## Boards and conditions
 

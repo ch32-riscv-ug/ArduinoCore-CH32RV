@@ -29,6 +29,8 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 - [SoftUsbOledMonitor](examples/SoftUsbOledMonitor/README.ja.md): 送った行を SH1106 の OLED に出し、数を棒グラフにする
   （ライブラリ TinyGFX を使う）。
 - [SoftUsbKeyboard](examples/SoftUsbKeyboard/README.ja.md): 端子を GND に落とすと文字を打つキーボード。Caps Lock を LED に出す。
+- [SoftUsbSerialKeyboard](examples/SoftUsbSerialKeyboard/README.ja.md): HID シリアル（echo）と、KEY で 1 行打つキーボードの 2 つを載せる（WeAct CH32V006F8U6 CoreBoard）。
+- [SoftUsbBootloader](examples/SoftUsbBootloader/README.ja.md): 板の HID ブートローダー（UIAPduino のもの、rv003usb のもの）を、デバッグプローブなしで基板だけで入れ替える。
 
 ## 使える板と条件
 

@@ -15,8 +15,8 @@ USB（HID のブートローダー）を選んで書き込みます。
   待ちに入ってから、RESET を押したまま USB をつなぎ、つないだらすぐ離します。ブートローダー（`1209:b803`）が出たところへ
   書きます（[UIAPduino の HID の書き込み](../../../../../docs/uiapduino-hid-upload.ja.md)）。出荷時のブートローダーは RESET の
   端子でのリセットでしか留まらないので、IDE から RESET なしで入れることはできません。
-- **自動で書く（RESET なし）には、ブートローダーの更新が要ります:** 例の [UIAPduinoBootloader](../UIAPduinoBootloader/README.ja.md)
-  を既定の `IMAGE`（`image_softreboot`）のまま 1 回書き込み（このときは上の手順）、ブートローダーをこのコアのもの（softreboot）に
+- **自動で書く（RESET なし）には、ブートローダーの更新が要ります:** 例の [SoftUsbBootloader](../../../../CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.ja.md)
+  を既定の `IMAGE`（`image_uiapduino_softreboot`）のまま 1 回書き込み（このときは上の手順）、ブートローダーをこのコアのもの（softreboot）に
   入れ替えます（デバッグプローブがあれば、ツール > ブートローダを書き込むでも入ります）。そのうえで、動いているスケッチが
   [SerialSoftUSB](../../../../SerialSoftUSB/README.ja.md) を動かしていれば、port に出る `ch32rv-hid://<USB の位置>`
   「HID serial」を選んで「書き込み」を押すだけで書けます（ch32rv がスケッチにブートローダーへ入るよう頼み、そのまま書く）。
@@ -58,7 +58,7 @@ LED に重なります。SPI の CS は、空いている GPIO（たとえば 5 
 ## 関連資料
 
 - [スケッチ](UIAPduinoProMicro.ino)
-- [UIAPduinoBootloader](../UIAPduinoBootloader/README.ja.md)（ブートローダーを基板だけで入れ替える）
+- [SoftUsbBootloader](../../../../CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.ja.md)（ブートローダーを基板だけで入れ替える）
 - [基本サンプルの準備と一覧](../../README.ja.md)
 - [サンプルの案内](../../../../../docs/examples.ja.md)
 - [スケッチの組み立て方](../../../../../docs/sketch-guide.ja.md)

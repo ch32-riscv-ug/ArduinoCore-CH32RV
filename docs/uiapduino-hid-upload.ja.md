@@ -37,8 +37,8 @@ HID route は ELF ではなく Arduino build が生成した `.bin` を使いま
 書くには、次の 2 つがそろう必要があります。
 
 1. **bootloader をこのコアのもの（softreboot）に更新する。** 例の
-   [UIAPduinoBootloader](../libraries/CH32RV/examples/08.Boards/UIAPduinoBootloader/README.ja.md) を既定の `IMAGE`
-   （`image_softreboot`）のまま 1 回書き込みます（このときは上の通常の手順）。debug probe があれば、ツール > ブートローダを
+   [SoftUsbBootloader](../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.ja.md) を既定の `IMAGE`
+   （`image_uiapduino_softreboot`）のまま 1 回書き込みます（このときは上の通常の手順）。debug probe があれば、ツール > ブートローダを
    書き込むでも入ります（[bootloaders/uiapduino](../bootloaders/uiapduino/README.ja.md)）。書き込みの約束事（`1209:b803`、
    HID の報告）は出荷時と同じで、RESET の手順もそのまま使えます。
 2. **動いている sketch が [SerialSoftUSB](../libraries/CH32RVSoftUsbDevice/README.ja.md) を動かしている。** IDE の port に出る

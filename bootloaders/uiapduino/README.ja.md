@@ -3,7 +3,7 @@
 [English](README.md)
 
 UIAPduino Pro Micro CH32V003 V1.4 の BOOT 領域（0x1FFFF000、1920 バイト）に書く、UIAPduino 用の像を 3 つ置いています。入れ替えは、デバッグプローブ
-なしで基板だけでするなら例の [UIAPduinoBootloader](../../libraries/CH32RV/examples/08.Boards/UIAPduinoBootloader/README.ja.md)、
+なしで基板だけでするなら例の [SoftUsbBootloader](../../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.ja.md)、
 プローブでするなら `ch32rv flash`（下の「書き方」）。IDE のツール > ブートローダを書き込むは、このコアのもの（softreboot）を書きます。3 つとも書き込みの約束事は同じ（HID の
 報告 0xaa、1209:b803）で、スケッチの書き込みはどれでも今までどおりです（ch32rv は ID と記述子で見つける）。違うのは、いつ
 ブートローダーに留まるかです。rv003usb そのままの像（1209:b003、どのリセットの後も約 5 秒留まる）は
@@ -11,7 +11,7 @@ UIAPduino Pro Micro CH32V003 V1.4 の BOOT 領域（0x1FFFF000、1920 バイト�
 
 | 像 | 例の `IMAGE` | 留まるとき |
 |---|---|---|
-| `uiapduino-softreboot.bin` | `image_softreboot` | RESET の端子でのリセットと、アプリが頼んだとき（下）。ほかはすぐアプリへ |
+| `uiapduino-softreboot.bin` | `image_uiapduino_softreboot` | RESET の端子でのリセットと、アプリが頼んだとき（下）。ほかはすぐアプリへ |
 | `uiapduino-factory-v1.41.bin` | `image_factory` | RESET の端子でのリセットだけ（出荷時のもの） |
 | `uiapduino-uiap-anyreset-v1.41.bin` | `image_anyreset` | どのリセットの後もしばらく（電源投入でも、host がいなければ待ってからアプリへ） |
 
