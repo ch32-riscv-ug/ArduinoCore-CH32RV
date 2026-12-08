@@ -21,8 +21,8 @@
  * Free-running also sets a floor: the slowest step is the ADC clock over its
  * longest sample time, and nothing slower is possible this way - about 47,600
  * conversions per second on a CH32V307 at 96 MHz, 250,000 on a CH32X035,
- * 99,000 on a CH32V407 at 200 MHz, 198,000 on a CH32H417 (measured
- * 2026-10-27). Ask for less and the slowest step is what you get.
+ * 99,000 on a CH32V407 at 200 MHz, 198,000 on a CH32H417 (measured).
+ * Ask for less and the slowest step is what you get.
  *
  * Triggered instead, a round waits for an event:
  *   - beginTimer(): a timer of the family's ADC trigger sources (TIM3's TRGO,

@@ -350,7 +350,7 @@ enum class CH32RVUsbControlStage : uint8_t {
 
 /* SuperSpeed bulk endpoints: packets a burst takes (bMaxBurst + 1 in the
  * endpoint companion). The USBSS driver offers the same OUT ERDY window. 4
- * measured on CH32H417 (2026-10-21, 32 KB transfers): IN 205 -> 234 MB/s, OUT
+ * measured on CH32H417 (32 KB transfers): IN 205 -> 234 MB/s, OUT
  * 138 -> 231 MB/s, data checked; 16 was no faster. */
 #define CH32RV_USB_SS_BULK_BURST 4u
 

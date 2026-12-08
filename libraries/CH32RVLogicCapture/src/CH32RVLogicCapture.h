@@ -13,7 +13,7 @@
  * Each sample is the port's input register (bit n = Pxn), whatever the pins'
  * modes; set them as inputs (or leave them in whatever use they have).
  *
- * Two ways, measured on CH32H417 at HCLK 100 MHz (2026-10-21):
+ * Two ways, measured on CH32H417 at HCLK 100 MHz:
  *  - Continuous: TIM6's update requests DMA2 channel 8 (DMAMUX request 122),
  *    which reads the port into a circular buffer. A DMA transfer from a port
  *    takes 8 HCLK clocks and a request that comes while one is in progress is
@@ -24,7 +24,7 @@
  *    MS/s; the ring's halves on either side of a bank boundary: none at up to
  *    11.1 MS/s). begin() clamps to F_CPU / 11 for now; where the buffer goes
  *    and a two-channel 20 MS/s mode are being worked out - measurements in
- *    docs/h417-capture.ja.md (2026-10-21).
+ *    docs/h417-capture.ja.md.
  *  - Burst (captureBurst()): the DMA copies the port back to back with no
  *    timer, 5 HCLK clocks a sample = 20 MS/s, for up to 65535 samples. The
  *    interval is the DMA's, not a timer's: when the CPU or another DMA uses

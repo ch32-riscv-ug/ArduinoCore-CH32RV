@@ -12,7 +12,7 @@
  * The rate: the HSADC clock is PLL_CLK (400 MHz) / (divider + 1), at most
  * 100 MHz, and a conversion takes 5 of its clocks - 20 Msps down to 1.25 Msps
  * in steps (begin() takes the nearest rate at or below the one asked for;
- * sampleRate() says which). Measured on CH32H417 (2026-10-21): 20.0 Msps
+ * sampleRate() says which). Measured on CH32H417: 20.0 Msps
  * continuous, every buffer handed on, and full scale 1022-1023 with the pad
  * at 3.3 V.
  *
@@ -25,7 +25,7 @@
  * from readBuffer() until the next readBuffer() call; if the DMA comes back
  * to a buffer the sketch has not taken yet, it is counted in overruns() and
  * its data is lost. Any RAM holds them: with CPU Core = V5F globals are in its
- * DTCM, where 20 Msps filled every buffer as in the shared SRAM (2026-11-22);
+ * DTCM, where 20 Msps filled every buffer as in the shared SRAM;
  * CH32RV_DMA_MEM puts them in the shared SRAM, off the V5F's data port. */
 #pragma once
 

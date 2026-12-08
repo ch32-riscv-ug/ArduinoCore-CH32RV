@@ -129,7 +129,7 @@ bool ch32rv_irq_is_fast(uint32_t irqn);
  * replaces fn and arg. ch32rv_irq_detach() disables it and gives the slot
  * back. Dispatched through Default_Handler by the interrupt's number
  * (mcause): a few cycles more than a linked handler, none of the vector
- * table moved to RAM (2026-11-20). On V103, whose table is jumps, a linked
+ * table moved to RAM. On V103, whose table is jumps, a linked
  * handler is not detected: attach only what nothing links. */
 #ifndef CH32RV_IRQ_ATTACH_SLOTS
 #define CH32RV_IRQ_ATTACH_SLOTS 8

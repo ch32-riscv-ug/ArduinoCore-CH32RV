@@ -18,7 +18,7 @@
  * request() - also moves the driver along, so waiting on
  * ready() alone is enough to reach a contract.
  *
- * VERIFIED against real chargers (2026-10-02, CH32X035 on a WeAct board): a
+ * VERIFIED against real chargers (CH32X035 on a WeAct board): a
  * 5/9/12/15/20 V fixed supply and a 5/9/12 V + 3.3-11 V PPS one - attach,
  * Source_Capabilities, the driver's own 5 V contract, every fixed level and
  * back, PPS at both ends and the middle of its range held 20 s on maintain()

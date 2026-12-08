@@ -199,7 +199,7 @@ protected:
     /* Volatile for the halves a target's interrupt handler writes while the
      * sketch reads. (_tx at the offset it had before the 10-bit address and
      * PEC came - 31, a short load - and what they added after _rx: SoftWire's
-     * target bit loop reads these, 2026-11-17.) */
+     * target bit loop reads these.) */
     uint8_t _tx[CH32RV_WIRE_BUFFER_SIZE];
     volatile uint8_t _tx_len = 0;
     uint8_t _rx[CH32RV_WIRE_BUFFER_SIZE];

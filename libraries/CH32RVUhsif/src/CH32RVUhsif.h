@@ -2,7 +2,7 @@
  * on a 16-bit parallel data bus, feeding RAM through socket DMA. Register for
  * register it is Cypress FX3's GPIF II and PIB (docs/h417-uhsif.ja.md); WCH
  * publishes no registers, only a binary library, so this one is our own,
- * built from measurements on CH32H417 (2026-11-11).
+ * built from measurements on CH32H417.
  *
  * Covered (and measured): the data lines as inputs (8, 16 or 32 of them),
  * the internal clock (SYSCLK or the 480 MHz USBHS PLL, divided by 1-64), the

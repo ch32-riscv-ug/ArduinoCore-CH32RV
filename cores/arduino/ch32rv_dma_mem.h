@@ -3,7 +3,7 @@
  * On CH32H41x with the sketch on the V5F (CPU Core = V5F), .data, .bss and the
  * stack are in the V5F's DTCM (v5f/sections_loadcode.ld); the heap
  * (malloc / new) and what is marked CH32RV_DMA_MEM are in the shared SRAM.
- * Every DMA reaches both (measured 2026-11-22: DMA1 copies, ECDC, GPHA, the
+ * Every DMA reaches both (measured: DMA1 copies, ECDC, GPHA, the
  * HSADC and the USBSS IN stream), but a DMA write into the TCMs is slower - a
  * timer-paced DMA1 capture lost about half its samples there at 12.5 MS/s,
  * none in the shared SRAM (docs/h417-capture.ja.md) - and it takes the DTCM's

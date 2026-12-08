@@ -22,7 +22,7 @@
  *
  * Like SerialSDI, this never halts the core and uses no pin.
  *
- * Never waiting for a host (2026-12-01, as SerialDMSeq): nothing waits
+ * Never waiting for a host (as SerialDMSeq): nothing waits
  * for a host that is not there. write() queues; the mailbox is looked at once
  * per call and once a millisecond from the SysTick interrupt
  * (internal/ch32rv_tick_hook.h). A host is present while it keeps taking what
@@ -49,7 +49,7 @@
 /* After begin() and after the target itself was away (a sleep, a halt), a host
  * is not known either way until it takes a frame or this passes: writes are
  * queued, never waited for, and dropped once it runs out. An OEP probe needed
- * 150-200 ms to answer again after a stop-mode sleep (V203, 2026-12-01). */
+ * 150-200 ms to answer again after a stop-mode sleep (V203). */
 #ifndef CH32RV_DMDATA_GRACE_MS
 #define CH32RV_DMDATA_GRACE_MS 1000u
 #endif

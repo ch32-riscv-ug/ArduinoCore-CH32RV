@@ -23,14 +23,14 @@
  * Up to six bytes out and two in per frame; frames of up to two bytes use data0
  * alone. It never halts the core and uses no pin.
  *
- * Never waiting for a host (2026-12-01): nothing here waits for one. write()
+ * Never waiting for a host: nothing here waits for one. write()
  * only queues; the mailbox is looked at once per call (write / available /
  * read / peek / flush) and once a millisecond from the SysTick interrupt
  * (internal/ch32rv_tick_hook.h), which takes the host's answer, hands over the
  * next frame and brings input in. A host is present while answers keep coming
  * (the last within CH32RV_DMSEQ_PRESENT_MS); while none is, writes and the
  * queue are dropped at once. While one is, a full queue waits for room at the
- * host's pace, as Serial waits for the wire (the user's choice, 2026-12-01).
+ * host's pace, as Serial waits for the wire (the user's choice).
  * Bytes dropped set D (bit 6) on the next data frame, so the host can tell a
  * line was cut.
  */
@@ -53,7 +53,7 @@
 /* After begin() and after the target itself was away (a sleep, a halt), a host
  * is not known either way until it answers or this passes: writes are queued,
  * never waited for, and dropped once it runs out. An OEP probe needed 150-200 ms
- * to answer again after a stop-mode sleep (V203, 2026-12-01). */
+ * to answer again after a stop-mode sleep (V203). */
 #ifndef CH32RV_DMSEQ_GRACE_MS
 #define CH32RV_DMSEQ_GRACE_MS 1000u
 #endif

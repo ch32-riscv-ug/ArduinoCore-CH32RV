@@ -159,7 +159,7 @@ private:
     /* The extended target - a 10-bit address, the general call - in
      * SoftWireTargetExt.cpp: a bit loop of its own, chosen at begin(address),
      * so a plain 7-bit target runs the loop it always had (a V003 at 24 MHz
-     * missed ACKs at 100 kHz with both in one, 2026-11-17). Linked only by a
+     * missed ACKs at 100 kHz with both in one). Linked only by a
      * sketch naming WIRE_10BIT or calling setGeneralCall(); softwire_ext is
      * the weak way in. */
     friend uint8_t softwire_follow_ext(SoftWire &bus);

@@ -30,7 +30,7 @@
 
 #include <stdint.h>
 
-/* Never waiting for a host (2026-12-01, as SerialDMSeq): nothing waits
+/* Never waiting for a host (as SerialDMSeq): nothing waits
  * for a host that is not there. write() queues; data0 is looked at once per
  * call and once a millisecond from the SysTick interrupt
  * (internal/ch32rv_tick_hook.h), and the next frame goes up when the host has
@@ -48,8 +48,7 @@
 /* After begin() and after the target itself was away (a sleep, a halt), a host
  * is not known either way until it takes a frame or one waits this long:
  * writes are queued, never waited for, and dropped once it runs out. An OEP
- * probe needed 150-200 ms to answer again after a stop-mode sleep (V203,
- * 2026-12-01). */
+ * probe needed 150-200 ms to answer again after a stop-mode sleep (V203). */
 #ifndef CH32RV_SDI_GRACE_MS
 #define CH32RV_SDI_GRACE_MS 1000u
 #endif

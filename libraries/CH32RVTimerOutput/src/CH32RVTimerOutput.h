@@ -204,7 +204,7 @@ public:
 
     /* duty / 2^resolution of each period high on pin - on a CHxN pad too
      * (its CCxNE alone, not CCxE: the output follows the channel's reference,
-     * TIM1 / TIM8 on H417, 2026-11-23). */
+     * TIM1 / TIM8 on H417). */
     bool write(int pin, uint32_t duty);
     uint8_t timer() const { return _timer; }
 

@@ -220,7 +220,7 @@ public:
      * drain (it needs a pull-up), the receiver joined to it inside. Unlike
      * ESP32's, what the port sends does not come back to its own receive
      * buffer: the USART does not receive while it sends (every family on the
-     * bench, 2026-11-17). CTS and RTS are the
+     * bench). CTS and RTS are the
      * pins setHwFlowCtrlMode() uses (they have to be the USART's own CTS / RTS
      * pads on the route TX / RX are on) and RTS is the driver enable of
      * UART_MODE_RS485_HALF_DUPLEX (any pin). */
@@ -273,7 +273,7 @@ public:
      * receiver takes nothing until the next address frame for this port, or
      * without setAddress() until the line has been idle for a frame - the
      * rest of a message: called on a quiet line it does not hold (the USART
-     * wakes at once, every bench part 2026-11-19), so call it while the
+     * wakes at once, every bench part), so call it while the
      * message is still coming. False when the port is closed. */
     bool setAddress(int address);
     bool writeAddress(uint8_t address);

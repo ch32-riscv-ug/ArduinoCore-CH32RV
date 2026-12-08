@@ -13,7 +13,7 @@
  * (Serial's DMA buffers, CH32RVAdcStream, SD_MMC) are on. Each transfer moves words when both addresses and the
  * length are multiples of 4, halfwords for multiples of 2, else bytes; a long one goes in parts of 65535 units, the
  * next started from the interrupt. The CPU's own memcpy() is faster on the fast cores (a 4 KiB copy: X035 218 us by
- * memcpy against 140 us by DMA, V203 24 against 44, H417 28 against 53 - 2026-11-19): a DMA copy pays when the CPU
+ * memcpy against 140 us by DMA, V203 24 against 44, H417 28 against 53): a DMA copy pays when the CPU
  * has other work meanwhile. */
 #pragma once
 

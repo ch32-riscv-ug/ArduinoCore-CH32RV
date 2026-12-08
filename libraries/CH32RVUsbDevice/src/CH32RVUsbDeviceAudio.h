@@ -330,7 +330,7 @@ private:
      * finish in ch32rv_usb_task(), the sketch's own thread. The capture
      * packet alternates between two buffers: a controller may report an
      * isochronous IN done before its DMA has read the data (H417 USBSS:
-     * the next packet's samples went out in its place, 2026-11-14). */
+     * the next packet's samples went out in its place). */
     static constexpr uint16_t FIFO_SIZE = 4 * CH32RV_USB_MAX_PACKET;
     uint8_t _rxStore[FIFO_SIZE];
     uint8_t _txStore[FIFO_SIZE];

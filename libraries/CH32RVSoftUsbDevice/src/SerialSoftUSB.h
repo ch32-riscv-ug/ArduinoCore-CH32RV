@@ -19,7 +19,7 @@
  * The device's frame stays the same until a SET acknowledges it (its A equals the frame's S), so a GET can be
  * repeated. A SET is the only step: its A acknowledges, its payload is taken when its S is new (a SET sent again
  * is a duplicate) and is always taken whole (the host sends no more than the room). The convention is SerialDMSeq's,
- * worked out with the ch32rv monitor's side (2026-12-01). A host is present while a valid SET came within
+ * worked out with the ch32rv monitor's side. A host is present while a valid SET came within
  * CH32RV_SOFTUSB_PRESENT_MS; with none, write() drops what it is given (D on the next data frame) and never waits.
  *
  * Costs (the README has the numbers): the USB interrupt runs from RAM (about 1.3 KB of the V003's 2 KB) at the
