@@ -185,8 +185,11 @@
   ライブラリの README、コードのコメントの利用者向けの部分）は、今の動きと制約だけを書く。確かめた経緯は CHANGELOG・TODO・
   コミット・tests/ の文書に置く。全体を洗って直す（`grep` で「確かめ」「実機」「20[0-9][0-9]-[01][0-9]-」を拾う。数は多い）。
   未確認で使い方に効くもの（「この系列はビルドだけ」など）は、確かめた・確かめないの言い方でなく、対応の表の印などで示す。
-  済（2026-12-08）: ルートの README、libraries/ のライブラリと例の README、bootloaders/。ソフト USB の測定の記録は
-  tests/instrumented/softusb/MEASUREMENTS へ移した。残り: docs/（unimplemented・test-coverage・usb など、下の docs/ の整理と一緒に）、
+  済（2026-12-08）: ルートの README、libraries/ のライブラリと例の README、bootloaders/、docs/ の利用者向けの文書（usb・chip-caveats・
+  upload-routes・flash-store・printf-float・debug-output・sketch-guide・support-status・small-sketch・logging）。flash-store と
+  printf-float の確かめた記録は tests/instrumented/flash/MEASUREMENTS.ja.md と tests/unit/printf-float-checks.ja.md へ。ソフト USB の測定の記録は
+  tests/instrumented/softusb/MEASUREMENTS へ移した。残り: docs/ の設計・測定の記録（filesystem・flash-raw・h417-*・network-stack・toolchain など。下の docs/ の整理で開発者向けへ）、
+  生成物の peripheral-support（tools/generate/peripheral_matrix.py の備考に日付と「実機確認」が 42 か所）、
   対応の表の「確かめた」の列（UsbHost・UsbPd）を印にすること、README の periph::test_* の試験の説明の置き場所、コードのコメント。
 - [ ] docs/ の整理（2026-12-04 ユーザー）: 必要な情報に内容を組み直し、数を減らしてまとめる。今は 1 つの話題が複数の文書に
   分かれ、作業の記録に近い文書（設計の検討・測定の記録・計画）と利用者向けの文書が同じ場所に並ぶ。決めること: 利用者向けの

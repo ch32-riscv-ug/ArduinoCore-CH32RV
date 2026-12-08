@@ -43,7 +43,7 @@
 
 ### 大きさを決めるもの
 
-スケッチの大きさは、次の部品のどれが入るかで、ほぼ決まります（ch32rv-toolchain 23.1.5-2、2026-11-12）。
+スケッチの大きさは、次の部品のどれが入るかで、ほぼ決まります（ch32rv-toolchain 23.1.5-2）。
 
 | 部品 | 中身 | 大きさ | 入る条件 |
 |---|---|---|---|
@@ -84,11 +84,11 @@ V003 で、機能を足していったときの実測です。
 4. `double_printf`（printf を使うと soft-double）
 5. picolibc の `double_libc_printf`、`double_libc_scanf`、`double_printf_scanf`、`float_printf_scanf`、`double_libc_printf_scanf`（+5〜9 KB）
 
-picolibc の項目の大きさ（2026-11-12）は、`sscanf("%f")` と `snprintf("%f %e %g")` を 1 回ずつ使うスケッチで、
+picolibc の項目の大きさは、`sscanf("%f")` と `snprintf("%f %e %g")` を 1 回ずつ使うスケッチで、
 `double` より増える分です。X035 で `double_libc_printf` +5.8 KB、`double_libc_scanf` +5.0 KB、`double_printf_scanf` +9.3 KB、`float_printf_scanf` +5.9 KB、`double_libc_printf_scanf` +9.3 KB。
 V003 と V307 もこれと 1 KB 以内の差で、V003（16 KB）では `double_printf_scanf` が 16,328 B、`double_libc_printf_scanf` が 16 B はみ出しました。
 
-### 大きさの実測（スケッチ全体の flash、ch32rv-toolchain 23.1.5-2、2026-11-12）
+### 大きさの実測（スケッチ全体の flash、ch32rv-toolchain 23.1.5-2）
 
 | スケッチ | 系列 | `double` | `double_printf` | `float` | `float_printf` |
 |---|---|---|---|---|---|
@@ -121,9 +121,9 @@ V003 と V307 もこれと 1 KB 以内の差で、V003（16 KB）では `double_
 | `float` | 8 つに 1 つほどの入力で、最後の 1 ビットがずれる | float の計算だけ |
 
 - `int` で 12 桁以上の入力が 1 ビットずれるのは、値が 2 つの float のちょうど中間に、11 桁目より細かいところまで近いときだけです。
-- 以前のコアは、Float の選択肢で `0.1` が float の定数になっていました。そのため、double の計算でも、0.27% ほどの入力が 1 ビットずれていました。今はどの選択肢でも double の `0.1` を使います。
+- どの選択肢でも double の `0.1` を使います。
 
-### 大きさ（スケッチ全体、2026-10-28。V003・X035 の `float` の 1 行目は 2026-10-29）
+### 大きさ（スケッチ全体）
 
 | スケッチ（Floating Point ＋ parseFloat） | 系列 | `double`＋`double` | `double`＋`int` | `double`＋`float` | `float`＋`double` | `float`＋`int` | `float`＋`float` |
 |---|---|---|---|---|---|---|---|
@@ -174,7 +174,7 @@ V003 と V307 もこれと 1 KB 以内の差で、V003（16 KB）では `double_
 
 `strftime()`、`gmtime_r()`、`gmtime()`、`localtime_r()`、`localtime()`、`tzset()` は、コアのものを使います（`cores/arduino/ch32rv_strftime.c`、`ch32rv_gmtime.c`、`ch32rv_localtime.c`、`ch32rv_tzset.c`）。`mktime()` もコアのものです（`ch32rv_mktime.c`）。出す文字と結果は newlib 4.5 と同じです。`time()`、`ctime()` などは picolibc のものです。
 
-picolibc のものと比べると、コアのものはどれも小さくなります（flash、ch32rv-toolchain 23.1.5-2、2026-11-12）。
+picolibc のものと比べると、コアのものはどれも小さくなります（flash、ch32rv-toolchain 23.1.5-2）。
 
 | スケッチ（Float + printf %f） | 系列 | picolibc | コア |
 |---|---|---|---|
@@ -212,26 +212,3 @@ C ライブラリが newlib だった頃は、そのままでは次のものが�
 `tzset()` は、前回読んだ TZ の文字列をハッシュ（32 bit）で覚えていて、同じなら読み直しません（newlib は、ヒープに写しを取って比べていました）。
 
 `gmtime_r()` は、newlib と同じく、日数を 32 bit で数えます。紀元から約 580 万年より先では、日数がひと回りします。
-
-## 確かめたこと
-
-- **PC での試験**（`tests/unit/test_core_format.py`）：メニューの組み合わせ（Float は、整数で行う手順と float で行う手順の両方）の 6 通りそれぞれで、PC の `snprintf` と出力を比べました（380〜500 件）。
-- **float の計算を整数で行う手順**（2026-10-29）：float で計算する元の手順と、PC で出力を突き合わせました。
-  - 乱数の 200 万個の値 × 桁数 0〜12 × 書式 4 通り（1 億 400 万件）で全件一致
-  - float の全ビットパターン（約 43 億）を 2 桁と 6 桁で表示し、全件一致
-  - V003、X035、V307 の実機で、6 万件の出力のハッシュが PC と同じ
-- **時刻の関数**（2026-10-29）：newlib 4.5 のソース（`strftime.c`、`gmtime_r.c`、`tzset_r.c`）を PC でコンパイルして、コアのものと突き合わせました。
-  - `strftime()`：乱数の日時と書式（全部の変換、`0` `+` と幅、`E` `O`、出力先の大きさ）3000 万件で全件一致。`tests/unit/test_core_strftime.py` に newlib の出力を表で残しています
-  - `gmtime_r()`：3000 万件で全件一致。試験では PC の `gmtime_r()` と 300 万件比べます
-  - `tzset()`：壊れた文字列を含む TZ 300 万件で、名前、時差、夏時間の規則まで全件一致。試験には 47 件を表で残しています
-  - X035 の実機で、夏時間のある TZ（CET、AEST）と JST の 9000 件の `gmtime_r()`、`localtime_r()`、`strftime()` の出力のハッシュが、newlib のものと同じ。V003 でも同じハッシュ
-- **`%lld`**：PC の `snprintf` と、端の値と乱数 2000 件で比べました。
-- **parseFloat の PC での試験**（`tests/unit/test_core_parse_float.py`）：3 通りの計算それぞれで、30 万件の入力を PC の `strtof` と比べました。
-  - `double`：全件一致
-  - `int`：12 桁以上の 3 件が 1 ビットずれ
-  - `float`：約 15% が 1 ビットずれ（2 ビット以上のずれはなし）
-- **実機**：V003、X035、V307 で確かめました。
-  - Double の選択肢の `Serial.print`、`String(float)`、`dtostrf()` は、以前のコアと 1 文字も変わりませんでした。
-  - Float の選択肢の出力は、3 系列で同じでした。
-  - `snprintf` の切り詰めと戻り値、`printf()` と `puts()` の順番を確かめました。
-  - `parseFloat` の 30 の入力を、3 系列それぞれで `double`、`int`、`float` に通しました。float のビットは、PC で同じ計算をしたものと全部一致しました。

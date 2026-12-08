@@ -11,11 +11,11 @@ CH32RV では UART と debug interface を使う複数の `Print` / `Stream` を
 
 API の buffer size、`printf()`、同時使用制約は各 library の README を正本とします。
 
-**郵便受けの経路は host を待ちません**（2026-12-01 から）。`SerialSDI`・`SerialDMDATA`・`SerialDMSeq` は、書いたものを送りの
+**郵便受けの経路は host を待ちません。**`SerialSDI`・`SerialDMDATA`・`SerialDMSeq` は、書いたものを送りの
 バッファに積んですぐ戻り、郵便受けは呼び出しのたびと SysTick の割り込みで 1 ms ごとに見ます。host（monitor を開いた
 ch32rv・OEP の probe）がいない間は、書いたものをすぐ捨てます（いるかどうかは、最後に答えてから 100 ms 以内かで決めます）。
 `begin()` の直後と、休止などで target 自身が止まっていた後は、host が答えるか 1 秒たつまで「分からない」として、書いたものを
-積みます（待たない。OEP の probe は stop モードの休止の後 150〜200 ms で答えました）。host がいる間にバッファがあふれたときだけ、`Serial` が線の速さで待つのと同じように、host が取るのを待ちます。monitor を
+積みます（待たない）。host がいる間にバッファがあふれたときだけ、`Serial` が線の速さで待つのと同じように、host が取るのを待ちます。monitor を
 閉じても、スケッチは止まりません。`SerialDMSeq` は、捨てた後の最初のフレームに印（D）を付けるので、切れた行が分かります。
 
 **どれを使うか:**
@@ -27,7 +27,7 @@ ch32rv・OEP の probe）がいない間は、書いたものをすぐ捨てま�
 
 `SerialDMDATA`（ch32fun の minichlink と同じ書き方。番号が無く、重複や欠けを見分けられない）は、それが要る事情があるときに選びます。
 
-RTT（SEGGER の RAM のリング）は、2026-12-01 にコアから外しました。CH32 の debug module は走っている hart のメモリを止めずに
+RTT（SEGGER の RAM のリング）はありません。CH32 の debug module は走っている hart のメモリを止めずに
 読めない（system bus access が無い）ので、host が読むたびに 7〜15 ms hart を止めるためです。
 
 ## Arduino IDE / CLI
@@ -72,16 +72,15 @@ wlink）で有効にして、Link を開かない `uart` で読みます。戻�
 
 - **Arduino IDE 2:** 選べません。IDE 2 の Serial Monitor の窓は、monitor の設定のうちボーレートと改行しか出さないためです。
   また IDE 2 は、その口で一度モニターを開くと、monitor の設定を全部 `pluggable-monitor-settings.json` に保存し、次からはそれを
-  使い続けます（2026-11-25、[arduino/arduino-ide#2988](https://github.com/arduino/arduino-ide/issues/2988)）。前の版で一度開いた
+  使い続けます（[arduino/arduino-ide#2988](https://github.com/arduino/arduino-ide/issues/2988)）。一度開いた
   口が Auto にならないときは、IDE を閉じて、IDE の設定のフォルダー（Windows は `C:\Users\<ユーザー名>\.arduinoIDE`）の
   `pluggable-monitor-settings.json` から、その口の項目（`ch32-riscv-ug:ch32rv:<ボード>-<口>-<protocol>`）を消します。
 - **arduino-cli:** `arduino-cli monitor -p <口> --config source=dmseq` のように、開くたびに選べます。sketch.yaml の profile では
   `port_config:` の `source:` に書けます。
 - **VS Code:** [Arduino CLI Wrapper](https://marketplace.visualstudio.com/items?itemName=tanakamasayuki.vscode-arduino-cli-wrapper)
-  は、monitor の設定（Monitor Source・Baud Rate (UART) など）をラベルで出すので、口ごとに選べます（Windows と WSL で確認、
-  2026-11-26）。
+  は、monitor の設定（Monitor Source・Baud Rate (UART) など）をラベルで出すので、口ごとに選べます。
 
-ツールメニューの Monitor Source は 2026-11-26 に外しました（IDE 2 では上の保存のため、変えても効かなかったため）。
+ツールメニューに Monitor Source はありません（IDE 2 では上の保存のため、変えても効かないため）。
 
 `uart` 以外の source を選ぶと debug で attach するので、走っている firmware のクロックが組み直されることがあり、V103 / V205 では
 register が 1 つ壊れることがあります（[chip-caveats.ja.md](chip-caveats.ja.md)）。モニターの窓の先頭に

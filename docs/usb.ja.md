@@ -28,7 +28,7 @@ Device では WeAct X035F8U6、Host では X035C8T6 を実機基準にしてお�
 
 ## 対応状況
 
-### コントローラとドライバの一覧（デバイス側、2026-10-21）
+### コントローラとドライバの一覧（デバイス側）
 
 USB のコントローラを持つ系列と、それぞれの IP の種類、ドライバの状態です。
 - 系列ごとのコントローラは、device-data の features.csv で確かめました。
@@ -81,7 +81,7 @@ H417 / H416 は USBSS（`CH32RVUsbDcdUsbss.cpp`）で、SuperSpeed のホスト�
 - **書き込みは DFU で行えます（プローブ不要）。** H41x はプログラムを RAM で動かすので、動いているスケッチが
   自分の flash を書き換えられます。DFU_DETACH で DFU モード（DFU のインターフェースだけ）として出直し、
   `dfu-util -d 1209:0001 -D <sketch>.bin` の DNLOAD を flash の先頭から書いて、最後にリセットします。
-  FS と SS のどちらでも同じです。H417 の実機で、FS 経由の書き換えと SWD での照合を確かめました（2026-10-21）。
+  FS と SS のどちらでも同じです。
 - **工場出荷のブートローダー（ROM の ISP）は、ソフトウェアからは入れません。**
   - 入る条件は、電源投入時に DP（PA12）が high で DM（PA11）が low のときです（評価ボードの説明書 §5）。
   - option byte の USER の bit6 / bit7（USBFSDLEN / USARTDLEN）が 0 だと、ISP は開きません。
@@ -97,21 +97,21 @@ H417 / H416 は USBSS（`CH32RVUsbDcdUsbss.cpp`）で、SuperSpeed のホスト�
     `ch32rv --connect-under-reset` が使えます）。
 - **USBSS の PLL は HSE を基準にします。** 25 MHz の水晶を前提にしており、HSE が立たなければ
   `begin()` が失敗します。
-- **SuperSpeed の速さ（2026-10-21、CH32H417、Linux の xHCI に直結）:** 32 KB の `transfer()` を完了のたびに出し直すと、
+- **SuperSpeed の速さ（CH32H417、Linux の xHCI に直結）:** 32 KB の `transfer()` を完了のたびに出し直すと、
   バルク IN 246 MB/s、OUT 233 MB/s で、データはすべて一致しました。バルクのエンドポイントは bMaxBurst 3
   （4 パケット）で記述します。0 だと IN 205 MB/s、OUT 138 MB/s でした。同じ測り方で、FS は IN 1.0 MB/s、
   OUT 0.7 MB/s です。Vendor クラスの `write()` は 1 バイトずつ FIFO に入れるので、ここまでは出ません。
   `writeDirect()`（16 KB のバッファ 2 つを完了の通知から交互に）で IN 194〜206 MB/s、`onRxData()` に
-  32 KB の受信バッファ（当時の `setRxDataBuffer()`、今は `configure()`）を与えて OUT 52 MB/s でした（受け取った側の `memcpy` が律速）。
+  32 KB の受信バッファ（`configure()`）を与えて OUT 52 MB/s でした（受け取った側の `memcpy` が律速）。
 - **等時のエンドポイントは、1 間隔に複数の burst（companion の Mult 1〜2）を出せます。** クラスの記述子の関数で、
   端点の記述子の前に `w.superSpeedBurst(maxBurst, mult, bytesPerInterval)` を呼ぶと、その端点の companion が
   bMaxBurst・Mult・wBytesPerInterval を名乗ります（SS 以外では何もしません）。1 回の `transfer()` が 1 間隔で、
   最大 (maxBurst + 1) × (mult + 1) = 48 パケット（48 KB）。USBSS に Mult の設定は無く、ドライバは 1 間隔を
   1 つの chain で出し入れし、最後のパケットに LPF を付けます（EVT の SS カメラも bMaxBurst 15・Mult 2）。
   バッファは 4 バイト境界に置いてください（ずれていると 1 パケットずつになり、間隔がそろいません）。
-  試験は usb-ss-iso（2026-11-17、ビルドのみ）。
+  試験は usb-ss-iso（ビルドのみ）。
 - **SuperSpeed のバルク IN は、リンクの誤りでパケットが再送されると、まれに中身が化けます（ハードの不具合、
-  2026-11-25、CH32H417）。** 誤りや警告は出ません。ホストが再送を求めたパケットを、コントローラーが 384 バイト
+  CH32H417）。** 誤りや警告は出ません。ホストが再送を求めたパケットを、コントローラーが 384 バイト
   （ときどき 416 バイト）先から読み直します。既定のバースト中の先読み（USB_CONTROL の DMA_MODE=0）では、
   同じ chain の残り（最大 16 パケット）もずれたまま届きます。測った頻度（32 KB を続けて送り、全語を照合）:
   送信の de-emphasis 6 dB（既定）で約 45 万ブロック（14 GB）に 1 回、3.5 dB で約 47 万ブロックに 24 回です。
@@ -121,7 +121,7 @@ H417 / H416 は USBSS（`CH32RVUsbDcdUsbss.cpp`）で、SuperSpeed のホスト�
   ケーブルやハブの経路でリンクの誤りが増えると、それだけ頻度も上がります。
 - **USBSS にはシステムクロックの速さが要ります。** HSI の 25 MHz のまま動かしていたときは、DMA が
   リンクに追いつかず、EP0 IN の 96 バイト目以降で 32 バイトの塊が重複していました。既定の
-  400 MHz（V3F と HCLK は 100 MHz）では、512 バイトまで正しく返ります（2026-10-21）。
+  400 MHz（V3F と HCLK は 100 MHz）では、512 バイトまで正しく返ります。
 - **手順の出どころ:** EVT の USBSS デモと、TinyUSB PR #3779 の実測による注意点に沿っています。
   ファイル冒頭にまとめてあります。
 
@@ -196,10 +196,7 @@ USB のクロックは系列のドライバが設定するため、必要な発�
 - **WebUSB**: `config.webusbEnabled = true` と `config.webusbUrl` で、Chrome などがデバイスを開けるようになり、つないだ
   ときにそのページを案内します。
 
-X035 の実機で、BOS・MS OS 2.0 の中身（互換 ID 2つ、GUID）・WebUSB の URL をホストから読み出して確かめています
-（tests/instrumented/usb）。Windows での動作はまだ確かめていません。
-
-Windows 11 のふるまい（EspUsbDevice 側で ESP32-S3 を使って実測、2026-09-16）:
+Windows 11 のふるまい:
 
 - 同じ VID:PID・シリアルのまま構成を変えても（1 機能と複合の切り替え、末尾に機能を足す、`MI_nn` の機能を入れ替える）、
   Windows は同じインスタンスのまま、ディスクリプタのとおりにドライバを当て直します。当て直さないのは、一度インストールに
@@ -247,9 +244,8 @@ ch32rv の discovery が書き込み先のポート（`ch32rv-app://<USB シリ�
 CDC）として出します（ch32rv f20aee7）。
 VID:PID ではこのコアのスケッチだと判定できないので、この名前を目印にしています。名前を変えると DFU_DETACH 自体は
 動きますが、このポートには出なくなります。工場出荷のブートローダーにいる間は `ch32rv-isp://<USB の位置>` が出ます。
-Arduino IDE ではこのポートを選んで「書き込み」を押すだけで、USB だけで書き込めます（ch32rv 0.20.0 以降。`isp flash --entry auto`）。
-モニタは同じデバイスの CDC を開きます（CDC が無ければ開けない旨を表示）。X035 で、`ch32rv-app` ポートからの書き込みと、
-従来のプローブ（`oep://`）からの書き込みの両方を確かめています。
+Arduino IDE ではこのポートを選んで「書き込み」を押すだけで、USB だけで書き込めます（`isp flash --entry auto`）。
+モニタは同じデバイスの CDC を開きます（CDC が無ければ開けない旨を表示）。
 
 **工場 ISP と DFU mode は別です。** X035/X033 は DFU_DETACH から工場 ISP へ移り、
 実際の書き込みは WCH の ISP プロトコルを使います。この経路で `dfu-util -D` は使いません。
@@ -274,7 +270,7 @@ H41x の自己書き換えに対応した構成では、DFU_DETACH 後に DFU mo
 
 ## ファームウェア更新（DFU のダウンロード・UF2 のドライブ）
 
-動いているスケッチが USB で新しいイメージを受け取り、自分を置き換えます（2026-11-17 実装、ビルドのみ）。
+動いているスケッチが USB で新しいイメージを受け取り、自分を置き換えます（ビルドのみ）。
 工場 ISP（上の「書き込み」）と違い、スケッチは USB の身元を保ったまま受け取り、壊れたイメージなら何も変えずに動き続けます。
 
 | クラス | ホスト側 | エンドポイント | 例 |
@@ -284,9 +280,9 @@ H41x の自己書き換えに対応した構成では、DFU_DETACH 後に DFU mo
 | [Update](../libraries/Update/) ライブラリ（arduino-esp32 の `Update`） | 何でも（UART、CDC、ベンダーなど、スケッチが運ぶ） | — | [SerialUpdate](../libraries/Update/examples/SerialUpdate/) |
 
 どれも同じコアの部品（`internal/ch32rv_update.h`、`ch32rv_flash.h` の staging と `ch32rv_flash_install()`）で書きます。
-使わないスケッチには何もリンクされません（V003 の例、USB のキーボードの例とも、前とバイト単位で同じイメージ）。
+使わないスケッチには何もリンクされません。
 
-費用（X035、`USBDevice.begin()` だけのスケッチとの差。2026-11-17 測定）: `CH32RVUsbDeviceDfu` は Flash +3.6 KB、
+費用（X035、`USBDevice.begin()` だけのスケッチとの差）: `CH32RVUsbDeviceDfu` は Flash +3.6 KB、
 RAM +1.0 KB（うちコピーの処理 600 B は RAM で動くので両方に数える）と、最初のダウンロードでヒープから
 `transferBytes`（既定 1 KB）。`CH32RVUsbDeviceMscFirmwareDisk` は MSC の RAM ディスクとの差で Flash +5.1 KB、
 RAM +1.0 KB と `storage`。
@@ -379,7 +375,7 @@ python3 uf2conv.py -c -b 0x08000000 -f 0x699B62EC sketch.ino.bin -o sketch.uf2
 
 ### UF2 の family ID
 
-[microsoft/uf2 の一覧](https://github.com/microsoft/uf2/blob/master/utils/uf2families.json)（2026-11-17 に確認）に
+[microsoft/uf2 の一覧](https://github.com/microsoft/uf2/blob/master/utils/uf2families.json)に
 WCH のものは 2 つだけです。載っている系列はその ID を使い、無い系列はこのコアで決めました（一覧の ID と重ならないことを
 確認済み。`ch32rv_flash.h` の `CH32RV_UF2_FAMILY_ID`）。
 
@@ -408,7 +404,7 @@ SET_FEATURE(DEVICE_REMOTE_WAKEUP) で許可したとき（`remoteWakeupEnabled()
 |---|---|
 | USBD（V20x） | CNTR.RESUME |
 | USBFS（X035 / X033） | プルアップを D+ から D- へ 8 ms 移す（EVT の USBFS_Send_Resume） |
-| USBFS（V20x / V30x / L103 / V205 / H41x の OTG_FS の配置）、V103 の USB | UDEV_CTRL の LOW_SPEED を 8 ms 反転する（K 状態。EVT の USBFS_Send_Resume。V103 は同じレジスタで、EVT に例が無い。2026-11-17 に追加、ビルドのみ） |
+| USBFS（V20x / V30x / L103 / V205 / H41x の OTG_FS の配置）、V103 の USB | UDEV_CTRL の LOW_SPEED を 8 ms 反転する（K 状態。EVT の USBFS_Send_Resume。V103 は同じレジスタで、EVT に例が無い。ビルドのみ） |
 | 第 1 世代 USBHS（V30x） | SUSPEND レジスタの DEV_REMOTE_WAKEUP |
 | 第 2 世代 USBHS | WAKE_CTRL |
 | USBSS | U3 からの復帰（LINK_TX_UX_EXIT） |
@@ -422,10 +418,10 @@ SET_FEATURE(DEVICE_REMOTE_WAKEUP) で許可したとき（`remoteWakeupEnabled()
 | 第 2 世代 USBHS | PORT_CTRL の SET_PORT_SUSP | CLR_PORT_SUSP | PORT_CHG の SUSP で、PORT_ST の SUSP が落ちたとき |
 | USBSS | LGO_U3 | LINK_TX_UX_EXIT | U3 から U0 へ（ビルドのみ） |
 
-USBFS は、SOF の再開だけでは RP2040 が起きず、低速の bit や GPIO では K が出ませんでした（V205、2026-11-18）。
+USBFS は、SOF の再開だけでは RP2040 が起きず、低速の bit や GPIO では K が出ません（V205）。
 
 試験は、バスの手順そのもの（suspend・resume・リモートウェイクアップ）なので、PC ではなくピアを相手にします
-（実転送の試験だけを PC 相手にする方針、2026-11-17）。ホストの側は usb-peer-host-power（DUT がホスト、Pico / P4 /
+（実転送の試験だけを PC 相手にします）。ホストの側は usb-peer-host-power（DUT がホスト、Pico / P4 /
 CH32RV がデバイス）。デバイスの側は、サスペンドをかけられるピアが CH32RVUsbHost しかないので、CH32RV どうしの配線を
 待ちます（TODO）。DUT の側のスケッチは tests/sketch_support/usb_power（CDC とリモートウェイクアップの宣言）。
 
@@ -467,7 +463,7 @@ void loop() { }                     // begin() が PPS の契約を保つ
 
 ## 費用（X035、空のスケッチ Flash 744 B / RAM 4 B との差）
 
-2026-10-20 に測った値です。右の列は、移行前（コミット 3ab1761、TinyUSB）の同じスケッチの値です（Flash / RAM）。
+右の列は、TinyUSB を使っていたとき（コミット 3ab1761）の同じスケッチの値です（Flash / RAM）。
 
 | スケッチ | Flash | RAM | TinyUSB の時 |
 |---|---|---|---|

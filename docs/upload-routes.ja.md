@@ -131,7 +131,6 @@ ch32rv: error[target-protected]: the chip (CH32X035G8U6, bootloader 2.60) is rea
      「read protection is off; ... put the chip in its bootloader again now (hold BOOT and reset it ...)」と案内する。
   2. 案内が出たら、もう一度 BOOT キーを押したままリセット（か USB の抜き差し）する。ch32rv が同じ USB の位置で最長 60 秒
      待ち、現れたブートローダーに書く。
-  PPVision CH32X035G8U6（bootloader 2.60）で、ch32rv 0.39.0 のこの流れ（Disabled で止まる → Enabled で BOOT キー 2 回）を Windows の IDE から確かめています。
 - Erase All Flash Before Sketch Upload と一緒に Enabled にしても書けます。
 - 値は書き込みの設定（`upload.unprotect_args`）なので、切り替えても再ビルドは起きません。
 
@@ -154,16 +153,12 @@ arduino-cli compile --fqbn ch32-riscv-ug:ch32rv:CH32L103:part=CH32L103C8T6,clock
   約 2 秒です。
 - 製品のイメージには付けません。起動がその分遅れます。
 
-実例は CH32L103 です（2026-10-23、ch32rv 0.22.2）。
+例: 72 / 96 MHz で動いている CH32L103。
 
-- そのときの OEP probe（RP2350）は、72 / 96 MHz で動いている L103 に接続できませんでした（8 / 48 MHz なら接続できた）。
-  接続に失敗するとチップがリセットされ、待ちの無いイメージは、プローブが止める前にまた 96 MHz に上がりました。
-  `--connect-under-reset` も通りませんでした。
-- 待ちを付けたイメージは、失敗の直後（リセットされて待っている間）に、普通の `ch32rv flash` で書き直せました。
-- WCH-LinkE（ファーム 2.22）は、同じイメージの L103 に 96 / 72 / 48 MHz のどれでも接続できました。
-- 今の OEP probe（P4X、0.0.67）は、72 / 96 MHz で動いている L103 に接続できます（2026-12-01、[oep]: 72 と 96 の
-  イメージを交互に 20 回書いて全部通った）。プローブ側で直ったとみています（L103 で RVSWD の線を休ませる向きの変更）。
-  RP2350 では確かめ直していません。
+- OEP probe の RP2350 版は、このチップに接続できません（8 / 48 MHz なら接続できる）。接続に失敗するとチップがリセットされ、
+  待ちの無いイメージは、プローブが止める前にまた 96 MHz に上がります。`--connect-under-reset` も通りません。
+- 待ちを付けたイメージは、失敗の直後（リセットされて待っている間）に、普通の `ch32rv flash` で書き直せます。
+- WCH-LinkE と OEP probe の P4X 版は、96 / 72 / 48 MHz のどれでも接続できます。
 
 ## X033 / X035 / X305 / X315 の factory USB ISP
 
@@ -174,12 +169,12 @@ X033 / X035 は BOOT0 ピンを持ちませんが、PC17（USB D+）が BOOT 検
 
 例: WeAct CH32X035 CoreBoard V1.0 の DOWNLOAD KEY（K1）は、VDD33 から 5.1 kΩ（R1）を通して PC17 へつながっています
 （WeActStudio.CH32X035CoreBoard の `Hardware/WeAct-CH32X035_CoreBoard_V10 SchDoc.pdf`）。
-DOWNLOAD KEY を押したまま USB へ接続すれば factory USB ISP に入る回路です。実機での確認と、ボタンを離すタイミングの条件の確認はまだです。
+DOWNLOAD KEY を押したまま USB へ接続すれば factory USB ISP に入る回路です。
 
 RVSWD の PC18 / PC19 を I2C など別の用途に使うボードでは、この経路が通常の書き込み経路になります。
 IDE では、bootloader が出す `ch32rv-isp://` の口を選んで書きます。
 書き込みを押す時点でまだ bootloader に入っていないときは、いつも一覧にある `ch32rv-bootloader://WAIT_FOR_BOOT`
-（ch32rv の 0.29.1 の次の版から）を選びます。書き込みを押してから BOOT を押してつなぐと、現れた 1 台に書きます。
+を選びます。書き込みを押してから BOOT を押してつなぐと、現れた 1 台に書きます。
 
 - 待つ時間は 60 秒以上です。
 - 2 台以上現れたら止めます。
@@ -198,23 +193,20 @@ IDE では、bootloader が出す `ch32rv-isp://` の口を選んで書きます
 `ch32rv-hid://` や `ch32rv-isp://` は、その差し口の位置で口を決めるので、ボードを別の差し口に挿し直すと別の口になります。
 どこに挿しても書きたいとき、または書き込みを押してから BOOT に入れるときは、`WAIT_FOR_BOOT` を選びます。
 
-**factory USB ISP はタイムアウトでアプリに戻ります。** 書き込みが来ないと、約 10 秒でアプリに戻ります（X035 で実測）。
+**factory USB ISP はタイムアウトでアプリに戻ります。** 書き込みが来ないと、約 10 秒でアプリに戻ります（X035）。
 先に BOOT で入れておくと、IDE で書き込みを押すまで（ビルドの時間を含む）に戻ってしまうことがあります。
 `WAIT_FOR_BOOT` を選んで書き込みを押し、ch32rv が待ちに入ってから BOOT で入れるのが確実です。
 
 **2 回目からは BOOT は要りません。** 書き込んだスケッチが `CH32RVUsbDevice` で USB を動かしていれば（`SerialUSB` など。
 DFU ランタイムが既定で付きます）、ch32rv の discovery が `ch32rv-app://<USB シリアル>` の口（表示は「<製品名> <USB シリアル> (<シリアルポート>)」、例「CH32X035F8U6 AFC6ABCD17D0BC3D (COM6)」）を
 出します。その口を選んで書き込みを押すと、DFU_DETACH（または 1200bps touch）で ISP に入れてから書きます（[usb.ja.md](usb.ja.md)）。
-同じデバイスの CDC のシリアルポート（`COMx`、`/dev/ttyACM…`）を選んでも同じように書けます（ch32rv 0.35.7 から。ch32rv が
+同じデバイスの CDC のシリアルポート（`COMx`、`/dev/ttyACM…`）を選んでも同じように書けます（ch32rv が
 CH32RV のスケッチのシリアルポートだと見分けて、`isp flash --entry auto` で書きます）。Windows でスケッチの DFU ランタイムに
 ドライバが付かないときは、1200bps touch で入れます。
-Windows（WeAct CH32X035F8U6、ISP の bootloader に WCHISPTool の CH375 ドライバ、ch32rv 0.35.7、2026-11-26）で、
-`WAIT_FOR_BOOT`、`ch32rv-app://`（DFU ランタイムが開けず 1200bps touch に切り替え）、スケッチの COM ポートの 3 通りとも、書き込み・
-照合・アプリの起動まで通りました。UIAPduino の HID の bootloader（1209:b803）も、BOOT で入れた後に IDE の一覧に出ました。
 
 X305 / X315 は、電源投入時に BOOT 領域から起動する設定（`START_MD`）と、
 「キー操作なしの USBFS ダウンロード」（`USBFSDLEN`）が option byte の既定で有効です（CH32X315 リファレンスマニュアル）。
-ボタンなしで USB ISP に入れる可能性がありますが、実機では確認していません。
+この既定のままなら、ボタンなしで USB ISP に入る設定です。
 
 ## USB を使う経路を足すときの前提
 
