@@ -41,7 +41,7 @@ factory bootloader's protocol (1209:b803, HID report 0xaa, the same descriptors 
   the IDE uploads to a running sketch without RESET.
 
 Anything else (power-on, the probe's reset, a watchdog) starts the application at once. Once the host has talked to
-it, it stays until the upload ends; with no host it leaves after about 5 s.
+it, it stays until the upload ends; with no host it leaves after about 0.5 s.
 
 ## Writing it
 
