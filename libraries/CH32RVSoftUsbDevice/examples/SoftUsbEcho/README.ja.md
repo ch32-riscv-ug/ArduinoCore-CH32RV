@@ -6,7 +6,7 @@ host が SerialSoftUSB に送ったものが、そのまま返ります。UIAPdu
 
 1. スケッチを書き込む（板のいつもの経路: HID のブートローダーか、SWIO のデバッグプローブ）。出荷時のブートローダーでは、
    RESET を押したまま USB をつないで入れます。ブートローダーを softreboot に更新しておくと（例の
-   [SoftUsbBootloader](../SoftUsbBootloader/README.ja.md) で `image_uiapduino_softreboot`）、
+   [UIAPduinoProMicroBootloader](../../../CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.ja.md)）、
    このスケッチが動いている間は、下の `ch32rv-hid://` の port のまま RESET なしで次のスケッチを書けます。
 2. 板は USB に `1209:0001`「CH32V003F4U6」（製造者 ch32-riscv-ug）として現れる。名前と ID は `SoftUsbDevice.begin(config)` の `CH32RVSoftUsbDeviceConfig` で変えられる。ドライバーの要らない HID です。
 3. IDE の port に `ch32rv-hid://<USB の位置>`「HID serial」が出るので、そこでシリアルモニターを開いて文字を送る。

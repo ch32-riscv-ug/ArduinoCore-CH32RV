@@ -55,7 +55,7 @@ sketch that does not drive the USB runs, every image is entered by hand ("Enteri
 
 | How | When | Steps |
 |---|---|---|
-| Upload the example [SoftUsbBootloader](../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md) over USB | an image is in already | choose the image with `IMAGE` and upload; the sketch rewrites the BOOT area from the chip and keeps the one it replaces |
+| Upload the board's example over USB | an image is in already | the board folder's `<board>Bootloader` under 08.Boards ([UIAPduinoProMicroBootloader](../libraries/CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.md), [WeActCH32V003F4U6Bootloader](../libraries/CH32RV/examples/08.Boards/WeActCH32V003F4U6/WeActCH32V003F4U6Bootloader/README.md), [WeActCH32V006F8U6Bootloader](../libraries/CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Bootloader/README.md)); the sketch rewrites the BOOT area from the chip and keeps the one it replaces. A board with other wiring: the library's example [SoftUsbBootloader](../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md), naming the image with `IMAGE` |
 | Upload the same example with a debug probe | the first time, or a broken BOOT area | wire a WCH-LinkE or an OEP probe to SWIO (PD1), GND and 3.3 V, pick it in Tools > Programmer, upload |
 | Tools > Burn Bootloader | the UIAPduino board | writes softreboot with a debug probe |
 | `ch32rv flash <image> --format bin --at <BOOT area>` | from the command line | the BOOT area: V003 0x1FFFF000 (1920 B), V006 0x1FFF0000 (3328 B) |

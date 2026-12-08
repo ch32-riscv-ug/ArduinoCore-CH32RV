@@ -106,16 +106,44 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 
 ### 08.Boards（特定のボード）
 
+板ごとのフォルダーに、その板の例をまとめています。
+
+#### ppvision CH32X035（`08.Boards/PPVisionCH32X035`）
+
 | 例 | 学ぶこと |
 |---|---|
-| [WeActCH32X035](08.Boards/WeActCH32X035/README.ja.md) | WeAct CH32X035 Core Board のいちばん小さい出発点です。LED を点滅させ、USB-C の USB シリアルへ出します（USB だけで書き込みと出力）。 |
-| [WeActCH32X035Peripherals](08.Boards/WeActCH32X035Peripherals/README.ja.md) | 同じ基板で USB・PD・UART 2 本・SPI・ADC・PWM をまとめて使います。 |
-| [WeActCH32X035OledSH1106](08.Boards/WeActCH32X035OledSH1106/README.ja.md) | WeAct CH32X035 の PC18 / PC19 に SH1106 の OLED をつなぎ、U8g2 で描きます（デバッグの端子を手放し、書き込みは USB）。 |
-| [WeActCH32X035OledSH1106TinyGFX](08.Boards/WeActCH32X035OledSH1106TinyGFX/README.ja.md) | 同じ SH1106 の OLED を TinyGFX で描きます（画面全体のバッファで、変わったページだけを送る）。 |
-| [WeActCH32V00xCoreBoard](08.Boards/WeActCH32V00xCoreBoard/README.ja.md) | WeAct CH32V00x CoreBoard（CH32V006F8U6 / CH32V003F4U6）のいちばん小さい出発点です。LED を点滅させ、USB-C のソフトウェアの USB へ出します（ブートローダーを入れた後は USB だけで書き込みと出力）。 |
-| [PPVisionCH32X035](08.Boards/PPVisionCH32X035/README.ja.md) | ppvision の CH32X035 の基板です。160×80 の ST7735 の液晶を Adafruit のライブラリで描き、ボタン 2 つと LED 4 つを使います（端子は基板のサンプルのソースから）。 |
-| [PPVisionCH32X035TinyGFX](08.Boards/PPVisionCH32X035TinyGFX/README.ja.md) | 同じ基板の液晶を TinyGFX で描きます（ボタンと LED は同じ）。 |
-| [UIAPduinoProMicro](08.Boards/UIAPduinoProMicro/README.ja.md) | UIAPduino Pro Micro の LED を、印刷の番号で点滅させます（USB だけで動く）。端子の対応と、Serial を見るための配線も説明します。 |
+| [PPVisionCH32X035Basic](08.Boards/PPVisionCH32X035/PPVisionCH32X035Basic/README.ja.md) | ppvision の CH32X035 の基板です。160×80 の ST7735 の液晶を Adafruit のライブラリで描き、ボタン 2 つと LED 4 つを使います（端子は基板のサンプルのソースから）。 |
+| [PPVisionCH32X035TinyGFX](08.Boards/PPVisionCH32X035/PPVisionCH32X035TinyGFX/README.ja.md) | 同じ基板の液晶を TinyGFX で描きます（ボタンと LED は同じ）。 |
+
+#### UIAPduino Pro Micro CH32V003 V1.4（`08.Boards/UIAPduinoProMicro`）
+
+| 例 | 学ぶこと |
+|---|---|
+| [UIAPduinoProMicroBasic](08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBasic/README.ja.md) | UIAPduino Pro Micro の LED を、印刷の番号で点滅させます（USB だけで動く）。端子の対応と、Serial を見るための配線も説明します。 |
+| [UIAPduinoProMicroBootloader](08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.ja.md) | ブートローダーを softreboot に入れ替え、IDE から RESET なしで書けるようにします。 |
+
+#### WeAct CH32V003F4U6 CoreBoard（`08.Boards/WeActCH32V003F4U6`）
+
+| 例 | 学ぶこと |
+|---|---|
+| [WeActCH32V003F4U6Basic](08.Boards/WeActCH32V003F4U6/WeActCH32V003F4U6Basic/README.ja.md) | WeAct CH32V003F4U6 CoreBoard のいちばん小さい出発点です。LED を点滅させ、USB-C のソフトウェアの USB へ出します。 |
+| [WeActCH32V003F4U6Bootloader](08.Boards/WeActCH32V003F4U6/WeActCH32V003F4U6Bootloader/README.ja.md) | rv003usb のブートローダーを入れ、USB だけで書き込めるようにします（初めはデバッグプローブで書く）。 |
+
+#### WeAct CH32V006F8U6 CoreBoard（`08.Boards/WeActCH32V006F8U6`）
+
+| 例 | 学ぶこと |
+|---|---|
+| [WeActCH32V006F8U6Basic](08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.ja.md) | WeAct CH32V006F8U6 CoreBoard のいちばん小さい出発点です。LED を点滅させ、USB-C のソフトウェアの USB へ出します。 |
+| [WeActCH32V006F8U6Bootloader](08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Bootloader/README.ja.md) | rv003usb のブートローダー（LED が PC4）を入れ、USB だけで書き込めるようにします（初めはデバッグプローブで書く）。 |
+
+#### WeAct CH32X035 Core Board（`08.Boards/WeActCH32X035`）
+
+| 例 | 学ぶこと |
+|---|---|
+| [WeActCH32X035Basic](08.Boards/WeActCH32X035/WeActCH32X035Basic/README.ja.md) | WeAct CH32X035 Core Board のいちばん小さい出発点です。LED を点滅させ、USB-C の USB シリアルへ出します（USB だけで書き込みと出力）。 |
+| [WeActCH32X035Peripherals](08.Boards/WeActCH32X035/WeActCH32X035Peripherals/README.ja.md) | 同じ基板で USB・PD・UART 2 本・SPI・ADC・PWM をまとめて使います。 |
+| [WeActCH32X035OledSH1106](08.Boards/WeActCH32X035/WeActCH32X035OledSH1106/README.ja.md) | WeAct CH32X035 の PC18 / PC19 に SH1106 の OLED をつなぎ、U8g2 で描きます（デバッグの端子を手放し、書き込みは USB）。 |
+| [WeActCH32X035OledSH1106TinyGFX](08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.ja.md) | 同じ SH1106 の OLED を TinyGFX で描きます（画面全体のバッファで、変わったページだけを送る）。 |
 
 一つずつ動作を確認してから組み合わせます。`delay()` で待つ例や、見せるためにログを多く出す例は、
 多数の機能を同時に動かす最終形ではありません。[スケッチの組み立て方](../../../docs/sketch-guide.ja.md) で

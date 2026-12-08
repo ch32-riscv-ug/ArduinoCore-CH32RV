@@ -5,7 +5,7 @@
 Rewrite a software-USB board's HID bootloader (its BOOT area) from the chip itself. On a board with a USB bootloader
 in place it swaps it from the board alone, with no debug probe; the first time, upload this sketch with a debug probe.
 It writes the images of [bootloaders/uiapduino](../../../../bootloaders/uiapduino/README.md) and
-[bootloaders/rv003usb](../../../../bootloaders/rv003usb/README.md); a build carries its chip's only. How the images differ and which to choose: [USB bootloaders](../../../../bootloaders/README.md).
+[bootloaders/rv003usb](../../../../bootloaders/rv003usb/README.md); a build carries its chip's only. The UIAPduino and the WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoards have the same sketch with their image chosen in their folders under CH32RV's 08.Boards examples (`<board>Bootloader`). How the images differ and which to choose: [USB bootloaders](../../../../bootloaders/README.md).
 
 | `IMAGE` | Chip | What |
 |---|---|---|

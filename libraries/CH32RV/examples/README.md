@@ -100,18 +100,46 @@ Blink needs the actual board LED assigned to `LED_BUILTIN`. Use a product-board 
 | [DualCoreV3F](07.Chips/CH32H417/DualCoreV3F/README.md) | CH32H417: run `setup1()` / `loop1()` on the V3F while the sketch runs on the V5F. |
 | [DualCoreMessages](07.Chips/CH32H417/DualCoreMessages/README.md) | CH32H417: the V5F and the V3F talk through messages (IPC) and a hardware semaphore (HSEM). |
 
-### 08.Boards (one board)
+### 08.Boards (specific boards)
+
+Each board's folder holds its examples.
+
+#### ppvision CH32X035 (`08.Boards/PPVisionCH32X035`)
 
 | Example | What it teaches |
 |---|---|
-| [WeActCH32X035](08.Boards/WeActCH32X035/README.md) | The smallest start for the WeAct CH32X035 Core Board: blink the LED and print on its USB-C serial port (USB alone uploads and shows it). |
-| [WeActCH32X035Peripherals](08.Boards/WeActCH32X035Peripherals/README.md) | USB, PD, two UARTs, SPI, ADC and PWM together on the same board. |
-| [WeActCH32X035OledSH1106](08.Boards/WeActCH32X035OledSH1106/README.md) | An SH1106 OLED on the WeAct CH32X035's PC18 / PC19, drawn with U8g2 (the debug pads released, uploads over USB). |
-| [WeActCH32X035OledSH1106TinyGFX](08.Boards/WeActCH32X035OledSH1106TinyGFX/README.md) | The same SH1106 OLED drawn with TinyGFX (a whole-screen buffer; only the pages that changed are sent). |
-| [WeActCH32V00xCoreBoard](08.Boards/WeActCH32V00xCoreBoard/README.md) | The smallest start for the WeAct CH32V00x CoreBoard (CH32V006F8U6 / CH32V003F4U6): blink the LED and print on its USB-C software USB (with the bootloader in, USB alone uploads and shows it). |
-| [PPVisionCH32X035](08.Boards/PPVisionCH32X035/README.md) | ppvision's CH32X035 board: its 160x80 ST7735 LCD with Adafruit's library, two buttons and four LEDs (pins read from the board's sample sources). |
-| [PPVisionCH32X035TinyGFX](08.Boards/PPVisionCH32X035TinyGFX/README.md) | The same board's LCD drawn with TinyGFX (the same buttons and LEDs). |
-| [UIAPduinoProMicro](08.Boards/UIAPduinoProMicro/README.md) | Blink the UIAPduino Pro Micro's LED by its printed number (USB alone); the README maps the pins and says how to see Serial. |
+| [PPVisionCH32X035Basic](08.Boards/PPVisionCH32X035/PPVisionCH32X035Basic/README.md) | ppvision's CH32X035 board: its 160x80 ST7735 LCD with Adafruit's library, two buttons and four LEDs (pins read from the board's sample sources). |
+| [PPVisionCH32X035TinyGFX](08.Boards/PPVisionCH32X035/PPVisionCH32X035TinyGFX/README.md) | The same board's LCD drawn with TinyGFX (the same buttons and LEDs). |
+
+#### UIAPduino Pro Micro CH32V003 V1.4 (`08.Boards/UIAPduinoProMicro`)
+
+| Example | What it teaches |
+|---|---|
+| [UIAPduinoProMicroBasic](08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBasic/README.md) | Blink the UIAPduino Pro Micro's LED by its printed number (USB alone); the README maps the pins and says how to see Serial. |
+| [UIAPduinoProMicroBootloader](08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.md) | Swap the bootloader for softreboot, so the IDE uploads with no RESET. |
+
+#### WeAct CH32V003F4U6 CoreBoard (`08.Boards/WeActCH32V003F4U6`)
+
+| Example | What it teaches |
+|---|---|
+| [WeActCH32V003F4U6Basic](08.Boards/WeActCH32V003F4U6/WeActCH32V003F4U6Basic/README.md) | The smallest start for the WeAct CH32V003F4U6 CoreBoard: blink the LED and print on its USB-C software USB. |
+| [WeActCH32V003F4U6Bootloader](08.Boards/WeActCH32V003F4U6/WeActCH32V003F4U6Bootloader/README.md) | Put rv003usb's bootloader in, so the board uploads over USB alone (the first time with a debug probe). |
+
+#### WeAct CH32V006F8U6 CoreBoard (`08.Boards/WeActCH32V006F8U6`)
+
+| Example | What it teaches |
+|---|---|
+| [WeActCH32V006F8U6Basic](08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.md) | The smallest start for the WeAct CH32V006F8U6 CoreBoard: blink the LED and print on its USB-C software USB. |
+| [WeActCH32V006F8U6Bootloader](08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Bootloader/README.md) | Put rv003usb's bootloader (LED on PC4) in, so the board uploads over USB alone (the first time with a debug probe). |
+
+#### WeAct CH32X035 Core Board (`08.Boards/WeActCH32X035`)
+
+| Example | What it teaches |
+|---|---|
+| [WeActCH32X035Basic](08.Boards/WeActCH32X035/WeActCH32X035Basic/README.md) | The smallest start for the WeAct CH32X035 Core Board: blink the LED and print on its USB-C serial port (USB alone uploads and shows it). |
+| [WeActCH32X035Peripherals](08.Boards/WeActCH32X035/WeActCH32X035Peripherals/README.md) | USB, PD, two UARTs, SPI, ADC and PWM together on the same board. |
+| [WeActCH32X035OledSH1106](08.Boards/WeActCH32X035/WeActCH32X035OledSH1106/README.md) | An SH1106 OLED on the WeAct CH32X035's PC18 / PC19, drawn with U8g2 (the debug pads released, uploads over USB). |
+| [WeActCH32X035OledSH1106TinyGFX](08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.md) | The same SH1106 OLED drawn with TinyGFX (a whole-screen buffer; only the pages that changed are sent). |
 
 Verify examples separately before combining them. Examples that wait in `delay()` and extensive demonstration logging are not intended as the final structure for many concurrent features. Continue with the [sketch composition guide (Japanese)](../../../docs/sketch-guide.ja.md) for time management, ISR data transfer and callback handling.
 

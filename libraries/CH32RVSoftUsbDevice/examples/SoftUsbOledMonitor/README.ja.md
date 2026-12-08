@@ -31,7 +31,7 @@ OLED の SDA と SCL は、板の I2C の端子（`Wire` の既定）へつな�
 
 1. 書き込む。最初は板の HID のブートローダーで（IDE の port は `ch32rv-bootloader://WAIT_FOR_BOOT` を選んで書き込みを押し、RESET を押したまま USB をつないで、すぐ離す）。
    RESET なしで書くには、ブートローダーをアプリの頼みで留まるものに更新します（例の
-   [SoftUsbBootloader](../SoftUsbBootloader/README.ja.md) で `image_uiapduino_softreboot`。
+   [UIAPduinoProMicroBootloader](../../../CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.ja.md)。
    [bootloaders/uiapduino](../../../../bootloaders/uiapduino/README.ja.md)）。更新すると、2 回目からは下の port のまま RESET なしで書けます。
 2. 板は USB に HID シリアル（`1209:0001`）として現れ、IDE の port に `ch32rv-hid://<USB の位置>`「HID serial」が出ます。
 3. その port でシリアルモニターを開き、行を送る。PC から直接なら `ch32rv monitor --source hid`。

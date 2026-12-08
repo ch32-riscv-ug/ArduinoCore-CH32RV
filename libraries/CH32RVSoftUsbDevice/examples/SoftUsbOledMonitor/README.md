@@ -32,7 +32,7 @@ Most modules carry pull-ups on SDA and SCL (4.7-10 kOhm); without them, add them
 1. Upload. The first time through the board's HID bootloader (in the IDE pick the port `ch32rv-bootloader://WAIT_FOR_BOOT`
    and press Upload, then plug the USB in with RESET held and let go at once). Uploading with no RESET needs the bootloader
    updated to one that stays on the application's request (the example
-   [SoftUsbBootloader](../SoftUsbBootloader/README.md) with `image_uiapduino_softreboot`;
+   [UIAPduinoProMicroBootloader](../../../CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.md);
    [bootloaders/uiapduino](../../../../bootloaders/uiapduino/README.md)); then later uploads go through the port below with no RESET.
 2. The board shows up as a HID serial (`1209:0001`), and the IDE lists the port `ch32rv-hid://<USB position>`, "HID serial".
 3. Open the Serial Monitor on that port and send lines. From a terminal: `ch32rv monitor --source hid`.

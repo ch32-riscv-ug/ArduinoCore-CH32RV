@@ -42,7 +42,7 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
   [rv003usb のブートローダー](../../bootloaders/rv003usb/README.ja.md) と同じです。build_opt.h の `CH32RV_SOFTUSB_DEFAULT_DP` /
   `_DM` / `_DPU` で変えられます。PD3 などが無い package では、`setPins()` を先に呼びます。
 - host との通信が動く板: UIAPduino（V003、PD3 / PD4、D- のプルアップは固定）と WeAct CH32V006F8U6 CoreBoard（V006、既定の端子。
-  [WeActCH32V00xCoreBoard](../CH32RV/examples/08.Boards/WeActCH32V00xCoreBoard/README.ja.md)）。M007・V002・V004・V005・V007 は
+  [WeActCH32V006F8U6Basic](../CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.ja.md)）。M007・V002・V004・V005・V007 は
   ビルドのみ（V006 と同じ受信・送信の処理）。
 - EXTI の 7..0 のベクタを SerialSoftUSB が持ちます。同じベクタのほかの端子の `attachInterrupt()` は、USB の割り込みの終わりに
   コアの配りへ渡すので使えます（USB の処理の分だけ遅れます）。

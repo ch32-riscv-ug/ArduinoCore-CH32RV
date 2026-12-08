@@ -51,7 +51,7 @@ SerialSoftUSB、キーボードなど）が動いているときに効きます�
 
 | 方法 | いつ | 手順 |
 |---|---|---|
-| 例 [SoftUsbBootloader](../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.ja.md) を USB で書く | どれかの像がもう入っている | 入れたい像を `IMAGE` で選んで書き込む。スケッチが石の上で BOOT 領域を書き換え、前の像を控える |
+| 板の例を USB で書く | どれかの像がもう入っている | 08.Boards の板のフォルダーの `<板>Bootloader`（[UIAPduinoProMicroBootloader](../libraries/CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.ja.md)、[WeActCH32V003F4U6Bootloader](../libraries/CH32RV/examples/08.Boards/WeActCH32V003F4U6/WeActCH32V003F4U6Bootloader/README.ja.md)、[WeActCH32V006F8U6Bootloader](../libraries/CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Bootloader/README.ja.md)）を書き込む。スケッチが石の上で BOOT 領域を書き換え、前の像を控える。ほかの配線の板は、ライブラリの例 [SoftUsbBootloader](../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.ja.md) で像を `IMAGE` に名指しする |
 | 同じ例をデバッグプローブで書く | 初めて入れる、BOOT 領域が壊れた | WCH-LinkE・OEP のプローブを SWIO（PD1）・GND・3.3 V につなぎ、ツール > 書き込み装置でプローブを選んで書き込む |
 | ツール > ブートローダを書き込む | UIAPduino のボード | デバッグプローブで softreboot を書く |
 | `ch32rv flash <像> --format bin --at <BOOT 領域>` | コマンドで書く | BOOT 領域は V003 が 0x1FFFF000（1920 B）、V006 が 0x1FFF0000（3328 B） |

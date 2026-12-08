@@ -1,13 +1,16 @@
-"""Writes libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/images.h from the HID bootloaders the example swaps:
-the UIAPduino's three (bootloaders/uiapduino) and rv003usb's (bootloaders/rv003usb). Each is the BOOT area's bytes as
-words, padded with 0xFF, with its CRC-32, under the series it is for, so a build carries its own chip's only.
---check compares instead."""
+"""Writes images.h for the examples that write a HID bootloader into the BOOT area (CH32RVSoftUsbDevice's
+SoftUsbBootloader and the boards' own under CH32RV's 08.Boards), from the UIAPduino's three (bootloaders/uiapduino) and
+rv003usb's (bootloaders/rv003usb). Each is the BOOT area's bytes as words, padded with 0xFF, with its CRC-32, under the
+series it is for, so a build carries its own chip's only, and of those only the image it names. Every example gets the
+same file. --check compares instead."""
 import pathlib
 import sys
 import zlib
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-OUT = REPO / "libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/images.h"
+OUTS = [REPO / "libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/images.h"] + [
+    REPO / "libraries/CH32RV/examples/08.Boards" / board / f"{board}Bootloader" / "images.h"
+    for board in ("UIAPduinoProMicro", "WeActCH32V003F4U6", "WeActCH32V006F8U6")]
 # (series guard, BOOT area bytes, ((name, file under bootloaders/), ...))
 SERIES = (
     ("defined(CH32RV_SERIES_CH32V003)", 1920, (
@@ -49,6 +52,8 @@ def render() -> str:
 if __name__ == "__main__":
     text = render()
     if "--check" in sys.argv:
-        sys.exit(0 if OUT.exists() and OUT.read_text() == text else "images.h differs from the bootloaders: regenerate it")
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(text)
+        stale = [str(o.relative_to(REPO)) for o in OUTS if not o.exists() or o.read_text() != text]
+        sys.exit(f"differs from the bootloaders, regenerate: {', '.join(stale)}" if stale else 0)
+    for out in OUTS:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text)

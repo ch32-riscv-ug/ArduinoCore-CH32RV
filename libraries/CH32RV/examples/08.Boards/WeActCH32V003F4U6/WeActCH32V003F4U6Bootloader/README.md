@@ -1,0 +1,34 @@
+# WeActCH32V003F4U6Bootloader
+
+[日本語](README.ja.md)
+
+Puts the USB bootloader into the WeAct CH32V003F4U6 CoreBoard's BOOT area, or swaps it, from the chip itself. It writes rv003usb's own V003 one (`bootloaders/rv003usb/rv003usb-v003-7f78d7b5.bin`).
+It stays about 5 s after any reset (a sketch running the software USB asking for it too). Every power-on starts the sketch about 5 s late.
+
+## Hardware and connections
+
+The WeAct CH32V003F4U6 CoreBoard and a USB cable. Select the board Generic CH32V003, Part Number CH32V003F4U6. The first time, wire a debug probe (WCH-LinkE, an OEP probe) to SWIO (PD1), GND and 3.3 V, pick it in Tools > Programmer and upload. With a USB bootloader in, uploading over USB swaps it too.
+
+## Steps and expected results
+
+1. Upload it. At start it does nothing if the BOOT area already holds this image. Otherwise it keeps the current one at
+   the end of flash (outside the uploaded image; only when nothing is kept yet), writes this image and reads it back,
+   in about a second.
+2. The LED: a few short blinks, then off - swapped; fast blinking - not written or failed, the reason on `SerialSoftUSB`
+   (the IDE's `ch32rv-hid://` port), with the CRC-32 of this image and of the BOOT area before and after, every 2 s.
+3. Then upload your own sketch.
+
+To write another image, change `#define IMAGE` in the sketch. For this board: none (the UIAPduino's images are for another wiring). `IMAGE_BACKUP` puts
+back the one kept first.
+
+## Notes
+
+- Power lost while it writes leaves the BOOT area broken and no USB upload: upload this sketch again with a debug probe.
+- It leaves the option bytes alone. How the images differ, and the option bytes: [USB bootloaders](../../../../../../bootloaders/README.md).
+- It works as the library's example [SoftUsbBootloader](../../../../../CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md);
+  `images.h` is made by `tools/generate/softusb_bootloader_images.py` (do not edit it).
+
+## Related
+
+- [The sketch](WeActCH32V003F4U6Bootloader.ino)
+- [Basic examples: setup and list](../../../README.md)
