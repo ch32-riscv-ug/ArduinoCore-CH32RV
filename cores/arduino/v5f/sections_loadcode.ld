@@ -169,6 +169,8 @@ SECTIONS
     } >FLASH
 }
 
+ASSERT(_ch32rv_image_end <= _ch32rv_store_start,
+       "the sketch and its CH32RV_FLASH_STORE do not fit in this part's flash: choose a part with more flash, or keep less")
 ASSERT(_start == ORIGIN(FLASH), "_start must be at the reset address")
 ASSERT(_image_vma == ORIGIN(RAM), "the vector table must start the RAM image")
 ASSERT(_ebss <= _susrstack, "DTCM: .data, .bss and the stack do not fit")

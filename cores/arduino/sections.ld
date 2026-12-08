@@ -186,5 +186,7 @@ SECTIONS
 
 ASSERT(_data_lma - _highcode_lma == _data_vma - _highcode_vma_start,
        "crt0 copies .highcode and .data in one loop: they must sit alike in flash and RAM")
+ASSERT(_ch32rv_image_end <= _ch32rv_store_start,
+       "the sketch and its CH32RV_FLASH_STORE do not fit in this part's flash: choose a part with more flash, or keep less")
 ASSERT(_vector_base == 0,
        "the interrupt vector table must start at the reset address")
