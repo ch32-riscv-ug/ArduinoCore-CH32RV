@@ -3,25 +3,22 @@
 // ja: WeAct CH32V003F4U6 CoreBoardのいちばん小さい出発点。LEDを点滅させ、USB-Cの口へ出力する。次の書き込みもその口で受ける。
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
-/* board: CH32V003:part=CH32V003F4U6 */
+/* board: WEACT_V003F4U6 */
 
 #include <SerialSoftUSB.h>
 
-// en: The board's LED1 (through 10 kohm to GND: High lights it).
-// ja: 基板のLED1（10 kΩでGNDへ。Highで点灯）。
-static const int LED_PIN = PC4;
+#ifndef LED_BUILTIN
+#error "Pick the WeAct CH32V003F4U6 CoreBoard: it names its LED (LED_BUILTIN)"
+#endif
 
 void setup()
 {
-    pinMode(LED_PIN, OUTPUT);
+    pinMode(LED_BUILTIN, OUTPUT);
 
-    // en: The USB-C port: software USB on D+ PD3, D- PD4, D-'s pull-up from PD5 - the library's default pins, the
-    // en: wiring of the board and of its rv003usb bootloader. SerialSoftUSB takes the IDE's request for the bootloader
-    // en: (CMD 'B'), so the next upload goes over this port with no button.
-    // ja: USB-Cの口: ソフトウェアのUSB。D+ PD3、D- PD4、D-のプルアップをPD5から - ライブラリの既定の端子で、基板と
-    // ja: rv003usbのブートローダーの配線。SerialSoftUSBがIDEの頼み（CMD 'B'）でブートローダーに入るので、次の
-    // ja: 書き込みはボタンなしでこの口から。
-    SerialSoftUSB.setPins(PD3, PD4, PD5);
+    // en: The USB-C port: software USB on the board's D+ PD3, D- PD4 and D-'s pull-up PD5. SerialSoftUSB takes the IDE's
+    // en: request for the bootloader (CMD 'B'), so the next upload goes over this port with no button.
+    // ja: USB-Cの口: ソフトウェアのUSB（基板のD+ PD3、D- PD4、D-のプルアップPD5）。SerialSoftUSBがIDEの頼み（CMD 'B'）で
+    // ja: ブートローダーに入るので、次の書き込みはボタンなしでこの口から。
     SerialSoftUSB.begin();
 }
 
@@ -31,9 +28,9 @@ void loop()
     // en: Two short flashes, then a pause: a pattern no other sketch on the board shows by accident.
     // ja: 短く2回光ってから休む。ほかのスケッチがたまたま出す光り方と区別できる。
     for (int i = 0; i < 2; i++) {
-        digitalWrite(LED_PIN, HIGH);
+        digitalWrite(LED_BUILTIN, HIGH);
         delay(100);
-        digitalWrite(LED_PIN, LOW);
+        digitalWrite(LED_BUILTIN, LOW);
         delay(150);
     }
     delay(500);

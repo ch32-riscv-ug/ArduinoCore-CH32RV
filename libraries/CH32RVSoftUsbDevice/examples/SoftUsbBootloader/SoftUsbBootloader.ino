@@ -22,8 +22,8 @@
 
 #include "images.h"
 
-// en: The image to write. By default the UIAPduino's own (softreboot) on the UIAPduino board, rv003usb's own for the
-// en: chip elsewhere (its wiring: CH32RVSoftUsbDevice's default pins); to pick another, define IMAGE here. The chip's
+// en: The image to write. By default the UIAPduino's own (softreboot) on the UIAPduino board, the LED-on-PC4 one on the
+// en: WeAct CH32V006F8U6 CoreBoard, rv003usb's own for the chip elsewhere (its wiring: CH32RVSoftUsbDevice's default pins); to pick another, define IMAGE here. The chip's
 // en: images (images.h):
 // en:   CH32V003: image_uiapduino_softreboot (this core's: UIAP's V1.41, also stays when the application asks),
 // en:             image_uiapduino_factory (UIAP's V1.41 as shipped: only after a RESET-pin reset),
@@ -33,7 +33,7 @@
 // en:   CH32V006: image_rv003usb_v006 (rv003usb's own: PD7 held low at a reset, or the application's request; its LED
 // en:             on PC0), image_rv003usb_v006_led_pc4 (the same, LED on PC4: the WeAct CH32V006F8U6 CoreBoard's).
 // en: IMAGE_BACKUP: the kept one.
-// ja: 書く像。既定はUIAPduinoのボードではUIAPduinoのもの（softreboot）、ほかでは石のrv003usbそのまま（その配線は
+// ja: 書く像。既定はUIAPduinoのボードではUIAPduinoのもの（softreboot）、WeAct CH32V006F8U6 CoreBoardではLEDがPC4のもの、ほかでは石のrv003usbそのまま（その配線は
 // ja: CH32RVSoftUsbDeviceの既定の端子）。ほかを選ぶならここでIMAGEを定義する。石ごとの像（images.h）:
 // ja:   CH32V003: image_uiapduino_softreboot（このコアのもの: UIAPのV1.41に、アプリが頼んだときも留まる判定を足した）、
 // ja:             image_uiapduino_factory（UIAPの出荷時のV1.41: RESETの端子でのリセットの後だけ）、
@@ -50,6 +50,8 @@
 #define IMAGE image_uiapduino_softreboot
 #elif defined(CH32RV_SERIES_CH32V003)
 #define IMAGE image_rv003usb_v003
+#elif defined(ARDUINO_WEACT_V006F8U6)
+#define IMAGE image_rv003usb_v006_led_pc4
 #else
 #define IMAGE image_rv003usb_v006
 #endif

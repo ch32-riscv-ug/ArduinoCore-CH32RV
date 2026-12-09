@@ -23,10 +23,11 @@ UIAPduino の 3 つは UIAPduino の配線（D- のプルアップが固定）�
 | ボード | 既定の `IMAGE` |
 |---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | `image_uiapduino_softreboot` |
-| Generic CH32V003 | `image_rv003usb_v003` |
+| Generic CH32V003、WeAct CH32V003F4U6 CoreBoard | `image_rv003usb_v003` |
 | Generic CH32V006 | `image_rv003usb_v006` |
+| WeAct CH32V006F8U6 CoreBoard | `image_rv003usb_v006_led_pc4` |
 
-WeAct CH32V006F8U6 CoreBoard では `image_rv003usb_v006_led_pc4` を選びます。違う配線の板では、その配線に合う `IMAGE` を
+違う配線の板では、その配線に合う `IMAGE` を
 定義し、USB の端子を `setup()` の `setPins()` で渡します。違う配線のブートローダーを書くと、USB で書き込めなくなります。
 
 **UIAPduino で IDE から自動で（RESET なしで）書き込むには、ブートローダーを softreboot に更新します（UIAPduino の既定。

@@ -11,8 +11,8 @@ CH32V003 と CH32V006 には USB の周辺機能がありません。ここに�
 | 板 | ボードの選び方 | 使う像 | 手で入るとき |
 |---|---|---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | UIAPduino Pro Micro CH32V003 V1.4 | `uiapduino-softreboot.bin`（出荷時は `uiapduino-factory-v1.41.bin` が入っている） | RESET を押したまま USB をつなぎ、すぐ離す |
-| WeAct CH32V006F8U6 CoreBoard | Generic CH32V006、Part Number CH32V006F8U6 | `rv003usb-v006-led-pc4-7f78d7b5.bin` | KEY を押したまま USB をつなぐ（Reset Pin を GPIO にしたスケッチの後） |
-| WeAct CH32V003F4U6 CoreBoard | Generic CH32V003、Part Number CH32V003F4U6 | `rv003usb-v003-7f78d7b5.bin` | USB をつないでから約 5 秒のうちに書き込む |
+| WeAct CH32V006F8U6 CoreBoard | WeAct CH32V006F8U6 CoreBoard | `rv003usb-v006-led-pc4-7f78d7b5.bin` | KEY を押したまま USB をつなぐ（PD7 が GPIO のとき。下の option bytes） |
+| WeAct CH32V003F4U6 CoreBoard | WeAct CH32V003F4U6 CoreBoard | `rv003usb-v003-7f78d7b5.bin` | USB をつないでから約 5 秒のうちに書き込む |
 | rv003usb の配線のほかの板 | その石の Generic | 石の `rv003usb-v003-…` / `rv003usb-v006-…` | 上の WeAct の板と同じ |
 
 rv003usb の配線は D+ PD3、D- PD4、D- の 1.5 kΩ のプルアップを PD5 から、です（ソフトウェアの USB の既定の端子と同じ）。
@@ -46,18 +46,19 @@ UIAPduino は D- のプルアップが固定で、UIAPduino の像はその配�
   すると、ブートローダーはアプリの頼みのときだけ動き、リセット・電源投入・ボタンでは動きません。板の `<板>Bootloader` の例
   （と SoftUsbBootloader）は、BOOT 領域を確かめた後に `start-mode=boot` に戻します。
 - **V006 の PD7**（RST_MODE）: 出荷時は NRST で、WeAct の板の KEY はリセットボタンです。その間は KEY でブートローダーに入れず、
-  ボタンなしの書き込みだけが使えます。KEY で入るには、ツール > Reset Pin を GPIO にしたスケッチを書きます。
+  ボタンなしの書き込みだけが使えます。WeAct CH32V006F8U6 CoreBoard のツール > ブートローダを書き込むは PD7 を GPIO にするので、
+  その後は KEY で入れます。
 
 ## 入れ方・入れ替え方
 
 | 方法 | いつ | 手順 |
 |---|---|---|
+| ツール > ブートローダを書き込む | UIAPduino・WeAct のボードで、初めて入れる・BOOT 領域が壊れた | ツール > 書き込み装置でデバッグプローブ（WCH-LinkE・OEP のプローブを SWIO（PD1）・GND・3.3 V に）を選んで実行する。板の像を書き、WeAct の板は先に option bytes を整える（start-mode=boot、V006 は PD7 を GPIO に） |
 | 板の例を USB で書く | どれかの像がもう入っている | 08.Boards の板のフォルダーの `<板>Bootloader`（[UIAPduinoProMicroBootloader](../libraries/CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.ja.md)、[WeActCH32V003F4U6Bootloader](../libraries/CH32RV/examples/08.Boards/WeActCH32V003F4U6/WeActCH32V003F4U6Bootloader/README.ja.md)、[WeActCH32V006F8U6Bootloader](../libraries/CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Bootloader/README.ja.md)）を書き込む。スケッチが石の上で BOOT 領域を書き換え、前の像を控える。ほかの配線の板は、ライブラリの例 [SoftUsbBootloader](../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.ja.md) で像を `IMAGE` に名指しする |
 | 同じ例をデバッグプローブで書く | 初めて入れる、BOOT 領域が壊れた | WCH-LinkE・OEP のプローブを SWIO（PD1）・GND・3.3 V につなぎ、ツール > 書き込み装置でプローブを選んで書き込む |
-| ツール > ブートローダを書き込む | UIAPduino のボード | デバッグプローブで softreboot を書く |
 | `ch32rv flash <像> --format bin --at <BOOT 領域>` | コマンドで書く | BOOT 領域は V003 が 0x1FFFF000（1920 B）、V006 が 0x1FFF0000（3328 B） |
 
-どの像も、option bytes は変えずに書けます（上の出荷時の値のままで動く）。
+像は上の出荷時の option bytes のままで動きます。option bytes を変えるのは、WeAct の板のツール > ブートローダを書き込むだけです。
 
 ## 各ディレクトリ
 

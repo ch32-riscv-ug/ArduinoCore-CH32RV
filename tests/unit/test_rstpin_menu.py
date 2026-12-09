@@ -16,6 +16,9 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 EXPECTED = {
     **{s: ("reset", {"reset": 0x10, "gpio": 0x18}, 0x18)
        for s in ("CH32V002", "CH32V003", "CH32V004", "CH32V005", "CH32V006")},
+    # The WeAct CH32V003F4U6 CoreBoard keeps it: rv003usb's V003 bootloader does not read KEY (PD7), so KEY is a reset
+    # button or a GPIO as the sketch wants. Its V006 sibling has none: Burn Bootloader makes PD7 the bootloader's button.
+    "WEACT_V003F4U6": ("reset", {"reset": 0x10, "gpio": 0x18}, 0x18),
     **{s: ("gpio", {"reset": 0x10, "gpio": 0x18}, 0x18)
        for s in ("CH32V007", "CH32M007", "CH32X033", "CH32X035", "CH32M030")},
     **{s: ("gpio", {"reset": 0x00, "gpio": 0x08}, 0x08) for s in ("CH32X305", "CH32X315")},

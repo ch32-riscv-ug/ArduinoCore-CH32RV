@@ -7,18 +7,17 @@ WeAct CH32V006F8U6 CoreBoard のいちばん小さい出発点です。LED（PC4
 
 ## 必要なものと配線
 
-WeAct CH32V006F8U6 CoreBoard と USB-C ケーブルです。ボードは Generic CH32V006、Part Number は CH32V006F8U6 を選びます。
+WeAct CH32V006F8U6 CoreBoard と USB-C ケーブルです。ボードは WeAct CH32V006F8U6 CoreBoard を選びます。
 
 USB の書き込みには、BOOT 領域に rv003usb のブートローダー（`rv003usb-v006-led-pc4-7f78d7b5.bin`）が要ります。初めて入れるときは、デバッグプローブ
-（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V につなぎ、同じフォルダーの
-[WeActCH32V006F8U6Bootloader](../WeActCH32V006F8U6Bootloader/README.ja.md) をプローブで書き込みます。続けてこのスケッチを、プローブか USB
-で書き込みます。
+（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V につなぎ、ツール > 書き込み装置でプローブを選んで
+ツール > ブートローダを書き込む を実行します（PD7 も GPIO にします）。続けてこのスケッチを USB で書き込みます。
 
 ## 書き込み
 
 - このスケッチ（またはソフトウェアの USB を動かすスケッチ）が動いていれば、port の一覧に `ch32rv-hid://<USB の位置>` が出ます。
   それを選んで「書き込み」を押すだけで、ボタンなしで書けます。
-- **USB を動かさないスケッチを書いた後:** Reset Pin を GPIO にしたスケッチの後なら、KEY を押したまま USB をつなぐとブートローダーに入ります（書き込むまで留まる）。KEY は出荷時はリセットボタン（PD7 が NRST）です。
+- **USB を動かさないスケッチを書いた後:** KEY を押したまま USB をつなぐとブートローダーに入ります（書き込むまで留まる）。
 
 ブートローダーごとの違いは [USB のブートローダー](../../../../../../bootloaders/README.ja.md) にあります。
 
@@ -32,7 +31,7 @@ LED が、短く 2 回光ってから休む、を 1 秒ごとに繰り返しま�
 | 機能 | 端子 | 注意 |
 |---|---|---|
 | LED1 | PC4 | High で点灯 |
-| KEY | PD7 | GND へ落とす。出荷時は NRST で、KEY はリセットボタンとして働く。ツール > Reset Pin を GPIO にすると、スケッチとブートローダーが読むボタンになる |
+| KEY | PD7 | GND へ落とす。ツール > ブートローダを書き込む で GPIO になり、スケッチとブートローダーが読むボタンになる（出荷時は NRST で、リセットボタンとして働く） |
 | USB データ | D+ PD3、D− PD4 | 33 Ω を通して USB-C へ。`SerialSoftUSB` の既定の端子 |
 | D− のプルアップ | PD5 | 1.5 kΩ。`SerialSoftUSB` が High にしてつなぐ |
 | デバッグ | PD1 | SWIO。WCH-LinkE・OEP のプローブをつなぐ端子 |

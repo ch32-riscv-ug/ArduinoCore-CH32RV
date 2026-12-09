@@ -48,11 +48,11 @@ Arduino IDE で使うときや、port を一覧から選ぶときは、ボード
 
 ## 最初の書き込み
 
-1. **ボードを選ぶ。** ツール > ボード > CH32 RISC-V から、製品のボード（UIAPduino Pro Micro CH32V003 V1.4）か、石の系列の
+1. **ボードを選ぶ。** ツール > ボード > CH32 RISC-V から、製品のボード（UIAPduino Pro Micro CH32V003 V1.4、WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoard）か、石の系列の
    Generic（`Generic CH32V003` など）を選びます。Part Number は `ANY` のままで、その系列のどの品にも載ります。
 2. **プローブをつなぐ。** WCH-LinkE と石の GND・3V3 と、デバッグの線（V002〜V004 は PD1 の 1 本、ほかは SWDIO / SWCLK。
    系列ごとの端子は [書き込み経路](docs/upload-routes.ja.md) の「デバッグ線」）をつなぎ、ツール > ポートで `wchlink://...` を選びます
-   （OEP probe は `oep://...`）。プローブを使わない USB の書き込み（UIAPduino、X035 などの BOOT キー）も同じ文書にあります。
+   （OEP probe は `oep://...`）。プローブを使わない USB の書き込み（UIAPduino、WeAct の CH32V00x CoreBoard、X035 などの BOOT キー）も同じ文書にあります。
 3. **例を書き込む。** ファイル > スケッチ例 > CH32RV > 01.Basics > Blink を開いて書き込みます。Generic のボードは LED の端子を
    知らないので、スケッチの先頭に `#define LED_BUILTIN PA1`（LED をつないだ端子）を足します。
 4. **出力を見る。** `Serial` の出力は、同じ `wchlink://...` のポートでシリアルモニタを開くと見えます（LinkE の UART。TX / RX の線が

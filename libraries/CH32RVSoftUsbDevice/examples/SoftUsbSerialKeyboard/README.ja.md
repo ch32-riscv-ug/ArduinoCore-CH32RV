@@ -4,11 +4,9 @@
 
 ソフトウェアの USB に、HID シリアル（`SerialSoftUSB`）とキーボードの 2 つを載せた例です。シリアルは送ったものを返し、KEY
 ボタンを押すと `Hello from CH32V006!` と改行を打ちます。LED は PC の Caps Lock を表します。WeAct CH32V006F8U6 CoreBoard
-（KEY が PD7、LED が PC4）用で、ボードは Generic CH32V006、Part Number は CH32V006F8U6、Reset Pin は GPIO（KEY を読むため）、
-CPU Clock は 48 MHz です。
+（KEY が PD7、LED が PC4）用で、ボードは WeAct CH32V006F8U6 CoreBoard、CPU Clock は 48 MHz です。
 
-1. 初めての板には、rv003usb のブートローダーを入れます（[WeActCH32V006F8U6Bootloader](../../../CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Bootloader/README.ja.md)
-   をデバッグプローブで書き込む）。
+1. 初めての板には、rv003usb のブートローダーを入れます（デバッグプローブで ツール > ブートローダを書き込む。PD7 も GPIO になる）。
 2. ブートローダーが入っていれば、KEY を押したまま USB をつなぐとブートローダーに入るので、その `ch32rv-hid://` の port に
    書き込みます。プローブで書いてもかまいません。
 3. このスケッチが動いている間は、同じ `ch32rv-hid://` の port のまま、ボタンなしで次のスケッチを書けます（IDE がスケッチの

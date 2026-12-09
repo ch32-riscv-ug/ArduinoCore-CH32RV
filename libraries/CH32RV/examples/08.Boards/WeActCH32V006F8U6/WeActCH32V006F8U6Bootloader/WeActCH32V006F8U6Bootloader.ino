@@ -2,18 +2,18 @@
 // ja: WeAct CH32V006F8U6 CoreBoardのBOOT領域に、USBのブートローダーを石の上で入れる・入れ替える。
 // en: Images and operation: README.md.
 // ja: 像と操作: README.ja.md。
-/* board: CH32V006:part=CH32V006F8U6 */
+/* board: WEACT_V006F8U6 */
 
 // en: Upload it the usual way (through the bootloader in place). At start it keeps the bootloader it replaces in the
 // en: last flash pages (the first time only), writes the one chosen below and reads it back. Upload it again with
 // en: IMAGE_BACKUP to put the kept one back. The LED: a few short blinks, then off - the chosen one is in place; fast
-// en: blinking - it was not written (the reason on SerialSoftUSB). The first time, or with a broken BOOT area, upload
-// en: this sketch with a debug probe. With the BOOT area right, it also sets the chip to start there (START_MODE,
+// en: blinking - it was not written (the reason on SerialSoftUSB). The first time, or with a broken BOOT area, use
+// en: Tools > Burn Bootloader with a debug probe. With the BOOT area right, it also sets the chip to start there (START_MODE,
 // en: start-mode=boot, as shipped), so a reset or the board's button enters the bootloader.
 // ja: いつもどおり（今のブートローダーで）書き込む。起動すると、置き換えるブートローダーをフラッシュの最後のページに
 // ja: 控え（最初の1回だけ）、下で選んだものを書いて読み戻す。IMAGE_BACKUPで書き込み直すと、控えたものに戻す。LED: 短く
 // ja: 数回点滅して消える - 選んだものになった。速い点滅 - 書かなかった（理由はSerialSoftUSBに出す）。初めて入れるときと
-// ja: BOOT領域が壊れたときは、このスケッチをデバッグプローブで書き込む。
+// ja: BOOT領域が壊れたときは、デバッグプローブでツール > ブートローダを書き込むを使う。
 // ja: BOOT領域が正しくなったら、そこから起動する設定（START_MODE、start-mode=boot、出荷時のもの）にもする。リセットや
 // ja: 板のボタンでブートローダーに入れる。
 #include <SerialSoftUSB.h>
@@ -23,10 +23,10 @@
 #include "images.h"
 
 // en: The image to write: rv003usb's own for CH32V006 with its LED on PC4, the board's LED1 (PD7 held low at a reset
-// en: - KEY with Reset Pin set to GPIO -, or the application's request). image_rv003usb_v006: the same with the LED
+// en: - KEY, PD7 a GPIO since Tools > Burn Bootloader -, or the application's request). image_rv003usb_v006: the same with the LED
 // en: on PC0, as rv003usb builds it. IMAGE_BACKUP: the kept one.
-// ja: 書く像: rv003usbのCH32V006のもので、LEDを基板のLED1のPC4にしたもの（PD7をLowにしたままのリセット - Reset Pinを
-// ja: GPIOにしたときのKEY - か、アプリの頼み）。image_rv003usb_v006: 同じもので、rv003usbのとおりLEDがPC0。
+// ja: 書く像: rv003usbのCH32V006のもので、LEDを基板のLED1のPC4にしたもの（PD7をLowにしたままのリセット - ブートローダを書き込むで
+// ja: PD7をGPIOにした板のKEY - か、アプリの頼み）。image_rv003usb_v006: 同じもので、rv003usbのとおりLEDがPC0。
 // ja: IMAGE_BACKUP: 控えたもの。
 #define IMAGE image_rv003usb_v006_led_pc4
 

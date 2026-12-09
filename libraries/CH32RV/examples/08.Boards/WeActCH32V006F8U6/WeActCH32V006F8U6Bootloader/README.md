@@ -3,11 +3,11 @@
 [日本語](README.ja.md)
 
 Puts the USB bootloader into the WeAct CH32V006F8U6 CoreBoard's BOOT area, or swaps it, from the chip itself. It writes rv003usb's V006 one with its LED on PC4, the board's LED1 (`bootloaders/rv003usb/rv003usb-v006-led-pc4-7f78d7b5.bin`).
-It stays on the request of a sketch running the software USB, and at a reset with PD7 held low (KEY, with Reset Pin set to GPIO).
+It stays on the request of a sketch running the software USB, and at a reset with PD7 held low (KEY, on a board whose PD7 Tools > Burn Bootloader made a GPIO).
 
 ## Hardware and connections
 
-The WeAct CH32V006F8U6 CoreBoard and a USB cable. Select the board Generic CH32V006, Part Number CH32V006F8U6. The first time, wire a debug probe (WCH-LinkE, an OEP probe) to SWIO (PD1), GND and 3.3 V, pick it in Tools > Programmer and upload. With a USB bootloader in, uploading over USB swaps it too.
+The WeAct CH32V006F8U6 CoreBoard and a USB cable. Select the board WeAct CH32V006F8U6 CoreBoard. Upload it over USB to a board with a USB bootloader in. The first time, or with a broken BOOT area, use Tools > Burn Bootloader with a debug probe instead of this sketch ([USB bootloaders](../../../../../../bootloaders/README.md)).
 
 ## Steps and expected results
 
@@ -23,7 +23,7 @@ back the one kept first.
 
 ## Notes
 
-- Power lost while it writes leaves the BOOT area broken and no USB upload: upload this sketch again with a debug probe.
+- Power lost while it writes leaves the BOOT area broken and no USB upload: use Tools > Burn Bootloader with a debug probe.
 - Once the BOOT area holds the chosen image, it sets START_MODE to `start-mode=boot`, as shipped (rewriting the option bytes and resetting once when it differs); the rest of the option bytes it leaves alone. How the images differ, and the option bytes: [USB bootloaders](../../../../../../bootloaders/README.md).
 - It works as the library's example [SoftUsbBootloader](../../../../../CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md);
   `images.h` is made by `tools/generate/softusb_bootloader_images.py` (do not edit it).

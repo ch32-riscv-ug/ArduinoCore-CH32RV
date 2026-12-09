@@ -82,6 +82,8 @@ PD0〜PD7、PD9〜PD15、PE0〜PE1、PE7〜PE15、PF0〜PF5、PF11〜PF14 は、
 | ボード | 実装範囲 |
 |---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader upload。UART / GPIO / ADC / I2C / SPI は Generic CH32V003 の実装を使用 |
+| WeAct CH32V003F4U6 CoreBoard | HID bootloader upload（rv003usb）、ブートローダを書き込む（option bytes ごと）。ほかは Generic CH32V003 の実装を使用 |
+| WeAct CH32V006F8U6 CoreBoard | HID bootloader upload（rv003usb、LED が PC4 の像）、ブートローダを書き込む（option bytes ごと、PD7 を GPIO に）。ほかは Generic CH32V006 の実装を使用 |
 
 ペリフェラル単位の実装範囲は [ペリフェラル対応表(family別)](peripheral-support.ja.md) を参照してください。
 

@@ -23,10 +23,11 @@ The UIAPduino's three are for its wiring (D-'s pull-up fixed), rv003usb's for D-
 | Board | Default `IMAGE` |
 |---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | `image_uiapduino_softreboot` |
-| Generic CH32V003 | `image_rv003usb_v003` |
+| Generic CH32V003, WeAct CH32V003F4U6 CoreBoard | `image_rv003usb_v003` |
 | Generic CH32V006 | `image_rv003usb_v006` |
+| WeAct CH32V006F8U6 CoreBoard | `image_rv003usb_v006_led_pc4` |
 
-On the WeAct CH32V006F8U6 CoreBoard choose `image_rv003usb_v006_led_pc4`. On a board with other wiring, define the
+On a board with other wiring, define the
 `IMAGE` for its wiring and pass its USB pins with `setPins()` in `setup()`: a bootloader for other wiring leaves the
 board with no USB upload.
 

@@ -12,8 +12,8 @@ button**.
 | Board | Board to select | Image | Entering by hand |
 |---|---|---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | UIAPduino Pro Micro CH32V003 V1.4 | `uiapduino-softreboot.bin` (it ships with `uiapduino-factory-v1.41.bin`) | plug the USB in with RESET held, let go at once |
-| WeAct CH32V006F8U6 CoreBoard | Generic CH32V006, Part Number CH32V006F8U6 | `rv003usb-v006-led-pc4-7f78d7b5.bin` | plug the USB in with KEY held (after a sketch built with Reset Pin: GPIO) |
-| WeAct CH32V003F4U6 CoreBoard | Generic CH32V003, Part Number CH32V003F4U6 | `rv003usb-v003-7f78d7b5.bin` | upload within about 5 s of plugging the USB in |
+| WeAct CH32V006F8U6 CoreBoard | WeAct CH32V006F8U6 CoreBoard | `rv003usb-v006-led-pc4-7f78d7b5.bin` | plug the USB in with KEY held (with PD7 a GPIO: Option bytes below) |
+| WeAct CH32V003F4U6 CoreBoard | WeAct CH32V003F4U6 CoreBoard | `rv003usb-v003-7f78d7b5.bin` | upload within about 5 s of plugging the USB in |
 | Another board with rv003usb's wiring | its chip's Generic board | the chip's `rv003usb-v003-…` / `rv003usb-v006-…` | as the WeAct boards above |
 
 rv003usb's wiring is D+ PD3, D- PD4 and D-'s 1.5 kohm pull-up from PD5 (the software USB's default pins). The UIAPduino
@@ -51,19 +51,19 @@ sketch with neither (a keyboard alone and the like) runs, every image is entered
   boards' `<board>Bootloader` examples (and SoftUsbBootloader) set it back to `start-mode=boot` once the BOOT area is
   right.
 - **V006's PD7** (RST_MODE): NRST as shipped, so the WeAct board's KEY is a reset button. Then KEY does not enter the
-  bootloader and only the upload with no button works. For KEY to enter it, upload a sketch built with Tools > Reset
-  Pin set to GPIO.
+  bootloader and only the upload with no button works. The WeAct CH32V006F8U6 CoreBoard's Tools > Burn Bootloader
+  makes PD7 a GPIO, so KEY enters it from then on.
 
 ## Putting one in, swapping it
 
 | How | When | Steps |
 |---|---|---|
+| Tools > Burn Bootloader | the UIAPduino and WeAct boards, the first time or with a broken BOOT area | pick a debug probe in Tools > Programmer (a WCH-LinkE or an OEP probe on SWIO (PD1), GND and 3.3 V) and run it. It writes the board's image; on the WeAct boards it sets the option bytes first (start-mode=boot; on V006 PD7 a GPIO) |
 | Upload the board's example over USB | an image is in already | the board folder's `<board>Bootloader` under 08.Boards ([UIAPduinoProMicroBootloader](../libraries/CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.md), [WeActCH32V003F4U6Bootloader](../libraries/CH32RV/examples/08.Boards/WeActCH32V003F4U6/WeActCH32V003F4U6Bootloader/README.md), [WeActCH32V006F8U6Bootloader](../libraries/CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Bootloader/README.md)); the sketch rewrites the BOOT area from the chip and keeps the one it replaces. A board with other wiring: the library's example [SoftUsbBootloader](../libraries/CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md), naming the image with `IMAGE` |
 | Upload the same example with a debug probe | the first time, or a broken BOOT area | wire a WCH-LinkE or an OEP probe to SWIO (PD1), GND and 3.3 V, pick it in Tools > Programmer, upload |
-| Tools > Burn Bootloader | the UIAPduino board | writes softreboot with a debug probe |
 | `ch32rv flash <image> --format bin --at <BOOT area>` | from the command line | the BOOT area: V003 0x1FFFF000 (1920 B), V006 0x1FFF0000 (3328 B) |
 
-None of them changes the option bytes (the images work with the shipped values above).
+The images work with the shipped option bytes above; only the WeAct boards' Tools > Burn Bootloader changes them.
 
 ## The directories
 

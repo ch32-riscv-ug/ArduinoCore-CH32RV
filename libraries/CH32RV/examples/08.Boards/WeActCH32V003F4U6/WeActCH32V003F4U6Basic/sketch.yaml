@@ -3,10 +3,10 @@
 # see docs/examples-build-rules.ja.md.
 
 profiles:
-  ch32v003:
-    fqbn: ch32-riscv-ug:ch32rv:CH32V003:part=CH32V003F4U6
+  weact_v003f4u6:
+    fqbn: ch32-riscv-ug:ch32rv:WEACT_V003F4U6
     platforms:
       - platform: ch32-riscv-ug:ch32rv (0.33.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
 
-default_profile: ch32v003
+default_profile: weact_v003f4u6

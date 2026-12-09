@@ -8262,3 +8262,344 @@ UIAPDUINO_V003_V14.menu.pin_spi1.pc5_pc7_pc6.build.spi1_mode=-DCH32RV_SPI1_MODE=
 UIAPDUINO_V003_V14.menu.pin_spi1.software=Software
 UIAPDUINO_V003_V14.menu.pin_spi1.software.build.spi1_mode=-DCH32RV_SPI1_MODE=3
 UIAPDUINO_V003_V14.build.periph_defines={build.usart1_mode} {build.i2c1_mode} {build.spi1_mode}
+
+# WEACT_V003F4U6: generated from tools/generate/boards/weact_ch32v003f4u6_coreboard.toml over CH32V003
+WEACT_V003F4U6.name=WeAct CH32V003F4U6 CoreBoard
+WEACT_V003F4U6.build.board=WEACT_V003F4U6
+WEACT_V003F4U6.build.part=ANY
+WEACT_V003F4U6.build.core=arduino
+WEACT_V003F4U6.monitor_port.serial.baudrate=115200
+WEACT_V003F4U6.monitor_port.wchlink.baudrate=115200
+WEACT_V003F4U6.monitor_port.oep.baudrate=115200
+WEACT_V003F4U6.upload.protocol=ch32rv-hid
+WEACT_V003F4U6.build.variant=WeAct_CH32V003F4U6_CoreBoard
+WEACT_V003F4U6.build.march=rv32ec_zicsr
+WEACT_V003F4U6.build.mabi=ilp32e
+WEACT_V003F4U6.build.lto_flags=
+WEACT_V003F4U6.build.march_xw=_xwchc
+WEACT_V003F4U6.build.f_cpu=48000000L
+WEACT_V003F4U6.build.series=CH32V003
+WEACT_V003F4U6.build.svd=CH32V003
+WEACT_V003F4U6.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x1880 -DCH32RV_INTSYSCR_INIT=0x3
+WEACT_V003F4U6.build.vector_variant=v003
+WEACT_V003F4U6.build.clock_init=clock_init_ch32v003.h
+WEACT_V003F4U6.build.core_defines=-DCH32RV_GPIO_PORT_WIDTH=8 -DCH32RV_SYSTICK_64=0 -DCH32RV_SYSTICK_V103=0 -DCH32RV_HSI_HZ=24000000 -DCH32RV_ADC_BITS=10 -DCH32RV_I2C_HAS_RTR=0 -DCH32RV_HPRE_LINEAR=1 -DCH32RV_FLASH_ACTLR_LATENCY_MASK=0x3u -DCH32RV_ADC_MAX_HZ=6000000u -DCH32RV_ADC_MIN_HZ=1000000u -DCH32RV_LSI_HZ=128000u -DCH32RV_HPE=1 -DCH32RV_IWDG_BASE=0x40003000u -DCH32RV_DM_DATA0_ADDR=0xe00000f4u -DCH32RV_AFIO_PCFR1_OFFSET=0x4u
+WEACT_V003F4U6.build.clock_defines=-DCH32RV_FLASH_LATENCY=1 -DCH32RV_CLOCK_SYSCLK_HZ=48000000 -DCH32RV_CLOCK_USE_PLL=1 -DCH32RV_CLOCK_PLL_MASK=0x10000u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
+WEACT_V003F4U6.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=1 -DCH32RV_CLOCK_HSE_PLL_MASK=0x10000u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x10000u
+WEACT_V003F4U6.build.periph_defines={build.usart1_mode} {build.i2c1_mode} {build.spi1_mode}
+WEACT_V003F4U6.upload.tool=ch32rv_hid
+WEACT_V003F4U6.upload.tool.default=ch32rv_hid
+WEACT_V003F4U6.upload.tool.ch32rv-bootloader=ch32rv_hid
+WEACT_V003F4U6.bootloader.tool=ch32rv
+WEACT_V003F4U6.bootloader.tool.default=ch32rv
+WEACT_V003F4U6.bootloader.file=rv003usb/rv003usb-v003-7f78d7b5.bin
+WEACT_V003F4U6.bootloader.address=0x1FFFF000
+WEACT_V003F4U6.bootloader.prepare=target option set start-mode=boot --chip {build.ch32rv_chip} --yes --non-interactive {upload.probe_args}
+
+WEACT_V003F4U6.menu.part.ANY=CH32V003F4U6 (fixed on the WeAct CH32V003F4U6 CoreBoard)
+WEACT_V003F4U6.menu.part.ANY.build.part=CH32V003F4U6
+WEACT_V003F4U6.menu.part.ANY.build.ldscript=ch32v003_16k_2k.ld
+WEACT_V003F4U6.menu.part.ANY.upload.maximum_size=16384
+WEACT_V003F4U6.menu.part.ANY.upload.maximum_data_size=2048
+WEACT_V003F4U6.menu.part.ANY.build.ch32rv_chip=CH32V003F4U6
+
+WEACT_V003F4U6.menu.clock.48=48 MHz (default)
+WEACT_V003F4U6.menu.clock.48.build.f_cpu=48000000L
+WEACT_V003F4U6.menu.clock.48.build.clock_defines=-DCH32RV_FLASH_LATENCY=1 -DCH32RV_CLOCK_SYSCLK_HZ=48000000 -DCH32RV_CLOCK_USE_PLL=1 -DCH32RV_CLOCK_PLL_MASK=0x10000u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
+WEACT_V003F4U6.menu.clock.48.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=1 -DCH32RV_CLOCK_HSE_PLL_MASK=0x10000u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x10000u
+WEACT_V003F4U6.menu.clock.24=24 MHz
+WEACT_V003F4U6.menu.clock.24.build.f_cpu=24000000L
+WEACT_V003F4U6.menu.clock.24.build.clock_defines=-DCH32RV_FLASH_LATENCY=0 -DCH32RV_CLOCK_SYSCLK_HZ=24000000 -DCH32RV_CLOCK_USE_PLL=0 -DCH32RV_CLOCK_PLL_MASK=0x0u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
+WEACT_V003F4U6.menu.clock.24.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=0 -DCH32RV_CLOCK_HSE_PLL_MASK=0x0u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x0u
+WEACT_V003F4U6.menu.clock.8=8 MHz (lowest power)
+WEACT_V003F4U6.menu.clock.8.build.f_cpu=8000000L
+WEACT_V003F4U6.menu.clock.8.build.clock_defines=-DCH32RV_FLASH_LATENCY=0 -DCH32RV_CLOCK_SYSCLK_HZ=24000000 -DCH32RV_CLOCK_USE_PLL=0 -DCH32RV_CLOCK_PLL_MASK=0x0u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
+WEACT_V003F4U6.menu.clock.8.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=0 -DCH32RV_CLOCK_HSE_PLL_MASK=0x0u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x0u
+
+WEACT_V003F4U6.menu.opt.oz=-Oz LTO: small (default)
+WEACT_V003F4U6.menu.opt.oz.build.optimize_flags=-Oz -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
+WEACT_V003F4U6.menu.opt.oz_saverestore=-Oz LTO save-restore: smallest, slower
+WEACT_V003F4U6.menu.opt.oz_saverestore.build.optimize_flags=-Oz -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden -msave-restore
+WEACT_V003F4U6.menu.opt.os=-Os LTO: faster
+WEACT_V003F4U6.menu.opt.os.build.optimize_flags=-Os -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
+WEACT_V003F4U6.menu.opt.o2=-O2 LTO: fast
+WEACT_V003F4U6.menu.opt.o2.build.optimize_flags=-O2 -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
+WEACT_V003F4U6.menu.opt.o3=-O3 LTO: fastest
+WEACT_V003F4U6.menu.opt.o3.build.optimize_flags=-O3 -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
+WEACT_V003F4U6.menu.opt.oz_nolto=-Oz no LTO
+WEACT_V003F4U6.menu.opt.oz_nolto.build.optimize_flags=-Oz
+
+WEACT_V003F4U6.menu.float.float_printf=Float, printf %f (default)
+WEACT_V003F4U6.menu.float.float_printf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-single-precision-constant -DCH32RV_PRINTF_FLOAT=1
+WEACT_V003F4U6.menu.float.float=Float
+WEACT_V003F4U6.menu.float.float.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-single-precision-constant
+WEACT_V003F4U6.menu.float.double=Double
+WEACT_V003F4U6.menu.float.double.build.fp_flags=
+WEACT_V003F4U6.menu.float.double_printf=Double, printf %f
+WEACT_V003F4U6.menu.float.double_printf.build.fp_flags=-DCH32RV_PRINTF_FLOAT=1
+WEACT_V003F4U6.menu.float.double_libc_printf=Double, libc printf %f %e %g (+6 KB)
+WEACT_V003F4U6.menu.float.double_libc_printf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1
+WEACT_V003F4U6.menu.float.double_libc_scanf=Double, libc scanf %f (+5 KB)
+WEACT_V003F4U6.menu.float.double_libc_scanf.build.fp_flags=-DCH32RV_SCANF_LIBC=1
+WEACT_V003F4U6.menu.float.double_printf_scanf=Double, printf %f, libc scanf %f (+9 KB, tight on 16 KB)
+WEACT_V003F4U6.menu.float.double_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_FLOAT=1 -DCH32RV_SCANF_LIBC=1
+WEACT_V003F4U6.menu.float.float_printf_scanf=Float, printf %f, libc scanf %f (+6 KB)
+WEACT_V003F4U6.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-single-precision-constant -DCH32RV_PRINTF_FLOAT=1 -DCH32RV_SCANF_LIBC=1
+WEACT_V003F4U6.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB, tight on 16 KB)
+WEACT_V003F4U6.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
+
+WEACT_V003F4U6.menu.parsefloat.auto=Auto: as Floating Point (default)
+WEACT_V003F4U6.menu.parsefloat.auto.build.parse_defines=
+WEACT_V003F4U6.menu.parsefloat.int=Integers only
+WEACT_V003F4U6.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
+WEACT_V003F4U6.menu.parsefloat.float=Float
+WEACT_V003F4U6.menu.parsefloat.float.build.parse_defines=-DCH32RV_PARSE_FLOAT=3
+WEACT_V003F4U6.menu.parsefloat.double=Double
+WEACT_V003F4U6.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
+
+WEACT_V003F4U6.menu.resetpin.keep=Keep chip setting (default)
+WEACT_V003F4U6.menu.resetpin.keep.build.rstpin_defines=
+WEACT_V003F4U6.menu.resetpin.reset=Reset pin (NRST) (factory)
+WEACT_V003F4U6.menu.resetpin.reset.build.rstpin_defines=-DCH32RV_RSTPIN_USER=0x10u -DCH32RV_RSTPIN_MASK=0x18u
+WEACT_V003F4U6.menu.resetpin.gpio=GPIO
+WEACT_V003F4U6.menu.resetpin.gpio.build.rstpin_defines=-DCH32RV_RSTPIN_USER=0x18u -DCH32RV_RSTPIN_MASK=0x18u
+
+WEACT_V003F4U6.menu.wdtautostart.keep=Keep chip setting (default)
+WEACT_V003F4U6.menu.wdtautostart.keep.build.iwdg_defines=
+WEACT_V003F4U6.menu.wdtautostart.off=Off: starts at wdtEnable() (factory)
+WEACT_V003F4U6.menu.wdtautostart.off.build.iwdg_defines=-DCH32RV_IWDG_USER=0x01u -DCH32RV_IWDG_MASK=0x01u
+WEACT_V003F4U6.menu.wdtautostart.on=On: runs from power-on
+WEACT_V003F4U6.menu.wdtautostart.on.build.iwdg_defines=-DCH32RV_IWDG_USER=0x00u -DCH32RV_IWDG_MASK=0x01u
+
+WEACT_V003F4U6.menu.debuglevel.none=None (default)
+WEACT_V003F4U6.menu.debuglevel.none.build.code_debug=0
+WEACT_V003F4U6.menu.debuglevel.error=Error
+WEACT_V003F4U6.menu.debuglevel.error.build.code_debug=1
+WEACT_V003F4U6.menu.debuglevel.warn=Warn
+WEACT_V003F4U6.menu.debuglevel.warn.build.code_debug=2
+WEACT_V003F4U6.menu.debuglevel.info=Info
+WEACT_V003F4U6.menu.debuglevel.info.build.code_debug=3
+WEACT_V003F4U6.menu.debuglevel.debug=Debug
+WEACT_V003F4U6.menu.debuglevel.debug.build.code_debug=4
+WEACT_V003F4U6.menu.debuglevel.verbose=Verbose
+WEACT_V003F4U6.menu.debuglevel.verbose.build.code_debug=5
+
+WEACT_V003F4U6.menu.stack.512b=512 B (default)
+WEACT_V003F4U6.menu.stack.512b.build.stack_size=512
+WEACT_V003F4U6.menu.stack.256b=256 B
+WEACT_V003F4U6.menu.stack.256b.build.stack_size=256
+WEACT_V003F4U6.menu.stack.384b=384 B
+WEACT_V003F4U6.menu.stack.384b.build.stack_size=384
+
+WEACT_V003F4U6.menu.stackcheck.off=Off (default)
+WEACT_V003F4U6.menu.stackcheck.off.build.stackcheck_defines=
+WEACT_V003F4U6.menu.stackcheck.on=Reset on overflow
+WEACT_V003F4U6.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+WEACT_V003F4U6.menu.pin_usart1.auto=Auto (default)
+WEACT_V003F4U6.menu.pin_usart1.auto.build.usart1_mode=
+WEACT_V003F4U6.menu.pin_usart1.off=Off
+WEACT_V003F4U6.menu.pin_usart1.off.build.usart1_mode=-DCH32RV_USART1_MODE=0
+WEACT_V003F4U6.menu.pin_usart1.pd5_pd6=TX:PD5, RX:PD6
+WEACT_V003F4U6.menu.pin_usart1.pd5_pd6.build.usart1_mode=-DCH32RV_USART1_MODE=2 -DCH32RV_USART1_FIX_TX=PD5 -DCH32RV_USART1_FIX_RX=PD6 -DCH32RV_USART1_FIX_V1=0x00000000u -DCH32RV_USART1_FIX_V2=0x00000000u
+WEACT_V003F4U6.menu.pin_usart1.pd0_pd1=TX:PD0, RX:PD1 [debug/strap pin]
+WEACT_V003F4U6.menu.pin_usart1.pd0_pd1.build.usart1_mode=-DCH32RV_USART1_MODE=2 -DCH32RV_USART1_FIX_TX=PD0 -DCH32RV_USART1_FIX_RX=PD1 -DCH32RV_USART1_FIX_V1=0x00000004u -DCH32RV_USART1_FIX_V2=0x00000000u
+WEACT_V003F4U6.menu.pin_usart1.pd6_pd5=TX:PD6, RX:PD5
+WEACT_V003F4U6.menu.pin_usart1.pd6_pd5.build.usart1_mode=-DCH32RV_USART1_MODE=2 -DCH32RV_USART1_FIX_TX=PD6 -DCH32RV_USART1_FIX_RX=PD5 -DCH32RV_USART1_FIX_V1=0x00200000u -DCH32RV_USART1_FIX_V2=0x00000000u
+WEACT_V003F4U6.menu.pin_usart1.pc0_pc1=TX:PC0, RX:PC1
+WEACT_V003F4U6.menu.pin_usart1.pc0_pc1.build.usart1_mode=-DCH32RV_USART1_MODE=2 -DCH32RV_USART1_FIX_TX=PC0 -DCH32RV_USART1_FIX_RX=PC1 -DCH32RV_USART1_FIX_V1=0x00200004u -DCH32RV_USART1_FIX_V2=0x00000000u
+WEACT_V003F4U6.menu.pin_i2c1.auto=Auto (default)
+WEACT_V003F4U6.menu.pin_i2c1.auto.build.i2c1_mode=
+WEACT_V003F4U6.menu.pin_i2c1.off=Off
+WEACT_V003F4U6.menu.pin_i2c1.off.build.i2c1_mode=-DCH32RV_I2C1_MODE=0
+WEACT_V003F4U6.menu.pin_i2c1.pc2_pc1=SCL:PC2, SDA:PC1
+WEACT_V003F4U6.menu.pin_i2c1.pc2_pc1.build.i2c1_mode=-DCH32RV_I2C1_MODE=2 -DCH32RV_I2C1_FIX_SCL=PC2 -DCH32RV_I2C1_FIX_SDA=PC1 -DCH32RV_I2C1_FIX_V1=0x00000000u -DCH32RV_I2C1_FIX_V2=0x00000000u
+WEACT_V003F4U6.menu.pin_i2c1.pd1_pd0=SCL:PD1, SDA:PD0 [debug/strap pin]
+WEACT_V003F4U6.menu.pin_i2c1.pd1_pd0.build.i2c1_mode=-DCH32RV_I2C1_MODE=2 -DCH32RV_I2C1_FIX_SCL=PD1 -DCH32RV_I2C1_FIX_SDA=PD0 -DCH32RV_I2C1_FIX_V1=0x00000002u -DCH32RV_I2C1_FIX_V2=0x00000000u
+WEACT_V003F4U6.menu.pin_i2c1.pc5_pc6=SCL:PC5, SDA:PC6
+WEACT_V003F4U6.menu.pin_i2c1.pc5_pc6.build.i2c1_mode=-DCH32RV_I2C1_MODE=2 -DCH32RV_I2C1_FIX_SCL=PC5 -DCH32RV_I2C1_FIX_SDA=PC6 -DCH32RV_I2C1_FIX_V1=0x00400000u -DCH32RV_I2C1_FIX_V2=0x00000000u
+WEACT_V003F4U6.menu.pin_i2c1.software=Software
+WEACT_V003F4U6.menu.pin_i2c1.software.build.i2c1_mode=-DCH32RV_I2C1_MODE=3
+WEACT_V003F4U6.menu.pin_spi1.auto=Auto (default)
+WEACT_V003F4U6.menu.pin_spi1.auto.build.spi1_mode=
+WEACT_V003F4U6.menu.pin_spi1.off=Off
+WEACT_V003F4U6.menu.pin_spi1.off.build.spi1_mode=-DCH32RV_SPI1_MODE=0
+WEACT_V003F4U6.menu.pin_spi1.pc5_pc7_pc6=SCK:PC5, MISO:PC7, MOSI:PC6
+WEACT_V003F4U6.menu.pin_spi1.pc5_pc7_pc6.build.spi1_mode=-DCH32RV_SPI1_MODE=2 -DCH32RV_SPI1_FIX_SCK=PC5 -DCH32RV_SPI1_FIX_MISO=PC7 -DCH32RV_SPI1_FIX_MOSI=PC6 -DCH32RV_SPI1_FIX_V1=0x00000000u -DCH32RV_SPI1_FIX_V2=0x00000000u
+WEACT_V003F4U6.menu.pin_spi1.software=Software
+WEACT_V003F4U6.menu.pin_spi1.software.build.spi1_mode=-DCH32RV_SPI1_MODE=3
+WEACT_V003F4U6.build.periph_defines={build.usart1_mode} {build.i2c1_mode} {build.spi1_mode}
+
+# WEACT_V006F8U6: generated from tools/generate/boards/weact_ch32v006f8u6_coreboard.toml over CH32V006
+WEACT_V006F8U6.name=WeAct CH32V006F8U6 CoreBoard
+WEACT_V006F8U6.build.board=WEACT_V006F8U6
+WEACT_V006F8U6.build.part=ANY
+WEACT_V006F8U6.build.core=arduino
+WEACT_V006F8U6.monitor_port.serial.baudrate=115200
+WEACT_V006F8U6.monitor_port.wchlink.baudrate=115200
+WEACT_V006F8U6.monitor_port.oep.baudrate=115200
+WEACT_V006F8U6.upload.protocol=ch32rv-hid
+WEACT_V006F8U6.build.variant=WeAct_CH32V006F8U6_CoreBoard
+WEACT_V006F8U6.build.march=rv32ec_zmmul_zicsr
+WEACT_V006F8U6.build.mabi=ilp32e
+WEACT_V006F8U6.build.lto_flags=
+WEACT_V006F8U6.build.march_xw=_xwchc
+WEACT_V006F8U6.build.f_cpu=48000000L
+WEACT_V006F8U6.build.series=CH32V006
+WEACT_V006F8U6.build.svd=CH32V006
+WEACT_V006F8U6.build.startup_defines=-DCH32RV_MSTATUS_INIT=0x1880 -DCH32RV_INTSYSCR_INIT=0x3
+WEACT_V006F8U6.build.vector_variant=v00x
+WEACT_V006F8U6.build.clock_init=clock_init_ch32v006.h
+WEACT_V006F8U6.build.core_defines=-DCH32RV_GPIO_PORT_WIDTH=8 -DCH32RV_SYSTICK_64=0 -DCH32RV_SYSTICK_V103=0 -DCH32RV_HSI_HZ=24000000 -DCH32RV_ADC_BITS=12 -DCH32RV_I2C_HAS_RTR=0 -DCH32RV_HPRE_LINEAR=1 -DCH32RV_FLASH_ACTLR_LATENCY_MASK=0x3u -DCH32RV_ADC_MAX_HZ=48000000u -DCH32RV_LSI_HZ=128000u -DCH32RV_HPE=1 -DCH32RV_IWDG_BASE=0x40003000u -DCH32RV_DM_DATA0_ADDR=0xe00000f4u -DCH32RV_AFIO_PCFR1_OFFSET=0xcu
+WEACT_V006F8U6.build.clock_defines=-DCH32RV_FLASH_LATENCY=2 -DCH32RV_CLOCK_SYSCLK_HZ=48000000 -DCH32RV_CLOCK_USE_PLL=1 -DCH32RV_CLOCK_PLL_MASK=0x10000u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
+WEACT_V006F8U6.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=1 -DCH32RV_CLOCK_HSE_PLL_MASK=0x10000u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x10000u
+WEACT_V006F8U6.build.periph_defines={build.usart1_mode} {build.usart2_mode} {build.i2c1_mode} {build.spi1_mode}
+WEACT_V006F8U6.upload.tool=ch32rv_hid
+WEACT_V006F8U6.upload.tool.default=ch32rv_hid
+WEACT_V006F8U6.upload.tool.ch32rv-bootloader=ch32rv_hid
+WEACT_V006F8U6.bootloader.tool=ch32rv
+WEACT_V006F8U6.bootloader.tool.default=ch32rv
+WEACT_V006F8U6.bootloader.file=rv003usb/rv003usb-v006-led-pc4-7f78d7b5.bin
+WEACT_V006F8U6.bootloader.address=0x1FFF0000
+WEACT_V006F8U6.bootloader.prepare=target option set start-mode=boot reset-pin=off --chip {build.ch32rv_chip} --yes --non-interactive {upload.probe_args}
+
+WEACT_V006F8U6.menu.part.ANY=CH32V006F8U6 (fixed on the WeAct CH32V006F8U6 CoreBoard)
+WEACT_V006F8U6.menu.part.ANY.build.part=CH32V006F8U6
+WEACT_V006F8U6.menu.part.ANY.build.ldscript=ch32v006_62k_8k.ld
+WEACT_V006F8U6.menu.part.ANY.upload.maximum_size=63488
+WEACT_V006F8U6.menu.part.ANY.upload.maximum_data_size=8192
+WEACT_V006F8U6.menu.part.ANY.build.ch32rv_chip=CH32V006F8U6
+
+WEACT_V006F8U6.menu.clock.48=48 MHz (default)
+WEACT_V006F8U6.menu.clock.48.build.f_cpu=48000000L
+WEACT_V006F8U6.menu.clock.48.build.clock_defines=-DCH32RV_FLASH_LATENCY=2 -DCH32RV_CLOCK_SYSCLK_HZ=48000000 -DCH32RV_CLOCK_USE_PLL=1 -DCH32RV_CLOCK_PLL_MASK=0x10000u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
+WEACT_V006F8U6.menu.clock.48.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=1 -DCH32RV_CLOCK_HSE_PLL_MASK=0x10000u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x10000u
+WEACT_V006F8U6.menu.clock.24=24 MHz
+WEACT_V006F8U6.menu.clock.24.build.f_cpu=24000000L
+WEACT_V006F8U6.menu.clock.24.build.clock_defines=-DCH32RV_FLASH_LATENCY=1 -DCH32RV_CLOCK_SYSCLK_HZ=24000000 -DCH32RV_CLOCK_USE_PLL=0 -DCH32RV_CLOCK_PLL_MASK=0x0u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
+WEACT_V006F8U6.menu.clock.24.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=0 -DCH32RV_CLOCK_HSE_PLL_MASK=0x0u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x0u
+WEACT_V006F8U6.menu.clock.8=8 MHz (lowest power)
+WEACT_V006F8U6.menu.clock.8.build.f_cpu=8000000L
+WEACT_V006F8U6.menu.clock.8.build.clock_defines=-DCH32RV_FLASH_LATENCY=0 -DCH32RV_CLOCK_SYSCLK_HZ=24000000 -DCH32RV_CLOCK_USE_PLL=0 -DCH32RV_CLOCK_PLL_MASK=0x0u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
+WEACT_V006F8U6.menu.clock.8.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=0 -DCH32RV_CLOCK_HSE_PLL_MASK=0x0u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x0u
+
+WEACT_V006F8U6.menu.opt.oz=-Oz LTO: small (default)
+WEACT_V006F8U6.menu.opt.oz.build.optimize_flags=-Oz -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
+WEACT_V006F8U6.menu.opt.oz_saverestore=-Oz LTO save-restore: smallest, slower
+WEACT_V006F8U6.menu.opt.oz_saverestore.build.optimize_flags=-Oz -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden -msave-restore
+WEACT_V006F8U6.menu.opt.os=-Os LTO: faster
+WEACT_V006F8U6.menu.opt.os.build.optimize_flags=-Os -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
+WEACT_V006F8U6.menu.opt.o2=-O2 LTO: fast
+WEACT_V006F8U6.menu.opt.o2.build.optimize_flags=-O2 -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
+WEACT_V006F8U6.menu.opt.o3=-O3 LTO: fastest
+WEACT_V006F8U6.menu.opt.o3.build.optimize_flags=-O3 -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
+WEACT_V006F8U6.menu.opt.oz_nolto=-Oz no LTO
+WEACT_V006F8U6.menu.opt.oz_nolto.build.optimize_flags=-Oz
+
+WEACT_V006F8U6.menu.float.float_printf=Float, printf %f (default)
+WEACT_V006F8U6.menu.float.float_printf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-single-precision-constant -DCH32RV_PRINTF_FLOAT=1
+WEACT_V006F8U6.menu.float.float=Float
+WEACT_V006F8U6.menu.float.float.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-single-precision-constant
+WEACT_V006F8U6.menu.float.double=Double
+WEACT_V006F8U6.menu.float.double.build.fp_flags=
+WEACT_V006F8U6.menu.float.double_printf=Double, printf %f
+WEACT_V006F8U6.menu.float.double_printf.build.fp_flags=-DCH32RV_PRINTF_FLOAT=1
+WEACT_V006F8U6.menu.float.double_libc_printf=Double, libc printf %f %e %g (+6 KB)
+WEACT_V006F8U6.menu.float.double_libc_printf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1
+WEACT_V006F8U6.menu.float.double_libc_scanf=Double, libc scanf %f (+5 KB)
+WEACT_V006F8U6.menu.float.double_libc_scanf.build.fp_flags=-DCH32RV_SCANF_LIBC=1
+WEACT_V006F8U6.menu.float.double_printf_scanf=Double, printf %f, libc scanf %f (+9 KB, tight on 16 KB)
+WEACT_V006F8U6.menu.float.double_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_FLOAT=1 -DCH32RV_SCANF_LIBC=1
+WEACT_V006F8U6.menu.float.float_printf_scanf=Float, printf %f, libc scanf %f (+6 KB)
+WEACT_V006F8U6.menu.float.float_printf_scanf.build.fp_flags=-DCH32RV_FP_FLOAT=1 -cl-single-precision-constant -DCH32RV_PRINTF_FLOAT=1 -DCH32RV_SCANF_LIBC=1
+WEACT_V006F8U6.menu.float.double_libc_printf_scanf=Double, libc printf/scanf %f %e %g (+9 KB, tight on 16 KB)
+WEACT_V006F8U6.menu.float.double_libc_printf_scanf.build.fp_flags=-DCH32RV_PRINTF_LIBC=1 -DCH32RV_SCANF_LIBC=1
+
+WEACT_V006F8U6.menu.parsefloat.auto=Auto: as Floating Point (default)
+WEACT_V006F8U6.menu.parsefloat.auto.build.parse_defines=
+WEACT_V006F8U6.menu.parsefloat.int=Integers only
+WEACT_V006F8U6.menu.parsefloat.int.build.parse_defines=-DCH32RV_PARSE_FLOAT=2
+WEACT_V006F8U6.menu.parsefloat.float=Float
+WEACT_V006F8U6.menu.parsefloat.float.build.parse_defines=-DCH32RV_PARSE_FLOAT=3
+WEACT_V006F8U6.menu.parsefloat.double=Double
+WEACT_V006F8U6.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
+
+WEACT_V006F8U6.menu.wdtautostart.keep=Keep chip setting (default)
+WEACT_V006F8U6.menu.wdtautostart.keep.build.iwdg_defines=
+WEACT_V006F8U6.menu.wdtautostart.off=Off: starts at wdtEnable() (factory)
+WEACT_V006F8U6.menu.wdtautostart.off.build.iwdg_defines=-DCH32RV_IWDG_USER=0x01u -DCH32RV_IWDG_MASK=0x01u
+WEACT_V006F8U6.menu.wdtautostart.on=On: runs from power-on
+WEACT_V006F8U6.menu.wdtautostart.on.build.iwdg_defines=-DCH32RV_IWDG_USER=0x00u -DCH32RV_IWDG_MASK=0x01u
+
+WEACT_V006F8U6.menu.debuglevel.none=None (default)
+WEACT_V006F8U6.menu.debuglevel.none.build.code_debug=0
+WEACT_V006F8U6.menu.debuglevel.error=Error
+WEACT_V006F8U6.menu.debuglevel.error.build.code_debug=1
+WEACT_V006F8U6.menu.debuglevel.warn=Warn
+WEACT_V006F8U6.menu.debuglevel.warn.build.code_debug=2
+WEACT_V006F8U6.menu.debuglevel.info=Info
+WEACT_V006F8U6.menu.debuglevel.info.build.code_debug=3
+WEACT_V006F8U6.menu.debuglevel.debug=Debug
+WEACT_V006F8U6.menu.debuglevel.debug.build.code_debug=4
+WEACT_V006F8U6.menu.debuglevel.verbose=Verbose
+WEACT_V006F8U6.menu.debuglevel.verbose.build.code_debug=5
+
+WEACT_V006F8U6.menu.stack.512b=512 B (default)
+WEACT_V006F8U6.menu.stack.512b.build.stack_size=512
+WEACT_V006F8U6.menu.stack.256b=256 B
+WEACT_V006F8U6.menu.stack.256b.build.stack_size=256
+WEACT_V006F8U6.menu.stack.384b=384 B
+WEACT_V006F8U6.menu.stack.384b.build.stack_size=384
+WEACT_V006F8U6.menu.stack.1k=1 KB
+WEACT_V006F8U6.menu.stack.1k.build.stack_size=1024
+
+WEACT_V006F8U6.menu.stackcheck.off=Off (default)
+WEACT_V006F8U6.menu.stackcheck.off.build.stackcheck_defines=
+WEACT_V006F8U6.menu.stackcheck.on=Reset on overflow
+WEACT_V006F8U6.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+WEACT_V006F8U6.menu.pin_usart1.auto=Auto (default)
+WEACT_V006F8U6.menu.pin_usart1.auto.build.usart1_mode=
+WEACT_V006F8U6.menu.pin_usart1.off=Off
+WEACT_V006F8U6.menu.pin_usart1.off.build.usart1_mode=-DCH32RV_USART1_MODE=0
+WEACT_V006F8U6.menu.pin_usart1.pd5_pd6=TX:PD5, RX:PD6
+WEACT_V006F8U6.menu.pin_usart1.pd5_pd6.build.usart1_mode=-DCH32RV_USART1_MODE=2 -DCH32RV_USART1_FIX_TX=PD5 -DCH32RV_USART1_FIX_RX=PD6 -DCH32RV_USART1_FIX_V1=0x00000000u -DCH32RV_USART1_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_usart1.pd6_pd5=TX:PD6, RX:PD5
+WEACT_V006F8U6.menu.pin_usart1.pd6_pd5.build.usart1_mode=-DCH32RV_USART1_MODE=2 -DCH32RV_USART1_FIX_TX=PD6 -DCH32RV_USART1_FIX_RX=PD5 -DCH32RV_USART1_FIX_V1=0x00000040u -DCH32RV_USART1_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_usart1.pd0_pd1=TX:PD0, RX:PD1 [debug/strap pin]
+WEACT_V006F8U6.menu.pin_usart1.pd0_pd1.build.usart1_mode=-DCH32RV_USART1_MODE=2 -DCH32RV_USART1_FIX_TX=PD0 -DCH32RV_USART1_FIX_RX=PD1 -DCH32RV_USART1_FIX_V1=0x00000080u -DCH32RV_USART1_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_usart1.pc0_pc1=TX:PC0, RX:PC1
+WEACT_V006F8U6.menu.pin_usart1.pc0_pc1.build.usart1_mode=-DCH32RV_USART1_MODE=2 -DCH32RV_USART1_FIX_TX=PC0 -DCH32RV_USART1_FIX_RX=PC1 -DCH32RV_USART1_FIX_V1=0x000000c0u -DCH32RV_USART1_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_usart1.pc5_pc6=TX:PC5, RX:PC6
+WEACT_V006F8U6.menu.pin_usart1.pc5_pc6.build.usart1_mode=-DCH32RV_USART1_MODE=2 -DCH32RV_USART1_FIX_TX=PC5 -DCH32RV_USART1_FIX_RX=PC6 -DCH32RV_USART1_FIX_V1=0x00000180u -DCH32RV_USART1_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_usart2.auto=Auto (default)
+WEACT_V006F8U6.menu.pin_usart2.auto.build.usart2_mode=
+WEACT_V006F8U6.menu.pin_usart2.off=Off
+WEACT_V006F8U6.menu.pin_usart2.off.build.usart2_mode=-DCH32RV_USART2_MODE=0
+WEACT_V006F8U6.menu.pin_usart2.pd2_pd3=TX:PD2, RX:PD3
+WEACT_V006F8U6.menu.pin_usart2.pd2_pd3.build.usart2_mode=-DCH32RV_USART2_MODE=2 -DCH32RV_USART2_FIX_TX=PD2 -DCH32RV_USART2_FIX_RX=PD3 -DCH32RV_USART2_FIX_V1=0x00300000u -DCH32RV_USART2_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_usart2.pc4_pd1=TX:PC4, RX:PD1 [debug/strap pin]
+WEACT_V006F8U6.menu.pin_usart2.pc4_pd1.build.usart2_mode=-DCH32RV_USART2_MODE=2 -DCH32RV_USART2_FIX_TX=PC4 -DCH32RV_USART2_FIX_RX=PD1 -DCH32RV_USART2_FIX_V1=0x00500000u -DCH32RV_USART2_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_i2c1.auto=Auto (default)
+WEACT_V006F8U6.menu.pin_i2c1.auto.build.i2c1_mode=
+WEACT_V006F8U6.menu.pin_i2c1.off=Off
+WEACT_V006F8U6.menu.pin_i2c1.off.build.i2c1_mode=-DCH32RV_I2C1_MODE=0
+WEACT_V006F8U6.menu.pin_i2c1.pc2_pc1=SCL:PC2, SDA:PC1
+WEACT_V006F8U6.menu.pin_i2c1.pc2_pc1.build.i2c1_mode=-DCH32RV_I2C1_MODE=2 -DCH32RV_I2C1_FIX_SCL=PC2 -DCH32RV_I2C1_FIX_SDA=PC1 -DCH32RV_I2C1_FIX_V1=0x00000000u -DCH32RV_I2C1_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_i2c1.pd1_pd0=SCL:PD1, SDA:PD0 [debug/strap pin]
+WEACT_V006F8U6.menu.pin_i2c1.pd1_pd0.build.i2c1_mode=-DCH32RV_I2C1_MODE=2 -DCH32RV_I2C1_FIX_SCL=PD1 -DCH32RV_I2C1_FIX_SDA=PD0 -DCH32RV_I2C1_FIX_V1=0x00000008u -DCH32RV_I2C1_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_i2c1.pc5_pc6=SCL:PC5, SDA:PC6
+WEACT_V006F8U6.menu.pin_i2c1.pc5_pc6.build.i2c1_mode=-DCH32RV_I2C1_MODE=2 -DCH32RV_I2C1_FIX_SCL=PC5 -DCH32RV_I2C1_FIX_SDA=PC6 -DCH32RV_I2C1_FIX_V1=0x00000010u -DCH32RV_I2C1_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_i2c1.software=Software
+WEACT_V006F8U6.menu.pin_i2c1.software.build.i2c1_mode=-DCH32RV_I2C1_MODE=3
+WEACT_V006F8U6.menu.pin_spi1.auto=Auto (default)
+WEACT_V006F8U6.menu.pin_spi1.auto.build.spi1_mode=
+WEACT_V006F8U6.menu.pin_spi1.off=Off
+WEACT_V006F8U6.menu.pin_spi1.off.build.spi1_mode=-DCH32RV_SPI1_MODE=0
+WEACT_V006F8U6.menu.pin_spi1.pc5_pc7_pc6=SCK:PC5, MISO:PC7, MOSI:PC6
+WEACT_V006F8U6.menu.pin_spi1.pc5_pc7_pc6.build.spi1_mode=-DCH32RV_SPI1_MODE=2 -DCH32RV_SPI1_FIX_SCK=PC5 -DCH32RV_SPI1_FIX_MISO=PC7 -DCH32RV_SPI1_FIX_MOSI=PC6 -DCH32RV_SPI1_FIX_V1=0x00000000u -DCH32RV_SPI1_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_spi1.pd4_pd5_pd6=SCK:PD4, MISO:PD5, MOSI:PD6
+WEACT_V006F8U6.menu.pin_spi1.pd4_pd5_pd6.build.spi1_mode=-DCH32RV_SPI1_MODE=2 -DCH32RV_SPI1_FIX_SCK=PD4 -DCH32RV_SPI1_FIX_MISO=PD5 -DCH32RV_SPI1_FIX_MOSI=PD6 -DCH32RV_SPI1_FIX_V1=0x00000004u -DCH32RV_SPI1_FIX_V2=0x00000000u
+WEACT_V006F8U6.menu.pin_spi1.software=Software
+WEACT_V006F8U6.menu.pin_spi1.software.build.spi1_mode=-DCH32RV_SPI1_MODE=3
+WEACT_V006F8U6.build.periph_defines={build.usart1_mode} {build.usart2_mode} {build.i2c1_mode} {build.spi1_mode}
