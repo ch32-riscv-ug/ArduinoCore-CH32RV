@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+
+## 0.34.0
 - (EN) The software USB (CH32RVSoftUsbDevice / SerialSoftUSB on CH32V003 / V00x) takes less stack while it handles a request: on the UIAPduino the SoftUsbOledMonitor example goes 460 B deep instead of the whole 512 B stack, the echo about 310 B instead of about 340 B. 8 B more RAM and about 50-90 B more flash.
 - (JA) ソフトウェアの USB（CH32V003 / V00x の CH32RVSoftUsbDevice / SerialSoftUSB）が、要求を処理するときに使うスタックを減らした。UIAPduino で例 SoftUsbOledMonitor の深さは 512 B のスタックいっぱいから 460 B に、echo は約 340 B から約 310 B になった。RAM が 8 B、flash が約 50〜90 B 増える。
 - (EN) Tools > Stack Size no longer offers 256 B (parts with 4 KB of RAM or less keep 384 B below the default). Measured on CH32V003: Serial's print and printf go about 280 B deep, a float printf about 320 B, SerialSoftUSB about 340 B; only sketches that print almost nothing stayed within 256 B. A sketch built with `stack=256b` picks a Stack Size again.
