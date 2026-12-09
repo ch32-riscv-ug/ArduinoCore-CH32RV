@@ -5,10 +5,10 @@
 /* board: UIAPDUINO_V003_V14 */
 /* libraries: TinyGFX (0.3.0) */
 
-// en: Text goes straight to the panel (TinyGFXText: a 5x8 font, no frame buffer); only the graph's three bottom rows
-// en: are drawn through a 128-byte band (TinyGFX's shapes). The two never share a row of the panel.
-// ja: 文字はパネルへ直接送る（TinyGFXText: 5x8のフォント、画面のバッファなし）。グラフの下3行だけを128バイトの帯で
-// ja: 描く（TinyGFXの図形）。2つがパネルの同じ行を使うことはない。
+// en: No frame buffer: the text goes straight to the panel (TinyGFXText, a 5x8 font), and the graph's three bottom rows
+// en: are sent column by column, each byte worked out as it goes (16 bytes at a time). The two never share a row.
+// ja: 画面のバッファは持たない。文字はパネルへ直接送り（TinyGFXText、5x8のフォント）、グラフの下3行は列ごとに
+// ja: その場でバイトを作って送る（16バイトずつ）。2つがパネルの同じ行を使うことはない。
 #include <SerialSoftUSB.h>
 #include <Wire.h>
 #include <TinyGFX.h>
@@ -22,9 +22,6 @@ static const uint8_t OLED_ADDRESS = 0x3C;
 
 TinyGFXBusI2C bus(Wire, OLED_ADDRESS);
 TinyGFXText<TinyGFXPanelSH1106_128x64> text(bus);    // 25 characters x 8 rows
-static uint8_t band[128];                            // one row of the panel: 128 x 8 pixels
-TinyGFXPanelSH1106_128x64 panel(bus, band, 1);       // the graph, a row at a time
-TinyGFX gfx(panel);
 
 static const uint8_t COLS = 25, LINES = 3, POINTS = 63;
 static const uint8_t GRAPH_ROW = 5, GRAPH_TOP = GRAPH_ROW * 8, GRAPH_H = 64 - GRAPH_TOP;
@@ -108,23 +105,37 @@ static void show_text()
   text.clearToEndOfLine();
 }
 
-static void draw_graph(TinyGFX &g)
+// en: Column x of the graph, 8 pixels of panel row `row` (bit 0 at the top): the frame (y 40..63, x 0 and 127) and the
+// en: bar of graph[(x - 1) / 2], which fills y 63 - h .. 62.
+// ja: グラフの列xの、パネルの行rowの8ドット（ビット0が上）。枠（y 40〜63、x 0と127）と、graph[(x - 1) / 2]の棒
+// ja: （y 63 - h〜62を塗る）。
+static uint8_t graph_column(uint8_t x, uint8_t row)
 {
-  g.drawRect(0, GRAPH_TOP, 128, GRAPH_H, TFT_WHITE);
-  for (uint8_t i = 0; i < POINTS; i++) {
-    const uint8_t h = graph[i];
-    if (h) g.fillRect(1 + i * 2, 63 - h, 2, h, TFT_WHITE);
+  const uint8_t y0 = row * 8;
+  if (x == 0 || x == 127) return 0xFF;                // en: the frame's sides / ja: 枠の左右
+  uint8_t bits = 0;
+  if (y0 == GRAPH_TOP) bits |= 0x01;                  // en: the frame's top / ja: 枠の上
+  if (y0 + 7 == 63) bits |= 0x80;                     // en: the frame's bottom / ja: 枠の下
+  const uint8_t h = graph[(x - 1) / 2];
+  for (uint8_t b = 0; b < 8; b++) {
+    const uint8_t y = y0 + b;
+    if (h && y >= 63 - h && y < 63) bits |= (uint8_t)(1u << b);
   }
+  return bits;
 }
 
 static void show_graph()
 {
   // en: Only the graph's rows: TinyGFXText owns the rows above. / ja: グラフの行だけ。上の行はTinyGFXTextのもの。
-  for (int16_t row = GRAPH_ROW; row < 8; row++) {
-    panel.setBandPage(row);
-    panel.clearBuffer();
-    draw_graph(gfx);
-    panel.display();
+  uint8_t chunk[16];
+  for (uint8_t row = GRAPH_ROW; row < 8; row++) {
+    bus.beginTransaction();
+    TinyGFXPanelSH1106_128x64::setPosition(bus, row, TinyGFXPanelSH1106_128x64::kColumnOffset);
+    for (uint8_t x = 0; x < 128; x += sizeof chunk) {
+      for (uint8_t i = 0; i < sizeof chunk; i++) chunk[i] = graph_column((uint8_t)(x + i), row);
+      bus.writeData(chunk, sizeof chunk);
+    }
+    bus.endTransaction();
   }
 }
 
@@ -137,8 +148,7 @@ void setup()
   SerialSoftUSB.begin();
   Wire.begin();                       // en: the board's I2C pins / ja: 板のI2Cの端子
   Wire.setClock(400000);
-  gfx.begin();                        // en: the panel's set-up (once is enough) / ja: パネルの初期化
-  text.begin();                       // en: clears the screen / ja: 画面を消す
+  text.begin();                       // en: the panel's set-up, and clears the screen / ja: パネルの初期化と画面の消去
 }
 
 void loop()

@@ -4,7 +4,8 @@
 
 Turns a UIAPduino (CH32V003; boards with a V006 or another V00x the same way) into a small USB display: lines the PC sends to SerialSoftUSB show on an SH1106 (128x64 OLED), and a
 line that starts with a number adds that number to a bar graph. Drawn with [TinyGFX](https://github.com/tanakamasayuki/TinyGFX):
-the text through `TinyGFXText` (a 5x8 font, no frame buffer), the graph's three bottom rows through a 128-byte band.
+the text through `TinyGFXText` (a 5x8 font), the graph's three bottom rows column by column, each byte worked out as it
+is sent. No frame buffer.
 
 ## What you need
 
@@ -58,5 +59,5 @@ Most modules carry pull-ups on SDA and SCL (4.7-10 kOhm); without them, add them
 
 - SerialSoftUSB runs on its defaults (the least RAM, about 1.7 KB/s), plenty for a display. The settings for more speed
   are in the library README's "RAM and speed" (on a V003, check that they still fit the RAM next to TinyGFX).
-- The text (`TinyGFXText`) and the graph (the band) use different rows of the panel. Only the graph's three rows go
-  through the band, so it takes 128 bytes of RAM.
+- The text (`TinyGFXText`) and the graph use different rows of the panel. The graph's bytes come from its bar heights as
+  they go out, 16 at a time, so it needs no buffer beyond the 63 heights.
