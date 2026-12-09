@@ -21,6 +21,7 @@
 #define FL_ADDR     CH32RV_REG32(CH32RV_FLASH_BASE + 0x14u)
 #define FL_MODEKEYR CH32RV_REG32(CH32RV_FLASH_BASE + 0x24u)
 #define FL_CFGR0    CH32RV_REG32(CH32RV_FLASH_BASE + 0x2Cu)
+#define FL_RFLUSH   CH32RV_REG32(CH32RV_FLASH_BASE + 0x34u)
 
 #define KEY1 0x45670123u
 #define KEY2 0xCDEF89ABu
@@ -67,6 +68,24 @@
 #define PG_LOAD 1u
 #endif
 
+/* V103 and M030 read stale words from a page just erased or programmed
+ * until the read path is flushed: WCH's EVT writes 0x40022034 with a word
+ * read from an address that differs in one bit, after every erase, buffer
+ * load and program. */
+#if defined(CH32RV_SERIES_CH32V103)
+#define RFLUSH_XOR 0x1000u
+#elif defined(CH32RV_SERIES_CH32M030)
+#define RFLUSH_XOR 0x100u
+#endif
+CH32RV_FLASH_OP_INLINE void rflush(uint32_t a)
+{
+#ifdef RFLUSH_XOR
+    FL_RFLUSH = *(volatile uint32_t *)((a & ~3u) ^ RFLUSH_XOR);
+#else
+    (void)a;
+#endif
+}
+
 CH32RV_FLASH_OP void unlock(void)
 {
     FL_KEYR = KEY1;
@@ -107,6 +126,7 @@ CH32RV_FLASH_OP bool erase_sector(uint32_t a)
     FL_CTLR |= CR_STRT;
     const bool ok = done_ok();
     FL_CTLR &= ~CR_ER;
+    rflush(a);
     return ok;
 }
 
@@ -146,6 +166,7 @@ CH32RV_FLASH_OP bool write_one(uint32_t a, const uint8_t *src, bool aligned)
         }
         FL_CTLR |= CR_BUF_LOAD;
         ok = done_ok();
+        rflush(a + 4u * i);
     }
     FL_ADDR = a;
     FL_CTLR |= CR_STRT;
@@ -168,6 +189,7 @@ CH32RV_FLASH_OP bool write_one(uint32_t a, const uint8_t *src, bool aligned)
 #endif
     ok = done_ok() && ok;
     FL_CTLR &= ~CR_PAGE_PG;
+    rflush(a);
     return ok;
 }
 
