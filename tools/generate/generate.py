@@ -649,11 +649,13 @@ def stack_default(ram: int, loadcode: bool) -> int:
 def stack_menu(board: str, ram: int, loadcode: bool) -> list[str]:
     """Stack Size: the default first, then the powers of two from 512 B up to
     a quarter of the RAM (64 KiB at most). Parts of 4 KiB of RAM or less also
-    offer 256 and 384 B below the default: a sketch whose large data is global
-    gives the reservation to its globals (SerialSoftUSB itself goes about
-    276 B deep, 2026-12-02)."""
+    offer 384 B below the default: a sketch whose large data is global gives
+    the reservation to its globals. No 256 B: measured on V003 with Stack Check
+    (2026-12-09), Serial's print / printf go 280 B deep, float printf 324 B,
+    SoftUsbEcho under traffic 336 B, SoftUsbOledMonitor 348 B; only Blink
+    (80), SPI (116) and Wire (184) stayed under 256."""
     default = stack_default(ram, loadcode)
-    sizes = [256, 384] if ram <= 4096 and not loadcode else []
+    sizes = [384] if ram <= 4096 and not loadcode else []
     size = 512
     while size <= min(max(ram // 4, default), 65536):
         sizes.append(size)

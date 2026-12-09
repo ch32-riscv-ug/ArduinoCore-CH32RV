@@ -198,8 +198,6 @@ CH32V002.menu.debuglevel.verbose.build.code_debug=5
 
 CH32V002.menu.stack.512b=512 B (default)
 CH32V002.menu.stack.512b.build.stack_size=512
-CH32V002.menu.stack.256b=256 B
-CH32V002.menu.stack.256b.build.stack_size=256
 CH32V002.menu.stack.384b=384 B
 CH32V002.menu.stack.384b.build.stack_size=384
 CH32V002.menu.stack.1k=1 KB
@@ -404,8 +402,6 @@ CH32V003.menu.debuglevel.verbose.build.code_debug=5
 
 CH32V003.menu.stack.512b=512 B (default)
 CH32V003.menu.stack.512b.build.stack_size=512
-CH32V003.menu.stack.256b=256 B
-CH32V003.menu.stack.256b.build.stack_size=256
 CH32V003.menu.stack.384b=384 B
 CH32V003.menu.stack.384b.build.stack_size=384
 
@@ -1057,8 +1053,6 @@ CH32V006.menu.debuglevel.verbose.build.code_debug=5
 
 CH32V006.menu.stack.512b=512 B (default)
 CH32V006.menu.stack.512b.build.stack_size=512
-CH32V006.menu.stack.256b=256 B
-CH32V006.menu.stack.256b.build.stack_size=256
 CH32V006.menu.stack.384b=384 B
 CH32V006.menu.stack.384b.build.stack_size=384
 CH32V006.menu.stack.1k=1 KB
@@ -8219,8 +8213,6 @@ UIAPDUINO_V003_V14.menu.debuglevel.verbose.build.code_debug=5
 
 UIAPDUINO_V003_V14.menu.stack.512b=512 B (default)
 UIAPDUINO_V003_V14.menu.stack.512b.build.stack_size=512
-UIAPDUINO_V003_V14.menu.stack.256b=256 B
-UIAPDUINO_V003_V14.menu.stack.256b.build.stack_size=256
 UIAPDUINO_V003_V14.menu.stack.384b=384 B
 UIAPDUINO_V003_V14.menu.stack.384b.build.stack_size=384
 
@@ -8386,8 +8378,6 @@ WEACT_V003F4U6.menu.debuglevel.verbose.build.code_debug=5
 
 WEACT_V003F4U6.menu.stack.512b=512 B (default)
 WEACT_V003F4U6.menu.stack.512b.build.stack_size=512
-WEACT_V003F4U6.menu.stack.256b=256 B
-WEACT_V003F4U6.menu.stack.256b.build.stack_size=256
 WEACT_V003F4U6.menu.stack.384b=384 B
 WEACT_V003F4U6.menu.stack.384b.build.stack_size=384
 
@@ -8546,8 +8536,6 @@ WEACT_V006F8U6.menu.debuglevel.verbose.build.code_debug=5
 
 WEACT_V006F8U6.menu.stack.512b=512 B (default)
 WEACT_V006F8U6.menu.stack.512b.build.stack_size=512
-WEACT_V006F8U6.menu.stack.256b=256 B
-WEACT_V006F8U6.menu.stack.256b.build.stack_size=256
 WEACT_V006F8U6.menu.stack.384b=384 B
 WEACT_V006F8U6.menu.stack.384b.build.stack_size=384
 WEACT_V006F8U6.menu.stack.1k=1 KB
