@@ -21,14 +21,14 @@ USB を抜いて 1 からやり直します。USB に接続したまま RESET �
 - この board は D- を 3.3 V へ固定で pull-up しているので、host は接続した瞬間から列挙を始めます。
   RESET を押している間は応答できないので、押し続けると host が列挙をあきらめ、bootloader の待ち時間内に通信が来ません。
 
-CLI から binary を直接書く場合:
+CLI から直接書く場合:
 
 ```sh
-ch32rv boot hid flash MySketch.ino.bin --usb-id 1209:b803
+ch32rv boot hid flash MySketch.ino.elf --usb-id 1209:b803
 ```
 
-HID route は ELF ではなく Arduino build が生成した `.bin` を使います。CH32V003 user flash の範囲を超える image は
-拒否され、書き込み後は read-back verify を行います。成功後は application が起動するため、HID device が USB から
+IDE も Arduino build が生成した `.elf` を渡します（`.bin` も書けます）。石の flash を超える image と、ELF のときは石の RAM より
+大きくリンクされた image は、書く前に拒否されます。書き込み後は read-back verify を行います。成功後は application が起動するため、HID device が USB から
 消えるのが正常です。
 
 ## RESET なしで書く（自動の書き込み）
@@ -92,7 +92,7 @@ HID transfer が途中で失敗した場合は、bootloader へ入り直して�
 
 ```sh
 ch32rv --capture hid-failure.ndjson \
-  boot hid flash MySketch.ino.bin --usb-id 1209:b803
+  boot hid flash MySketch.ino.elf --usb-id 1209:b803
 ```
 
 純正 UIAP core 互換の `pinV32_DisconnectDebug(PD_1)` も専用 variant が提供します。この呼び出しは reset まで SWIO を

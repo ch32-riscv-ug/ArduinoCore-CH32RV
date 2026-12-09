@@ -25,7 +25,7 @@ RECIPES = {
     'tools.ch32rv_dfu.upload.pattern':
         '"{path}/{cmd}" --non-interactive --progress none boot dfu flash "{build.path}/{build.project_name}.bin" --format bin {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}',
     'tools.ch32rv_hid.upload.pattern':
-        '"{path}/{cmd}" --non-interactive --progress none boot hid flash "{build.path}/{build.project_name}.bin" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}',
+        '"{path}/{cmd}" --non-interactive --progress none boot hid flash "{build.path}/{build.project_name}.elf" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}',
     'upload.erase_args':
         '',
     'upload.unprotect_args':

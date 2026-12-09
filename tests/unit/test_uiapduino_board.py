@@ -24,10 +24,11 @@ def test_named_board_uses_hid_binary_upload():
     pattern = re.search(r"^tools\.ch32rv_hid\.upload\.pattern=(.*)$", platform, re.M)
     assert pattern
     assert "boot hid flash" in pattern.group(1)
-    assert "{build.project_name}.bin" in pattern.group(1)
+    # The ELF: ch32rv refuses an image linked for more RAM than the chip has only when it has the ELF.
+    assert "{build.project_name}.elf" in pattern.group(1)
     # The bootloader is picked by the IDE port (ch32rv-hid://<topology>, ch32rv discovery), not by VID:PID.
     assert '--device "{upload.port.address}"' in pattern.group(1)
-    assert ".elf" not in pattern.group(1)
+    assert ".bin" not in pattern.group(1)
 
 
 def test_v14_silkscreen_aliases_and_reserved_pins():

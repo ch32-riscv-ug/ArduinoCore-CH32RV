@@ -342,14 +342,15 @@ tools.ch32rv_dfu.upload.params.verbose=--verbose
 tools.ch32rv_dfu.upload.params.quiet=
 tools.ch32rv_dfu.upload.pattern="{path}/{cmd}" --non-interactive --progress none boot dfu flash "{build.path}/{build.project_name}.bin" --format bin {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}
 
-# UIAPduino Pro Micro CH32V003 V1.4 product bootloader. rv003usb takes the raw
-# binary, and boot entry still needs an external action (docs/uiapduino-hid-upload.ja.md).
+# The HID bootloaders (rv003usb: the UIAPduino and WeAct CH32V00x boards). ch32rv gets the ELF and
+# sends the bootloader its loaded bytes, as from the .bin; from the ELF it also refuses, before
+# writing, an image linked for more RAM than the chip has (the bootloader gives the chip ID).
 tools.ch32rv_hid.path={runtime.tools.ch32rv.path}
 tools.ch32rv_hid.cmd=ch32rv
 tools.ch32rv_hid.cmd.windows=ch32rv.exe
 tools.ch32rv_hid.upload.params.verbose=--verbose
 tools.ch32rv_hid.upload.params.quiet=
-tools.ch32rv_hid.upload.pattern="{path}/{cmd}" --non-interactive --progress none boot hid flash "{build.path}/{build.project_name}.bin" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}
+tools.ch32rv_hid.upload.pattern="{path}/{cmd}" --non-interactive --progress none boot hid flash "{build.path}/{build.project_name}.elf" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}
 
 # ---------------------------------------------------------------- discovery
 # ch32rv lists what a plain serial scan cannot see or name: every WCH-Link as
