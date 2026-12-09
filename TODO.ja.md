@@ -1276,6 +1276,18 @@ docs/toolchain.ja.md。
   3-2.4 port 4 の電源の切り入れで戻り、その後は同じスケッチが最後まで走った。再現の条件は未調査。
 - 未: V006 の 2 B ずつの読み直し（読み出しが fault で落ちた）、回数の上限をもっと多い試行で、BOOT 領域とオプションバイトの書き込み。
 
+### 容量の数値を取れるように（2026-12-09 ユーザー: フラッシュ・RAM・スタック・空きなど使えそうな数値を定数と getter で、文書とクラスで分かりやすく）
+
+12 系列の実測（scratchpad の flx/MemProbe、既定のメニュー）:
+- ESIG の FLACAP と型番の容量: V003・V006・V103・V203（zero-wait の 64K）・V205・X035・L103・H417（960K）は型番どおり。
+  V307VCT6 は 288K（リンクは Split の既定で 256K、全体は 480K）、V407WEU6 は 576K（リンクは 512K）、M030G8R7 は 16K（型番は 64K、
+  device-data の未解決）、X315 は読めない（0xE339）。石の容量を ESIG だけで返すと 4 系列で違う。
+- boards.txt の upload.maximum_size / maximum_data_size が、H417QEU6 で 512K / 512K（リンカーは 960K / 896K）。IDE の表示がずれる。
+- RAM の境目はリンカーの記号で全部取れる（_end、_heap_end、_susrstack、_eusrstack、sbrk(0)）。H417 は _data_vma・FLASH_FAR が無い。
+- setup() の中の SP は、スタックの上端から 12〜48 B（RV32E は 12〜16）。64 B の配列を持つ関数を 5 段で +64 B。
+- 案（合意前）: ビルドで決まる値は定数（型番の容量、リンクした容量、スタック）、実行時の値は CH32RV の getter（今の SP からの空き、
+  ヒープの最小の空き、使えるいちばん大きい塊、オプションバイトの Split の今の設定、ESIG の生の値）。
+
 ## examples
 
 例を足すときの決まりは [examples のビルド規則](docs/examples-build-rules.ja.md)。
