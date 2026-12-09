@@ -8,11 +8,11 @@
      defined(CH32RV_SERIES_CH32M007)) && F_CPU == 48000000L
 /* Software USB low speed at 48 MHz.
  *
- * Receive by sampling, as a USB receiver does: on D-'s falling edge (J -> K,
- * the SYNC) follow the SYNC's changes, take the time of its last one (to K),
- * and sample every 32 cycles from the middle of PID bit 0, one NRZI bit a
- * sample (1 = no change), the stuffed bits dropped, packed into words (the
- * packet's bytes); an SE0 sample ends the packet. The bit clock is HSI, kept
+ * Receive by the edges: on D-'s falling edge (J -> K, the SYNC) time each
+ * change of the lines (SysTick) and take the bits from the time since the
+ * last, rounded to cells (32 cycles) - a 0 at a change, a 1 for each cell
+ * more (NRZI) - the stuffed bits dropped, packed into words (the packet's
+ * bytes); SE0 ends the packet. The bit clock is HSI, kept
  * on the host's clock by the keep-alive: its SE0 comes once a millisecond,
  * 48000 cycles apart when HSI is right, and the HSI trim is stepped toward
  * that. CRCs are left to the task (the SW interrupt); the decision a packet
@@ -25,9 +25,6 @@
     .equ RCC_CTLR, 0x40021000
     .equ IPSR,   0xE000E200
     .equ IPRR,   0xE000E280
-#ifndef SY0
-#define SY0 58
-#endif
     .equ RAWW,   4               /* words of samples: 128 bits (8 bytes of DATA, stuffed, fit) */
 
     /* ch32rv_su_st (internal/softusb_internal.h's SuState): offsets */
@@ -67,9 +64,6 @@
     .equ ST_EXTI, ST_MDM            /* D-'s EXTI line bit: the pin's bit (lines follow the pins' bits) */
     .equ ST_EPIN, ST_PORT + 20      /* EP1 / EP2 interrupt IN: the packet to send (its words), 0 none; the ACK clears */
     .equ IN_N, CH32RV_SOFTUSB_IN_SLOTS
-#ifndef DSTEP
-#define DSTEP 32
-#endif
 #define SU_SECTION .section .highcode,"ax",@progbits
 #ifndef TA
 #define TA 118
@@ -123,94 +117,160 @@ EXTI7_0_IRQHandler:
 rx_go:                              /* also from a reply that waits for its handshake */
     and     t1, t0, s1
     beqz    t1, to_keepalive
-    /* SYNC: follow D-; the last change before 5 quiet polls (about 45
-     * cycles: more than one cell, less than two) is the one to K that ends it */
+    /* Receive by the edges, as a USB receiver's DPLL does: time each edge (SysTick) and take the bits from the time
+     * since the last one, rounded to cells - a 0 at the edge, a 1 for each further cell (NRZI), the 0 after six 1s
+     * dropped (stuffing). Every edge sets the time again, so the host's clock, the SYNC and the polls' lateness do
+     * not add up over a packet. Between J and K the rising line goes first (SE1 for a moment), so an edge is timed by
+     * the line that falls: the one high now (a4 its mask: D- in J, D+ in K). Once it has fallen the lines have
+     * settled in the other state; if the other line is not high either, that is SE0 - the end. */
     li      a5, STK
-    and     a4, t0, s0
-    /* SYNC (KJKJKJKK): follow its changes. Each is seen up to a poll late, so
-     * the time of the last change is taken as the smaller of the one seen and
-     * the one before + 32: the estimate keeps the least late of them. 48
-     * cycles with no change after it is the SYNC's KK; PID bit 0 is next. */
-    li      a1, 40
-sy: lw      t0, 0(a0)
-    and     t0, t0, s0
-    bne     t0, a4, syedge
-    addi    a1, a1, -1
-    bnez    a1, sy
-    j       exit                    /* no change: not a packet */
-syedge:
-    lw      a2, 0(a5)
-    mv      a4, t0
-    li      t2, 48
-sy3:
+    li      ra, 40
+sw0:                                /* the lines settled in J or K */
     lw      t0, 0(a0)
-    and     t0, t0, s0
-    bne     t0, a4, sy4
-    lw      t1, 0(a5)
-    sub     t1, t1, a2
-    blt     t1, t2, sy3
-    j       syend
-sy4:
-    lw      t1, 0(a5)
-    mv      a4, t0
-    addi    a2, a2, 32
-    sub     t0, t1, a2
-    bgez    t0, sy3
-    mv      a2, t1
-    j       sy3
-syend:
-    bnez    a4, exit                /* it ended at J: not a SYNC */
-    addi    t2, a2, SY0
-    la      a1, ch32rv_su_st + ST_RAW
-    addi    ra, a1, RAWW * 4
-    li      a3, 32
+    and     t0, t0, s1
+    beq     t0, s0, 1f              /* J: D- high */
+    xor     t1, s1, s0
+    beq     t0, t1, 1f              /* K: D+ high */
+    addi    ra, ra, -1
+    bnez    ra, sw0
+    j       exit
+1:  mv      a4, t0
+sy: lw      t0, 0(a0)               /* the SYNC's next edge: the time starts from it */
+    and     t0, t0, a4
+    beqz    t0, sy1
+    addi    ra, ra, -1
+    bnez    ra, sy
+    j       exit                    /* no change: not a packet */
+sy1:
+    lw      t2, 0(a5)
+    xor     a4, a4, s1
+    la      a1, ch32rv_su_st + ST_RAW   /* the packet's words, made ready while the SYNC goes by */
     li      a2, 0
-    li      tp, 1                   /* the SYNC ends with a 1 */
-smp:
+    li      s0, 1
+    addi    a3, a1, RAWW * 4        /* past the last word: a packet longer is not ours */
+    li      ra, 16
+sy2:                                /* the SYNC's 0s, one cell apart, until its last bit, a 1 */
+    lw      t0, 0(a0)
+    and     t1, t0, a4
+    beqz    t1, sy3
+    lw      t0, 0(a0)
+    and     t1, t0, a4
+    beqz    t1, sy3
+    addi    ra, ra, -1
+    bnez    ra, sy2
+    j       exit
+sy3:
+    lw      t1, 0(a5)
+    and     t0, t0, s1
+    beqz    t0, exit                /* SE0 in a SYNC */
+    sub     t0, t1, t2
+    addi    t0, t0, -16
+    srai    t0, t0, 5               /* 1s since the last change */
+    mv      t2, t1
+    xor     a4, a4, s1
+    li      ra, 16
+    beqz    t0, sy2
+    /* the SYNC's 1 and the PID's first 1s: the packet starts after the SYNC's 1, the run (for the stuffing) with it.
+     * The word fills from bit 0; s0 is the next bit's place (one bit set): a 0 moves it, k 1s add (s0 << k) - s0.
+     * tp is the last run of 1s less 6 (0: the next edge's 0 is the stuffed one). */
+    addi    tp, t0, -6
+    addi    t0, t0, -1              /* the PID's first 1s */
+    bnez    t0, eon
+    j       ep
+ed: lw      t1, 0(a5)
+ed1:
+    and     t0, t0, s1
+    beqz    t0, ese0                /* the other line is not high (it rises first between J and K): SE0 */
+    xor     a4, a4, s1              /* the other line is the high one now */
+eem:
+    sub     t0, t1, t2
+    addi    t0, t0, -16
+    srai    t0, t0, 5               /* k: the 1s after this interval's 0 */
+    mv      t2, t1
+    beqz    tp, 1f                  /* after six 1s: this interval's 0 was stuffed */
+    slli    s0, s0, 1               /* the 0 */
+    beqz    s0, ewz
+1:  addi    tp, t0, -6
+    bnez    t0, eon
+ep: lw      t0, 0(a0)               /* the high line falls: the edge. Already at the first poll: it came while */
+    and     t1, t0, a4              /* the last was handled, a cell after it (elate) */
+    beqz    t1, elate
+ep2:
+    .rept 8
+    lw      t0, 0(a0)
+    and     t1, t0, a4
+    beqz    t1, ed
+    .endr
     lw      t0, 0(a5)
     sub     t0, t0, t2
-    bltz    t0, smp
-    lw      t0, 0(a0)
-    addi    t2, t2, 32
-    and     t1, t0, s1
-    beqz    t1, eop
-    and     t0, t0, s0
-    xor     t1, t0, a4
-    mv      a4, t0
-    seqz    t1, t1
-    /* bit stuffing undone as it comes: after six 1s the next bit is the stuffed 0, not stored */
-    addi    t0, tp, -6
-    beqz    t0, sstuf
-    addi    tp, tp, 1
-    neg     t0, t1
-    and     tp, tp, t0              /* the run: +1 on a 1, 0 on a 0 */
-    slli    t1, t1, 31
-    srli    a2, a2, 1
-    or      a2, a2, t1
-    addi    a3, a3, -1
-    bnez    a3, smp
+    addi    t0, t0, -260
+    bltz    t0, ep2
+    j       exit                    /* no change for 8 cells: not USB */
+eon:                                /* k 1s */
+    sltiu   t1, t0, 7
+    beqz    t1, exit                /* seven 1s: a stuffing error */
+    sll     t1, s0, t0
+    sub     ra, t1, s0
+    or      a2, a2, ra
+    beqz    t1, eofl
+    mv      s0, t1
+    j       ep
+eofl:                               /* the word is full: the 1s past it start the next */
     sw      a2, 0(a1)
+    neg     t1, t0                  /* 32 - k, as a shift */
+    srl     s0, s0, t1
+    addi    a2, s0, -1
     addi    a1, a1, 4
-    li      a3, 32
-    bltu    a1, ra, smp
-    j       exit                    /* too long: not ours */
-sstuf:
-    li      tp, 0
-    j       smp
-
-eop:
-    lw      t0, 0(a5)               /* the time SE0 was seen: replies are timed from it */
-    la      t1, ch32rv_su_st
-    sw      t0, ST_TEOP(t1)
-    /* the last word: its bits sit at the top; bring them down */
-    srl     a2, a2, a3
+    bgeu    a1, a3, exit            /* too long: not ours */
+    j       ep
+ewz:                                /* the word is full at its 0: the next starts empty */
     sw      a2, 0(a1)
-    la      a5, ch32rv_su_st
-    addi    t0, a5, ST_RAW
-    sub     t0, a1, t0
-    slli    t0, t0, 3               /* bytes -> bits of full words */
-    addi    t0, t0, 32
-    sub     t0, t0, a3              /* + the bits of the last word */
+    li      a2, 0
+    li      s0, 1
+    addi    a1, a1, 4
+    bgeu    a1, a3, exit
+    addi    tp, t0, -6
+    bnez    t0, eon
+    j       ep
+elate:                              /* timed a cell after the last, not as seen late: the interval after it would
+                                     * be short by as much, and in a run of 0s the lateness would add up */
+    addi    t1, t2, 32
+    j       ed1
+ese0:                               /* SE0: its interval's bits, then (a4 0: at once here again) the end */
+    beqz    a4, eope
+    li      a4, 0
+    j       eem
+eope:                               /* SE0: t2 its time; the last word's bits are a2's below s0 */
+    sw      a2, 0(a1)
+    li      t0, 0                   /* the bits in the last word: s0's place */
+    li      t1, 0x10000
+    bltu    s0, t1, 1f
+    addi    t0, t0, 16
+    srli    s0, s0, 16
+1:  li      t1, 0x100
+    bltu    s0, t1, 1f
+    addi    t0, t0, 8
+    srli    s0, s0, 8
+1:  li      t1, 0x10
+    bltu    s0, t1, 1f
+    addi    t0, t0, 4
+    srli    s0, s0, 4
+1:  li      t1, 4
+    bltu    s0, t1, 1f
+    addi    t0, t0, 2
+    srli    s0, s0, 2
+1:  li      t1, 2
+    bltu    s0, t1, 1f
+    addi    t0, t0, 1
+1:  la      a5, ch32rv_su_st
+    addi    t2, t2, 16              /* half a cell in, as the replies' timing has it */
+    sw      t2, ST_TEOP(a5)
+    lw      s0, ST_MDM(a5)          /* D-'s mask again: su_inwait reads it */
+    addi    t1, a5, ST_RAW
+    sub     t1, a1, t1
+    slli    t1, t1, 3
+    add     t0, t0, t1
+eopw:
     sh      t0, ST_RBITS(a5)
     /* edges from now on are the next packet's: let them call again */
     li      t0, INTFR

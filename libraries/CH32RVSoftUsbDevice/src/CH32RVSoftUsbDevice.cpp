@@ -460,18 +460,23 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
 {
     SuState &st = ch32rv_su_st;
     for (;;) {
-        /* In the order they came: the OUT DATA of the request being handled, then a newer SETUP, then what is left
-         * of an older request (dropped). */
-        const uint8_t ot = st.ot;
+        /* In the order they came: the OUT DATA of the request being handled (an older one's is dropped), then a
+         * newer SETUP. The head is read once, before dpend: a packet put meanwhile waits for the next turn, never
+         * taken for an older request's. */
+        const uint8_t ot = st.ot, oh = st.oh;
         const volatile OutSlot &o = *(const volatile OutSlot *)((const volatile uint8_t *)st.ring +
                                                                 (times5(ot & (CH32RV_SOFTUSB_OUT_SLOTS - 1u)) << 2));
-        if (ot != st.oh && o.seq == cur_seq) {
+        if (ot != oh && o.seq == cur_seq) {
             if (ctl_iface) {
                 /* the bytes as they came (the handler unstuffed them), PID first: the slot stays until st.ot moves */
                 if (const auto out = CH32RVSoftUsbCore::type(ctl_iface).outData) {
                     out(*ctl_iface, (const uint32_t *)o.raw, o.bits);
                 }
             }
+            st.ot = (uint8_t)(ot + 1u);
+            continue;
+        }
+        if (ot != oh && (int8_t)(o.seq - cur_seq) < 0) {
             st.ot = (uint8_t)(ot + 1u);
             continue;
         }
@@ -512,10 +517,6 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
                  * at once and is asked again. Left NAKed, Windows waited out its 5 s timeout each time. */
                 stall0();
             }
-            continue;
-        }
-        if (ot != st.oh) {
-            st.ot = (uint8_t)(ot + 1u);
             continue;
         }
         break;

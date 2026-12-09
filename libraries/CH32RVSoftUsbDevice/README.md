@@ -179,20 +179,20 @@ All of them: `protocol()` (1 report, 0 boot, which a BIOS chooses), `ready()` (t
 
 ## Size
 
-UIAPDUINO_V003_V14 (V003, Clang, -Oz LTO), the least sketch that reads one pin. RAM is the globals, the 584 B of USB
+UIAPDUINO_V003_V14 (V003, Clang, -Oz LTO), the least sketch that reads one pin. RAM is the globals, the 816 B of USB
 receive / send code in RAM included (the stack apart). A sketch with nothing on it is 992 B / 16 B.
 
 | On the device | flash | RAM |
 |---|---|---|
-| `SerialSoftUSB` (echo) | 8268 B | 880 B |
-| keyboard (`tapUsage`) | 6956 B | 852 B |
-| keyboard (`write(text)`, the US layout included) | 8116 B | 852 B |
-| mouse | 6856 B | 844 B |
-| gamepad | 6884 B | 848 B |
-| `SerialSoftUSB` and a keyboard (`write(text)`) | 10396 B | 932 B |
-| keyboard and mouse | 7172 B | 896 B |
-| media keys and a custom one | 7140 B | 924 B |
-| system control | 6880 B | 844 B |
+| `SerialSoftUSB` (echo) | 8520 B | 1120 B |
+| keyboard (`tapUsage`) | 7208 B | 1092 B |
+| keyboard (`write(text)`, the US layout included) | 8368 B | 1092 B |
+| mouse | 7108 B | 1084 B |
+| gamepad | 7136 B | 1088 B |
+| `SerialSoftUSB` and a keyboard (`write(text)`) | 10648 B | 1172 B |
+| keyboard and mouse | 7424 B | 1136 B |
+| media keys and a custom one | 7392 B | 1164 B |
+| system control | 7132 B | 1084 B |
 
 ## RAM and speed (build_opt.h)
 
@@ -221,13 +221,13 @@ On the UIAPduino (V003; echo; the 512 B stack apart):
 
 | Combination | Globals | RAM code | Echo |
 |---|---|---|---|
-| The fastest example above | 376 B | 632 B | about 15 KB/s |
-| OUT 1, IN 1 | 336 B | 632 B | about 14 KB/s |
-| + the ACK wait in flash | 336 B | 584 B | about 13 KB/s |
-| + queues 32 / 32 | 272 B | 584 B | about 7-8 KB/s |
-| + queues 16 / 16 | 240 B | 584 B | about 3.5-4 KB/s |
-| + queues 8 / 8 (the defaults) | 224 B | 584 B | about 1.7 KB/s |
-| + queues 4 / 4 | 216 B | 584 B | about 0.7 KB/s |
+| The fastest example above | 376 B | 864 B | about 15 KB/s |
+| OUT 1, IN 1 | 336 B | 864 B | about 14 KB/s |
+| + the ACK wait in flash | 336 B | 816 B | about 13 KB/s |
+| + queues 32 / 32 | 272 B | 816 B | about 7-8 KB/s |
+| + queues 16 / 16 | 240 B | 816 B | about 3.5-4 KB/s |
+| + queues 8 / 8 (the defaults) | 224 B | 816 B | about 1.7 KB/s |
+| + queues 4 / 4 | 216 B | 816 B | about 0.7 KB/s |
 
 4 / 4 works too, but it saves only 8 B more for less than half the speed, so the defaults stop at 8 / 8.
 
@@ -259,9 +259,9 @@ The library's stack goes about 276 B deep (measured with a byte-at-a-time echo).
   (`ch32rv_priority.h`). Adding long work at the top level breaks USB.
 - Bit stuffing is undone inside the receive loop too (the bit after six 1s is not stored): the bits arrive as bytes
   and the work needs no unstuffing pass.
-- RAM: 632 bytes of time-critical code (receiving, the cells and the EOP of sending, the wait for an ACK) run from
+- RAM: 864 bytes of time-critical code (receiving, the cells and the EOP of sending, the wait for an ACK) run from
   RAM; deciding, the interrupt's way out, the start and end of sending, the keep-alive and the bus reset from flash.
-  With .data 24, .bss 424 and Stack Size's default 512 B that is 1592 of a V003's 2048 B. The echo's stack went 316 B deep at most.
+  With .data 24, .bss 424 and Stack Size's default 512 B that is 1824 of a V003's 2048 B. The echo's stack went 316 B deep at most.
 
 ## The convention (frames)
 
