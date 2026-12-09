@@ -94,7 +94,7 @@ void ch32rv_stack_guard(void)
 /* A fault on the guard - its address (mtval) in it, or the stack pointer already at it - is an overflow: off the
  * guard first (the stack's top: nothing there matters now), then the panic reset. Anything else waits as the
  * default handler does. Naked: no frame of its own on a stack that has just run out. */
-__attribute__((naked)) void HardFault_Handler(void)
+__attribute__((naked, used, visibility("default"))) void ch32rv_stack_fault(void)
 {
     __asm__ volatile (
         "csrr t0, mcause\n\t"
@@ -115,6 +115,14 @@ __attribute__((naked)) void HardFault_Handler(void)
         "j ch32rv_stack_overflow\n"
         "3:\n\t"
         "j 3b\n");
+}
+/* Through a weak name: ch32rv_flash_chip_size.c brings its own, which steps
+ * over the loads it arms and passes every other exception on to the one above.
+ * (HardFault_Handler itself stays strong: crt0's default is weak too.) */
+void ch32rv_fault_entry(void) __attribute__((naked, weak, alias("ch32rv_stack_fault")));
+__attribute__((naked)) void HardFault_Handler(void)
+{
+    __asm__ volatile("j ch32rv_fault_entry\n");
 }
 
 /* `used` and default visibility: the fault handler above reaches it from

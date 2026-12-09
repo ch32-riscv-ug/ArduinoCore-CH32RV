@@ -124,6 +124,13 @@ uint32_t ch32rv_flash_erase_size(void);
 /* The code flash past the zero-wait part, from offset ch32rv_flash_size()
  * (CH32RV_FLASH_FAR_STORE); 0 where the core knows of none. */
 uint32_t ch32rv_flash_far_size(void);
+/* The code flash the chip really has, in bytes: measured once by reading
+ * upward from the program's end until the chip shows it has no more (a read
+ * fault, the start read again, or the last read echoed), then remembered.
+ * Read only; up to a few ms the first time. Neither the menu's part nor the
+ * electronic signature: those can be wrong. 0 if no end shows. A sketch that
+ * calls it and defines its own HardFault_Handler does not link. */
+uint32_t ch32rv_flash_chip_size(void);
 
 /* Erase [offset, offset + length): multiples of the erase unit. */
 bool ch32rv_flash_erase(uint32_t offset, uint32_t length);

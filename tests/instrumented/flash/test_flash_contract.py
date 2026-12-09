@@ -7,6 +7,8 @@ at the end of flash per run.
   data, and the refusals (the program itself, unaligned, past FLASH, empty).
 - flash.kept: a value saved with rewrite_page() is read back by setup() after a
   software reset.
+- flash.chip: getFlashChipSize() is whole erase units, no less than the build
+  links, and the unit just below it erases, programs and reads back.
 - flash.time: one rewrite_page() takes a sane time; whether millis() kept up is
   recorded (it falls behind where the CPU stops while the flash is busy: V003,
   V00x, M030, V103, L103, X035, V205)."""
@@ -61,6 +63,13 @@ def test_flash_contract(dut, record_property):
     record_property("far_size", far)
     if far:
         assert steps == 8 and failed == 0, f"far steps failed (bitmap, see flash.ino): {failed:x}"
+
+    # flash.chip: getFlashChipSize(), measured on the chip, ends where the flash does
+    m = ask(dut, "chip", rb"CHIP (\d+) (\d+) ([0-9A-F]+)", timeout=30)
+    size, steps, failed = int(m.group(1)), int(m.group(2)), int(m.group(3), 16)
+    record_property("flash_chip_size", size)
+    assert failed == 0, f"getFlashChipSize() {size}: failed steps (bitmap, see flash.ino): {failed:x}"
+    assert steps == 6
 
     # flash.time
     m = ask(dut, "time", rb"TIME (\d+) (\d+) (\d+)", timeout=15)

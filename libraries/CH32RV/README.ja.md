@@ -37,7 +37,7 @@ CH32RV.getChipModel();                   // "CH32V003": ビルドした系列
 CH32RV.getCpuFreqMHz();                  // CPU のクロック（MHz。F_CPU。arduino-esp32 の ESP.getCpuFreqMHz() と同じ）
 CH32RV.getSketchSize();                  // スケッチが使う flash と、その部品の残り
 CH32RV.getFreeSketchSpace();
-CH32RV.getFlashChipSize();               // シリコンの flash の大きさ(電子署名から)
+CH32RV.getFlashChipSize();               // 石が実際に持つ flash の大きさ(実機で測る)
 CH32RV.getUniqueId();                    // チップの固有 ID の 64 ビット
 CH32RV.crc32(buf, len);                  // CRC-32/MPEG-2。CRC のハードウェアがあればそれで
 analogReadTemp();                        // チップの温度(℃)、センサが無ければNAN (core)

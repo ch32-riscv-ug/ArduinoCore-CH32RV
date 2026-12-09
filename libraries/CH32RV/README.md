@@ -39,7 +39,7 @@ CH32RV.getChipModel();                   // "CH32V003": the series built for
 CH32RV.getCpuFreqMHz();                  // the CPU clock in MHz (F_CPU; as arduino-esp32's ESP.getCpuFreqMHz())
 CH32RV.getSketchSize();                  // flash used, and what is left of the part's
 CH32RV.getFreeSketchSpace();
-CH32RV.getFlashChipSize();               // the silicon's flash, from its signature
+CH32RV.getFlashChipSize();               // the flash the chip really has, measured on it
 CH32RV.getUniqueId();                    // 64 bits of the chip's unique ID
 CH32RV.crc32(buf, len);                  // CRC-32/MPEG-2, on the CRC block where there is one
 analogReadTemp();                        // die temperature (°C), NAN without a sensor (core)

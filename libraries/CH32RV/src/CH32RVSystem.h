@@ -159,6 +159,7 @@
 
 #include <Arduino.h>          /* ch32rv_adc_vdd_millivolts(), declared where the CPU Clock may forbid it */
 #include "ch32rv_crc.h"
+#include "ch32rv_flash.h"     /* ch32rv_flash_chip_size() */
 #include "ch32rv_multicore.h"
 #include <time.h>
 
@@ -410,13 +411,14 @@ public:
      * part's, or the smallest in the series for the ANY entry. */
     uint32_t getSketchSize();
     uint32_t getFreeSketchSpace();
+    /* The code flash the chip really has, in bytes, measured on the chip
+     * (ch32rv_flash_chip_size()): not the menu's part, not the electronic
+     * signature, which is wrong on some series. */
+    uint32_t getFlashChipSize() { return ch32rv_flash_chip_size(); }
 #ifdef CH32RV_ESIG_FLACAP_ADDR
-    /* getFlashChipSize() and getUniqueId() exist (every series has the
-     * electronic signature today; a sketch tests this, not the address). */
+    /* getUniqueId() exists (every series has the electronic signature today;
+     * a sketch tests this, not the address). */
 #define CH32RV_HAS_UNIQUE_ID 1
-    /* The chip's own flash size in bytes, from its electronic signature
-     * (FLACAP) - the silicon's, not the menu's (device-data esig.csv). */
-    uint32_t getFlashChipSize();
     /* The chip's unique ID: UNIID1 | UNIID2 << 32 from the electronic
      * signature. Only these 64 of the 96 UID bits are unique - UNIID3 reads
      * 0xffffffff on V003/V006/X035/L103 and the same 0xe339e339 on a V203 and

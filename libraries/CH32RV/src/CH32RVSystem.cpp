@@ -39,11 +39,6 @@ uint32_t CH32RVSystem::getSketchSize()
 }
 
 #ifdef CH32RV_ESIG_FLACAP_ADDR
-uint32_t CH32RVSystem::getFlashChipSize()
-{
-    return (uint32_t)(*(volatile const uint16_t *)CH32RV_ESIG_FLACAP_ADDR) * 1024u;
-}
-
 uint64_t CH32RVSystem::getUniqueId()
 {
     const uint32_t lo = *(volatile const uint32_t *)CH32RV_ESIG_UNIID1_ADDR;

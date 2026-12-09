@@ -2,7 +2,7 @@
  * selfcheck and selfbus. Console on CONSOLE (bench_console.h):
  *
  *   ready <nonce>             READY <nonce> <build id>
- *   id                        ID <UNIID1 UNIID2 as 16 hex digits, or -> <getFlashChipSize() or 0> <getChipModel()>
+ *   id                        ID <UNIID1 UNIID2 as 16 hex digits, or -> <getFlashChipSize()> <getChipModel()>
  *   temp                      TEMP <analogReadTemp() x 10, or -9999 where there is no sensor> <the factory's
  *                             calibration word in hex, or ->
  *   restart                   RESTARTING, then CH32RV.restart() (the next STARTUP line says why it booted)
@@ -289,7 +289,7 @@ static void reply(char *command)
         CONSOLE.printf("ID %08lx%08lx %lu %s\r\n", (unsigned long)(uint32_t)uid, (unsigned long)(uint32_t)(uid >> 32),
                            (unsigned long)CH32RV.getFlashChipSize(), CH32RV.getChipModel());
 #else
-        CONSOLE.printf("ID - 0 %s\r\n", CH32RV.getChipModel());
+        CONSOLE.printf("ID - %lu %s\r\n", (unsigned long)CH32RV.getFlashChipSize(), CH32RV.getChipModel());
 #endif
     } else if (!strcmp(argv[0], "temp")) {
 #if CH32RV_ADC_CLOCK_OK

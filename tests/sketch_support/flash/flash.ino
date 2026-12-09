@@ -13,6 +13,10 @@
  *                  where the part has none): rewrite_page(), erase() + write()
  *                  of its last two units, read back, and a unit past its end
  *                  refused
+ *   chip           CHIP <getFlashChipSize()> <steps> <failed-step bitmap, hex>:
+ *                  the reported size is whole erase units and no less than
+ *                  the build links; the unit just below it erases, programs
+ *                  and reads back (then is erased again)
  *   time           TIME <us> <millis advance> <micros advance>: one rewrite_page()
  *                  timed by the SysTick counter with interrupts off, then the
  *                  clock's advance across one with them on */
@@ -20,6 +24,7 @@
 #include <CH32RV.h>
 #include "bench_console.h"
 #include <ch32rv_flash.h>
+#include <internal/ch32rv_flash_ops.h>   /* chip: the steps past what the public functions allow */
 #include <internal/ch32rv_irq.h>
 #include <internal/ch32rv_registers.h>
 #include <stdlib.h>
@@ -42,6 +47,47 @@ CH32RV_FLASH_FAR_STORE(farArea, CH32RV_FLASH_FAR_SIZE);
 #endif
 
 static uint32_t buf[WW + 1];
+
+/* chip: getFlashChipSize() against the flash itself. Its last unit is erased,
+ * programmed and read back with the core's own steps: past FLASH and the far
+ * area on parts that link less than they have (V407, X315), where the public
+ * functions refuse. Run after the kept value is checked: on most parts that
+ * unit is one of this sketch's stores. */
+static void chipOne()
+{
+    const uint32_t size = CH32RV.getFlashChipSize();
+    uint32_t failed = 0, n = 0;
+    /* 0: a whole number of erase units; 1: no less than this build links */
+    failed |= (uint32_t)(size == 0u || size % CH32RV_FLASH_ERASE_SIZE != 0u) << n++;
+    failed |= (uint32_t)(size < ch32rv_flash_size() + ch32rv_flash_far_size()) << n++;
+    if (!failed) {
+        const uint32_t a = FLASH_MEM | (size - CH32RV_FLASH_ERASE_SIZE);
+        for (uint32_t i = 0; i < WW; i++) {
+            buf[i] = 0xC3000000u ^ (i * 0x01010101u) ^ (uint32_t)micros();
+        }
+        unlock();
+        const bool erasedOk = erase_one(a);
+        lock();
+        /* 2: the erase; 3: it reads erased */
+        failed |= (uint32_t)!erasedOk << n++;
+        failed |= (uint32_t)(*(const volatile uint32_t *)(a + CH32RV_FLASH_ERASE_SIZE - 4u) != CH32RV_FLASH_ERASED_WORD) << n++;
+        unlock();
+        const bool wroteOk = write_one(a, (const uint8_t *)buf, true);
+        lock();
+        /* 4: the program; 5: it reads back */
+        failed |= (uint32_t)!wroteOk << n++;
+        failed |= (uint32_t)(memcmp((const void *)(uintptr_t)a, buf, CH32RV_FLASH_WRITE_SIZE) != 0) << n++;
+        unlock();
+        erase_one(a);
+        lock();
+    }
+    CONSOLE.print("CHIP ");
+    CONSOLE.print((unsigned long)size);
+    CONSOLE.print(' ');
+    CONSOLE.print((unsigned long)n);
+    CONSOLE.print(' ');
+    CONSOLE.println((unsigned long)failed, HEX);
+}
 static bool bootFound;
 static uint32_t bootValue;
 
@@ -234,6 +280,8 @@ void loop()
 #else
             CONSOLE.println("FAR 0 0 0");
 #endif
+        } else if (strcmp(line, "chip") == 0) {
+            chipOne();
         } else if (strcmp(line, "time") == 0) {
             timeOne();
         } else if (line[0]) {
