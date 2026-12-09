@@ -3995,6 +3995,123 @@
               "version": "0.53.0"
             }
           ]
+        },
+        {
+          "name": "CH32 RISC-V (ArduinoCore-CH32RV)",
+          "architecture": "ch32rv",
+          "version": "0.34.0",
+          "category": "Contributed",
+          "url": "https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/releases/download/v0.34.0/ArduinoCore-CH32RV-0.34.0.tar.bz2",
+          "archiveFileName": "ArduinoCore-CH32RV-0.34.0.tar.bz2",
+          "checksum": "SHA-256:244b3b4497e17cc2bb0bbe5c83cfc91404dccbb44d3a2607b29466fea5eebf28",
+          "size": "3488594",
+          "help": {
+            "online": "https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/issues"
+          },
+          "boards": [
+            {
+              "name": "Generic CH32V002"
+            },
+            {
+              "name": "Generic CH32V003"
+            },
+            {
+              "name": "Generic CH32V004"
+            },
+            {
+              "name": "Generic CH32V005"
+            },
+            {
+              "name": "Generic CH32V006"
+            },
+            {
+              "name": "Generic CH32V007"
+            },
+            {
+              "name": "Generic CH32V103"
+            },
+            {
+              "name": "Generic CH32V203"
+            },
+            {
+              "name": "Generic CH32V205"
+            },
+            {
+              "name": "Generic CH32V208"
+            },
+            {
+              "name": "Generic CH32V303"
+            },
+            {
+              "name": "Generic CH32V305"
+            },
+            {
+              "name": "Generic CH32V307"
+            },
+            {
+              "name": "Generic CH32V317"
+            },
+            {
+              "name": "Generic CH32V407"
+            },
+            {
+              "name": "Generic CH32V467"
+            },
+            {
+              "name": "Generic CH32X033"
+            },
+            {
+              "name": "Generic CH32X035"
+            },
+            {
+              "name": "Generic CH32X305"
+            },
+            {
+              "name": "Generic CH32X315"
+            },
+            {
+              "name": "Generic CH32L103"
+            },
+            {
+              "name": "Generic CH32M007"
+            },
+            {
+              "name": "Generic CH32M030"
+            },
+            {
+              "name": "Generic CH32M103"
+            },
+            {
+              "name": "Generic CH32H415"
+            },
+            {
+              "name": "Generic CH32H416"
+            },
+            {
+              "name": "Generic CH32H417"
+            },
+            {
+              "name": "UIAPduino Pro Micro CH32V003 V1.4"
+            },
+            {
+              "name": "WeAct CH32V003F4U6 CoreBoard"
+            },
+            {
+              "name": "WeAct CH32V006F8U6 CoreBoard"
+            }
+          ],
+          "toolsDependencies": [
+            {
+              "packager": "ch32-riscv-ug",
+              "name": "ch32rv-toolchain",
+              "version": "23.1.7-1"
+            },
+            {
+              "packager": "ch32-riscv-ug",
+              "name": "ch32rv",
+              "version": "0.55.0"
+            }
+          ]
         }
       ],
       "tools": [
@@ -5760,6 +5877,61 @@
           ]
         },
         {
+          "name": "ch32rv",
+          "version": "0.53.0",
+          "systems": [
+            {
+              "host": "x86_64-pc-linux-gnu",
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-x86_64-unknown-linux-gnu.tar.gz",
+              "archiveFileName": "ch32rv-0.53.0-x86_64-unknown-linux-gnu.tar.gz",
+              "checksum": "SHA-256:85a512b9dadad3de0655afa8cb9e4606d55b893a65ff5f143feeac8b5407a81c",
+              "size": "2653522"
+            },
+            {
+              "host": "aarch64-linux-gnu",
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-aarch64-unknown-linux-gnu.tar.gz",
+              "archiveFileName": "ch32rv-0.53.0-aarch64-unknown-linux-gnu.tar.gz",
+              "checksum": "SHA-256:9de60585298521b11487eac31fd582bc431158b6f05a16a94b6cbe5b2e1f5648",
+              "size": "2574498"
+            },
+            {
+              "host": "x86_64-apple-darwin",
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-x86_64-apple-darwin.tar.gz",
+              "archiveFileName": "ch32rv-0.53.0-x86_64-apple-darwin.tar.gz",
+              "checksum": "SHA-256:3291a88ceec44095c1cdc99dc7d910d21d13ff9dcf0e1e753919185ed61a72fc",
+              "size": "2537590"
+            },
+            {
+              "host": "arm64-apple-darwin",
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-aarch64-apple-darwin.tar.gz",
+              "archiveFileName": "ch32rv-0.53.0-aarch64-apple-darwin.tar.gz",
+              "checksum": "SHA-256:56aaa55ba085f0d961cbecf4d143a998f11c2b8819b0d096eb63f585a17979b0",
+              "size": "2417166"
+            },
+            {
+              "host": "x86_64-mingw32",
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
+              "archiveFileName": "ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
+              "checksum": "SHA-256:49f7e00eadb024c4e04017ffa8065080078af84636a95db5714e1f5ac7bde173",
+              "size": "2483724"
+            },
+            {
+              "host": "i686-mingw32",
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
+              "archiveFileName": "ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
+              "checksum": "SHA-256:49f7e00eadb024c4e04017ffa8065080078af84636a95db5714e1f5ac7bde173",
+              "size": "2483724"
+            },
+            {
+              "host": "arm64-mingw32",
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
+              "archiveFileName": "ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
+              "checksum": "SHA-256:49f7e00eadb024c4e04017ffa8065080078af84636a95db5714e1f5ac7bde173",
+              "size": "2483724"
+            }
+          ]
+        },
+        {
           "name": "ch32rv-toolchain",
           "version": "23.1.7-1",
           "systems": [
@@ -5818,56 +5990,56 @@
         },
         {
           "name": "ch32rv",
-          "version": "0.53.0",
+          "version": "0.55.0",
           "systems": [
             {
               "host": "x86_64-pc-linux-gnu",
-              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-x86_64-unknown-linux-gnu.tar.gz",
-              "archiveFileName": "ch32rv-0.53.0-x86_64-unknown-linux-gnu.tar.gz",
-              "checksum": "SHA-256:85a512b9dadad3de0655afa8cb9e4606d55b893a65ff5f143feeac8b5407a81c",
-              "size": "2653522"
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.55.0/ch32rv-0.55.0-x86_64-unknown-linux-gnu.tar.gz",
+              "archiveFileName": "ch32rv-0.55.0-x86_64-unknown-linux-gnu.tar.gz",
+              "checksum": "SHA-256:f86e08ac78fbaafc02bd762b17cf16962138d456db9cfa56f15dd62414784d82",
+              "size": "2670927"
             },
             {
               "host": "aarch64-linux-gnu",
-              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-aarch64-unknown-linux-gnu.tar.gz",
-              "archiveFileName": "ch32rv-0.53.0-aarch64-unknown-linux-gnu.tar.gz",
-              "checksum": "SHA-256:9de60585298521b11487eac31fd582bc431158b6f05a16a94b6cbe5b2e1f5648",
-              "size": "2574498"
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.55.0/ch32rv-0.55.0-aarch64-unknown-linux-gnu.tar.gz",
+              "archiveFileName": "ch32rv-0.55.0-aarch64-unknown-linux-gnu.tar.gz",
+              "checksum": "SHA-256:e296c536a035f0cef68bd8c3ee67a05261e339b7982c67400383bbe7ba239cb5",
+              "size": "2591178"
             },
             {
               "host": "x86_64-apple-darwin",
-              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-x86_64-apple-darwin.tar.gz",
-              "archiveFileName": "ch32rv-0.53.0-x86_64-apple-darwin.tar.gz",
-              "checksum": "SHA-256:3291a88ceec44095c1cdc99dc7d910d21d13ff9dcf0e1e753919185ed61a72fc",
-              "size": "2537590"
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.55.0/ch32rv-0.55.0-x86_64-apple-darwin.tar.gz",
+              "archiveFileName": "ch32rv-0.55.0-x86_64-apple-darwin.tar.gz",
+              "checksum": "SHA-256:3ff3e8dc83477bdfcc9d2c79ef4a48b3e4613a539a5d521e4050cbe107af27b9",
+              "size": "2555355"
             },
             {
               "host": "arm64-apple-darwin",
-              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-aarch64-apple-darwin.tar.gz",
-              "archiveFileName": "ch32rv-0.53.0-aarch64-apple-darwin.tar.gz",
-              "checksum": "SHA-256:56aaa55ba085f0d961cbecf4d143a998f11c2b8819b0d096eb63f585a17979b0",
-              "size": "2417166"
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.55.0/ch32rv-0.55.0-aarch64-apple-darwin.tar.gz",
+              "archiveFileName": "ch32rv-0.55.0-aarch64-apple-darwin.tar.gz",
+              "checksum": "SHA-256:0cbf1861503b343e9e4c33e014ef592ee7c21876da6788aa2687d513acd89a1b",
+              "size": "2439377"
             },
             {
               "host": "x86_64-mingw32",
-              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
-              "archiveFileName": "ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
-              "checksum": "SHA-256:49f7e00eadb024c4e04017ffa8065080078af84636a95db5714e1f5ac7bde173",
-              "size": "2483724"
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.55.0/ch32rv-0.55.0-x86_64-pc-windows-msvc.zip",
+              "archiveFileName": "ch32rv-0.55.0-x86_64-pc-windows-msvc.zip",
+              "checksum": "SHA-256:8dcb4c116ff7551d0ea8941420a24d16b1e9a666360e6cf7b7d83db0540afa1b",
+              "size": "2496332"
             },
             {
               "host": "i686-mingw32",
-              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
-              "archiveFileName": "ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
-              "checksum": "SHA-256:49f7e00eadb024c4e04017ffa8065080078af84636a95db5714e1f5ac7bde173",
-              "size": "2483724"
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.55.0/ch32rv-0.55.0-x86_64-pc-windows-msvc.zip",
+              "archiveFileName": "ch32rv-0.55.0-x86_64-pc-windows-msvc.zip",
+              "checksum": "SHA-256:8dcb4c116ff7551d0ea8941420a24d16b1e9a666360e6cf7b7d83db0540afa1b",
+              "size": "2496332"
             },
             {
               "host": "arm64-mingw32",
-              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.53.0/ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
-              "archiveFileName": "ch32rv-0.53.0-x86_64-pc-windows-msvc.zip",
-              "checksum": "SHA-256:49f7e00eadb024c4e04017ffa8065080078af84636a95db5714e1f5ac7bde173",
-              "size": "2483724"
+              "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.55.0/ch32rv-0.55.0-x86_64-pc-windows-msvc.zip",
+              "archiveFileName": "ch32rv-0.55.0-x86_64-pc-windows-msvc.zip",
+              "checksum": "SHA-256:8dcb4c116ff7551d0ea8941420a24d16b1e9a666360e6cf7b7d83db0540afa1b",
+              "size": "2496332"
             }
           ]
         }
