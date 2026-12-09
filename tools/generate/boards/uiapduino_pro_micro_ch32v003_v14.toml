@@ -16,9 +16,3 @@ part_label = "CH32V003F4U6 (fixed on UIAPduino V1.4)"
 name = "UIAPduino Pro Micro CH32V003 V1.4"
 "build.board" = "UIAPDUINO_V003_V14"
 "build.variant" = "UIAPduino_Pro_Micro_CH32V003_V14"
-"upload.protocol" = "ch32rv-hid"
-"upload.tool" = "ch32rv_hid"
-"upload.tool.default" = "ch32rv_hid"
-# The waiting port (ch32rv-bootloader://WAIT_FOR_BOOT) goes to the HID bootloader: platform.txt's
-# upload.tool.ch32rv-bootloader would otherwise win over the plain upload.tool (measured, arduino-cli 1.5.1).
-"upload.tool.ch32rv-bootloader" = "ch32rv_hid"

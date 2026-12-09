@@ -40,8 +40,8 @@ RECIPES = {
         '"{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol oep',
     'pluggable_monitor.pattern.ch32rv-bootloader':
         '"{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-bootloader',
-    # The always-listed port that waits for BOOT: the factory ISP by default (UIAPduino's plain upload.tool
-    # sends it to the HID bootloader).
+    # The always-listed port that waits for BOOT: ch32rv's ISP command, which waits for the HID bootloader
+    # instead for a chip without USB (V00x, M007).
     'upload.tool.ch32rv-bootloader':
         'ch32rv_isp',
 }

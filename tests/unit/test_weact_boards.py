@@ -15,7 +15,8 @@ def board(prefix):
 def test_boards_upload_through_their_hid_bootloader():
     for prefix, chip in (("WEACT_V006F8U6", "CH32V006F8U6"), ("WEACT_V003F4U6", "CH32V003F4U6")):
         b = board(prefix)
-        assert b["upload.tool"] == b["upload.tool.ch32rv-bootloader"] == "ch32rv_hid", prefix
+        # No upload override: the port picks the tool, as on the generic board.
+        assert b["upload.protocol"] == "ch32rv" and not any(k.startswith("upload.tool") for k in b), prefix
         # The exact part when ch32rv knows it, else the family (generate.py's ch32rv_chip).
         assert b["menu.part.ANY.build.ch32rv_chip"] == chip, prefix
 

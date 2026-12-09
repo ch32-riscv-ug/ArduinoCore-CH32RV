@@ -13,10 +13,10 @@ PINS = (REPO / "variants/UIAPduino_Pro_Micro_CH32V003_V14/pins_arduino.h").read_
 def test_named_board_uses_hid_binary_upload():
     prefix = "UIAPDUINO_V003_V14"
     assert f"{prefix}.name=UIAPduino Pro Micro CH32V003 V1.4" in BOARDS
-    assert f"{prefix}.upload.protocol=ch32rv-hid" in BOARDS
-    assert f"{prefix}.upload.tool=ch32rv_hid" in BOARDS
-    # The always-listed waiting port too: platform.txt's per-protocol key would win over the plain one above.
-    assert f"{prefix}.upload.tool.ch32rv-bootloader=ch32rv_hid" in BOARDS
+    # No upload override: the port picks the tool (ch32rv-hid:// -> ch32rv_hid), and on the waiting port
+    # (ch32rv-bootloader://WAIT_FOR_BOOT) ch32rv picks the HID bootloader for a chip without USB.
+    assert f"{prefix}.upload.protocol=ch32rv" in BOARDS
+    assert f"{prefix}.upload.tool" not in BOARDS
     assert f"{prefix}.build.variant=UIAPduino_Pro_Micro_CH32V003_V14" in BOARDS
     assert f"{prefix}.menu.part.ANY=CH32V003F4U6 (fixed on UIAPduino V1.4)" in BOARDS
 

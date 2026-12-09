@@ -8106,7 +8106,7 @@ UIAPDUINO_V003_V14.build.core=arduino
 UIAPDUINO_V003_V14.monitor_port.serial.baudrate=115200
 UIAPDUINO_V003_V14.monitor_port.wchlink.baudrate=115200
 UIAPDUINO_V003_V14.monitor_port.oep.baudrate=115200
-UIAPDUINO_V003_V14.upload.protocol=ch32rv-hid
+UIAPDUINO_V003_V14.upload.protocol=ch32rv
 UIAPDUINO_V003_V14.build.variant=UIAPduino_Pro_Micro_CH32V003_V14
 UIAPDUINO_V003_V14.build.march=rv32ec_zicsr
 UIAPDUINO_V003_V14.build.mabi=ilp32e
@@ -8122,9 +8122,6 @@ UIAPDUINO_V003_V14.build.core_defines=-DCH32RV_GPIO_PORT_WIDTH=8 -DCH32RV_SYSTIC
 UIAPDUINO_V003_V14.build.clock_defines=-DCH32RV_FLASH_LATENCY=1 -DCH32RV_CLOCK_SYSCLK_HZ=48000000 -DCH32RV_CLOCK_USE_PLL=1 -DCH32RV_CLOCK_PLL_MASK=0x10000u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
 UIAPDUINO_V003_V14.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=1 -DCH32RV_CLOCK_HSE_PLL_MASK=0x10000u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x10000u
 UIAPDUINO_V003_V14.build.periph_defines={build.usart1_mode} {build.i2c1_mode} {build.spi1_mode}
-UIAPDUINO_V003_V14.upload.tool=ch32rv_hid
-UIAPDUINO_V003_V14.upload.tool.default=ch32rv_hid
-UIAPDUINO_V003_V14.upload.tool.ch32rv-bootloader=ch32rv_hid
 
 UIAPDUINO_V003_V14.menu.part.ANY=CH32V003F4U6 (fixed on UIAPduino V1.4)
 UIAPDUINO_V003_V14.menu.part.ANY.build.part=CH32V003F4U6
@@ -8281,7 +8278,7 @@ WEACT_V003F4U6.build.core=arduino
 WEACT_V003F4U6.monitor_port.serial.baudrate=115200
 WEACT_V003F4U6.monitor_port.wchlink.baudrate=115200
 WEACT_V003F4U6.monitor_port.oep.baudrate=115200
-WEACT_V003F4U6.upload.protocol=ch32rv-hid
+WEACT_V003F4U6.upload.protocol=ch32rv
 WEACT_V003F4U6.build.variant=WeAct_CH32V003F4U6_CoreBoard
 WEACT_V003F4U6.build.march=rv32ec_zicsr
 WEACT_V003F4U6.build.mabi=ilp32e
@@ -8297,9 +8294,6 @@ WEACT_V003F4U6.build.core_defines=-DCH32RV_GPIO_PORT_WIDTH=8 -DCH32RV_SYSTICK_64
 WEACT_V003F4U6.build.clock_defines=-DCH32RV_FLASH_LATENCY=1 -DCH32RV_CLOCK_SYSCLK_HZ=48000000 -DCH32RV_CLOCK_USE_PLL=1 -DCH32RV_CLOCK_PLL_MASK=0x10000u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
 WEACT_V003F4U6.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=1 -DCH32RV_CLOCK_HSE_PLL_MASK=0x10000u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x10000u
 WEACT_V003F4U6.build.periph_defines={build.usart1_mode} {build.i2c1_mode} {build.spi1_mode}
-WEACT_V003F4U6.upload.tool=ch32rv_hid
-WEACT_V003F4U6.upload.tool.default=ch32rv_hid
-WEACT_V003F4U6.upload.tool.ch32rv-bootloader=ch32rv_hid
 
 WEACT_V003F4U6.menu.part.ANY=CH32V003F4U6 (fixed on the WeAct CH32V003F4U6 CoreBoard)
 WEACT_V003F4U6.menu.part.ANY.build.part=CH32V003F4U6
@@ -8456,7 +8450,7 @@ WEACT_V006F8U6.build.core=arduino
 WEACT_V006F8U6.monitor_port.serial.baudrate=115200
 WEACT_V006F8U6.monitor_port.wchlink.baudrate=115200
 WEACT_V006F8U6.monitor_port.oep.baudrate=115200
-WEACT_V006F8U6.upload.protocol=ch32rv-hid
+WEACT_V006F8U6.upload.protocol=ch32rv
 WEACT_V006F8U6.build.variant=WeAct_CH32V006F8U6_CoreBoard
 WEACT_V006F8U6.build.march=rv32ec_zmmul_zicsr
 WEACT_V006F8U6.build.mabi=ilp32e
@@ -8472,9 +8466,6 @@ WEACT_V006F8U6.build.core_defines=-DCH32RV_GPIO_PORT_WIDTH=8 -DCH32RV_SYSTICK_64
 WEACT_V006F8U6.build.clock_defines=-DCH32RV_FLASH_LATENCY=2 -DCH32RV_CLOCK_SYSCLK_HZ=48000000 -DCH32RV_CLOCK_USE_PLL=1 -DCH32RV_CLOCK_PLL_MASK=0x10000u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
 WEACT_V006F8U6.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=1 -DCH32RV_CLOCK_HSE_PLL_MASK=0x10000u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x10000u
 WEACT_V006F8U6.build.periph_defines={build.usart1_mode} {build.usart2_mode} {build.i2c1_mode} {build.spi1_mode}
-WEACT_V006F8U6.upload.tool=ch32rv_hid
-WEACT_V006F8U6.upload.tool.default=ch32rv_hid
-WEACT_V006F8U6.upload.tool.ch32rv-bootloader=ch32rv_hid
 
 WEACT_V006F8U6.menu.part.ANY=CH32V006F8U6 (fixed on the WeAct CH32V006F8U6 CoreBoard)
 WEACT_V006F8U6.menu.part.ANY.build.part=CH32V006F8U6
