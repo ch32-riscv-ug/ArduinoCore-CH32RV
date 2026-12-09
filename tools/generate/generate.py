@@ -652,7 +652,7 @@ def stack_menu(board: str, ram: int, loadcode: bool) -> list[str]:
     offer 384 B below the default: a sketch whose large data is global gives
     the reservation to its globals. No 256 B: measured on V003 with Stack Check
     (2026-12-09), Serial's print / printf go 280 B deep, float printf 324 B,
-    SoftUsbEcho under traffic 336 B, SoftUsbOledMonitor 348 B; only Blink
+    SoftUsbEcho under traffic 336 B, SoftUsbOledMonitor 512 B; only Blink
     (80), SPI (116) and Wire (184) stayed under 256."""
     default = stack_default(ram, loadcode)
     sizes = [384] if ram <= 4096 and not loadcode else []

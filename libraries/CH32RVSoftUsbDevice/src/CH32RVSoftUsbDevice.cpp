@@ -305,6 +305,17 @@ __attribute__((noinline)) uint8_t desc_byte(uint16_t k)
     return dev_desc[k];
 }
 
+/* A chunk of a descriptor into a slot. Apart from fill_slots(), so its 8 bytes and the registers it spills (RV32E
+ * keeps two) are on the stack only while it runs: fill_slots() runs under the task, nested over loop() and under the
+ * receiver's interrupt, and with them in it its frame was 48 bytes, without 24. */
+__attribute__((noinline)) void pack_desc(uint32_t *w, uint8_t pid, uint8_t n)
+{
+    uint8_t b[8];
+    for (uint8_t i = 0; i < n; i++) {
+        b[i] = desc_byte((uint16_t)(ctl_off + i));
+    }
+    pack(w, pid, b, n, true);
+}
 
 void fill_slots()
 {
@@ -326,11 +337,7 @@ void fill_slots()
             } else if (ctl_src == SRC_BYTES) {
                 pack(w, pid, ctl_p + ctl_off, n, true);
             } else {
-                uint8_t b[8];
-                for (uint8_t i = 0; i < n; i++) {
-                    b[i] = desc_byte((uint16_t)(ctl_off + i));
-                }
-                pack(w, pid, b, n, true);
+                pack_desc(w, pid, n);
             }
             ctl_off = (uint16_t)(ctl_off + n);
             ctl_left = (uint16_t)(ctl_left - n);
@@ -454,6 +461,50 @@ void handle_setup(const uint8_t *s)
     stall0();
 }
 
+uint8_t setup_now[8];
+
+/* The SETUP the receiver put: 2 for the GET kept in get_setup, 1 for a new one in setup_now, 0 for bits that did not
+ * come in whole. Apart from SW_Handler, so its raw bits and bytes (28 bytes) are off the stack before the request is
+ * handled and its reply packed, the deepest the task goes. */
+__attribute__((noinline)) int take_setup()
+{
+    SuState &st = ch32rv_su_st;
+    uint32_t raw[4];
+    const uint32_t irq = ch32rv_irq_save();
+    for (int i = 0; i < 4; i++) {
+        raw[i] = st.draw[i];
+    }
+    const int bits = st.dbits;
+    cur_seq = st.dseq;
+    st.dpend = 0;
+    ch32rv_irq_restore(irq);
+    /* A polled request comes again and again, the same bits each time (its CRC with them): known bits skip the
+     * unpacking and the CRC, and the first chunk is ready for the host's first IN about 20 us after the SETUP. */
+    if (CH32RV_SOFTUSB_GET_BITS && bits == get_bits && raw[0] == get_raw[0] && raw[1] == get_raw[1] &&
+        raw[2] == get_raw[2] && raw[3] == get_raw[3]) {
+        return 2;
+    }
+    uint8_t b[12];
+    const int n = unstuff(raw, bits, b, sizeof b);
+    if (n != 11 || crc16(b + 1, 8) != (uint16_t)(b[9] | (b[10] << 8))) {
+        return 0;
+    }
+    if (CH32RV_SOFTUSB_GET_BITS && b[1] == 0xa1) {   /* class, to an interface, data to the host */
+        for (int i = 0; i < 4; i++) {
+            get_raw[i] = raw[i];
+        }
+        get_bits = (uint16_t)bits;
+        for (int i = 0; i < 8; i++) {
+            get_setup[i] = b[1 + i];
+        }
+        return 2;
+    }
+    for (int i = 0; i < 8; i++) {
+        setup_now[i] = b[1 + i];
+    }
+    return 1;
+}
+
 }  // namespace
 
 extern "C" CH32RV_INTERRUPT void SW_Handler(void)
@@ -481,36 +532,9 @@ extern "C" CH32RV_INTERRUPT void SW_Handler(void)
             continue;
         }
         if (st.dpend) {
-            uint32_t raw[4];
-            const uint32_t irq = ch32rv_irq_save();
-            for (int i = 0; i < 4; i++) {
-                raw[i] = st.draw[i];
-            }
-            const int bits = st.dbits;
-            cur_seq = st.dseq;
-            st.dpend = 0;
-            ch32rv_irq_restore(irq);
-            /* A polled request comes again and again, the same bits each time (its CRC with them): known bits skip
-             * the unpacking and the CRC, and the first chunk is ready for the host's first IN about 20 us after the
-             * SETUP. */
-            if (CH32RV_SOFTUSB_GET_BITS && bits == get_bits && raw[0] == get_raw[0] && raw[1] == get_raw[1] &&
-                raw[2] == get_raw[2] && raw[3] == get_raw[3]) {
-                handle_setup(get_setup);
-                continue;
-            }
-            uint8_t b[12];
-            const int n = unstuff(raw, bits, b, sizeof b);
-            if (n == 11 && crc16(b + 1, 8) == (uint16_t)(b[9] | (b[10] << 8))) {
-                if (CH32RV_SOFTUSB_GET_BITS && b[1] == 0xa1) {   /* class, to an interface, data to the host */
-                    for (int i = 0; i < 4; i++) {
-                        get_raw[i] = raw[i];
-                    }
-                    get_bits = (uint16_t)bits;
-                    for (int i = 0; i < 8; i++) {
-                        get_setup[i] = b[1 + i];
-                    }
-                }
-                handle_setup(b + 1);
+            const int r = take_setup();
+            if (r > 0) {
+                handle_setup(r == 2 ? get_setup : setup_now);
             } else {
                 /* A SETUP whose bits did not come in whole. Its DATA0 was ACKed already (the handshake cannot wait for
                  * the CRC), so the host goes on to the data or status stage: STALL it, and the host's transfer fails

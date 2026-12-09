@@ -184,15 +184,15 @@ receive / send code in RAM included (the stack apart). A sketch with nothing on 
 
 | On the device | flash | RAM |
 |---|---|---|
-| `SerialSoftUSB` (echo) | 8520 B | 1120 B |
-| keyboard (`tapUsage`) | 7208 B | 1092 B |
-| keyboard (`write(text)`, the US layout included) | 8368 B | 1092 B |
-| mouse | 7108 B | 1084 B |
-| gamepad | 7136 B | 1088 B |
-| `SerialSoftUSB` and a keyboard (`write(text)`) | 10648 B | 1172 B |
-| keyboard and mouse | 7424 B | 1136 B |
-| media keys and a custom one | 7392 B | 1164 B |
-| system control | 7132 B | 1084 B |
+| `SerialSoftUSB` (echo) | 8612 B | 1128 B |
+| keyboard (`tapUsage`) | 7276 B | 1100 B |
+| keyboard (`write(text)`, the US layout included) | 8436 B | 1100 B |
+| mouse | 7176 B | 1092 B |
+| gamepad | 7196 B | 1096 B |
+| `SerialSoftUSB` and a keyboard (`write(text)`) | 10700 B | 1180 B |
+| keyboard and mouse | 7492 B | 1144 B |
+| media keys and a custom one | 7460 B | 1172 B |
+| system control | 7196 B | 1092 B |
 
 ## RAM and speed (build_opt.h)
 
@@ -221,17 +221,17 @@ On the UIAPduino (V003; echo; the 512 B stack apart):
 
 | Combination | Globals | RAM code | Echo |
 |---|---|---|---|
-| The fastest example above | 376 B | 864 B | about 15 KB/s |
-| OUT 1, IN 1 | 336 B | 864 B | about 14 KB/s |
-| + the ACK wait in flash | 336 B | 816 B | about 13 KB/s |
-| + queues 32 / 32 | 272 B | 816 B | about 7-8 KB/s |
-| + queues 16 / 16 | 240 B | 816 B | about 3.5-4 KB/s |
-| + queues 8 / 8 (the defaults) | 224 B | 816 B | about 1.7 KB/s |
-| + queues 4 / 4 | 216 B | 816 B | about 0.7 KB/s |
+| The fastest example above | 384 B | 864 B | about 15 KB/s |
+| OUT 1, IN 1 | 344 B | 864 B | about 14 KB/s |
+| + the ACK wait in flash | 344 B | 816 B | about 13 KB/s |
+| + queues 32 / 32 | 280 B | 816 B | about 7-8 KB/s |
+| + queues 16 / 16 | 248 B | 816 B | about 3.5-4 KB/s |
+| + queues 8 / 8 (the defaults) | 232 B | 816 B | about 1.7 KB/s |
+| + queues 4 / 4 | 224 B | 816 B | about 0.7 KB/s |
 
 4 / 4 works too, but it saves only 8 B more for less than half the speed, so the defaults stop at 8 / 8.
 
-The library's stack goes about 276 B deep (measured with a byte-at-a-time echo).
+The echo's stack goes about 310 B deep with the host sending.
 
 ## How it works
 
@@ -261,7 +261,7 @@ The library's stack goes about 276 B deep (measured with a byte-at-a-time echo).
   and the work needs no unstuffing pass.
 - RAM: 864 bytes of time-critical code (receiving, the cells and the EOP of sending, the wait for an ACK) run from
   RAM; deciding, the interrupt's way out, the start and end of sending, the keep-alive and the bus reset from flash.
-  With .data 24, .bss 424 and Stack Size's default 512 B that is 1824 of a V003's 2048 B. The echo's stack went 316 B deep at most.
+  With .data 24, .bss 432 and Stack Size's default 512 B that is 1832 of a V003's 2048 B.
 
 ## The convention (frames)
 
