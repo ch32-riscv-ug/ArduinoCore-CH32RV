@@ -1285,6 +1285,13 @@ docs/toolchain.ja.md。
 - boards.txt の upload.maximum_size / maximum_data_size が、H417QEU6 で 512K / 512K（リンカーは 960K / 896K）。IDE の表示がずれる。
 - RAM の境目はリンカーの記号で全部取れる（_end、_heap_end、_susrstack、_eusrstack、sbrk(0)）。H417 は _data_vma・FLASH_FAR が無い。
 - setup() の中の SP は、スタックの上端から 12〜48 B（RV32E は 12〜16）。64 B の配列を持つ関数を 5 段で +64 B。
+- 実際に消して書ける終わり（flx/EdgeProbe、スケッチから消して書き、プローブで読み直し。終わりの先は例外・断り・先頭の写し）:
+  V003 16K、V006K8 62K（62〜64K は消す・書くが WRPRTERR）、V103R8 64K（先は先頭の写し）、V203C8 224K、V205RC 256K、
+  V307VC 480K、V407WE 992K（988K まで書けて 992K で例外。リンクは 512K、ESIG は 576K）、X035C8 62K（V006 と同じ）、
+  X315MC 480K（476K まで読み書きでき、480K から先はプローブで読めない。リンクは 192K）、L103C8 64K、H417QE 960K（先は先頭の写し）、
+  M030G8 64K（ESIG は 16K だが 16K ごとの折り返しは無く、先は 0x00000003）。V407・X315 にも zero-wait の外がある
+  （今の CH32RV_FLASH_FAR_SIZE は V203・V30x だけ）。読む速さは未測。
+- H417 の upload.maximum_size が 512K なのは生成器の意図どおり（コードを RAM に写すので RAM で頭打ち）。
 - 案（合意前）: ビルドで決まる値は定数（型番の容量、リンクした容量、スタック）、実行時の値は CH32RV の getter（今の SP からの空き、
   ヒープの最小の空き、使えるいちばん大きい塊、オプションバイトの Split の今の設定、ESIG の生の値）。
 
