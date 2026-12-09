@@ -215,11 +215,11 @@
     スタックを減らした変更の前と後を交互に 30 回ずつ流して、どちらも 1 回ずつ起きた（変更前 38 回中 1 回、変更後 42 回中 1 回）。
     前からある症状。壊れた SETUP への STALL と見ているが、エッジの受信の echo の 2858 組では 0 回だったので、列挙の直後（カーネルの
     ドライバーを外した直後）に多いのかを確かめる。8-1 ではまだ見ていない。
-  - [ ] 8-1（UIAPduino、OEP の classic ESP32、SWIO は GPIO16）で、Upload Using Programmer（`ch32rv flash … --reset run
-    --probe oep://0070070d9394/…`、約 9.6 KB）がときどき `write_block: fault 0x03`（exit 40）や「no answer on the debug line」
-    で落ちる。2026-12-09 に ch32rv 0.55.0・1e398fe・1ffd848 のどれでも出た。頻度・何番目のブロックか・再試行で通るかは未記録。
-    以前の 8-1 の不良は flash 前のリセットでハブが口の電源を切るのが原因で、`--before halt` で直った。今のレシピには `--before`
-    が無いので同じ原因か確かめる。[oep] もプローブ側の SWIO を疑って見る（--verbose で続けて再現させる）。
+  - [ ] 8-1（UIAPduino）で、Upload Using Programmer（`ch32rv flash … --reset run --probe oep://…`、`--before` なし＝既定の
+    reset-halt）がよく落ちる。原因は書く前のリセット: V003 が USB から外れてつなぎ直す間に書き込みが壊れる（[oep] が特定）。
+    2026-12-09 に IDE の経路で交互に 5 回ずつ: 既定は 3 回失敗（verify-mismatch 2、write_block fault 0x03 1）、通った 2 回も
+    33.7 s で 94 ページを書き直し。`--before halt` は 5 回とも 3.1〜3.2 s・書き直し 0。レシピに `--before halt` を渡す形を
+    ユーザーと決める（全ボードか、USB で給電されるボードだけか、メニューか）。
   - [ ] rv003usb のブートローダーが V006 で SET を約 24 % 送り直す件（t0 の不具合とは別）。普段は書き込みが遅いだけだが、次を確かめる:
     壊れたデータが ACK されて書かれる道が無いか（rv003usb が CRC を見てから ACK するか、ch32rv が書いた後に読み比べるか）、
     送り直しが重なって host が諦め、書き込みが失敗する条件（ハブ・PC）。疑い: SYNC から決まった位置で読む受信の幅
