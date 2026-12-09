@@ -7,7 +7,7 @@ It stays about 5 s after any reset (a sketch running the software USB asking for
 
 ## Hardware and connections
 
-The WeAct CH32V003F4U6 CoreBoard and a USB cable. Select the board WeAct CH32V003F4U6 CoreBoard. Upload it over USB to a board with a USB bootloader in. The first time, or with a broken BOOT area, use Tools > Burn Bootloader with a debug probe instead of this sketch ([USB bootloaders](../../../../../../bootloaders/README.md)).
+The WeAct CH32V003F4U6 CoreBoard and a USB cable. Select the board WeAct CH32V003F4U6 CoreBoard. Upload it over USB to a board with a USB bootloader in. The first time, or with a broken BOOT area, wire a debug probe (WCH-LinkE, an OEP probe) to SWIO (PD1), GND and 3.3 V, pick the probe's port (`wchlink://…`, `oep://…`) and upload this sketch ([USB bootloaders](../../../../../../bootloaders/README.md)).
 
 ## Steps and expected results
 
@@ -23,7 +23,7 @@ back the one kept first.
 
 ## Notes
 
-- Power lost while it writes leaves the BOOT area broken and no USB upload: use Tools > Burn Bootloader with a debug probe.
+- Power lost while it writes leaves the BOOT area broken and no USB upload: upload this sketch again with a debug probe.
 - Once the BOOT area holds the chosen image, it sets START_MODE to `start-mode=boot`, as shipped (rewriting the option bytes and resetting once when it differs); the rest of the option bytes it leaves alone. How the images differ, and the option bytes: [USB bootloaders](../../../../../../bootloaders/README.md).
 - It works as the library's example [SoftUsbBootloader](../../../../../CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.md);
   `images.h` is made by `tools/generate/softusb_bootloader_images.py` (do not edit it).

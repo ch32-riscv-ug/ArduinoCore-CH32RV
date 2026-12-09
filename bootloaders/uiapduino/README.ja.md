@@ -9,7 +9,7 @@ UIAPduino Pro Micro CH32V003 V1.4 の BOOT 領域（0x1FFFF000、1920 バイト�
 
 | 像 | 例 SoftUsbBootloader の `IMAGE` | 出どころ |
 |---|---|---|
-| `uiapduino-softreboot.bin` | `image_uiapduino_softreboot` | V1.41 のソースに、アプリの頼みで留まる判定を足して、このコアで作った（下）。ツール > ブートローダを書き込むが書くもの |
+| `uiapduino-softreboot.bin` | `image_uiapduino_softreboot` | V1.41 のソースに、アプリの頼みで留まる判定を足して、このコアで作った（下）。例 UIAPduinoProMicroBootloader が既定で書くもの |
 | `uiapduino-factory-v1.41.bin` | `image_uiapduino_factory` | UIAP が公開している出荷時の像（https://www.uiap.jp/doc/bootloader-commit-7ae2940676df0e1dcdad906ea7b1c9fff6c0b971.bin 、MD5 d1ca5bc3d0b303330d5fe35172694534、sha256 968da9139808dd1916cf2e8e39a1a3aa2faad7b7cdd345b906ed3042bac99f8f） |
 | `uiapduino-uiap-anyreset-v1.41.bin` | `image_uiapduino_anyreset` | UIAP が公開している変更版（https://www.uiap.jp/doc/bootloader-md5sum-2a028642169a94897eb96066520e1411.bin 、MD5 2a028642169a94897eb96066520e1411、sha256 fb4bdfb65c5383c0e8532e64cda6bc361d1d59d003eb91c8c6ea648bf5b9252b）。出荷時の像との違いは、起動時の RCC_RSTSCKR.PINRSTF の判定が無いことだけ |
 

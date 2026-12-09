@@ -8125,10 +8125,6 @@ UIAPDUINO_V003_V14.build.periph_defines={build.usart1_mode} {build.i2c1_mode} {b
 UIAPDUINO_V003_V14.upload.tool=ch32rv_hid
 UIAPDUINO_V003_V14.upload.tool.default=ch32rv_hid
 UIAPDUINO_V003_V14.upload.tool.ch32rv-bootloader=ch32rv_hid
-UIAPDUINO_V003_V14.bootloader.tool=ch32rv
-UIAPDUINO_V003_V14.bootloader.tool.default=ch32rv
-UIAPDUINO_V003_V14.bootloader.file=uiapduino/uiapduino-softreboot.bin
-UIAPDUINO_V003_V14.bootloader.address=0x1FFFF000
 
 UIAPDUINO_V003_V14.menu.part.ANY=CH32V003F4U6 (fixed on UIAPduino V1.4)
 UIAPDUINO_V003_V14.menu.part.ANY.build.part=CH32V003F4U6
@@ -8149,6 +8145,11 @@ UIAPDUINO_V003_V14.menu.clock.8=8 MHz (lowest power)
 UIAPDUINO_V003_V14.menu.clock.8.build.f_cpu=8000000L
 UIAPDUINO_V003_V14.menu.clock.8.build.clock_defines=-DCH32RV_FLASH_LATENCY=0 -DCH32RV_CLOCK_SYSCLK_HZ=24000000 -DCH32RV_CLOCK_USE_PLL=0 -DCH32RV_CLOCK_PLL_MASK=0x0u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
 UIAPDUINO_V003_V14.menu.clock.8.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=0 -DCH32RV_CLOCK_HSE_PLL_MASK=0x0u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x0u
+
+UIAPDUINO_V003_V14.menu.clocksrc.internal=HSI internal (default)
+UIAPDUINO_V003_V14.menu.clocksrc.internal.build.clock_src_defines=
+UIAPDUINO_V003_V14.menu.clocksrc.crystal=HSE 24 MHz crystal
+UIAPDUINO_V003_V14.menu.clocksrc.crystal.build.clock_src_defines={build.clock_hse_defines}
 
 UIAPDUINO_V003_V14.menu.opt.oz=-Oz LTO: small (default)
 UIAPDUINO_V003_V14.menu.opt.oz.build.optimize_flags=-Oz -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
@@ -8191,12 +8192,29 @@ UIAPDUINO_V003_V14.menu.parsefloat.float.build.parse_defines=-DCH32RV_PARSE_FLOA
 UIAPDUINO_V003_V14.menu.parsefloat.double=Double
 UIAPDUINO_V003_V14.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
 
+UIAPDUINO_V003_V14.menu.resetpin.keep=Keep chip setting (default)
+UIAPDUINO_V003_V14.menu.resetpin.keep.build.rstpin_defines=
+UIAPDUINO_V003_V14.menu.resetpin.reset=Reset pin (NRST) (factory)
+UIAPDUINO_V003_V14.menu.resetpin.reset.build.rstpin_defines=-DCH32RV_RSTPIN_USER=0x10u -DCH32RV_RSTPIN_MASK=0x18u
+UIAPDUINO_V003_V14.menu.resetpin.gpio=GPIO
+UIAPDUINO_V003_V14.menu.resetpin.gpio.build.rstpin_defines=-DCH32RV_RSTPIN_USER=0x18u -DCH32RV_RSTPIN_MASK=0x18u
+
 UIAPDUINO_V003_V14.menu.wdtautostart.keep=Keep chip setting (default)
 UIAPDUINO_V003_V14.menu.wdtautostart.keep.build.iwdg_defines=
 UIAPDUINO_V003_V14.menu.wdtautostart.off=Off: starts at wdtEnable() (factory)
 UIAPDUINO_V003_V14.menu.wdtautostart.off.build.iwdg_defines=-DCH32RV_IWDG_USER=0x01u -DCH32RV_IWDG_MASK=0x01u
 UIAPDUINO_V003_V14.menu.wdtautostart.on=On: runs from power-on
 UIAPDUINO_V003_V14.menu.wdtautostart.on.build.iwdg_defines=-DCH32RV_IWDG_USER=0x00u -DCH32RV_IWDG_MASK=0x01u
+
+UIAPDUINO_V003_V14.menu.erase.none=Disabled (default)
+UIAPDUINO_V003_V14.menu.erase.none.upload.erase_args=
+UIAPDUINO_V003_V14.menu.erase.all=Enabled
+UIAPDUINO_V003_V14.menu.erase.all.upload.erase_args=--erase chip
+
+UIAPDUINO_V003_V14.menu.unprotect.none=Disabled (default)
+UIAPDUINO_V003_V14.menu.unprotect.none.upload.unprotect_args=
+UIAPDUINO_V003_V14.menu.unprotect.remove=Enabled (erases all flash)
+UIAPDUINO_V003_V14.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
 UIAPDUINO_V003_V14.menu.debuglevel.none=None (default)
 UIAPDUINO_V003_V14.menu.debuglevel.none.build.code_debug=0
@@ -8282,11 +8300,6 @@ WEACT_V003F4U6.build.periph_defines={build.usart1_mode} {build.i2c1_mode} {build
 WEACT_V003F4U6.upload.tool=ch32rv_hid
 WEACT_V003F4U6.upload.tool.default=ch32rv_hid
 WEACT_V003F4U6.upload.tool.ch32rv-bootloader=ch32rv_hid
-WEACT_V003F4U6.bootloader.tool=ch32rv
-WEACT_V003F4U6.bootloader.tool.default=ch32rv
-WEACT_V003F4U6.bootloader.file=rv003usb/rv003usb-v003-7f78d7b5.bin
-WEACT_V003F4U6.bootloader.address=0x1FFFF000
-WEACT_V003F4U6.bootloader.prepare=target option set start-mode=boot --chip {build.ch32rv_chip} --yes --non-interactive {upload.probe_args}
 
 WEACT_V003F4U6.menu.part.ANY=CH32V003F4U6 (fixed on the WeAct CH32V003F4U6 CoreBoard)
 WEACT_V003F4U6.menu.part.ANY.build.part=CH32V003F4U6
@@ -8307,6 +8320,11 @@ WEACT_V003F4U6.menu.clock.8=8 MHz (lowest power)
 WEACT_V003F4U6.menu.clock.8.build.f_cpu=8000000L
 WEACT_V003F4U6.menu.clock.8.build.clock_defines=-DCH32RV_FLASH_LATENCY=0 -DCH32RV_CLOCK_SYSCLK_HZ=24000000 -DCH32RV_CLOCK_USE_PLL=0 -DCH32RV_CLOCK_PLL_MASK=0x0u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
 WEACT_V003F4U6.menu.clock.8.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=0 -DCH32RV_CLOCK_HSE_PLL_MASK=0x0u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x0u
+
+WEACT_V003F4U6.menu.clocksrc.internal=HSI internal (default)
+WEACT_V003F4U6.menu.clocksrc.internal.build.clock_src_defines=
+WEACT_V003F4U6.menu.clocksrc.crystal=HSE 24 MHz crystal
+WEACT_V003F4U6.menu.clocksrc.crystal.build.clock_src_defines={build.clock_hse_defines}
 
 WEACT_V003F4U6.menu.opt.oz=-Oz LTO: small (default)
 WEACT_V003F4U6.menu.opt.oz.build.optimize_flags=-Oz -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
@@ -8362,6 +8380,16 @@ WEACT_V003F4U6.menu.wdtautostart.off=Off: starts at wdtEnable() (factory)
 WEACT_V003F4U6.menu.wdtautostart.off.build.iwdg_defines=-DCH32RV_IWDG_USER=0x01u -DCH32RV_IWDG_MASK=0x01u
 WEACT_V003F4U6.menu.wdtautostart.on=On: runs from power-on
 WEACT_V003F4U6.menu.wdtautostart.on.build.iwdg_defines=-DCH32RV_IWDG_USER=0x00u -DCH32RV_IWDG_MASK=0x01u
+
+WEACT_V003F4U6.menu.erase.none=Disabled (default)
+WEACT_V003F4U6.menu.erase.none.upload.erase_args=
+WEACT_V003F4U6.menu.erase.all=Enabled
+WEACT_V003F4U6.menu.erase.all.upload.erase_args=--erase chip
+
+WEACT_V003F4U6.menu.unprotect.none=Disabled (default)
+WEACT_V003F4U6.menu.unprotect.none.upload.unprotect_args=
+WEACT_V003F4U6.menu.unprotect.remove=Enabled (erases all flash)
+WEACT_V003F4U6.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
 WEACT_V003F4U6.menu.debuglevel.none=None (default)
 WEACT_V003F4U6.menu.debuglevel.none.build.code_debug=0
@@ -8447,11 +8475,6 @@ WEACT_V006F8U6.build.periph_defines={build.usart1_mode} {build.usart2_mode} {bui
 WEACT_V006F8U6.upload.tool=ch32rv_hid
 WEACT_V006F8U6.upload.tool.default=ch32rv_hid
 WEACT_V006F8U6.upload.tool.ch32rv-bootloader=ch32rv_hid
-WEACT_V006F8U6.bootloader.tool=ch32rv
-WEACT_V006F8U6.bootloader.tool.default=ch32rv
-WEACT_V006F8U6.bootloader.file=rv003usb/rv003usb-v006-led-pc4-7f78d7b5.bin
-WEACT_V006F8U6.bootloader.address=0x1FFF0000
-WEACT_V006F8U6.bootloader.prepare=target option set start-mode=boot reset-pin=off --chip {build.ch32rv_chip} --yes --non-interactive {upload.probe_args}
 
 WEACT_V006F8U6.menu.part.ANY=CH32V006F8U6 (fixed on the WeAct CH32V006F8U6 CoreBoard)
 WEACT_V006F8U6.menu.part.ANY.build.part=CH32V006F8U6
@@ -8472,6 +8495,11 @@ WEACT_V006F8U6.menu.clock.8=8 MHz (lowest power)
 WEACT_V006F8U6.menu.clock.8.build.f_cpu=8000000L
 WEACT_V006F8U6.menu.clock.8.build.clock_defines=-DCH32RV_FLASH_LATENCY=0 -DCH32RV_CLOCK_SYSCLK_HZ=24000000 -DCH32RV_CLOCK_USE_PLL=0 -DCH32RV_CLOCK_PLL_MASK=0x0u -DCH32RV_CLOCK_PLL_VALUE=0x0u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u
 WEACT_V006F8U6.menu.clock.8.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=24000000 -DCH32RV_CLOCK_HSE_USE_PLL=0 -DCH32RV_CLOCK_HSE_PLL_MASK=0x0u -DCH32RV_CLOCK_HSE_PLL_VALUE=0x0u
+
+WEACT_V006F8U6.menu.clocksrc.internal=HSI internal (default)
+WEACT_V006F8U6.menu.clocksrc.internal.build.clock_src_defines=
+WEACT_V006F8U6.menu.clocksrc.crystal=HSE 24 MHz crystal
+WEACT_V006F8U6.menu.clocksrc.crystal.build.clock_src_defines={build.clock_hse_defines}
 
 WEACT_V006F8U6.menu.opt.oz=-Oz LTO: small (default)
 WEACT_V006F8U6.menu.opt.oz.build.optimize_flags=-Oz -flto -fwhole-program-vtables -fvirtual-function-elimination -fvisibility=hidden
@@ -8514,12 +8542,29 @@ WEACT_V006F8U6.menu.parsefloat.float.build.parse_defines=-DCH32RV_PARSE_FLOAT=3
 WEACT_V006F8U6.menu.parsefloat.double=Double
 WEACT_V006F8U6.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
 
+WEACT_V006F8U6.menu.resetpin.keep=Keep chip setting (default)
+WEACT_V006F8U6.menu.resetpin.keep.build.rstpin_defines=
+WEACT_V006F8U6.menu.resetpin.reset=Reset pin (NRST) (factory)
+WEACT_V006F8U6.menu.resetpin.reset.build.rstpin_defines=-DCH32RV_RSTPIN_USER=0x10u -DCH32RV_RSTPIN_MASK=0x18u
+WEACT_V006F8U6.menu.resetpin.gpio=GPIO
+WEACT_V006F8U6.menu.resetpin.gpio.build.rstpin_defines=-DCH32RV_RSTPIN_USER=0x18u -DCH32RV_RSTPIN_MASK=0x18u
+
 WEACT_V006F8U6.menu.wdtautostart.keep=Keep chip setting (default)
 WEACT_V006F8U6.menu.wdtautostart.keep.build.iwdg_defines=
 WEACT_V006F8U6.menu.wdtautostart.off=Off: starts at wdtEnable() (factory)
 WEACT_V006F8U6.menu.wdtautostart.off.build.iwdg_defines=-DCH32RV_IWDG_USER=0x01u -DCH32RV_IWDG_MASK=0x01u
 WEACT_V006F8U6.menu.wdtautostart.on=On: runs from power-on
 WEACT_V006F8U6.menu.wdtautostart.on.build.iwdg_defines=-DCH32RV_IWDG_USER=0x00u -DCH32RV_IWDG_MASK=0x01u
+
+WEACT_V006F8U6.menu.erase.none=Disabled (default)
+WEACT_V006F8U6.menu.erase.none.upload.erase_args=
+WEACT_V006F8U6.menu.erase.all=Enabled
+WEACT_V006F8U6.menu.erase.all.upload.erase_args=--erase chip
+
+WEACT_V006F8U6.menu.unprotect.none=Disabled (default)
+WEACT_V006F8U6.menu.unprotect.none.upload.unprotect_args=
+WEACT_V006F8U6.menu.unprotect.remove=Enabled (erases all flash)
+WEACT_V006F8U6.menu.unprotect.remove.upload.unprotect_args=--unprotect
 
 WEACT_V006F8U6.menu.debuglevel.none=None (default)
 WEACT_V006F8U6.menu.debuglevel.none.build.code_debug=0

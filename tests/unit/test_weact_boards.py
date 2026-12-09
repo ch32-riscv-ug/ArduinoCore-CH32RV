@@ -1,4 +1,4 @@
-"""The WeAct CH32V00x CoreBoards: their PCB's USB and button facts, and the rv003usb bootloaders they burn."""
+"""The WeAct CH32V00x CoreBoards: their PCB's USB and button facts, and the rv003usb bootloaders for them."""
 
 import hashlib
 import pathlib
@@ -13,19 +13,24 @@ def board(prefix):
 
 
 def test_boards_upload_through_their_hid_bootloader():
-    for prefix, chip, image, address in (
-            ("WEACT_V006F8U6", "CH32V006F8U6", "rv003usb/rv003usb-v006-led-pc4-7f78d7b5.bin", "0x1FFF0000"),
-            ("WEACT_V003F4U6", "CH32V003F4U6", "rv003usb/rv003usb-v003-7f78d7b5.bin", "0x1FFFF000")):
+    for prefix, chip in (("WEACT_V006F8U6", "CH32V006F8U6"), ("WEACT_V003F4U6", "CH32V003F4U6")):
         b = board(prefix)
         assert b["upload.tool"] == b["upload.tool.ch32rv-bootloader"] == "ch32rv_hid", prefix
         # The exact part when ch32rv knows it, else the family (generate.py's ch32rv_chip).
         assert b["menu.part.ANY.build.ch32rv_chip"] == chip, prefix
-        assert b["bootloader.file"] == image and b["bootloader.address"] == address, prefix
-        assert "start-mode=boot" in b["bootloader.prepare"], prefix
-        assert (REPO / "bootloaders" / image).exists()
-    # V006: PD7 is the KEY the bootloader reads, so the reset pin is off and its menu gone.
-    assert "reset-pin=off" in board("WEACT_V006F8U6")["bootloader.prepare"]
-    assert not any(k.startswith("menu.resetpin") for k in board("WEACT_V006F8U6"))
+
+
+def test_product_boards_keep_every_menu_of_their_series_and_burn_no_bootloader():
+    """A product board is its series' generic board with its own names, part and upload route: no menu taken away
+    (a probe's upload uses Erase / Unprotect, KEY or RESET may be a reset pin or a GPIO, PA1 / PA2 may carry a clock),
+    and no Tools > Burn Bootloader (the board's Bootloader example puts the bootloader in, through a probe the first
+    time)."""
+    for prefix, series in (("WEACT_V006F8U6", "CH32V006"), ("WEACT_V003F4U6", "CH32V003"),
+                           ("UIAPDUINO_V003_V14", "CH32V003")):
+        menus = lambda b: {k.split(".")[1] for k in b if k.startswith("menu.")}
+        assert menus(board(prefix)) == menus(board(series)), prefix
+        assert not any(k.startswith("bootloader.") for k in board(prefix)), prefix
+    assert "bootloader.pattern" not in (REPO / "platform.txt").read_text(encoding="utf-8")
 
 
 def test_variant_pins_follow_the_schematic():

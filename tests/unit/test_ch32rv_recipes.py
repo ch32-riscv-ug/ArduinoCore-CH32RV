@@ -68,9 +68,10 @@ def test_no_menu_entry_flashes_with_chip_auto():
     assert not auto, f"{len(auto)} entries flash with --chip auto, e.g. {auto[:3]}"
 
 
-def test_every_flashable_board_but_uiapduino_offers_keep_store_first_and_all_flash():
+def test_every_flashable_board_offers_keep_store_first_and_all_flash():
     """Erase All Flash Before Sketch Upload: Disabled first, passing nothing (ch32rv keeps CH32RV_FLASH_STORE's tail
-    by default), then Enabled. UIAPduino uploads through its HID bootloader alone, which cannot erase the chip: no menu."""
+    by default), then Enabled. The product boards that upload through a HID bootloader have it too: it works through a
+    probe (Upload Using Programmer), and the HID bootloader, which cannot erase the chip, refuses it (exit 24)."""
     entries = {}
     values = {}
     for line in (REPO / "boards.txt").read_text(encoding="utf-8").splitlines():
@@ -80,7 +81,7 @@ def test_every_flashable_board_but_uiapduino_offers_keep_store_first_and_all_fla
         m = re.fullmatch(r"(\w+)\.menu\.erase\.(\w+)\.upload\.erase_args=(.*)", line)
         if m:
             values[(m.group(1), m.group(2))] = m.group(3)
-    assert entries and "UIAPDUINO_V003_V14" not in entries
+    assert entries and {"UIAPDUINO_V003_V14", "WEACT_V003F4U6", "WEACT_V006F8U6"} <= set(entries)
     for board, keys in entries.items():
         assert keys == ["none", "all"], board
         assert values[(board, "none")] == "" and values[(board, "all")] == "--erase chip", board

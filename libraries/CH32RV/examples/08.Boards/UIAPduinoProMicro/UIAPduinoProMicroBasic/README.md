@@ -17,7 +17,7 @@ and the board's USB port (the HID bootloader), then upload.
   The factory bootloader stays only after a reset on the RESET pin, so the IDE cannot enter it without RESET.
 - **Uploading automatically (no RESET) needs the bootloader updated:** upload
   [UIAPduinoProMicroBootloader](../UIAPduinoProMicroBootloader/README.md) from the same folder once, by the steps above,
-  to replace the bootloader with this core's (softreboot); with a debug probe, Tools > Burn Bootloader puts it in too.
+  to replace the bootloader with this core's (softreboot); uploading it through a debug probe works too.
   Then, while the running sketch drives [SerialSoftUSB](../../../../../CH32RVSoftUsbDevice/README.md), pick the port
   `ch32rv-hid://<USB position>` "HID serial" and press Upload (ch32rv asks the sketch to go into its bootloader, then
   writes).

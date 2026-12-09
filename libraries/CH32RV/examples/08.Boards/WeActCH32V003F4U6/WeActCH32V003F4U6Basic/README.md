@@ -10,8 +10,8 @@ USB-C software USB (`SerialSoftUSB`). With the bootloader in, one USB cable uplo
 A WeAct CH32V003F4U6 CoreBoard and a USB-C cable. Select the board WeAct CH32V003F4U6 CoreBoard.
 
 Uploading over USB needs rv003usb's bootloader (`rv003usb-v003-7f78d7b5.bin`) in the BOOT area. To put it in the first time, wire a
-debug probe (WCH-LinkE, an OEP probe) to SWIO (PD1), GND and 3.3 V, pick it in Tools > Programmer and run
-Tools > Burn Bootloader. Then upload this sketch over USB.
+debug probe (WCH-LinkE, an OEP probe) to SWIO (PD1), GND and 3.3 V, pick the probe's port (`wchlink://…`, `oep://…`) and
+upload the example [WeActCH32V003F4U6Bootloader](../WeActCH32V003F4U6Bootloader/README.md). Then upload this sketch over USB.
 
 ## Uploading
 

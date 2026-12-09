@@ -10,8 +10,8 @@ WeAct CH32V003F4U6 CoreBoard のいちばん小さい出発点です。LED（PC4
 WeAct CH32V003F4U6 CoreBoard と USB-C ケーブルです。ボードは WeAct CH32V003F4U6 CoreBoard を選びます。
 
 USB の書き込みには、BOOT 領域に rv003usb のブートローダー（`rv003usb-v003-7f78d7b5.bin`）が要ります。初めて入れるときは、デバッグプローブ
-（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V につなぎ、ツール > 書き込み装置でプローブを選んで
-ツール > ブートローダを書き込む を実行します。続けてこのスケッチを USB で書き込みます。
+（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V につなぎ、port の一覧でプローブの口（`wchlink://…`・`oep://…`）を選んで、
+例 [WeActCH32V003F4U6Bootloader](../WeActCH32V003F4U6Bootloader/README.ja.md) を書き込みます。続けてこのスケッチを USB で書き込みます。
 
 ## 書き込み
 

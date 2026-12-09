@@ -16,9 +16,10 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 EXPECTED = {
     **{s: ("reset", {"reset": 0x10, "gpio": 0x18}, 0x18)
        for s in ("CH32V002", "CH32V003", "CH32V004", "CH32V005", "CH32V006")},
-    # The WeAct CH32V003F4U6 CoreBoard keeps it: rv003usb's V003 bootloader does not read KEY (PD7), so KEY is a reset
-    # button or a GPIO as the sketch wants. Its V006 sibling has none: Burn Bootloader makes PD7 the bootloader's button.
-    "WEACT_V003F4U6": ("reset", {"reset": 0x10, "gpio": 0x18}, 0x18),
+    # The product boards keep their series' menu: PD7 (RESET on the UIAPduino, KEY on the WeAct boards) a reset button
+    # or a GPIO as the sketch wants.
+    **{s: ("reset", {"reset": 0x10, "gpio": 0x18}, 0x18)
+       for s in ("UIAPDUINO_V003_V14", "WEACT_V003F4U6", "WEACT_V006F8U6")},
     **{s: ("gpio", {"reset": 0x10, "gpio": 0x18}, 0x18)
        for s in ("CH32V007", "CH32M007", "CH32X033", "CH32X035", "CH32M030")},
     **{s: ("gpio", {"reset": 0x00, "gpio": 0x08}, 0x08) for s in ("CH32X305", "CH32X315")},
@@ -53,9 +54,9 @@ def test_each_series_opens_on_keep_and_sets_either_value_at_boot():
                     == f"-DCH32RV_RSTPIN_USER={values[key]:#04x}u -DCH32RV_RSTPIN_MASK={mask:#04x}u"), (series, key)
 
 
-def test_a_series_with_a_dedicated_reset_pin_and_the_product_board_have_no_menu():
+def test_a_series_with_a_dedicated_reset_pin_has_no_menu():
     keys = [k for k, _ in boards()]
-    for board in ("CH32V103", "CH32V203", "CH32V307", "CH32L103", "CH32H417", "UIAPDUINO_V003_V14"):
+    for board in ("CH32V103", "CH32V203", "CH32V307", "CH32L103", "CH32H417"):
         assert not any(k.startswith(f"{board}.menu.resetpin.") for k in keys), board
         assert not any(k == f"{board}.build.rstpin_defines" for k in keys), board
 

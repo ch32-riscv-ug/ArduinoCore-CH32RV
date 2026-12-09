@@ -7,7 +7,7 @@ The factory bootloader stays only after a RESET-pin reset, so every upload needs
 
 ## Hardware and connections
 
-The UIAPduino Pro Micro CH32V003 V1.4 and a USB cable. Select the board UIAPduino Pro Micro CH32V003 V1.4. It ships with a bootloader: upload as usual (plug the USB in with RESET held). A debug probe, or Tools > Burn Bootloader, works too.
+The UIAPduino Pro Micro CH32V003 V1.4 and a USB cable. Select the board UIAPduino Pro Micro CH32V003 V1.4. It ships with a bootloader: upload as usual (plug the USB in with RESET held). Uploading through a debug probe (its port) works too, also with a broken BOOT area.
 
 ## Steps and expected results
 

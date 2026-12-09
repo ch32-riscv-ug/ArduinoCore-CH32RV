@@ -4,7 +4,7 @@
 //     LED は Caps Lock を表す。
 // en: Board and operation: README.md.
 // ja: 板と操作: README.ja.md。
-/* board: WEACT_V006F8U6 */
+/* board: WEACT_V006F8U6:resetpin=gpio */
 
 #include <SerialSoftUSB.h>
 #include <CH32RVSoftUsbDeviceHid.h>

@@ -4,10 +4,11 @@
 
 Two functions on the software USB: the HID serial (`SerialSoftUSB`) and a keyboard. The serial sends back what it
 gets; the KEY button types `Hello from CH32V006!` and a newline; the LED shows the PC's Caps Lock. For the WeAct
-CH32V006F8U6 CoreBoard (KEY on PD7, LED on PC4): board WeAct CH32V006F8U6 CoreBoard, CPU Clock 48 MHz.
+CH32V006F8U6 CoreBoard (KEY on PD7, LED on PC4): board WeAct CH32V006F8U6 CoreBoard, CPU Clock 48 MHz, Reset Pin GPIO
+(KEY a button on PD7).
 
-1. A new board needs rv003usb's bootloader first: run Tools > Burn Bootloader with a debug probe
-   (it makes PD7 a GPIO too).
+1. A new board needs rv003usb's bootloader first: upload the example WeActCH32V006F8U6Bootloader through a debug
+   probe's port.
 2. With the bootloader in, hold KEY while plugging in the USB: the bootloader stays, and you upload to its
    `ch32rv-hid://` port. A debug probe works too.
 3. While this sketch runs, the next one uploads to the same `ch32rv-hid://` port with no button (the IDE asks the

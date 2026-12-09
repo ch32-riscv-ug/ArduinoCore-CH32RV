@@ -7,7 +7,7 @@ UIAPduino Pro Micro CH32V003 V1.4 の BOOT 領域に、USB のブートローダ
 
 ## 必要なものと配線
 
-UIAPduino Pro Micro CH32V003 V1.4 と USB ケーブルです。ボードは UIAPduino Pro Micro CH32V003 V1.4 を選びます。出荷時のブートローダーが入っているので、いつもどおり（RESET を押したまま USB をつなぐ）書き込みます。デバッグプローブで書いても、ツール > ブートローダを書き込むでもかまいません。
+UIAPduino Pro Micro CH32V003 V1.4 と USB ケーブルです。ボードは UIAPduino Pro Micro CH32V003 V1.4 を選びます。出荷時のブートローダーが入っているので、いつもどおり（RESET を押したまま USB をつなぐ）書き込みます。デバッグプローブ（その口）で書いてもかまいません。BOOT 領域が壊れたときも、この方法で入れられます。
 
 ## 操作と期待する結果
 

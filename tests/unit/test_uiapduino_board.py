@@ -77,14 +77,12 @@ def test_official_sdio_disconnect_extension_is_source_compatible():
 
 def test_bootloader_images():
     """bootloaders/uiapduino: the UIAPduino's three BOOT-area images; the factory one is UIAP's V1.41 (the bytes read
-    from a board), the modified one UIAP's published build. Burn Bootloader writes this core's. The example's images.h
+    from a board), the modified one UIAP's published build. The board's Bootloader example writes them; its images.h
     is made from them and rv003usb's own (bootloaders/rv003usb; tools/generate/softusb_bootloader_images.py)."""
     import hashlib
     import subprocess
     import sys
 
-    assert "UIAPDUINO_V003_V14.bootloader.file=uiapduino/uiapduino-softreboot.bin" in BOARDS
-    assert "UIAPDUINO_V003_V14.bootloader.address=0x1FFFF000" in BOARDS
     folder = REPO / "bootloaders/uiapduino"
     for name in ("uiapduino-softreboot.bin", "uiapduino-factory-v1.41.bin", "uiapduino-uiap-anyreset-v1.41.bin"):
         assert len((folder / name).read_bytes()) <= 1920, name

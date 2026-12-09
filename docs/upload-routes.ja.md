@@ -81,7 +81,7 @@ probe 側を SWIO だけにする必要があります。
 | 製品ボード | 標準の経路 | 他の経路 |
 |---|---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader。RESET を押したまま USB へ接続し、すぐ離す。自動で書くには、ブートローダーを softreboot に更新し、スケッチで SerialSoftUSB を動かす（[UIAPduino Pro Micro CH32V003 V1.4 の HID 書き込み](uiapduino-hid-upload.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
-| WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoard | HID bootloader（rv003usb、1209:b003）。初めはプローブで ツール > ブートローダを書き込む で入れる。ソフトウェアの USB を動かすスケッチからは自動（[WeActCH32V006F8U6Basic](../libraries/CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
+| WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoard | HID bootloader（rv003usb、1209:b003）。初めはプローブで板の例 `<板>Bootloader` を書いて入れる。ソフトウェアの USB を動かすスケッチからは自動（[WeActCH32V006F8U6Basic](../libraries/CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
 
 - OEP の「未確認」の系列は、同じ RAM loader を LinkE 経由で V003 / V006 / V103 / V203 / V307 / L103 / X035 / V205 / X315 に対して確認済みです。
 - 初代の WCH-Link（CH549）の firmware 2.11 では、CH32V103R8T6 に書いたあと target が起動しませんでした（probe-rs で書いた記録）。ベンチでの確認は LinkE 2.22、CH549 Link 2.12 です。
@@ -98,8 +98,8 @@ probe 側を SWIO だけにする必要があります。
 
 - 値は書き込みの設定（`upload.erase_args`）なので、切り替えても再ビルドは起きません。
 - H41x の DFU の経路は、チップ全体を消せません。Enabled を選ぶと、ch32rv が書き込みを断ります（exit 24）。
-- UIAPduino の板は HID のブートローダーでしか書かないので、このメニューがありません。汎用ボードで `ch32rv-hid://` の口へ
-  書くときも、HID のブートローダーは全体を消せないので、Enabled を選ぶと ch32rv が書き込みを断ります。
+- `ch32rv-hid://` の口（UIAPduino・WeAct の板の標準の経路）へ書くときは、HID のブートローダーが全体を消せないので、Enabled を
+  選ぶと ch32rv が書き込みを断ります（exit 24）。同じ板でも、デバッグプローブで書くときは効きます。
 
 ## 読み出し保護を外して書くか（Remove Read Protection Before Sketch Upload）
 

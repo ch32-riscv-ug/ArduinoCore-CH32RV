@@ -8,14 +8,6 @@ base = "CH32V003"
 part = "CH32V003F4U6"
 part_label = "CH32V003F4U6 (fixed on UIAPduino V1.4)"
 
-# Menus the board does not offer:
-#   clocksrc - no crystal: PA1 / PA2 are the header's D0 / D1.
-#   resetpin - PD7 is the RESET button, and the HID bootloader stays only after a pin reset
-#              (RCC_RSTSCKR.PINRSTF, docs/uiapduino-hid-upload.ja.md): PD7 as a GPIO would lock it out.
-#   erase, unprotect - the board uploads through its HID bootloader alone, which can neither erase the
-#              whole chip nor turn read protection off (tests/unit/test_ch32rv_recipes.py).
-drop_menus = ["clocksrc", "resetpin", "erase", "unprotect"]
-
 # Menu defaults that differ from the generic board: none. (CPU Clock's 48 MHz, which the board's
 # software USB needs and its factory bootloader runs at, is the generic board's default too.)
 
@@ -30,9 +22,3 @@ name = "UIAPduino Pro Micro CH32V003 V1.4"
 # The waiting port (ch32rv-bootloader://WAIT_FOR_BOOT) goes to the HID bootloader: platform.txt's
 # upload.tool.ch32rv-bootloader would otherwise win over the plain upload.tool (measured, arduino-cli 1.5.1).
 "upload.tool.ch32rv-bootloader" = "ch32rv_hid"
-# Tools > Burn Bootloader (a WCH-Link programmer): the bootloader that also stays on the application's request
-# (bootloaders/uiapduino, experimental), into the BOOT area.
-"bootloader.tool" = "ch32rv"
-"bootloader.tool.default" = "ch32rv"
-"bootloader.file" = "uiapduino/uiapduino-softreboot.bin"
-"bootloader.address" = "0x1FFFF000"

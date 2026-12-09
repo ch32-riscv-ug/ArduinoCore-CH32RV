@@ -6,6 +6,10 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) UIAPduino Pro Micro CH32V003 V1.4 has every menu of the generic CH32V003 board again: Clock Source, Reset Pin, Erase All Flash Before Sketch Upload and Remove Read Protection Before Sketch Upload (the last two work through a debug probe; through the HID bootloader ch32rv refuses them). Reset Pin: GPIO leaves RESET unable to enter the bootloader. Tools > Burn Bootloader is gone: the UIAPduinoProMicroBootloader example puts the bootloader in (through a debug probe with a broken BOOT area).
+- (JA) UIAPduino Pro Micro CH32V003 V1.4 に、汎用の CH32V003 のボードのメニューがすべて戻った: Clock Source、Reset Pin、Erase All Flash Before Sketch Upload、Remove Read Protection Before Sketch Upload（後の 2 つはデバッグプローブで書くときに効き、HID ブートローダーでは ch32rv が断る）。Reset Pin を GPIO にすると、RESET でブートローダーに入れなくなる。ツール > ブートローダを書き込むは無くなった。ブートローダーは例 UIAPduinoProMicroBootloader で入れる（BOOT 領域が壊れたときはデバッグプローブで書く）。
+- (EN) The WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoards have every menu of the generic CH32V003 / CH32V006 board (Clock Source, Reset Pin, Erase All Flash Before Sketch Upload and Remove Read Protection Before Sketch Upload, ...). Tools > Burn Bootloader is gone: the board's Bootloader example puts the bootloader in (through a debug probe the first time). On V006, a sketch built with Tools > Reset Pin: GPIO makes KEY (PD7) the button that enters the bootloader.
+- (JA) WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoard に、汎用の CH32V003 / CH32V006 のボードのメニューがすべてある（Clock Source、Reset Pin、Erase All Flash Before Sketch Upload、Remove Read Protection Before Sketch Upload など）。ツール > ブートローダを書き込むは無くなった。ブートローダーは板のブートローダーの例で入れる（初めはデバッグプローブで書く）。V006 では、ツール > Reset Pin を GPIO にしたスケッチを書くと、KEY（PD7）がブートローダーに入るボタンになる。
 
 ## 0.34.0
 - (EN) The software USB (CH32RVSoftUsbDevice / SerialSoftUSB on CH32V003 / V00x) takes less stack while it handles a request: on the UIAPduino the SoftUsbOledMonitor example goes 460 B deep instead of the whole 512 B stack, the echo about 310 B instead of about 340 B. 8 B more RAM and about 50-90 B more flash.

@@ -7,7 +7,7 @@ WeAct CH32V003F4U6 CoreBoard の BOOT 領域に、USB のブートローダー�
 
 ## 必要なものと配線
 
-WeAct CH32V003F4U6 CoreBoard と USB ケーブルです。ボードは WeAct CH32V003F4U6 CoreBoard を選びます。USB のブートローダーが入った板に、USB で書き込みます。初めて入れるときと BOOT 領域が壊れたときは、このスケッチでなく、デバッグプローブで ツール > ブートローダを書き込む を使います（[USB のブートローダー](../../../../../../bootloaders/README.ja.md)）。
+WeAct CH32V003F4U6 CoreBoard と USB ケーブルです。ボードは WeAct CH32V003F4U6 CoreBoard を選びます。USB のブートローダーが入った板には、USB で書き込みます。初めて入れるときと BOOT 領域が壊れたときは、デバッグプローブ（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V につなぎ、port の一覧でプローブの口（`wchlink://…`・`oep://…`）を選んでこのスケッチを書き込みます（[USB のブートローダー](../../../../../../bootloaders/README.ja.md)）。
 
 ## 操作と期待する結果
 
@@ -22,7 +22,7 @@ WeAct CH32V003F4U6 CoreBoard と USB ケーブルです。ボードは WeAct CH3
 
 ## 気をつけること
 
-- 書いている間に電源が切れると、BOOT 領域が壊れて USB で書き込めなくなります。そのときはデバッグプローブで ツール > ブートローダを書き込む を使います。
+- 書いている間に電源が切れると、BOOT 領域が壊れて USB で書き込めなくなります。そのときはデバッグプローブでこのスケッチを書き込み直します。
 - BOOT 領域が選んだ像になったら、START_MODE を出荷時の `start-mode=boot` にします（違っていれば option bytes を書き換えて一度リセット）。ほかの option bytes は変えません。像ごとの違いと option bytes は [USB のブートローダー](../../../../../../bootloaders/README.ja.md) にあります。
 - 処理はライブラリの例 [SoftUsbBootloader](../../../../../CH32RVSoftUsbDevice/examples/SoftUsbBootloader/README.ja.md) と同じで、`images.h` は
   `tools/generate/softusb_bootloader_images.py` が作ります（手で変えない）。

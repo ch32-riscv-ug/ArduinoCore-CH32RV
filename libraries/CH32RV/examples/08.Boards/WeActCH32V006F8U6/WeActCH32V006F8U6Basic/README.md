@@ -10,8 +10,9 @@ USB-C software USB (`SerialSoftUSB`). With the bootloader in, one USB cable uplo
 A WeAct CH32V006F8U6 CoreBoard and a USB-C cable. Select the board WeAct CH32V006F8U6 CoreBoard.
 
 Uploading over USB needs rv003usb's bootloader (`rv003usb-v006-led-pc4-7f78d7b5.bin`) in the BOOT area. To put it in the first time, wire a
-debug probe (WCH-LinkE, an OEP probe) to SWIO (PD1), GND and 3.3 V, pick it in Tools > Programmer and run
-Tools > Burn Bootloader (it makes PD7 a GPIO too). Then upload this sketch over USB.
+debug probe (WCH-LinkE, an OEP probe) to SWIO (PD1), GND and 3.3 V, pick the probe's port (`wchlink://…`, `oep://…`) and
+upload the example [WeActCH32V006F8U6Bootloader](../WeActCH32V006F8U6Bootloader/README.md). Then upload this sketch over USB.
+For KEY to enter the bootloader, upload a sketch built with Tools > Reset Pin: GPIO once (PD7 becomes a GPIO).
 
 ## Uploading
 
@@ -31,7 +32,7 @@ The LED flashes twice, briefly, then pauses, once a second. Open the serial moni
 | Function | Pin | Note |
 |---|---|---|
 | LED1 | PC4 | High lights it |
-| KEY | PD7 | Pulls to GND. Tools > Burn Bootloader makes it a GPIO, a button the sketch and the bootloader read (NRST as shipped: a reset button) |
+| KEY | PD7 | Pulls to GND. Uploaded with Tools > Reset Pin: GPIO, it is a button the sketch and the bootloader read (NRST as shipped: a reset button) |
 | USB data | D+ PD3, D- PD4 | To the USB-C through 33 ohm. `SerialSoftUSB`'s default pins |
 | D-'s pull-up | PD5 | 1.5 kohm. `SerialSoftUSB` drives it high to attach |
 | Debug | PD1 | SWIO, for a WCH-LinkE or an OEP probe |

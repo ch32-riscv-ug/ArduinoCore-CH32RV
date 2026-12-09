@@ -5,11 +5,6 @@ base = "CH32V003"
 part = "CH32V003F4U6"
 part_label = "CH32V003F4U6 (fixed on the WeAct CH32V003F4U6 CoreBoard)"
 
-# Menus the board does not offer:
-#   clocksrc - no crystal: PA1 / PA2 are on the headers.
-#   erase, unprotect - the board uploads through its HID bootloader alone.
-drop_menus = ["clocksrc", "erase", "unprotect"]
-
 [set]
 name = "WeAct CH32V003F4U6 CoreBoard"
 "build.board" = "WEACT_V003F4U6"
@@ -18,10 +13,3 @@ name = "WeAct CH32V003F4U6 CoreBoard"
 "upload.tool" = "ch32rv_hid"
 "upload.tool.default" = "ch32rv_hid"
 "upload.tool.ch32rv-bootloader" = "ch32rv_hid"
-# Tools > Burn Bootloader: rv003usb's own bootloader, as it is (bootloaders/rv003usb: about 5 s after any reset,
-# D-'s pull-up from PD5), and the option byte it needs first: start in the BOOT area.
-"bootloader.tool" = "ch32rv"
-"bootloader.tool.default" = "ch32rv"
-"bootloader.file" = "rv003usb/rv003usb-v003-7f78d7b5.bin"
-"bootloader.address" = "0x1FFFF000"
-"bootloader.prepare" = "target option set start-mode=boot --chip {build.ch32rv_chip} --yes --non-interactive {upload.probe_args}"
