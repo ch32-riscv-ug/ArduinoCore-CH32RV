@@ -2,14 +2,16 @@
 (tests/sketch_support/flash/flash.ino). No wiring. About 16 erases of two stores
 at the end of flash per run.
 
-- flash.units: every function (erase, write, erase_page, write_page,
-  rewrite_page) on a scratch store, a two-unit erase, a write from unaligned
-  data, and the refusals (the program itself, unaligned, past FLASH, empty).
-- flash.kept: a value saved with rewrite_page() is read back by setup() after a
+- flash.units: erase and write on a scratch store: one and two units, a page,
+  a page from unaligned data, a write shorter than a page off its start, a
+  second write into what the first left erased (where a page takes more than
+  one), and the refusals (the program itself, unaligned, past FLASH, empty, a
+  link address).
+- flash.kept: a value saved (erase, write) is read back by setup() after a
   software reset.
 - flash.chip: getFlashChipSize() is whole erase units, no less than the build
   links, and the unit just below it erases, programs and reads back.
-- flash.time: one rewrite_page() takes a sane time; whether millis() kept up is
+- flash.time: erasing a unit and writing its page takes a sane time; whether millis() kept up is
   recorded (it falls behind where the CPU stops while the flash is busy: V003,
   V00x, M030, V103, L103, X035, V205)."""
 import json
@@ -44,7 +46,7 @@ def test_flash_contract(dut, record_property):
 
     # flash.units
     m = ask(dut, "units", rb"UNITS (\d+) ([0-9A-F]+)", timeout=30)
-    assert int(m.group(1)) == 16
+    assert int(m.group(1)) == 18
     assert int(m.group(2), 16) == 0, f"failed steps (bitmap, see flash.ino): {m.group(2).decode()}"
 
     # flash.kept
@@ -77,4 +79,4 @@ def test_flash_contract(dut, record_property):
     record_property("rewrite_us", us)
     record_property("millis_advance", ms)
     record_property("micros_advance", micros)
-    assert 300 <= us <= 60000, "one rewrite_page() took an unlikely time"
+    assert 300 <= us <= 60000, "erasing a unit and writing its page took an unlikely time"

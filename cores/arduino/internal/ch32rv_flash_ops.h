@@ -26,6 +26,7 @@
 #define KEY1 0x45670123u
 #define KEY2 0xCDEF89ABu
 
+#define CR_PG       0x00000001u
 #define CR_PER      0x00000002u
 #define CR_STRT     0x00000040u
 #define CR_LOCK     0x00000080u
@@ -150,6 +151,20 @@ CH32RV_FLASH_OP_INLINE uint32_t load_word(const uint8_t *p, bool aligned)
         return *(const uint32_t *)p;
     }
     return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+/* One halfword with the standard program (CTLR.PG): what a write shorter than
+ * a page goes in by. The store out before BSY is read (H41x's V5F holds it
+ * back otherwise). */
+CH32RV_FLASH_OP_INLINE bool write_half(uint32_t a, uint16_t v)
+{
+    FL_CTLR |= CR_PG;
+    *(volatile uint16_t *)a = v;
+    __asm__ volatile("fence rw, rw" ::: "memory");
+    const bool ok = done_ok();
+    FL_CTLR &= ~CR_PG;
+    rflush(a);
+    return ok;
 }
 
 CH32RV_FLASH_OP bool write_one(uint32_t a, const uint8_t *src, bool aligned)

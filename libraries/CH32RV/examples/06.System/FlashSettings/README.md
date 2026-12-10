@@ -12,7 +12,7 @@ Send a number from the terminal: the sketch sets `interval` to it and saves. Res
 
 - `CH32RV_FLASH_STORE(store, CH32RV_FLASH_ERASE_SIZE)` reserves one erase unit at the end of the flash. Nothing is reserved unless the sketch uses it.
 - Read `store` as ordinary memory.
-- Write with `ch32rv_flash_rewrite_page()`: it erases the unit and programs one page (`CH32RV_FLASH_WRITE_SIZE`).
+- Write with `ch32rv_flash_erase()` then `ch32rv_flash_write()`: erase the unit, then program one page (`CH32RV_FLASH_WRITE_SIZE`). The functions take the flash's own address, `CH32RV_FLASH_ADDR(store)`.
 - The page starts with a version (`kVersion`) and the size, checked when reading. Change `kVersion` when `Settings` changes. An erased word reads differently by series (0xFF or 0xE339), so blank bytes are not used to tell a saved page.
 - Nothing is written when the contents did not change.
 

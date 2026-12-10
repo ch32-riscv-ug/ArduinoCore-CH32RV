@@ -31,81 +31,63 @@ uint32_t ch32rv_flash_erase_size(void)
     return CH32RV_FLASH_ERASE_SIZE;
 }
 
-static bool range_ok(uint32_t offset, uint32_t length, uint32_t unit)
+/* Inside the code flash (clear of the running image where it runs from
+ * flash) or the BOOT area, aligned to `unit`. */
+static bool range_ok(uint32_t addr, uint32_t length, uint32_t unit)
 {
-    const uint32_t end = offset + length;
-    if (((offset | length) & (unit - 1u)) || !length || end < offset ||
-        end > ch32rv_flash_size() + ch32rv_flash_far_size()) {
+    const uint32_t end = addr + length;
+    if (((addr | length) & (unit - 1u)) || !length || end < addr) {
         return false;
     }
-#if !CH32RV_FLASH_SELF_WRITE
-    if (offset < (uint32_t)(uintptr_t)_ch32rv_image_end) {
-        return false;
+#if CH32RV_FLASH_BOOT_SIZE
+    if (addr >= CH32RV_FLASH_BOOT_START && end <= CH32RV_FLASH_BOOT_START + CH32RV_FLASH_BOOT_SIZE) {
+        return true;
     }
 #endif
-    return true;
+#if CH32RV_FLASH_SELF_WRITE
+    const uint32_t from = FLASH_MEM;
+#else
+    const uint32_t from = FLASH_MEM | (uint32_t)(uintptr_t)_ch32rv_image_end;
+#endif
+    return addr >= from && end <= FLASH_MEM + ch32rv_flash_size() + ch32rv_flash_far_size();
 }
 
-bool ch32rv_flash_erase(uint32_t offset, uint32_t length)
+bool ch32rv_flash_erase(uint32_t addr, uint32_t length)
 {
-    if (!range_ok(offset, length, CH32RV_FLASH_ERASE_SIZE)) {
+    if (!range_ok(addr, length, CH32RV_FLASH_ERASE_SIZE)) {
         return false;
     }
     bool ok = true;
     unlock();
-    for (uint32_t a = offset; a < offset + length && ok; a += CH32RV_FLASH_ERASE_SIZE) {
-        ok = erase_one(FLASH_MEM | a);
+    for (const uint32_t end = addr + length; addr < end && ok; addr += CH32RV_FLASH_ERASE_SIZE) {
+        ok = erase_one(addr);
     }
     lock();
     return ok;
 }
 
-bool ch32rv_flash_write(uint32_t offset, const void *data, uint32_t length)
+bool ch32rv_flash_write(uint32_t addr, const void *data, uint32_t length)
 {
-    if (!range_ok(offset, length, CH32RV_FLASH_WRITE_SIZE)) {
+    if (!range_ok(addr, length, CH32RV_FLASH_MIN_WRITE)) {
         return false;
     }
     const uint8_t *src = (const uint8_t *)data;
     const bool aligned = !((uintptr_t)src & 3u);
     bool ok = true;
     unlock();
-    for (uint32_t a = offset; a < offset + length && ok; a += CH32RV_FLASH_WRITE_SIZE) {
-        ok = write_one(FLASH_MEM | a, src, aligned);
+    for (const uint32_t end = addr + length; addr < end && ok;) {
+#if CH32RV_FLASH_MIN_WRITE < CH32RV_FLASH_WRITE_SIZE
+        if ((addr & (CH32RV_FLASH_WRITE_SIZE - 1u)) || end - addr < CH32RV_FLASH_WRITE_SIZE) {
+            ok = write_half(addr, (uint16_t)(src[0] | src[1] << 8));
+            addr += 2u;
+            src += 2u;
+            continue;
+        }
+#endif
+        ok = write_one(addr, src, aligned);
+        addr += CH32RV_FLASH_WRITE_SIZE;
         src += CH32RV_FLASH_WRITE_SIZE;
     }
-    lock();
-    return ok;
-}
-
-bool ch32rv_flash_erase_page(uint32_t offset)
-{
-    if (!range_ok(offset, CH32RV_FLASH_ERASE_SIZE, CH32RV_FLASH_ERASE_SIZE)) {
-        return false;
-    }
-    unlock();
-    const bool ok = erase_one(FLASH_MEM | offset);
-    lock();
-    return ok;
-}
-
-bool ch32rv_flash_write_page(uint32_t offset, const uint32_t *data)
-{
-    if (!range_ok(offset, CH32RV_FLASH_WRITE_SIZE, CH32RV_FLASH_WRITE_SIZE)) {
-        return false;
-    }
-    unlock();
-    const bool ok = write_one(FLASH_MEM | offset, (const uint8_t *)data, true);
-    lock();
-    return ok;
-}
-
-bool ch32rv_flash_rewrite_page(uint32_t offset, const uint32_t *data)
-{
-    if (!range_ok(offset, CH32RV_FLASH_ERASE_SIZE, CH32RV_FLASH_ERASE_SIZE)) {
-        return false;
-    }
-    unlock();
-    const bool ok = erase_one(FLASH_MEM | offset) && write_one(FLASH_MEM | offset, (const uint8_t *)data, true);
     lock();
     return ok;
 }

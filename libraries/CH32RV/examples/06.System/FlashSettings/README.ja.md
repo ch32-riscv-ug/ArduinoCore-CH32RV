@@ -12,7 +12,7 @@
 
 - `CH32RV_FLASH_STORE(store, CH32RV_FLASH_ERASE_SIZE)` で、フラッシュの末尾に消去の単位 1 つ分を確保します。スケッチで使わなければ確保されません。
 - 読むときは、`store` を普通のメモリとして読みます。
-- 書くときは `ch32rv_flash_rewrite_page()` で、1 単位を消して 1 ページ（`CH32RV_FLASH_WRITE_SIZE`）を書きます。
+- 書くときは `ch32rv_flash_erase()` で 1 単位を消し、`ch32rv_flash_write()` で 1 ページ（`CH32RV_FLASH_WRITE_SIZE`）を書きます。関数には `CH32RV_FLASH_ADDR(store)` でフラッシュの番地を渡します。
 - ページの頭に版（`kVersion`）と大きさを書き、読むときに合うかを確かめます。`Settings` を変えたら `kVersion` を変えます。消したあとの値は系列で違う（0xFF か 0xE339）ので、空かどうかでは見分けません。
 - 中身が変わっていなければ書きません。
 

@@ -54,6 +54,11 @@ int newest() {
   return a ? 0 : b ? 1 : -1;
 }
 
+// Erase the unit the page starts, then program the page.
+bool rewritePage(uint32_t addr, const uint32_t *words) {
+  return ch32rv_flash_erase(addr, CH32RV_FLASH_ERASE_SIZE) && ch32rv_flash_write(addr, words, CH32RV_FLASH_WRITE_SIZE);
+}
+
 bool loadSettings(Settings &s) {
   const int k = newest();
   if (k < 0 || bank(k)->f.version != kVersion || bank(k)->f.size != sizeof(Settings)) return false;
@@ -77,7 +82,7 @@ bool saveSettings(const Settings &s) {
   p.f.gen++;
   p.f.crc = crc16(p);
   // Over the older page; the newer one stays until this one is whole.
-  return ch32rv_flash_rewrite_page(CH32RV_FLASH_OFFSET(bank(k == 0)), p.words);
+  return rewritePage(CH32RV_FLASH_ADDR(bank(k == 0)), p.words);
 }
 
 Settings settings;

@@ -12,7 +12,7 @@ The operation is the same as [FlashSettings](../FlashSettings/README.md): send a
 
 - `CH32RV_FLASH_STORE(store, 2 * CH32RV_FLASH_ERASE_SIZE)` reserves two erase units.
 - Each page starts with a CRC-16 and a generation. Reading uses the newer of the pages whose CRC matches.
-- Saving writes the older page with `ch32rv_flash_rewrite_page()`. If power is cut while it is written, the newer page is still there.
+- Saving erases the older page and writes it (`ch32rv_flash_erase()`, `ch32rv_flash_write()`). If power is cut while it is written, the newer page is still there.
 - The version (`kVersion`) and size check, and skipping unchanged contents, are as in FlashSettings.
 - The two pages are erased in turn, which halves the erases of each.
 

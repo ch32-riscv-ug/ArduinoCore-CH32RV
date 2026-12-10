@@ -1,30 +1,35 @@
-/* Erasing and programming the code flash from the running program.
+/* Erasing and programming flash from the running program: the code flash and,
+ * on the series that let a program write it, the BOOT area.
  *
  * Advanced use. For data that must last, an SD card or an I2C EEPROM is the
  * recommended place (docs/flash-store.ja.md). The code flash wears out (10K
  * erases on some series); re-uploading a sketch may erase what was kept
- * (depends on the route and the tool version); it is erased by whole units
- * and programmed by whole pages; and on V003, V00x, M030, V103, L103, X035
- * and V205 the CPU and interrupts stop while it is busy (a page takes about
- * 6 ms on V003: UART bytes are lost and millis() falls behind).
+ * (depends on the route and the tool version); it is erased by whole units;
+ * and on V003, V00x, M030, V103, L103, X035 and V205 the CPU and interrupts
+ * stop while it is busy (a page takes about 6 ms on V003: UART bytes are lost
+ * and millis() falls behind).
  *
  * Every series has the same functions; each costs nothing unless called.
- * Offsets count from the start of the code flash, which is also the link
- * address (ORIGIN(FLASH) is 0 on every series): CH32RV_FLASH_OFFSET() turns a
- * pointer into a CH32RV_FLASH_STORE area into one, and the area reads as
- * ordinary memory.
+ * They take the flash's own addresses: the code flash from
+ * CH32RV_FLASH_CODE_START (0x08000000), the BOOT area from
+ * CH32RV_FLASH_BOOT_START. A pointer into a CH32RV_FLASH_STORE area holds the
+ * link address (the code flash is linked at 0 on every series):
+ * CH32RV_FLASH_ADDR() turns it into the flash's own. Flash reads as ordinary
+ * memory.
  *
  * The functions refuse - return false and touch nothing - a range that is not
- * aligned to its unit, is empty, runs past FLASH or, where the program runs
- * from flash, overlaps the program itself. CH32H41x run from RAM
- * (CH32RV_FLASH_SELF_WRITE), so there the whole flash, the program's own image
- * included, can be rewritten and the next reset runs what was written. They
- * also return false on a write protection error or when the flash does not
- * finish; what the range then holds is undefined.
+ * aligned to its unit, is empty, is not inside the code flash or the BOOT
+ * area or, where the program runs from flash, overlaps the program itself.
+ * CH32H41x run from RAM (CH32RV_FLASH_SELF_WRITE), so there the whole code
+ * flash, the program's own image included, can be rewritten and the next
+ * reset runs what was written. They also return false on a write protection
+ * error or when the flash does not finish; what the range then holds is
+ * undefined.
  *
  * Steps: EVT FLASH_ErasePage_Fast / FLASH_ProgramPage_Fast / FLASH_BufLoad of
  * each series, or FLASH_ROM_ERASE / FLASH_ROM_WRITE where there is no fast
- * erase (V4x7, X3x5, H41x). */
+ * erase (V4x7, X3x5, H41x); the standard halfword program (CTLR.PG) for what
+ * is shorter than a page. */
 #pragma once
 
 #include <stdbool.h>
@@ -69,6 +74,61 @@
 #define CH32RV_FLASH_ERASED_WORD 0xFFFFFFFFu
 #endif
 
+/* Where the code flash is programmed (its link address, 0, aliases it). */
+#define CH32RV_FLASH_CODE_START 0x08000000u
+#define CH32RV_FLASH_ADDR(p) (CH32RV_FLASH_CODE_START | (uint32_t)(uintptr_t)(p))
+
+/* The smallest write that lands on its own: a halfword, or a whole page on
+ * M030 (each word keeps an ECC, and a word written in two halves reads wrong),
+ * V00x (bits outside the halfword drop) and X03x, L103, M103 and V205, whose
+ * flash has no halfword program (a halfword written with CTLR.PG lands on its
+ * neighbours too). */
+#if defined(CH32RV_SERIES_CH32M030) || defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) || \
+    defined(CH32RV_SERIES_CH32V005) || defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) ||  \
+    defined(CH32RV_SERIES_CH32M007) || defined(CH32RV_SERIES_CH32X033) || defined(CH32RV_SERIES_CH32X035) ||  \
+    defined(CH32RV_SERIES_CH32L103) || defined(CH32RV_SERIES_CH32M103) || defined(CH32RV_SERIES_CH32V205)
+#define CH32RV_FLASH_MIN_WRITE CH32RV_FLASH_WRITE_SIZE
+#else
+#define CH32RV_FLASH_MIN_WRITE 2u
+#endif
+
+/* How many times one page may be written between erases, each write
+ * programming bytes still erased. 1 where the erased value is 0xE339 (a page
+ * written twice reads wrong as a whole) and on M030; 8 on V00x and 16 on the
+ * other 0xFF series, kept below where single bits started to drop when
+ * measured (X035 about 20, V00x 16). */
+#if CH32RV_FLASH_ERASED_WORD != 0xFFFFFFFFu || defined(CH32RV_SERIES_CH32M030)
+#define CH32RV_FLASH_REWRITES 1u
+#elif defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) || defined(CH32RV_SERIES_CH32V005) || \
+    defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) || defined(CH32RV_SERIES_CH32M007)
+#define CH32RV_FLASH_REWRITES 8u
+#else
+#define CH32RV_FLASH_REWRITES 16u
+#endif
+
+/* The BOOT area (where the factory bootloader is), on the series where a
+ * program can erase and program it with the code flash's own steps. Size 0
+ * where it cannot: V20x, V30x and V4x7 ignore it, X3x5 and H41x do not take
+ * it even with FLASH_BOOT_MODEKEYR unlocked, M030 has none; 0 too where it
+ * was not tried (X033, M103). On V103 this is
+ * the first part, before the option bytes. Overwriting it replaces the
+ * factory bootloader: keep a copy (ch32rv read) to write back. */
+#if defined(CH32RV_SERIES_CH32V003)
+#define CH32RV_FLASH_BOOT_START 0x1FFFF000u
+#define CH32RV_FLASH_BOOT_SIZE 1920u
+#elif defined(CH32RV_SERIES_CH32V103)
+#define CH32RV_FLASH_BOOT_START 0x1FFFF000u
+#define CH32RV_FLASH_BOOT_SIZE 2048u
+#elif defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) || defined(CH32RV_SERIES_CH32V005) || \
+    defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) || defined(CH32RV_SERIES_CH32M007) ||   \
+    defined(CH32RV_SERIES_CH32X035) || defined(CH32RV_SERIES_CH32L103) || defined(CH32RV_SERIES_CH32V205)
+#define CH32RV_FLASH_BOOT_START 0x1FFF0000u
+#define CH32RV_FLASH_BOOT_SIZE 3328u
+#else
+#define CH32RV_FLASH_BOOT_START 0u
+#define CH32RV_FLASH_BOOT_SIZE 0u
+#endif
+
 /* Reserve `size` bytes (rounded up to whole erase units) for `name`, packed
  * against the end of FLASH and kept out of the uploaded image. Nothing is
  * reserved unless the sketch uses `name`. Read it as memory; change it only
@@ -111,8 +171,6 @@
  * link fails. */
 #define CH32RV_FLASH_FAR_CONST __attribute__((section(".ch32rv_far_const"), used))
 
-#define CH32RV_FLASH_OFFSET(p) ((uint32_t)(uintptr_t)(p))
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -132,19 +190,12 @@ uint32_t ch32rv_flash_far_size(void);
  * calls it and defines its own HardFault_Handler does not link. */
 uint32_t ch32rv_flash_chip_size(void);
 
-/* Erase [offset, offset + length): multiples of the erase unit. */
-bool ch32rv_flash_erase(uint32_t offset, uint32_t length);
-/* Program erased flash: offset and length multiples of
- * CH32RV_FLASH_WRITE_SIZE; data any alignment. */
-bool ch32rv_flash_write(uint32_t offset, const void *data, uint32_t length);
-
-/* One unit each: cheaper than the range forms when the offset is not a
- * constant. data: CH32RV_FLASH_WRITE_SIZE bytes. */
-bool ch32rv_flash_erase_page(uint32_t offset);
-bool ch32rv_flash_write_page(uint32_t offset, const uint32_t *data);
-/* Erase the unit at offset and program its first CH32RV_FLASH_WRITE_SIZE
- * bytes from data, in one go: cheaper than erase_page then write_page. */
-bool ch32rv_flash_rewrite_page(uint32_t offset, const uint32_t *data);
+/* Erase [addr, addr + length): multiples of CH32RV_FLASH_ERASE_SIZE. */
+bool ch32rv_flash_erase(uint32_t addr, uint32_t length);
+/* Program erased flash: addr and length multiples of CH32RV_FLASH_MIN_WRITE;
+ * data any alignment. Whole pages go in a page at a time, the rest a halfword
+ * at a time. */
+bool ch32rv_flash_write(uint32_t addr, const void *data, uint32_t length);
 
 /* Replacing the program (Update, the USB firmware classes): a new image is
  * staged in the flash after this one, checked, then copied over offset 0 and

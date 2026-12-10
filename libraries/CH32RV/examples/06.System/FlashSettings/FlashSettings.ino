@@ -35,6 +35,11 @@ static_assert(sizeof(Page) == CH32RV_FLASH_WRITE_SIZE, "Settings does not fit in
 CH32RV_FLASH_STORE(store, CH32RV_FLASH_ERASE_SIZE);
 const Page &saved = *(const Page *)store;
 
+// Erase the unit the page starts, then program the page.
+bool rewritePage(uint32_t addr, const uint32_t *words) {
+  return ch32rv_flash_erase(addr, CH32RV_FLASH_ERASE_SIZE) && ch32rv_flash_write(addr, words, CH32RV_FLASH_WRITE_SIZE);
+}
+
 bool loadSettings(Settings &s) {
   if (saved.f.version != kVersion || saved.f.size != sizeof(Settings)) return false;  // never saved, or another layout
   s = saved.f.settings;
@@ -48,7 +53,7 @@ bool saveSettings(const Settings &s) {
   p.f.size = sizeof(Settings);
   p.f.settings = s;
   for (uint32_t i = 0; i < CH32RV_FLASH_WRITE_SIZE / 4; i++) {
-    if (p.words[i] != saved.words[i]) return ch32rv_flash_rewrite_page(CH32RV_FLASH_OFFSET(store), p.words);
+    if (p.words[i] != saved.words[i]) return rewritePage(CH32RV_FLASH_ADDR(store), p.words);
   }
   return true;  // unchanged: spare the flash
 }

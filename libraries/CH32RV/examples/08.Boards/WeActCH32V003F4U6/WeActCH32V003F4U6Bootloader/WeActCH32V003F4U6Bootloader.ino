@@ -105,6 +105,13 @@ static bool boot_page(uint32_t address, const uint32_t *words)
     return ok;
 }
 
+// en: A page of the kept copy (code flash): erase the unit it starts, then program it.
+// ja: 控え（code flash）の1ページ: 始まりの消去単位を消してから書く。
+static bool rewritePage(uint32_t addr, const uint32_t *words)
+{
+    return ch32rv_flash_erase(addr, CH32RV_FLASH_ERASE_SIZE) && ch32rv_flash_write(addr, words, CH32RV_FLASH_WRITE_SIZE);
+}
+
 static unsigned differing(const uint32_t *image)
 {
     unsigned n = 0;
@@ -143,8 +150,7 @@ static const char *swap()
     }
     if (image != IMAGE_BACKUP && !kept_present()) {          // keep the one in place, once
         for (unsigned p = 0; p < BOOTLOADER_BYTES / PAGE; p++) {
-            if (!ch32rv_flash_rewrite_page(CH32RV_FLASH_OFFSET(kept) + PAGE * p,
-                                           (const uint32_t *)(BOOT + PAGE * p))) {
+            if (!rewritePage(CH32RV_FLASH_ADDR(kept) + PAGE * p, (const uint32_t *)(BOOT + PAGE * p))) {
                 return "keeping the current bootloader failed";
             }
         }
@@ -157,7 +163,7 @@ static const char *swap()
         }
         tail[0] = KEPT_MARK;
         tail[1] = crc32(kept, BOOTLOADER_BYTES);
-        if (!ch32rv_flash_rewrite_page(CH32RV_FLASH_OFFSET(kept) + BOOTLOADER_BYTES, tail) || !kept_present()) {
+        if (!rewritePage(CH32RV_FLASH_ADDR(kept) + BOOTLOADER_BYTES, tail) || !kept_present()) {
             return "marking the kept copy failed";
         }
     }

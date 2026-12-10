@@ -16,7 +16,7 @@
 | 寿命 | 消去の回数に限りがあります。1 万回の系列もあります（下の表）。60 秒ごとに書くと、1 万回の系列は約 7 日でだめになります。 |
 | 書き込み直し | ツール → Erase All Flash Before Sketch Upload の既定（Disabled）では、WCH-Link と OEP でスケッチを書き込み直しても、保存した中身が残ります。ch32rv が保存の領域を退避して書き戻します（増える時間は V003 の 16 KB で約 0.8 秒、V307 の 96 KB で約 1 秒）。Enabled を選ぶとチップ全体を消します。残るので、保存の形が違う別のスケッチを書くと、そのスケッチは古いデータを読みます。 |
 | 消す単位 | 決まった単位（64 B〜8 KB）で丸ごと消します。1 バイトずつは書き換えられません。 |
-| 書く単位 | 決まった大きさのページ（64〜256 B）で書きます。消したあとの値は系列で違います（0xFF か 0xE339）。0xE339 の系列では、消さずに重ねて書けません。 |
+| 書く単位 | 2 B から書けます（M030、V00x、X03x、L103、M103、V205 はページ単位）。まとめて書くのはページ（64〜256 B）単位です。消したあとの値は系列で違います（0xFF か 0xE339）。0xE339 の系列では、消さずに重ねて書けません。 |
 | 書いている間 | V003、V00x、M030、V103、L103、X035、V205 では、数 ms の間 CPU と割り込みが止まります。UART の受信が落ち、`millis()` が遅れます。 |
 | 電源断 | 書いている途中で電源が切れると、その単位の中身は壊れます。前の値を残したいときは、2 か所に交互に書きます。 |
 
@@ -36,19 +36,21 @@
 
 ```c
 CH32RV_FLASH_ERASE_SIZE     // 消す単位
-CH32RV_FLASH_WRITE_SIZE     // 書く単位(ページ)
+CH32RV_FLASH_WRITE_SIZE     // ページ（まとめて速く書ける単位）
+CH32RV_FLASH_MIN_WRITE      // 一度に書ける最小の大きさ（2 B。M030、V00x、X03x、L103、M103、V205 はページ）
 CH32RV_FLASH_ERASED_WORD    // 消したあとの 1 語の値
+CH32RV_FLASH_REWRITES       // 消すまでに同じページに書いてよい回数（下の表）
+CH32RV_FLASH_CODE_START     // コード用フラッシュの番地（0x08000000）
+CH32RV_FLASH_BOOT_START     // BOOT 領域の番地（書けない系列は 0）
+CH32RV_FLASH_BOOT_SIZE      // BOOT 領域の大きさ（書けない系列は 0）
 CH32RV_FLASH_STORE(name, size);   // フラッシュの末尾に size バイト(消す単位に切り上げ)を確保する
-CH32RV_FLASH_OFFSET(p)            // 確保した領域の番地を、関数に渡すオフセットにする
+CH32RV_FLASH_ADDR(p)              // 確保した領域のポインターを、関数に渡す番地にする
 CH32RV_FLASH_FAR_STORE(name, size);   // zero-wait の外のフラッシュに確保する（V203 だけ。下の節）
 CH32RV_FLASH_FAR_SIZE                 // その大きさ（ビルドの定義。無い系列は 0）
 CH32RV_FLASH_FAR_CONST                // 定数を zero-wait の外に置く（書き込むイメージに入る）
 
-bool ch32rv_flash_erase(uint32_t offset, uint32_t length);                 // 範囲を消す
-bool ch32rv_flash_write(uint32_t offset, const void *data, uint32_t length); // 消した範囲に書く
-bool ch32rv_flash_erase_page(uint32_t offset);                             // 1 単位を消す
-bool ch32rv_flash_write_page(uint32_t offset, const uint32_t *data);       // 1 ページを書く
-bool ch32rv_flash_rewrite_page(uint32_t offset, const uint32_t *data);     // 1 単位を消して、先頭の 1 ページを書く
+bool ch32rv_flash_erase(uint32_t addr, uint32_t length);                 // 範囲を消す
+bool ch32rv_flash_write(uint32_t addr, const void *data, uint32_t length); // 消した範囲に書く
 uint32_t ch32rv_flash_size(void);
 uint32_t ch32rv_flash_erase_size(void);
 uint32_t ch32rv_flash_far_size(void);      // zero-wait の外の大きさ（無い系列は 0）
@@ -60,17 +62,32 @@ uint32_t ch32rv_flash_far_size(void);      // zero-wait の外の大きさ（無
   - 確保する大きさを変えたときや、2 つ以上の `CH32RV_FLASH_STORE` を置いて並びが変わったときも、位置が動きます。
 - **読む:** `store` を普通の配列として読みます。
 - **書く:** 上の関数で書きます。`store[i] = x` のように直接は書けません。
-- **オフセット:** フラッシュの先頭からのバイト数です。どの系列でもリンクの番地と同じなので、`CH32RV_FLASH_OFFSET(store)` で求めます。
+- **番地:** 関数はフラッシュそのものの番地（0x08000000 から）を受け取ります。`store` のポインターはリンクの番地（0 から）なので、`CH32RV_FLASH_ADDR(store)` で変えて渡します。
+- **書き方:**
+  - 消した範囲に、`CH32RV_FLASH_MIN_WRITE` の倍数で書きます。ページにそろった分はページごとに、残りは 2 B ずつ書きます（2 B ずつは遅くなります）。
+  - 消したあと、同じページに何度かに分けて書けます。書くのはまだ消えたままのバイトだけで、回数は `CH32RV_FLASH_REWRITES` までです。
+  - 消して 1 ページ書き直すなら、`ch32rv_flash_erase(a, CH32RV_FLASH_ERASE_SIZE) && ch32rv_flash_write(a, data, CH32RV_FLASH_WRITE_SIZE)` です。
 - **断るもの:** 次の範囲では、何もせずに偽を返します。
-  - 単位にそろっていない
+  - 単位にそろっていない（消すのは `CH32RV_FLASH_ERASE_SIZE`、書くのは `CH32RV_FLASH_MIN_WRITE`）
   - 長さが 0
-  - フラッシュの外
+  - コード用フラッシュと BOOT 領域の外（`CH32RV_FLASH_ADDR` を通さないリンクの番地もここに入ります）
   - 動いているプログラム自身に重なる
 - **偽を返すほかの場合:** 書き込み保護のエラーと、時間切れです。このときの中身は決まりません。
 - **H415、H416、H417:** プログラムが RAM で動くので、自分自身のイメージも書き換えられます（DFU が使います）。
-- **データの境界:**
-  - `ch32rv_flash_write` の `data` は、どこにそろっていてもかまいません。
-  - `*_page` の関数は、語（4 B）の境界にそろった `uint32_t` の並びを受け取ります。
+- **データの境界:** `ch32rv_flash_write` の `data` は、どこにそろっていてもかまいません。
+
+### BOOT 領域
+
+工場のブートローダーが入っている領域です。V003、V002・V004〜V007・M007、X035、L103、V103、V205 では、コード用フラッシュと同じ関数で消して書けます。ほかの系列（V20x、V30x、V4x7、X3x5、H41x、M030）では `CH32RV_FLASH_BOOT_SIZE` が 0 で、関数は断ります。
+
+| 系列 | `CH32RV_FLASH_BOOT_START` | `CH32RV_FLASH_BOOT_SIZE` |
+|---|---|---|
+| V003 | 0x1FFFF000 | 1920 B |
+| V103 | 0x1FFFF000 | 2048 B |
+| V002、V004〜V007、M007、X035、L103、V205 | 0x1FFF0000 | 3328 B |
+
+- 書き換えると工場のブートローダーが置き換わります。先に `ch32rv read` で写しを取っておきます。
+- X033 と M103 は 0 にしています。
 
 ### 系列ごとの値
 
@@ -90,7 +107,8 @@ uint32_t ch32rv_flash_far_size(void);      // zero-wait の外の大きさ（無
 | H416 | 4 KB | 256 B | 0xE339E339 | 止まらない（RAM で動く） | 5 万回 |
 | H415、H417 | 8 KB | 256 B | 0xE339E339 | 止まらない（RAM で動く） | 5 万回 |
 
-- `rewrite_page` 1 回（1 単位を消して 1 ページ書く）にかかる時間（既定のクロック）: V003 6.0 ms、X035 4.7 ms、M030 9.6 ms、V203 10.7 ms、V407 2.0 ms、X315 4.0 ms、H417 3.0 ms。CPU が止まる系列では、その間 `millis()` が 1〜2 しか進みません。
+- 1 単位を消して 1 ページ書く 1 回にかかる時間（既定のクロック）: V003 6.0 ms、X035 4.7 ms、M030 9.6 ms、V203 10.7 ms、V407 2.0 ms、X315 4.0 ms、H417 3.0 ms。CPU が止まる系列では、その間 `millis()` が 1〜2 しか進みません。
+- `CH32RV_FLASH_REWRITES`（消すまでに同じページへ書いてよい回数）: 0xE339 の系列と M030 は 1、V00x は 8、ほかは 16 です。0xFF の系列の値は、測って 1 ビットが落ち始めた回数（X035 で約 20、V00x で 16）より下にしています。
 - 消したあとの値が系列で違うので、保存したかどうかは、版の値や CRC で見分けます。空かどうかでは見分けません。
 - H415 と H417 の 8 KB は、960K のモード（`FLASH_CFGR0.DBMODE`）のときの値です。
 - 4 KB や 8 KB の系列で 1 ページ分だけ使う場合も、確保は消す単位の分だけ要ります。
@@ -101,22 +119,16 @@ uint32_t ch32rv_flash_far_size(void);      // zero-wait の外の大きさ（無
 
 | 使い方 | 費用 |
 |---|---|
-| `erase_page` だけ | +192〜212 |
-| `write_page` だけ（消さずに書き足す） | +280〜312 |
-| `rewrite_page`（消して 1 ページ書く） | +304〜372 |
-| `erase_page` のあと `write_page` | +384〜412 |
-| `rewrite_page`、オフセットを実行時に決める | +320〜388 |
-| `erase_page` と `write_page`、オフセットを実行時に決める | +400〜428 |
-| `erase` と `write`、オフセットと長さを実行時に決める | +504〜560 |
-| 5 つの関数を全部使う | +572〜624 |
-| 例 FlashSettings の読み書きの部分 | +436〜512 |
-| 例 FlashSettingsTwoBanks の読み書きの部分 | +660〜744 |
+| `erase` だけ（1 単位） | +208〜248 |
+| `write` だけ（1 ページ、消さずに書き足す） | +324〜444 |
+| `erase` のあと `write`（消して 1 ページ書く） | +468〜600 |
+| 同じ、番地を実行時に決める | +476〜608 |
+| 同じ、番地と長さを実行時に決める | +496〜620 |
+| `write` で `CH32RV_FLASH_MIN_WRITE` だけ書く、番地を実行時に決める | +352〜452 |
 
-- **消して書き直すなら `rewrite_page` を使います。** `erase_page` と `write_page` を続けて呼ぶより、約 60 B 小さくなります。
-- **範囲の関数（`erase` と `write`）は、長さが定数なら、1 単位の関数と同じ大きさになります。** LTO が、使い方に合わせて作り直すためです。長さを実行時に決めると、約 100〜150 B 増えます。
+- 大きいほうの端は V003 と V103 です。2 B ずつ書く処理が入るためです（ページでしか書けない系列には入りません）。
+- **長さが定数なら、** LTO が使い方に合わせて作り直すので、長さを実行時に決めるより少し小さくなります。
 - **LTO なし**（Optimize のメニューで選ぶ）では、大きくなります。
-  - `erase_page` だけで +296〜312 B、`rewrite_page` で +456〜536 B、全部使うと +776〜836 B です。
-  - 関数をヘッダーにインラインで置くと、LTO なしでも 50〜120 B 小さくなりました。ただし、複数のファイルから使うとコードが重複します。そのため、コアの .c に置いています。
 - **境界にそろっていないデータ:** `ch32rv_flash_write` は、バイトを組み立てて読みます。`memcpy` を使うと newlib の `memcpy`（rv32imac で 298 B）が入るので、使っていません。
 - **スケッチで足すときの費用**（V003 で測った値）:
   - `millis()` の補正を固定の値で行う：+24 B。CPU が止まる系列で、1 回あたり V003 で約 4 ms、X035 で 2〜3 ms、M030 で約 8 ms 遅れます。V20x、V30x、V407、X315、H41x は遅れません。
@@ -139,10 +151,11 @@ CH32V203 と CH32V30x のフラッシュは、型番の表の容量（zero-wait 
 ```c
 #include <ch32rv_flash.h>
 CH32RV_FLASH_FAR_STORE(log, 64 * 1024);   // zero-wait の外の先頭に 64 KB
-ch32rv_flash_rewrite_page(CH32RV_FLASH_OFFSET(log) + off, unit);   // 書き方は CH32RV_FLASH_STORE と同じ
+const uint32_t a = CH32RV_FLASH_ADDR(log) + off;   // 書き方は CH32RV_FLASH_STORE と同じ
+ch32rv_flash_erase(a, CH32RV_FLASH_ERASE_SIZE) && ch32rv_flash_write(a, unit, CH32RV_FLASH_WRITE_SIZE);
 ```
 
-- **使える関数:** 上の関数がそのまま使えます（オフセットの範囲が、zero-wait の外の終わりまで広がる）。
+- **使える関数:** 上の関数がそのまま使えます（番地の範囲が、zero-wait の外の終わりまで広がる）。
 - **大きさの確かめ:** 型番の大きさより多く取ると、ビルドが止まります（`static_assert`）。外の無い系列では 0 なので、どの大きさでも止まります。
 - **読む速さ:** zero-wait の部分より遅いです。V203C8T6 で測ると、データは 1 語 9.3 クロック（zero-wait は 1.5、約 6 倍）、
   そこに置いたコードの実行は約 36 倍遅くなりました。クロックを下げても、クロックの数は同じでした（144・96・48・8 MHz）。

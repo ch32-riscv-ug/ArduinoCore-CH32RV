@@ -151,7 +151,7 @@ bool CH32RVUsbDeviceDfuRuntime::writeBlock(uint16_t length)
         return false;
     }
     while (_erased < _offset + padded) {
-        if (!ch32rv_flash_erase(_erased, unit)) {
+        if (!ch32rv_flash_erase(CH32RV_FLASH_CODE_START + _erased, unit)) {
             setState(DFU_ERROR, ST_ERR_ERASE);
             log_e("DFU: erasing the flash failed at 0x%lx", (unsigned long)_erased);
             return false;
@@ -159,7 +159,7 @@ bool CH32RVUsbDeviceDfuRuntime::writeBlock(uint16_t length)
         _erased += unit;
     }
     memset(_block + length, 0xFF, padded - length);
-    if (!ch32rv_flash_write(_offset, _block, padded)) {
+    if (!ch32rv_flash_write(CH32RV_FLASH_CODE_START + _offset, _block, padded)) {
         setState(DFU_ERROR, ST_ERR_WRITE);
         log_e("DFU: writing the flash failed at 0x%lx", (unsigned long)_offset);
         return false;
