@@ -16,15 +16,17 @@
 #include <TinyGFX/FontCell.h>
 #include "font_silkscreen8.h"
 
-// en: The OLED on the debug pads, as in WeActCH32X035OledSH1106TinyGFX.
-// ja: OLEDはデバッグの端子に。WeActCH32X035OledSH1106TinyGFXと同じ。
+// en: The OLED on the debug pads (DIO / DCK on the board), as in CH32RV's example WeActCH32X035OledSH1106TinyGFX.
+// ja: OLEDはデバッグの端子（基板のDIO / DCK）に。CH32RVの例 WeActCH32X035OledSH1106TinyGFXと同じ。
 static const int SDA_PIN = PC18;
 static const int SCL_PIN = PC19;
-// en: The touch pads: a wire or a piece of copper on each, touched with a finger. Any analog pin works.
-// ja: タッチの端子。それぞれに線か銅箔をつなぎ、指で触れる。アナログの端子ならどれでもよい。
-static const uint8_t TOUCH_UP = A0;     // PA0
-static const uint8_t TOUCH_DOWN = A1;   // PA1
-static const uint8_t TOUCH_OK = A4;     // PA4
+// en: The touch pads: a wire or a piece of copper on each, touched with a finger. Any analog pin works, but not
+// en: two side by side on the header: a finger on one moves its neighbour too. A1 / A4 / A7 leave two pins between.
+// ja: タッチの端子。それぞれに線か銅箔をつなぎ、指で触れる。アナログの端子ならどれでもよいが、ピンヘッダーで
+// ja: 隣り合う2本は避ける（指を置くと隣の値も動く）。A1 / A4 / A7は間に2本ずつ空く。
+static const uint8_t TOUCH_UP = A1;     // PA1
+static const uint8_t TOUCH_DOWN = A4;   // PA4
+static const uint8_t TOUCH_OK = A7;     // PA7
 // en: A pad counts as touched when its value rises by more than 1/8 of the untouched value.
 // ja: 触れていないときの値の1/8を超えて上がったら、触れたとみなす。
 static const uint16_t THRESHOLD_DIVISOR = 8;
@@ -272,9 +274,9 @@ static void editPps(int step)
 void setup()
 {
     // en: The USB device first, so the next sketch can be uploaded through the board's USB
-    // en: (WeActCH32X035OledSH1106TinyGFX's README).
+    // en: (CH32RV's example WeActCH32X035OledSH1106TinyGFX).
     // ja: 先にUSBのデバイス。次のスケッチを基板のUSBから書けるように
-    // ja: （WeActCH32X035OledSH1106TinyGFXのREADME）。
+    // ja: （CH32RVの例 WeActCH32X035OledSH1106TinyGFX）。
     SerialUSB.begin();
     CH32RV.releaseDebugPins();
     Wire.setPins(SDA_PIN, SCL_PIN);

@@ -1,10 +1,10 @@
-# WeActCH32X035UsbPdTouch
+# WeActCH32X035OledTouch
 
 [English](README.md)
 
 WeAct CH32X035 Core Board の USB-C につないだ PD 充電器が出せる電圧（プロファイル）の一覧を、SH1106 の OLED に出します。
 3 つのタッチの端子でカーソルを動かし、選んだ電圧を充電器に頼みます。PPS（電圧を細かく決められるプロファイル）は、
-タッチで電圧を 0.1 V ずつ決めてから頼みます。OLED の描き方は [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.ja.md)
+タッチで電圧を 0.1 V ずつ決めてから頼みます。OLED の描き方は [WeActCH32X035OledSH1106TinyGFX](../../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.ja.md)
 と同じです。
 
 ## 必要なものと配線
@@ -17,23 +17,24 @@ WeAct CH32X035 Core Board の USB-C につないだ PD 充電器が出せる電�
 | つなぐもの | WeAct CH32X035 |
 |---|---|
 | OLED の VCC / GND | 3.3 V / GND |
-| OLED の SDA / SCL | PC18 / PC19 |
-| タッチ「上」 | PA0（A0） |
-| タッチ「下」 | PA1（A1） |
-| タッチ「決定」 | PA4（A4） |
+| OLED の SDA / SCL | DIO（PC18）/ DCK（PC19） |
+| タッチ「上」 | A1（PA1） |
+| タッチ「下」 | A4（PA4） |
+| タッチ「決定」 | A7（PA7） |
 
-タッチの端子は、アナログの端子ならどれでも使えます（スケッチの `TOUCH_UP`・`TOUCH_DOWN`・`TOUCH_OK`）。線の先をむき出しにせず、
-テープや薄い板の上から触れても反応します。
+タッチの端子は、アナログの端子ならどれでも使えます（スケッチの `TOUCH_UP`・`TOUCH_DOWN`・`TOUCH_OK`）。ただし、ピンヘッダーで
+隣り合う 2 本は使いません。指を置くと隣の端子の値も動き、両方が触れたことになります。A1・A4・A7 は間に 2 本ずつ空いています。
+線の先をむき出しにせず、テープや薄い板の上から触れても反応します。
 
-**電圧に注意:** 頼んだ電圧は USB-C の VBUS にそのまま出ます（20 V までありえます）。基板は VBUS から電源を取るので、基板の
-電源の入力がその電圧に耐えるかを、基板の回路図（WeActStudio.CH32X035CoreBoard の `WeAct-CH32X035_CoreBoard_V10`）で確かめて
-ください。VBUS にほかの部品をつなぐときも同じです。
+**電圧に注意:** 頼んだ電圧は USB-C の VBUS にそのまま出ます（PD は 20 V まで）。基板そのものは、VBUS からダイオードを通した
+VCC を 3.3 V に下げる回路で、回路図（WeActStudio.CH32X035CoreBoard の `WeAct-CH32X035_CoreBoard_V10`）の VCC の範囲は 3.3〜20 V
+です。ピンヘッダーの VBUS・VCC にほかの部品をつなぐときは、その部品が頼んだ電圧に耐えるものにします。
 
 TinyGFX はライブラリマネージャで入れます（この例の版は 0.4.0。sketch.yaml のプロファイルでビルドすると自動で入ります）。
 
 ## 書き込み
 
-PC につないで書き込みます。手順は [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.ja.md) と同じです（最初の
+PC につないで書き込みます。手順は [WeActCH32X035OledSH1106TinyGFX](../../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.ja.md) と同じです（最初の
 1 回は DOWNLOAD キー、2 回目からは基板の USB で）。デバッグの端子を OLED に使うので、このスケッチの動いている間はプローブ
 からは書けません。書き終わったら、USB-C を PC から PD の充電器につなぎ替えます。
 
@@ -73,7 +74,7 @@ PC につないで書き込みます。手順は [WeActCH32X035OledSH1106TinyGFX
 
 ## 関連資料
 
-- [スケッチ](WeActCH32X035UsbPdTouch.ino)
-- [CH32RVUsbPd](../../../../../CH32RVUsbPd/README.ja.md)：PD のライブラリと、ほかの PD の例（ListProfiles・CycleVoltages・PpsVoltageControl）
-- [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.ja.md)：OLED と書き込みの手順
-- [TouchRead](../../../02.GPIO/TouchRead/README.ja.md)：タッチの値の読み方
+- [スケッチ](WeActCH32X035OledTouch.ino)
+- [CH32RVUsbPd](../../README.ja.md)：PD のライブラリと、ほかの PD の例（ListProfiles・CycleVoltages・PpsVoltageControl）
+- [WeActCH32X035OledSH1106TinyGFX](../../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.ja.md)：OLED と書き込みの手順
+- [TouchRead](../../../CH32RV/examples/02.GPIO/TouchRead/README.ja.md)：タッチの値の読み方

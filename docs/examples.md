@@ -24,7 +24,7 @@ Start with a small example, confirm wiring and I/O, then combine functions. Ever
 | Combining work | [CH32RVTaskKit](../libraries/CH32RVTaskKit/examples/README.md) | BasicWork → ButtonBlinkConsole |
 | A USB device connected to a PC | [CH32RVUsbDevice](../libraries/CH32RVUsbDevice/examples/README.md) | SerialUSBEcho → class examples |
 | USB peripherals connected to the board | [CH32RVUsbHost](../libraries/CH32RVUsbHost/examples/README.md) | DeviceInfo → class examples |
-| Type-C power negotiation | [CH32RVUsbPd](../libraries/CH32RVUsbPd/examples/README.md) | ListProfiles / CycleVoltages / WeActCH32X035UsbPdTouch (OLED and touch) |
+| Type-C power negotiation | [CH32RVUsbPd](../libraries/CH32RVUsbPd/examples/README.md) | ListProfiles / CycleVoltages / WeActCH32X035OledTouch (OLED and touch) |
 | Continuous ADC capture, on a timer or a pin's edge | [CH32RVAdcStream](../libraries/CH32RVAdcStream/README.md) | AdcStreamStats → AdcTriggered |
 | High-speed ADC | [CH32RVHsAdc](../libraries/CH32RVHsAdc/README.md) | HsAdcRead → HsAdcStream |
 | Timer inputs (period, pulse width, encoders, edge times) | [CH32RVTimerInput](../libraries/CH32RVTimerInput/README.md) | PulseMeasure / RotaryEncoder / EdgeTimes |

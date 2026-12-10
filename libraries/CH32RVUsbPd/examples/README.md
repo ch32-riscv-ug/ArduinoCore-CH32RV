@@ -13,7 +13,7 @@ Check Type-C, CC and power circuits against the board schematic. Logs use the sk
 | ListProfiles | Sink | PD charger; requests 9 V after startup |
 | CycleVoltages | Sink | PD charger and PA1-to-GND button; cycles fixed voltages |
 | PpsVoltageControl | Sink | PD charger with PPS; a voltage in mV typed on the UART |
-| [WeActCH32X035UsbPdTouch](../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035UsbPdTouch/README.md) | Sink | WeAct CH32X035, an SH1106 OLED, three touch pads. The list on the screen; fixed or PPS picked by touch |
+| [WeActCH32X035OledTouch](WeActCH32X035OledTouch/README.md) | Sink | WeAct CH32X035, an SH1106 OLED, three touch pads. The list on the screen; fixed or PPS picked by touch |
 | PowerSource | Source | Adjustable supply, VBUS switch, source CC circuit and real control callbacks |
 
 The sink examples change VBUS voltage. A board powered from VBUS and its loads must tolerate the requested voltage. `voltage()` / `current()` report contract values, not measurements.

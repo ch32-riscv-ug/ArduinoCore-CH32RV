@@ -140,7 +140,6 @@ Each board's folder holds its examples.
 | [WeActCH32X035Peripherals](08.Boards/WeActCH32X035/WeActCH32X035Peripherals/README.md) | USB, PD, two UARTs, SPI, ADC and PWM together on the same board. |
 | [WeActCH32X035OledSH1106](08.Boards/WeActCH32X035/WeActCH32X035OledSH1106/README.md) | An SH1106 OLED on the WeAct CH32X035's PC18 / PC19, drawn with U8g2 (the debug pads released, uploads over USB). |
 | [WeActCH32X035OledSH1106TinyGFX](08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.md) | The same SH1106 OLED drawn with TinyGFX (a whole-screen buffer; only the pages that changed are sent). |
-| [WeActCH32X035UsbPdTouch](08.Boards/WeActCH32X035/WeActCH32X035UsbPdTouch/README.md) | A PD charger's profiles listed on the OLED; three touch pads pick a voltage to ask for (PPS in 0.1 V steps). |
 
 Verify examples separately before combining them. Examples that wait in `delay()` and extensive demonstration logging are not intended as the final structure for many concurrent features. Continue with the [sketch composition guide](../../../docs/sketch-guide.ja.md) (Japanese) for time management, ISR data transfer and callback handling.
 

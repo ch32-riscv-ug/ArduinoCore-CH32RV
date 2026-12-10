@@ -25,7 +25,7 @@
 | 複数の仕事を組み合わせる | [CH32RVTaskKit](../libraries/CH32RVTaskKit/examples/README.ja.md) | BasicWork → ButtonBlinkConsole |
 | PC につなぐ USB 機器 | [CH32RVUsbDevice](../libraries/CH32RVUsbDevice/examples/README.ja.md) | SerialUSBEcho → 目的のクラス |
 | ボードへ USB 機器をつなぐ | [CH32RVUsbHost](../libraries/CH32RVUsbHost/examples/README.ja.md) | DeviceInfo → 目的のクラス |
-| USB-C 電源の交渉 | [CH32RVUsbPd](../libraries/CH32RVUsbPd/examples/README.ja.md) | ListProfiles / CycleVoltages / WeActCH32X035UsbPdTouch（OLED とタッチ） |
+| USB-C 電源の交渉 | [CH32RVUsbPd](../libraries/CH32RVUsbPd/examples/README.ja.md) | ListProfiles / CycleVoltages / WeActCH32X035OledTouch（OLED とタッチ） |
 | ADC の連続取り込み、タイマー・端子の縁で | [CH32RVAdcStream](../libraries/CH32RVAdcStream/README.ja.md) | AdcStreamStats → AdcTriggered |
 | 高速 ADC | [CH32RVHsAdc](../libraries/CH32RVHsAdc/README.ja.md) | HsAdcRead → HsAdcStream |
 | タイマーの入力（周期・パルス幅、エンコーダ、エッジの時刻） | [CH32RVTimerInput](../libraries/CH32RVTimerInput/README.ja.md) | PulseMeasure / RotaryEncoder / EdgeTimes |

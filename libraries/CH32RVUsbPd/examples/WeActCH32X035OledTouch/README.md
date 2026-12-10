@@ -1,11 +1,11 @@
-# WeActCH32X035UsbPdTouch
+# WeActCH32X035OledTouch
 
 [日本語](README.ja.md)
 
 List what the USB PD charger on the WeAct CH32X035 Core Board's USB-C offers (its profiles) on an SH1106 OLED. Three
 touch pads move a cursor and ask the charger for the voltage chosen. For PPS (a profile whose voltage can be set
 finely) the pads set the voltage in 0.1 V steps first. The OLED is drawn as in
-[WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.md).
+[WeActCH32X035OledSH1106TinyGFX](../../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.md).
 
 ## What you need and wiring
 
@@ -17,23 +17,25 @@ finely) the pads set the voltage in 0.1 V steps first. The OLED is drawn as in
 | Part | WeAct CH32X035 |
 |---|---|
 | OLED VCC / GND | 3.3 V / GND |
-| OLED SDA / SCL | PC18 / PC19 |
-| Touch "up" | PA0 (A0) |
-| Touch "down" | PA1 (A1) |
-| Touch "OK" | PA4 (A4) |
+| OLED SDA / SCL | DIO (PC18) / DCK (PC19) |
+| Touch "up" | A1 (PA1) |
+| Touch "down" | A4 (PA4) |
+| Touch "OK" | A7 (PA7) |
 
-Any analog pin can be a touch pad (the sketch's `TOUCH_UP`, `TOUCH_DOWN`, `TOUCH_OK`). The wire's end need not be bare:
-touching it through tape or a thin board works too.
+Any analog pin can be a touch pad (the sketch's `TOUCH_UP`, `TOUCH_DOWN`, `TOUCH_OK`), but not two side by side on the
+header: a finger on one moves its neighbour as well, and both read as touched. A1, A4 and A7 leave two pins between them.
+The wire's end need not be bare: touching it through tape or a thin board works too.
 
-**Mind the voltage:** the voltage asked for appears on the USB-C's VBUS as it is (up to 20 V). The board takes its power
-from VBUS: check that its power input stands that voltage in the board's schematic (WeActStudio.CH32X035CoreBoard's
-`WeAct-CH32X035_CoreBoard_V10`). The same for anything else on VBUS.
+**Mind the voltage:** the voltage asked for appears on the USB-C's VBUS as it is (PD goes up to 20 V). The board itself
+brings VBUS through a diode to VCC and down to 3.3 V; its schematic (WeActStudio.CH32X035CoreBoard's
+`WeAct-CH32X035_CoreBoard_V10`) gives VCC as 3.3-20 V. Anything wired to the header's VBUS or VCC must stand the voltage
+asked for.
 
 Install TinyGFX with the Library Manager (this example's version is 0.4.0; building with sketch.yaml's profile installs it).
 
 ## Uploading
 
-Upload from a PC, as in [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.md) (the DOWNLOAD key
+Upload from a PC, as in [WeActCH32X035OledSH1106TinyGFX](../../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.md) (the DOWNLOAD key
 the first time, the board's USB after that). The OLED takes the debug pads, so no probe can upload while this sketch
 runs. Once written, move the USB-C from the PC to the PD charger.
 
@@ -73,7 +75,7 @@ The screen is drawn again on any change and once a second (the charger can chang
 
 ## Related
 
-- [Sketch](WeActCH32X035UsbPdTouch.ino)
-- [CH32RVUsbPd](../../../../../CH32RVUsbPd/README.md): the PD library and its other examples (ListProfiles, CycleVoltages, PpsVoltageControl)
-- [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.md): the OLED and how to upload
-- [TouchRead](../../../02.GPIO/TouchRead/README.md): reading touch values
+- [Sketch](WeActCH32X035OledTouch.ino)
+- [CH32RVUsbPd](../../README.md): the PD library and its other examples (ListProfiles, CycleVoltages, PpsVoltageControl)
+- [WeActCH32X035OledSH1106TinyGFX](../../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.md): the OLED and how to upload
+- [TouchRead](../../../CH32RV/examples/02.GPIO/TouchRead/README.md): reading touch values
