@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32M030: Tools > Reset Pin (GPIO / Reset pin) and `ch32rv_option_user_set()` now change the chip's option bytes. They read and wrote 0x1FFFF800, where the M030 has none; its option bytes are at 0x1FFFF300 and are written as one 16-byte fast page, as WCH's EVT does.
+- (JA) CH32M030: ツール > Reset Pin（GPIO / Reset pin）と `ch32rv_option_user_set()` が石の option bytes を変えるようになった。前は M030 に何も無い 0x1FFFF800 を読み書きしていた。M030 の option bytes は 0x1FFFF300 にあり、WCH の EVT と同じく 16 バイトの高速ページ書き込みで書く。
 - (EN) The SH1106 TinyGFX examples (Wire / I2COledSH1106TinyGFX, CH32RV / WeActCH32X035OledSH1106TinyGFX) draw their text with TinyGFX's built-in text classes, as its OledText / OledText16 examples do (the seconds in big digits), and the bar with ordinary TinyGFX drawing on the pages below the text: display() sends only the pages drawing touched, so the two share the screen. The Silkscreen font files are gone. I2COledSH1106TinyGFX on V003: 7.2 KB of flash and 388 B of RAM (was 7.9 KB and 392 B).
 - (JA) SH1106 の TinyGFX の例（Wire / I2COledSH1106TinyGFX、CH32RV / WeActCH32X035OledSH1106TinyGFX）は、文字を TinyGFX の内蔵の文字のクラスで書き（例 OledText・OledText16 と同じ。経過秒は大きな字）、棒は文字の下のページに普通の TinyGFX の描画で描く。display() は描いたページだけを送るので、2 つが 1 つの画面に並ぶ。Silkscreen のフォントのファイルは無くした。I2COledSH1106TinyGFX は V003 で flash 7.2 KB・RAM 388 B（前は 7.9 KB・392 B）。
 - (EN) New example CH32RVUsbPd / WeActCH32X035OledTouch: a USB PD charger's profiles listed on an SH1106 OLED (TinyGFX's text classes, no framebuffer: the contract in big digits), and a voltage picked with three touch pads (`touchRead()`): a fixed one asked for as it is, a PPS one set in 0.1 V steps first.

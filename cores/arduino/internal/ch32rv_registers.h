@@ -268,6 +268,15 @@ static inline void ch32rv_clock_disable_at(uint32_t addr, uint32_t mask)
 #error "CH32RV_FLASH_ACTLR_LATENCY_MASK is required (see build.core_defines)"
 #endif
 
+/* The option bytes (eight halfwords: RDPR, USER, DATA0, DATA1, WRPR0-3, each
+ * with its complement in the high byte). CH32M030 has them at 0x1FFFF300 (the
+ * EVT's OB_BASE): its 0x1FFFF800 holds nothing and reads 0x00000003. */
+#if defined(CH32RV_SERIES_CH32M030)
+#define CH32RV_OPTION_BYTES_ADDR 0x1FFFF300u
+#else
+#define CH32RV_OPTION_BYTES_ADDR 0x1FFFF800u
+#endif
+
 /* ----------------------------------------------------------------- AFIO */
 #define CH32RV_AFIO_BASE  (CH32RV_APB2_BASE + 0x0000u)
 #define CH32RV_AFIO_ECR   CH32RV_REG32(CH32RV_AFIO_BASE + 0x00u)

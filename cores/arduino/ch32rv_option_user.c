@@ -39,6 +39,8 @@
 #define FLASH_STATR  CH32RV_REG32(CH32RV_FLASH_BASE + 0x0Cu)
 #define FLASH_CTLR   CH32RV_REG32(CH32RV_FLASH_BASE + 0x10u)
 #define FLASH_OBR    CH32RV_REG32(CH32RV_FLASH_BASE + 0x1Cu)
+#define FLASH_ADDR   CH32RV_REG32(CH32RV_FLASH_BASE + 0x14u)
+#define FLASH_MODEKEYR CH32RV_REG32(CH32RV_FLASH_BASE + 0x24u)
 
 #define KEY1     0x45670123u
 #define KEY2     0xCDEF89ABu
@@ -46,10 +48,14 @@
 #define CR_OPTER 0x20u
 #define CR_STRT  0x40u
 #define CR_LOCK  0x80u
+#define CR_FLOCK    0x8000u
+#define CR_PAGE_PG  0x10000u
+#define CR_BUF_LOAD 0x40000u
+#define CR_BUF_RST  0x80000u
 #define SR_BSY   0x01u
 #define OBR_RDPRT 0x02u
 
-#define OPTION_BYTES ((volatile uint16_t *)0x1FFFF800u)
+#define OPTION_BYTES ((volatile uint16_t *)CH32RV_OPTION_BYTES_ADDR)
 
 static void stop(void)
 {
@@ -104,6 +110,28 @@ static void rewrite(uint32_t value, uint32_t mask)
     __asm__ volatile("fence rw, rw" ::: "memory");
     wait_ready();
     FLASH_CTLR &= ~CR_OPTER;
+#if defined(CH32RV_SERIES_CH32M030)
+    /* CH32M030 keeps an ECC per word and takes the option bytes as one fast
+     * page program of their 16 bytes, two words per buffer load (the EVT's
+     * FLASH_OptionBytePR()); a halfword written alone corrupts its word. */
+    FLASH_MODEKEYR = KEY1;
+    FLASH_MODEKEYR = KEY2;
+    volatile uint32_t *const obw = (volatile uint32_t *)CH32RV_OPTION_BYTES_ADDR;
+    FLASH_CTLR |= CR_PAGE_PG;
+    FLASH_CTLR |= CR_BUF_RST;
+    wait_ready();
+    for (int i = 0; i < 4; i += 2) {
+        obw[i] = v[2 * i] | (uint32_t)v[2 * i + 1] << 16;
+        obw[i + 1] = v[2 * i + 2] | (uint32_t)v[2 * i + 3] << 16;
+        FLASH_CTLR |= CR_BUF_LOAD;
+        wait_ready();
+    }
+    FLASH_ADDR = CH32RV_OPTION_BYTES_ADDR;
+    FLASH_CTLR |= CR_STRT;
+    wait_ready();
+    FLASH_CTLR &= ~CR_PAGE_PG;
+    FLASH_CTLR |= CR_FLOCK | CR_LOCK;
+#else
     FLASH_CTLR |= CR_OPTPG;
     for (int i = 0; i < 8; i++) {
         ob[i] = v[i];
@@ -115,6 +143,7 @@ static void rewrite(uint32_t value, uint32_t mask)
     }
     FLASH_CTLR &= ~CR_OPTPG;
     FLASH_CTLR |= CR_LOCK;
+#endif
 
     CH32RV_SYSTEM_RESET(); /* the option bytes load at the reset */
     stop();
