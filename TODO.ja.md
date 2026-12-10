@@ -1296,11 +1296,13 @@ docs/toolchain.ja.md。
   0xFF）。V103 は 0x1FFFF000 の 2 KB（0x1FFF0000 は main flash の写し）。V203・V307・V407・X315 は 0x1FFF8000 の 28 KB（9〜15 KB
   の符号の後は 0xE339）。H417 は 0x1FFF0000 の 56 KB（符号 11 KB）。M030 は見当たらない（0x1FFFF000 に 0xFF の 768 B、IAP は
   main flash に置く）。
-- BOOT 領域をスケッチから書く（消去済みの 256 B のページで、消す → 高速ページで書く → 消し直す。scratchpad の flx/BootWrite）:
-  V205 は KEYR・MODEKEYR だけで書けて消し直せた（BOOT 領域は全部 0xFF）。V203・V307・V407 は書いても黙って無視される
-  （エラー無し、BOOT_MODEKEYR を足しても同じ。EVT にも BOOT 領域を書く関数が無い）。X315・H417 は BOOT_MODEKEYR で STATR の
-  BOOT_LOCK（ビット 15）は外れるが、高速ページでも 2 B の通常の書き込みでも書けない。V003・V006 は例のブートローダーで書けている。
-  X035・L103・V103 は空きページが無く（工場のコードで埋まる）試していない。どの石も元の内容のまま。
+- BOOT 領域をスケッチから書く（1 ページを消す → 模様を書く → 消す → 元を書き戻す。前後にプローブで BOOT 領域の全体を控えて
+  比べた。scratchpad の flx/BootWrite・flx/BootSave）。書けるのは V003・V006（例のブートローダー）、X035・L103（0x1FFF0C00、
+  工場のコードのページ）、V103（0x1FFFF400、128 B）、V205（全部 0xFF）。どれも KEYR・MODEKEYR だけで、BOOT_MODEKEYR は要らない。
+  コアの erase_one()・write_one() を番地で呼べばよい。V203・V307・V407 は書いても黙って無視される（BOOT_MODEKEYR を足しても同じ）。
+  X315・H417 は BOOT_MODEKEYR で STATR の BOOT_LOCK（ビット 15）は外れるが、高速ページでも 2 B の書き込みでも書けない。M030 には
+  BOOT 領域が無い。ch32rv（プローブ）の書ける系列と同じ。V205 は ch32rv の表から漏れていたので [ch32rv] に伝えた。
+  どの石も BOOT 領域は控えと一致（元のまま）。
 - オプションバイトの DATA0・DATA1 をスケッチから書く（ほかの 6 つはそのまま。scratchpad の flx/OptData）: V003・V006・X035・
   L103・V103・V203・V205・V307・V407・X315 の 10 系列で効いた。書く時間は 1.2〜34 ms。書いた直後にスケッチから新しい値が
   読める（V103 だけリセットまで古い値）。OBR にはリセットで入る。全部 0xFF に戻し、保護なし。
