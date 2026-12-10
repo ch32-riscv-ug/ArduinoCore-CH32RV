@@ -32,8 +32,8 @@ seconds and starts again.
 - **No flicker:** nothing is cleared. The seconds only gain digits, and a new digit covers the `S` printed after the old
   number, so the number is simply printed again over itself.
 - **The bar a page at a time**: the panel gets a 128-byte buffer (one page = 128 x 8 pixels). For pages 6 and 7 the
-  sketch points the band at the page (`setBandPage()`), clears it, draws the bar clipped to it (`setClipRect()`) and sends
-  it. On V003 (2 KB of RAM): about 7.3 KB of flash and 388 B of RAM (U8g2's version: 13.2 KB and 464 B).
+  sketch points the band at the page (`setBandPage()`), clears it, draws the bar (what falls outside the band is dropped) and sends
+  it. On V003 (2 KB of RAM): about 7.2 KB of flash and 388 B of RAM (U8g2's version: 13.2 KB and 464 B).
 - **Numbers**: the text classes are a Print, so `big.print(seconds)` prints a number as it is.
 
 ## When you change it

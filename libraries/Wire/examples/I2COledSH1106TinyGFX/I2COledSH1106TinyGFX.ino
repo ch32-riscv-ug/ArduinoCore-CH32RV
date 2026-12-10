@@ -90,17 +90,16 @@ void loop()
     text.setCursorPixel((uint8_t)(big.getCursorX() + 2), 5);
     text.print("S");
     // en: A bar that fills in 10 seconds, then starts again, on pages 6-7 (y 48-63): for each page, point the band at
-    // en: it, clear it, draw the bar clipped to it, send it. Pages 0-5 and their text are never sent.
-    // ja: 10秒で満ちて、また始まる棒。6〜7ページ（y 48〜63）に、ページごとに「帯を向ける → 消す → そのページに
-    // ja: 切り抜いて棒を描く → 送る」。0〜5ページとその文字は送らない。
+    // en: it, clear it, draw the bar (what falls outside the band is dropped), send it. Pages 0-5 and their text are
+    // en: never sent.
+    // ja: 10秒で満ちて、また始まる棒。6〜7ページ（y 48〜63）に、ページごとに「帯を向ける → 消す → 棒を描く（帯の外は
+    // ja: 捨てられる） → 送る」。0〜5ページとその文字は送らない。
     for (int16_t page = 6; page < 8; page++) {
         panel.setBandPage(page);
         panel.clearBuffer();
-        lcd.setClipRect(0, (int16_t)(page * 8), 128, 8);
         lcd.drawRect(0, 48, 128, 12, TFT_WHITE);
         lcd.fillRect(2, 50, (int16_t)((seconds % 10 + 1) * 124 / 10), 8, TFT_WHITE);
         panel.display();
     }
-    lcd.resetClipRect();
     delay(500);
 }
