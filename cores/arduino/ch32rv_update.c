@@ -3,11 +3,12 @@
 
 #include "ch32rv_crc.h"
 #include "ch32rv_flash.h"
+#include "internal/ch32rv_flash_pages.h"
 #include "internal/ch32rv_registers.h"
 #include "internal/ch32rv_irq.h"
 
 #define PAGE CH32RV_FLASH_WRITE_SIZE
-#define UNIT CH32RV_FLASH_ERASE_SIZE
+#define UNIT CH32RV_FLASH_UNIT_SIZE
 /* The flash at its own address: 0x0 shows the system flash when the BOOT area started us. */
 #define FLASH_AT(offset) ((const volatile uint32_t *)(uintptr_t)(0x08000000u + (offset)))
 
@@ -65,12 +66,12 @@ static void copy_in(const uint8_t *from, uint32_t at, uint32_t n)
 static bool put_page(uint32_t offset)
 {
     while (u.erased_to < offset + PAGE) {
-        if (!ch32rv_flash_erase(CH32RV_FLASH_CODE_START + u.base + u.erased_to, UNIT)) {
+        if (!ch32rv_flash_erase_unit(CH32RV_FLASH_CODE_START + u.base + u.erased_to)) {
             return fail(CH32RV_UPDATE_ERASE);
         }
         u.erased_to += UNIT;
     }
-    if (!ch32rv_flash_write(CH32RV_FLASH_CODE_START + u.base + offset, u.page, PAGE) || !same(u.base + offset, u.page)) {
+    if (!ch32rv_flash_program_page(CH32RV_FLASH_CODE_START + u.base + offset, u.page) || !same(u.base + offset, u.page)) {
         return fail(CH32RV_UPDATE_WRITE);
     }
     if (offset == 0 && !ch32rv_flash_image_plausible(u.page[0], u.size)) {
@@ -108,7 +109,7 @@ bool ch32rv_update_begin(uint32_t size, bool random)
         /* Out-of-order pieces cannot erase around themselves: all of it now. */
         const uint32_t span = (size + UNIT - 1u) & ~(UNIT - 1u);
         for (; u.erased_to < span; u.erased_to += UNIT) {
-            if (!ch32rv_flash_erase(CH32RV_FLASH_CODE_START + u.base + u.erased_to, UNIT)) {
+            if (!ch32rv_flash_erase_unit(CH32RV_FLASH_CODE_START + u.base + u.erased_to)) {
                 return fail(CH32RV_UPDATE_ERASE);
             }
         }

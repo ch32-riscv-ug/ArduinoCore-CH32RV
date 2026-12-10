@@ -1277,13 +1277,20 @@ docs/toolchain.ja.md。
   古い値 0。コアの ch32rv_flash_ops.h に入れた試作（消去・BUF_LOAD・書き込みの後に流す）でも、コアの関数だけのスケッチで
   V103・M030 とも 2 回ずつ 0（外すと 8 ページ中 2）。増えるのは V103 +48 B・M030 +44 B、ほかは 0 B。入れた（12-10 合意）。
   run_hardware の flash は 3-1 の V103・M030 とも PASS。
-- 1 階をコアに入れた（12-10 合意: 番地で受ける `ch32rv_flash_erase(addr, len)`・`ch32rv_flash_write(addr, data, len)` と定数
-  CH32RV_FLASH_CODE_START・MIN_WRITE・REWRITES・BOOT_START・BOOT_SIZE、`CH32RV_FLASH_ADDR()`。`*_page` と OFFSET は無くした）。
-  run_hardware の flash（2 B ずつの書き足し・書き足しの 2 回目・リンクの番地を断るのを足した 18 段）は V003・V006・X035・L103・
-  V103・V203・V205・V407・X315・H417（6-3）・M030 で PASS（V307 は流していない）。V205 の BOOT 領域 0x1FFF0C00 の 1 ページを
-  コアの関数で消す・書く・消し戻すが通り、BOOT 領域の全体は前後で一致。
-  大きさ（同じスケッチで旧と比べた）: 消して 1 ページ書くので +468〜600 B（旧の erase_page＋write_page は +328〜420、
-  rewrite_page は +280〜376）。範囲の確認（BOOT 領域の判定を含む）が別の関数で残るのと、書き込みのループの分。縮めるかは未決。
+- 1 階をコアに入れた（12-10）。公開するのは消す単位 1 つずつの `ch32rv_flash_erase_unit(addr)`（消して読み直す）・
+  `ch32rv_flash_read_unit(addr, data)`・`ch32rv_flash_write_unit(addr, data)`（消して 1 単位を全部書き、読み直して比べる）と定数 CH32RV_FLASH_UNIT_SIZE（ERASE_SIZE と WRITE_SIZE の大きいほう。関数・確保・例はこれで扱う。ERASE_SIZE・WRITE_SIZE も残す）・CODE_START・BOOT_START・BOOT_SIZE、`CH32RV_FLASH_ADDR()`。範囲の関数、2 B の書き込み、
+  消さずに書き足すこと（REWRITES）は入れない（ユーザー: フラッシュは保守的で単純に。2 B は EVT に FLASH_ProgramHalfWord がある
+  V003・V103・V20x・V30x・V4x7・X3x5・H41x だけで、X035 では続けて書くと隣の語が化ける。消さずに 2 回書くと 0xFF の系列は AND、
+  0xE339 の系列はページ全体、M030 は 2〜5 語が化け、書く手順は真を返す）。Update と DFU は内部の
+  erase_unit と内部の internal/ch32rv_flash_pages.h（1 ページ書く）を使う（UF2 は 256 B ずつ順不同に来るため）。
+  費用は erase_unit だけ +188〜252 B、read_unit だけ +88〜108、erase_unit と write_unit で +488〜580、write_unit を 1 か所で呼んで +348〜424 B、番地を実行時に決めて +352〜428、何単位もくり返して +408〜504（範囲の形は +468〜600、
+  旧の erase_page＋write_page は +328〜420）。FlashSettings は V003 で −176 B・X035 で −96 B、RAM は 1 単位分増える（組み立て用）。
+  1 回の時間は V003 6.0 ms〜X315 20.9 ms・H417 約 22 ms（読み直しを含む。4 KB / 8 KB の系列は全ページ書くので前の 1 ページの値より長い）。
+  run_hardware の flash（units 15 段・far 6 段）は V003・V006・X035・L103・V103・V203・V205・V307・V407・X315・H417（6-3）・M030 で
+  PASS（V307 は zero-wait の外の 224 KB の端の 2 単位も）。millis() は書く間も進む（V003 で 6.0 ms に 6）ので、文書の「1〜2 しか進まない」を消した。
+  V205 の BOOT 領域 0x1FFF0C00 の 1 ページを、前の形のときにコアの関数で消す・書く・消し戻すが通り、BOOT 領域の全体は前後で一致。
+  ブートローダーの例 4 つは自前のレジスタの操作をやめてコアの関数で書く（約 300〜400 B 小さい）。10-1 の V006 と 8-1 では前の形の
+  ときに同じ確認をした（write_unit では流し直していない）。
 - ESIG の容量: X315 は読めない（0xE339）。V203 は zero-wait の大きさ（64）、H417 は 960。
 - v103r8t6-evt で、プローブで書いた直後の実験のスケッチがページの書き込みの所で止まり、デバッグも NRST も届かなくなった。
   3-2.4 port 4 の電源の切り入れで戻り、その後は同じスケッチが最後まで走った。止まった後、電源を切り入れるまでは、開始から

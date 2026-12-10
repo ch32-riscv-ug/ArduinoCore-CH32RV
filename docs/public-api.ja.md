@@ -9,7 +9,7 @@
 | Arduino の API | `Arduino.h`（ArduinoCore-API 1.5.2 と、このコアが足したもの: `HardwareSerial::setPins()` / `setRoute()`、ESP32 の `onReceiveError()` とそれをその場で見る `HardwareSerial::takeErrors()`（前回からの受信エラーを返して消す。PE 0x01・FE 0x02・NE 0x04・ORE 0x08・`CH32RV_SERIAL_MARK_BREAK` 0x10・`CH32RV_SERIAL_MARK_FULL` 0x20）・`analogReadMilliVolts()`・`rgbLedWrite()` / `rgbLedWriteOrdered()`（`neopixelWrite()` は非推奨の別名）、チェーンを 1 つのフレームで送る `ch32rv_rgb_led_write()`、それが ARGB のブロックで送る端子かを答える `ch32rv_rgb_led_is_hardware()`など、各 README に書いたもの） |
 | 同梱のライブラリ | 各ライブラリの README に書いたクラス、関数、型、定数。ヘッダーは `src/` の直下のもの（`src/internal/` は内部） |
 | チップの機能 | `CH32RV.h` の `CH32RV` オブジェクト（`restart()`、`getResetReason()`、`getUniqueId()`、休止、WDT など） |
-| フラッシュ | `ch32rv_flash.h`（`CH32RV_FLASH_STORE()`、`ch32rv_flash_*()`、`CH32RV_FLASH_ERASE_SIZE` などの大きさ。[フラッシュへの保存](flash-store.ja.md)） |
+| フラッシュ | `ch32rv_flash.h`（`CH32RV_FLASH_STORE()`、`ch32rv_flash_*()`、`CH32RV_FLASH_UNIT_SIZE` などの大きさ。[フラッシュへの保存](flash-store.ja.md)） |
 | タイマー | `CH32RVTimer.h`（`ch32rv_timer_*()` と `CH32RVTimer*` の型、`CH32RV_TIMER_ANY` などの定数）、`CH32RVHwTimer.h`（arduino-esp32 3.x の `timerBegin()` などの API。Arduino.h から入る） |
 | 2 つのコア | `ch32rv_multicore.h`（CH32H41x: `ch32rv_hsem_*()`、`ch32rv_ipc_*()`。`CH32RV.hsem*()` / `ipc*()` と同じ） |
 | DMA のバッファ | `ch32rv_dma_mem.h` の `CH32RV_DMA_MEM`（Arduino.h から入る。CH32H41x の V5F で DMA が読み書きするバッファを共有 SRAM に置く。ほかの系列では何もしない） |
@@ -41,7 +41,7 @@
 | コールバック | `CH32RVCallback<R(Args...)>`（`CH32RVCallback.h`）。関数か、小さくキャプチャするラムダ（`[this]` など。ポインター 2 つまで）を受ける。ヒープを使わない。ESP の `std::function` の書き方がそのまま通る。「関数と `void *`」の組は使わない（ラムダのキャプチャで渡す） | C のヘッダー（`CH32RVTimer.h`、`ch32rv_multicore.h`、`ch32rv_irq_attach()`）は関数ポインターと `void *`。Arduino と ESP の形はそのまま: `attachInterrupt()` / `attachInterruptArg()`、Wire の `onReceive()` / `onRequest()`、Ticker、`timerAttachInterrupt()`。関数ポインターを受けるもの（`CH32RV` の `setAlarm()`・`attachExtiLine()`・`wwdgEnable()`・`setLowVoltageDetect()`・`onIpcReceive()`、CH32RVLowPowerTimer の `onPeriod()` / `onCompare()`、CH32RVUsbDeviceMsc の `onRead()` / `onWrite()` / `onStartStop()`）は、あとで CH32RVCallback に広げても書き方は変わらない |
 | 名前 | `on<出来事>(cb)` はコールバックを設定する。状態を問うものは `is<状態>()`（`isOnV3F()`、`isAttached()`） | Arduino と ESP の名前 |
 | エラー | 操作は `bool` を返し、理由は `lastError()`（`<名前>Error` の enum class）と `lastErrorName()` で読む | Arduino と ESP の慣習の形はそのまま: Wire、`hostByName()`、`NetworkClientSecure::lastError(buf, size)`（Mbed TLS の番号）、`ccidLastError()`（読み取り機が返した bError）、`CH32RV.lightSleep()` の結果 |
-| C の関数 | `ch32rv_<部品>_<動き>()`（`ch32rv_flash_write()`、`ch32rv_timer_try_acquire()`） | Arduino の名前（`deliverEvents()` など） |
+| C の関数 | `ch32rv_<部品>_<動き>()`（`ch32rv_flash_write_unit()`、`ch32rv_timer_try_acquire()`） | Arduino の名前（`deliverEvents()` など） |
 | 型と enum | `CH32RV<ライブラリかクラス>...` の名前の enum class、値は大文字で始める（`CH32RVUsbPdSupply::Fixed`、`CH32RVResetReason::PowerOn`、`CH32RVPwmTimerAlign::Center`） | C のヘッダーは C の enum（`CH32RVTimer.h` の `CH32RV_TIMER_KIND_*`）。Arduino と ESP の形はそのまま: `PinStatus`、HardwareSerial の `UART_MODE_*`・`hardwareSerial_error_t`、I2S の `I2S_MODE_*` など、EspUsbHost に合わせた `CH32RV_USB_HOST_*` の定数 |
 | I2C と SPI のクラス | `TwoWire`（Wire ライブラリ）と `SPIClass`（SPI ライブラリ。ArduinoCore-API の typedef は vendor の patch で外した）は、ハードウェアのバスとソフトのバスの共通の型（Serial の `HardwareSerial` と同じ役）。ハードウェアは `CH32RVTwoWire` / `CH32RVSPIClass`、ソフトは `SoftWire` / `SoftSPI`。どの周辺を使うかは `begin()` の端子で決まり、ソフトかハードかはクラスで決まる（自動では切り替えない）。ボードメニューの I2Cn / SPIn の Software で、その名前（`Wire`、`SPI` …）をソフトにできる | `Wire` / `SPI` の型は具体的なクラスなので、`extern TwoWire Wire;`、`extern SPIClass SPI;`、ESP32 の `SPIClass spi(bus)` の書き方は通らない |
 

@@ -2,6 +2,7 @@
 #include "ch32rv_flash.h"
 
 #include "internal/ch32rv_flash_ops.h"
+#include "internal/ch32rv_flash_pages.h"
 
 /* From the linker script: LENGTH(FLASH), and where the image ends in flash. */
 extern uint8_t _ch32rv_flash_length[], _ch32rv_image_end[];
@@ -31,17 +32,16 @@ uint32_t ch32rv_flash_erase_size(void)
     return CH32RV_FLASH_ERASE_SIZE;
 }
 
-/* Inside the code flash (clear of the running image where it runs from
- * flash) or the BOOT area, aligned to `unit`. */
-static bool range_ok(uint32_t addr, uint32_t length, uint32_t unit)
+/* The `size` bytes at addr, aligned to `size`: inside the code flash (clear
+ * of the running image where it runs from flash) or the BOOT area. */
+static bool unit_ok(uint32_t addr, uint32_t size)
 {
-    const uint32_t end = addr + length;
-    if (((addr | length) & (unit - 1u)) || !length || end < addr) {
+    if (addr & (size - 1u)) {
         return false;
     }
 #if CH32RV_FLASH_BOOT_SIZE
-    if (addr >= CH32RV_FLASH_BOOT_START && end <= CH32RV_FLASH_BOOT_START + CH32RV_FLASH_BOOT_SIZE) {
-        return true;
+    if (addr - CH32RV_FLASH_BOOT_START < CH32RV_FLASH_BOOT_SIZE) {
+        return true;   /* aligned, and the area is whole units */
     }
 #endif
 #if CH32RV_FLASH_SELF_WRITE
@@ -49,45 +49,74 @@ static bool range_ok(uint32_t addr, uint32_t length, uint32_t unit)
 #else
     const uint32_t from = FLASH_MEM | (uint32_t)(uintptr_t)_ch32rv_image_end;
 #endif
-    return addr >= from && end <= FLASH_MEM + ch32rv_flash_size() + ch32rv_flash_far_size();
+    return addr - from < FLASH_MEM + ch32rv_flash_size() + ch32rv_flash_far_size() - from;
 }
 
-bool ch32rv_flash_erase(uint32_t addr, uint32_t length)
+/* A unit is whole erases (CH32RV_FLASH_UNIT_SIZE is the larger of the erase
+ * and the page): one erase on every series today, and the loop folds away. */
+static bool erase_unit(uint32_t addr)
 {
-    if (!range_ok(addr, length, CH32RV_FLASH_ERASE_SIZE)) {
-        return false;
-    }
     bool ok = true;
-    unlock();
-    for (const uint32_t end = addr + length; addr < end && ok; addr += CH32RV_FLASH_ERASE_SIZE) {
-        ok = erase_one(addr);
+    for (uint32_t i = 0; ok && i < CH32RV_FLASH_UNIT_SIZE; i += CH32RV_FLASH_ERASE_SIZE) {
+        ok = erase_one(addr + i);
     }
-    lock();
     return ok;
 }
 
-bool ch32rv_flash_write(uint32_t addr, const void *data, uint32_t length)
+bool ch32rv_flash_write_unit(uint32_t addr, const uint32_t *data)
 {
-    if (!range_ok(addr, length, CH32RV_FLASH_MIN_WRITE)) {
+    if (!unit_ok(addr, CH32RV_FLASH_UNIT_SIZE)) {
         return false;
     }
-    const uint8_t *src = (const uint8_t *)data;
-    const bool aligned = !((uintptr_t)src & 3u);
-    bool ok = true;
     unlock();
-    for (const uint32_t end = addr + length; addr < end && ok;) {
-#if CH32RV_FLASH_MIN_WRITE < CH32RV_FLASH_WRITE_SIZE
-        if ((addr & (CH32RV_FLASH_WRITE_SIZE - 1u)) || end - addr < CH32RV_FLASH_WRITE_SIZE) {
-            ok = write_half(addr, (uint16_t)(src[0] | src[1] << 8));
-            addr += 2u;
-            src += 2u;
-            continue;
-        }
-#endif
-        ok = write_one(addr, src, aligned);
-        addr += CH32RV_FLASH_WRITE_SIZE;
-        src += CH32RV_FLASH_WRITE_SIZE;
+    bool ok = erase_unit(addr);
+    for (uint32_t i = 0; ok && i < CH32RV_FLASH_UNIT_SIZE; i += CH32RV_FLASH_WRITE_SIZE) {
+        ok = write_one(addr + i, (const uint8_t *)data + i, true);
     }
+    lock();
+    /* What the flash reads is what was given: also a unit written twice, or
+     * a cell that did not take, comes back false. */
+    const volatile uint32_t *f = (const volatile uint32_t *)(uintptr_t)addr;
+    for (uint32_t i = 0; ok && i < CH32RV_FLASH_UNIT_SIZE / 4u; i++) {
+        ok = f[i] == data[i];
+    }
+    return ok;
+}
+
+bool ch32rv_flash_erase_unit(uint32_t addr)
+{
+    if (!unit_ok(addr, CH32RV_FLASH_UNIT_SIZE)) {
+        return false;
+    }
+    unlock();
+    bool ok = erase_unit(addr);
+    lock();
+    const volatile uint32_t *f = (const volatile uint32_t *)(uintptr_t)addr;
+    for (uint32_t i = 0; ok && i < CH32RV_FLASH_UNIT_SIZE / 4u; i++) {
+        ok = f[i] == CH32RV_FLASH_ERASED_WORD;
+    }
+    return ok;
+}
+
+bool ch32rv_flash_read_unit(uint32_t addr, uint32_t *data)
+{
+    if (!unit_ok(addr, CH32RV_FLASH_UNIT_SIZE)) {
+        return false;
+    }
+    const volatile uint32_t *f = (const volatile uint32_t *)(uintptr_t)addr;
+    for (uint32_t i = 0; i < CH32RV_FLASH_UNIT_SIZE / 4u; i++) {
+        data[i] = f[i];
+    }
+    return true;
+}
+
+bool ch32rv_flash_program_page(uint32_t addr, const uint32_t *data)
+{
+    if (!unit_ok(addr, CH32RV_FLASH_WRITE_SIZE)) {
+        return false;
+    }
+    unlock();
+    const bool ok = write_one(addr, (const uint8_t *)data, true);
     lock();
     return ok;
 }

@@ -63,6 +63,6 @@ UIAPduino の 3 つは UIAPduino の配線（D- のプルアップが固定）�
   ボタンでブートローダーに入るには、ツール > Reset Pin を GPIO にしたスケッチを書きます。
 - 書いている間に電源が切れると、BOOT 領域が壊れ、USB で書き込めなくなります。そのときはこのスケッチをデバッグプローブで
   書き込み直します（`ch32rv flash` で像を直接書いてもよい）。
-- 書き方は [ch32_user_bootloader_flasher](https://github.com/monte-monte/ch32_user_bootloader_flasher)（MIT）と同じで、FLASH の
-  BOOT_MODEKEYR で BOOT 領域の鍵を外し、石のページ（CH32V003 は 64 バイト、CH32V006 は 256 バイト）で消して書きます。
+- BOOT 領域は、コアの `ch32rv_flash_write_unit()` で消す単位（CH32V003 は 64 バイト、CH32V006 は 256 バイト）ごとに消して書きます。
+  BOOT 領域を書く手順は [ch32_user_bootloader_flasher](https://github.com/monte-monte/ch32_user_bootloader_flasher)（MIT）を参考にしました。
 - `images.h` は `tools/generate/softusb_bootloader_images.py` が bootloaders の像から作ります（手で変えない）。

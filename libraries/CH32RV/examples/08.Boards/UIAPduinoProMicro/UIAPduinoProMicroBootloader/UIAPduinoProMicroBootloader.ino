@@ -36,33 +36,23 @@
 #error "SoftUsbBootloader holds CH32V003 and CH32V006 bootloaders only"
 #endif
 
-#if defined(CH32RV_SERIES_CH32V003)
-static const uint32_t BOOT = 0x1FFFF000u;
-#else
-static const uint32_t BOOT = 0x1FFF0000u;
-#endif
+static const uint32_t BOOT = CH32RV_FLASH_BOOT_START;
 static const unsigned WORDS = BOOTLOADER_BYTES / 4u;
-// en: The BOOT area is written a flash page at a time: 64 bytes on V003, 256 on V006.
-// ja: BOOT領域はフラッシュのページ単位で書く: V003は64バイト、V006は256バイト。
-static const unsigned PAGE = CH32RV_FLASH_WRITE_SIZE;
-static_assert(CH32RV_FLASH_ERASE_SIZE == CH32RV_FLASH_WRITE_SIZE && BOOTLOADER_BYTES % CH32RV_FLASH_WRITE_SIZE == 0,
-              "the BOOT area in whole pages");
+// en: The BOOT area takes the core's flash function, as the code flash does (ch32rv_flash.h), an erase unit at a time.
+// ja: BOOT領域もcode flashと同じくコアのフラッシュの関数で書く（ch32rv_flash.h）。消去の単位ずつ。
+static_assert(BOOTLOADER_BYTES % CH32RV_FLASH_UNIT_SIZE == 0 && BOOTLOADER_BYTES <= CH32RV_FLASH_BOOT_SIZE,
+              "the bootloader in whole erase units of the BOOT area");
 
 // en: The replaced bootloader, kept against the end of flash (outside the uploaded image), and after it a page with a
 // en: mark and the copy's CRC: an earlier sketch's leftovers there are not taken for a kept copy.
 // ja: 置き換えたブートローダーの控え。フラッシュの最後（書き込むイメージの外）に置き、後ろの1ページに印と控えのCRCを
 // ja: 置く: 前のスケッチがそこに残したものを控えと取り違えない。
-CH32RV_FLASH_STORE(kept, BOOTLOADER_BYTES + CH32RV_FLASH_WRITE_SIZE);
+CH32RV_FLASH_STORE(kept, BOOTLOADER_BYTES + CH32RV_FLASH_UNIT_SIZE);
 static const uint32_t KEPT_MARK = 0x4B425355u;   // "USBK"
 
 #define IMAGE_BACKUP ((const uint32_t *)kept)
 
-// en: The flash controller (the reference manual's FLASH): the keys, the fast page erase and program.
-// ja: フラッシュの制御（リファレンスマニュアルのFLASH）: 鍵、高速のページ消去と書き込み。
 #define REG(a) (*(volatile uint32_t *)(a))
-static const uint32_t KEYR = 0x40022004u, STATR = 0x4002200Cu, CTLR = 0x40022010u, ADDR = 0x40022014u,
-                      MODEKEYR = 0x40022024u, BOOT_MODEKEYR = 0x40022028u;
-static const uint32_t KEY1 = 0x45670123u, KEY2 = 0xCDEF89ABu;
 // en: The option bytes' USER byte: START_MODE (bit 5). 1, as shipped (start-mode=boot): the chip starts in the BOOT
 // en: area, so the bootloader enters at a reset or with the board's button. 0 (start-mode=user): it runs only on the
 // en: application's request (CMD 'B' or DFU_DETACH). Once the BOOT area holds the chosen one, it is set to 1.
@@ -71,49 +61,16 @@ static const uint32_t KEY1 = 0x45670123u, KEY2 = 0xCDEF89ABu;
 // ja: BOOT領域が選んだものになったら1にする。
 static const uint32_t START_MODE = 1u << 5;
 
-static bool idle()
+// en: Flash at addr, an erase unit at a time: each erased, written from words and read back.
+// ja: addrからのフラッシュを消去の単位ずつ、消してwordsを書き、読み直して確かめる。
+static bool rewrite(uint32_t addr, const uint32_t *words, uint32_t length)
 {
-    for (uint32_t n = 0x400000u; n; n--) {
-        const uint32_t s = REG(STATR);
-        if (s & 0x10u) {          // WRPRTERR
+    for (uint32_t i = 0; i < length; i += CH32RV_FLASH_UNIT_SIZE) {
+        if (!ch32rv_flash_write_unit(addr + i, words + i / 4u)) {
             return false;
         }
-        if (!(s & 1u)) {          // BSY clear
-            return true;
-        }
     }
-    return false;
-}
-
-// en: One page of the BOOT area: erase, load its words, program.
-// ja: BOOT領域の1ページ: 消して、語を入れて、書く。
-static bool boot_page(uint32_t address, const uint32_t *words)
-{
-    REG(CTLR) |= 1u << 17;        // PAGE_ER (fast page erase)
-    REG(ADDR) = address;
-    REG(CTLR) |= 1u << 6;         // STRT
-    bool ok = idle();
-    REG(CTLR) &= ~(1u << 17);
-    REG(CTLR) |= 1u << 16;        // PAGE_PG (fast page program)
-    REG(CTLR) |= 1u << 19;        // BUF_RST
-    ok = idle() && ok;
-    for (unsigned i = 0; i < PAGE / 4u; i++) {
-        REG(address + 4u * i) = words[i];
-        REG(CTLR) |= 1u << 18;    // BUF_LOAD
-        ok = idle() && ok;
-    }
-    REG(ADDR) = address;
-    REG(CTLR) |= 1u << 6;         // STRT
-    ok = idle() && ok;
-    REG(CTLR) &= ~(1u << 16);
-    return ok;
-}
-
-// en: A page of the kept copy (code flash): erase the unit it starts, then program it.
-// ja: 控え（code flash）の1ページ: 始まりの消去単位を消してから書く。
-static bool rewritePage(uint32_t addr, const uint32_t *words)
-{
-    return ch32rv_flash_erase(addr, CH32RV_FLASH_ERASE_SIZE) && ch32rv_flash_write(addr, words, CH32RV_FLASH_WRITE_SIZE);
+    return true;
 }
 
 static unsigned differing(const uint32_t *image)
@@ -153,39 +110,26 @@ static const char *swap()
         return nullptr;                                      // already there
     }
     if (image != IMAGE_BACKUP && !kept_present()) {          // keep the one in place, once
-        for (unsigned p = 0; p < BOOTLOADER_BYTES / PAGE; p++) {
-            if (!rewritePage(CH32RV_FLASH_ADDR(kept) + PAGE * p, (const uint32_t *)(BOOT + PAGE * p))) {
-                return "keeping the current bootloader failed";
-            }
+        if (!rewrite(CH32RV_FLASH_ADDR(kept), (const uint32_t *)BOOT, BOOTLOADER_BYTES)) {
+            return "keeping the current bootloader failed";
         }
         if (memcmp((const void *)kept, (const void *)BOOT, BOOTLOADER_BYTES) != 0) {
             return "the kept copy does not read back equal";
         }
-        uint32_t tail[CH32RV_FLASH_WRITE_SIZE / 4u];
+        uint32_t tail[CH32RV_FLASH_UNIT_SIZE / 4u];
         for (auto &w : tail) {
             w = CH32RV_FLASH_ERASED_WORD;
         }
         tail[0] = KEPT_MARK;
         tail[1] = crc32(kept, BOOTLOADER_BYTES);
-        if (!rewritePage(CH32RV_FLASH_ADDR(kept) + BOOTLOADER_BYTES, tail) || !kept_present()) {
+        if (!rewrite(CH32RV_FLASH_ADDR(kept) + BOOTLOADER_BYTES, tail, sizeof tail) || !kept_present()) {
             return "marking the kept copy failed";
         }
     }
     noInterrupts();
-    REG(KEYR) = KEY1;
-    REG(KEYR) = KEY2;
-    REG(MODEKEYR) = KEY1;
-    REG(MODEKEYR) = KEY2;
-    REG(BOOT_MODEKEYR) = KEY1;
-    REG(BOOT_MODEKEYR) = KEY2;
-    REG(STATR) = 0x30u;                                      // clear WRPRTERR, EOP
-    unsigned failed = 0;
-    for (unsigned p = 0; p < BOOTLOADER_BYTES / PAGE; p++) {
-        failed += !boot_page(BOOT + PAGE * p, image + (PAGE / 4u) * p);
-    }
-    REG(CTLR) |= 0x8080u;                                    // lock again (FLOCK, LOCK)
+    const bool ok = rewrite(BOOT, image, BOOTLOADER_BYTES);
     interrupts();
-    if (failed || differing(image)) {
+    if (!ok || differing(image)) {
         return "the BOOT area does not read back equal: upload this sketch with a debug probe";
     }
     return nullptr;

@@ -1,23 +1,23 @@
 /* ch32rv_flash contracts (tests/instrumented/flash): every function and every
  * refusal on a scratch store, a value kept across a software reset, and how
- * erasing a unit and writing its page treats the CPU. No wiring. About 16
- * erases of the stores at the end of flash per run. Console on CONSOLE (bench_console.h):
+ * writing an erase unit treats the CPU. No wiring. About 13 erases of the
+ * stores at the end of flash per run. Console on CONSOLE (bench_console.h):
  *
  *   ready <nonce>  READY <nonce> <build id> <erase size> <write size> <erased word, hex>
  *   units          UNITS <steps> <failed-step bitmap, hex>
- *   save <value>   SAVE <0/1>: <value> into the kept store (erase, write)
+ *   save <value>   SAVE <0/1>: <value> into the kept store (write_unit())
  *   restart        CH32RV.restart(); then
  *   boot           BOOT <0/1> <value>: what setup() found in the kept store
  *   far            FAR <far size> <steps> <failed-step bitmap, hex>: the flash
  *                  past the zero-wait part (CH32RV_FLASH_FAR_STORE; FAR 0 0 0
- *                  where the part has none): erase() + write() of its last
- *                  two units, read back, and a unit past its end refused
+ *                  where the part has none): write_unit() of its last two
+ *                  units, read back, and a unit past its end refused
  *   chip           CHIP <getFlashChipSize()> <steps> <failed-step bitmap, hex>:
  *                  the reported size is whole erase units and no less than
  *                  the build links; the unit just below it erases, programs
  *                  and reads back (then is erased again)
- *   time           TIME <us> <millis advance> <micros advance>: one unit erased
- *                  and its page written, timed by the SysTick counter with
+ *   time           TIME <us> <millis advance> <micros advance>: one
+ *                  write_unit(), timed by the SysTick counter with
  *                  interrupts off, then the clock's advance across one with
  *                  them on */
 #include <Arduino.h>
@@ -34,19 +34,19 @@
 #error BENCH_BUILD_ID must identify this compilation
 #endif
 
-#define EW (CH32RV_FLASH_ERASE_SIZE / 4u)
+#define EW (CH32RV_FLASH_UNIT_SIZE / 4u)
 #define WW (CH32RV_FLASH_WRITE_SIZE / 4u)
 #define KEPT_MAGIC 0x4B455054u
 
-CH32RV_FLASH_STORE(scratch, 2 * CH32RV_FLASH_ERASE_SIZE);
-CH32RV_FLASH_STORE(kept, CH32RV_FLASH_ERASE_SIZE);
+CH32RV_FLASH_STORE(scratch, 2 * CH32RV_FLASH_UNIT_SIZE);
+CH32RV_FLASH_STORE(kept, CH32RV_FLASH_UNIT_SIZE);
 
 #if CH32RV_FLASH_FAR_SIZE
 /* The last units of the far area, where its end is (the store is linked at its start). */
 CH32RV_FLASH_FAR_STORE(farArea, CH32RV_FLASH_FAR_SIZE);
 #endif
 
-static uint32_t buf[WW + 1];
+static uint32_t buf[EW];   /* one erase unit (64 B to 8 KiB) */
 
 /* chip: getFlashChipSize() against the flash itself. Its last unit is erased,
  * programmed and read back with the core's own steps: past FLASH and the far
@@ -106,20 +106,23 @@ static bool erased(uint32_t from, uint32_t n)
     return true;
 }
 
+static uint32_t pattern(uint32_t seed, uint32_t i)
+{
+    return seed * 0x9E3779B1u + i * 0x01010101u;
+}
+
 static void fill(uint32_t seed)
 {
-    for (uint32_t i = 0; i < WW + 1; i++) {
-        buf[i] = seed * 0x9E3779B1u + i * 0x01010101u;
+    for (uint32_t i = 0; i < EW; i++) {
+        buf[i] = pattern(seed, i);
     }
 }
 
-/* The WW words at word index `at` against src (any alignment). */
-static bool same(uint32_t at, const uint8_t *src)
+/* The unit at word index `at` of scratch against pattern(seed). */
+static bool same(uint32_t at, uint32_t seed)
 {
-    for (uint32_t i = 0; i < WW; i++) {
-        uint32_t w;
-        memcpy(&w, src + 4u * i, 4);
-        if (*scratchWord(at + i) != w) {
+    for (uint32_t i = 0; i < EW; i++) {
+        if (*scratchWord(at + i) != pattern(seed, i)) {
             return false;
         }
     }
@@ -136,61 +139,68 @@ static void step(bool ok)
     steps++;
 }
 
-/* Erase the unit at addr and program its first page. */
-static bool rewritePage(uint32_t addr, const uint32_t *data)
+static bool bufIs(uint32_t seed)
 {
-    return ch32rv_flash_erase(addr, CH32RV_FLASH_ERASE_SIZE) && ch32rv_flash_write(addr, data, CH32RV_FLASH_WRITE_SIZE);
+    for (uint32_t i = 0; i < EW; i++) {
+        if (buf[i] != pattern(seed, i)) {
+            return false;
+        }
+    }
+    return true;
 }
 
-/* n bytes at byte offset `at` of scratch against src. */
-static bool sameBytes(uint32_t at, const void *src, uint32_t n)
+/* The unit at word index `at` of scratch reads erased. */
+static bool erased(uint32_t at)
 {
-    return memcmp((const uint8_t *)scratch + at, src, n) == 0;
+    for (uint32_t i = 0; i < EW; i++) {
+        if (*scratchWord(at + i) != CH32RV_FLASH_ERASED_WORD) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Every function turns addr down. */
+static bool refused(uint32_t addr)
+{
+    fill(9);
+    return !ch32rv_flash_write_unit(addr, buf) && !ch32rv_flash_erase_unit(addr) && !ch32rv_flash_read_unit(addr, buf);
 }
 
 static void units()
 {
     const uint32_t a = CH32RV_FLASH_ADDR(scratch);
-    /* The short write: from MIN_WRITE into the first page to its end (the
-     * whole first page where a page is the least that can be written). */
-    const uint32_t m = CH32RV_FLASH_MIN_WRITE < CH32RV_FLASH_WRITE_SIZE ? CH32RV_FLASH_MIN_WRITE : 0u;
     steps = fails = 0;
-    /* 0-3: one unit erased, one page programmed */
-    step(ch32rv_flash_erase(a, CH32RV_FLASH_ERASE_SIZE));
-    step(erased(0, EW));
+    /* 0-1: a unit written and read back */
     fill(1);
-    step(ch32rv_flash_write(a, buf, CH32RV_FLASH_WRITE_SIZE));
-    step(same(0, (const uint8_t *)buf));
-    /* 4-7: two units erased; a page from an unaligned source */
-    step(ch32rv_flash_erase(a, 2 * CH32RV_FLASH_ERASE_SIZE));
-    step(erased(0, 2 * EW));
+    step(ch32rv_flash_write_unit(a, buf));
+    step(same(0, 1));
+    /* 2-3: the next unit; the first is left as it was */
+    fill(2);
+    step(ch32rv_flash_write_unit(a + CH32RV_FLASH_UNIT_SIZE, buf));
+    step(same(EW, 2) && same(0, 1));
+    /* 4-5: the first unit written again over what it held */
     fill(3);
-    step(ch32rv_flash_write(a + CH32RV_FLASH_ERASE_SIZE, (const uint8_t *)buf + 1, CH32RV_FLASH_WRITE_SIZE));
-    step(same(EW, (const uint8_t *)buf + 1));
-    /* 8-9: shorter than a page and off its start; what is before it stays erased */
-    fill(4);
-    step(ch32rv_flash_write(a + m, buf, CH32RV_FLASH_WRITE_SIZE - m));
-    step(sameBytes(m, buf, CH32RV_FLASH_WRITE_SIZE - m) && (m == 0u || *(const volatile uint16_t *)scratch == (uint16_t)CH32RV_FLASH_ERASED_WORD));
-    /* 10-11: the page written again, in what it left erased (where a page takes more than one write) */
-#if CH32RV_FLASH_REWRITES > 1u && CH32RV_FLASH_MIN_WRITE < CH32RV_FLASH_WRITE_SIZE
-    step(ch32rv_flash_write(a, (const uint8_t *)buf + 8, m));
-    step(sameBytes(0, (const uint8_t *)buf + 8, m) && sameBytes(m, buf, CH32RV_FLASH_WRITE_SIZE - m));
-#else
-    step(true);
-    step(true);
-#endif
-    /* Refused: the program itself (where it runs from flash), unaligned, past
-     * FLASH, empty, a write off its unit, a link address (not the flash's own) */
+    step(ch32rv_flash_write_unit(a, buf));
+    step(same(0, 3) && same(EW, 2));
+    /* 6: read_unit copies the first unit */
+    fill(9);
+    step(ch32rv_flash_read_unit(a, buf) && bufIs(3));
+    /* 7-8: erase_unit erases the first unit alone */
+    step(ch32rv_flash_erase_unit(a));
+    step(erased(0) && same(EW, 2));
+    /* Refused by all three: the program itself (where it runs from flash), not on a unit (a word,
+     * half a unit), past the code flash, a link address (not the flash's own), RAM */
 #if CH32RV_FLASH_SELF_WRITE
     step(true);
 #else
-    step(!ch32rv_flash_erase(CH32RV_FLASH_CODE_START, CH32RV_FLASH_ERASE_SIZE));
+    step(refused(CH32RV_FLASH_CODE_START));
 #endif
-    step(!ch32rv_flash_erase(a + 4, CH32RV_FLASH_ERASE_SIZE));
-    step(!ch32rv_flash_erase(a, 3 * CH32RV_FLASH_ERASE_SIZE + 0x100000u));
-    step(!ch32rv_flash_write(a, buf, 0));
-    step(!ch32rv_flash_write(a + CH32RV_FLASH_ERASE_SIZE + 1, buf, CH32RV_FLASH_MIN_WRITE));
-    step(!ch32rv_flash_erase((uint32_t)(uintptr_t)scratch, CH32RV_FLASH_ERASE_SIZE));
+    step(refused(a + 4));
+    step(CH32RV_FLASH_UNIT_SIZE <= 8u || refused(a + CH32RV_FLASH_UNIT_SIZE / 2u));
+    step(refused(CH32RV_FLASH_CODE_START + ch32rv_flash_size() + ch32rv_flash_far_size()));
+    step(refused((uint32_t)(uintptr_t)scratch));
+    step(refused(0x20000000u));
     CONSOLE.print("UNITS ");
     CONSOLE.print((unsigned long)steps);
     CONSOLE.print(' ');
@@ -199,14 +209,14 @@ static void units()
 
 static void save(uint32_t value)
 {
-    for (uint32_t i = 0; i < WW; i++) {
+    for (uint32_t i = 0; i < EW; i++) {
         buf[i] = 0xFFFFFFFFu;
     }
     buf[0] = KEPT_MAGIC;
     buf[1] = value;
     buf[2] = ~value;
     CONSOLE.print("SAVE ");
-    CONSOLE.println(rewritePage(CH32RV_FLASH_ADDR(kept), buf) ? 1 : 0);
+    CONSOLE.println(ch32rv_flash_write_unit(CH32RV_FLASH_ADDR(kept), buf) ? 1 : 0);
 }
 
 static void timeOne()
@@ -215,12 +225,12 @@ static void timeOne()
     fill(5);
     const uint32_t irq = ch32rv_irq_save();
     const uint32_t c0 = CH32RV_SYSTICK_CNT;
-    rewritePage(a, buf);
+    ch32rv_flash_write_unit(a, buf);
     const uint32_t c1 = CH32RV_SYSTICK_CNT;
     ch32rv_irq_restore(irq);
     delay(2);
     const uint32_t m0 = millis(), u0 = micros();
-    rewritePage(a, buf);
+    ch32rv_flash_write_unit(a, buf);
     const uint32_t u1 = micros(), m1 = millis();
     CONSOLE.print("TIME ");
     CONSOLE.print((unsigned long)((c1 - c0) / (F_CPU / 1000000u)));
@@ -282,20 +292,19 @@ void loop()
             uint32_t failed = 0, n = 0;
             /* link addresses: read through them, pass CH32RV_FLASH_ADDR() of them */
             const uint32_t end = (uint32_t)(uintptr_t)farArea + sizeof farArea;
-            const uint32_t last = end - CH32RV_FLASH_ERASE_SIZE, before = last - CH32RV_FLASH_ERASE_SIZE;
-            for (uint32_t i = 0; i < WW; i++) {
+            const uint32_t last = end - CH32RV_FLASH_UNIT_SIZE, before = last - CH32RV_FLASH_UNIT_SIZE;
+            for (uint32_t i = 0; i < EW; i++) {
                 buf[i] = 0x5A000000u ^ (i * 0x01010101u) ^ (uint32_t)micros();
             }
-            /* 0: erase() and write() of the last unit; 1: it reads back */
-            failed |= (uint32_t)!rewritePage(CH32RV_FLASH_ADDR(last), buf) << n++;
-            failed |= (uint32_t)(memcmp((const void *)(uintptr_t)last, buf, CH32RV_FLASH_WRITE_SIZE) != 0) << n++;
-            /* 2: erase() of the one before; 3: it reads erased; 4: write(); 5: it reads back */
-            failed |= (uint32_t)!ch32rv_flash_erase(CH32RV_FLASH_ADDR(before), CH32RV_FLASH_ERASE_SIZE) << n++;
-            failed |= (uint32_t)(*(const volatile uint32_t *)(uintptr_t)before != CH32RV_FLASH_ERASED_WORD) << n++;
-            failed |= (uint32_t)!ch32rv_flash_write(CH32RV_FLASH_ADDR(before), buf, CH32RV_FLASH_WRITE_SIZE) << n++;
-            failed |= (uint32_t)(memcmp((const void *)(uintptr_t)before, buf, CH32RV_FLASH_WRITE_SIZE) != 0) << n++;
-            /* 6: the unit past the end refused; 7: the reported size is the build's */
-            failed |= (uint32_t)ch32rv_flash_erase(CH32RV_FLASH_ADDR(end), CH32RV_FLASH_ERASE_SIZE) << n++;
+            /* 0: write_unit() of the last unit; 1: it reads back */
+            failed |= (uint32_t)!ch32rv_flash_write_unit(CH32RV_FLASH_ADDR(last), buf) << n++;
+            failed |= (uint32_t)(memcmp((const void *)(uintptr_t)last, buf, CH32RV_FLASH_UNIT_SIZE) != 0) << n++;
+            /* 2: write_unit() of the one before; 3: it reads back */
+            buf[0] ^= 0xFFFFu;
+            failed |= (uint32_t)!ch32rv_flash_write_unit(CH32RV_FLASH_ADDR(before), buf) << n++;
+            failed |= (uint32_t)(memcmp((const void *)(uintptr_t)before, buf, CH32RV_FLASH_UNIT_SIZE) != 0) << n++;
+            /* 4: the unit past the end refused; 5: the reported size is the build's */
+            failed |= (uint32_t)ch32rv_flash_write_unit(CH32RV_FLASH_ADDR(end), buf) << n++;
             failed |= (uint32_t)(ch32rv_flash_far_size() != CH32RV_FLASH_FAR_SIZE) << n++;
             CONSOLE.print("FAR ");
             CONSOLE.print((unsigned long)CH32RV_FLASH_FAR_SIZE);

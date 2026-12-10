@@ -4,10 +4,11 @@
  * Advanced use. For data that must last, an SD card or an I2C EEPROM is the
  * recommended place (docs/flash-store.ja.md). The code flash wears out (10K
  * erases on some series); re-uploading a sketch may erase what was kept
- * (depends on the route and the tool version); it is erased by whole units;
- * and on V003, V00x, M030, V103, L103, X035 and V205 the CPU and interrupts
- * stop while it is busy (a page takes about 6 ms on V003: UART bytes are lost
- * and millis() falls behind).
+ * (depends on the route and the tool version); it is erased and written a
+ * whole unit (CH32RV_FLASH_UNIT_SIZE: 64 B to 8 KiB by series) at a time;
+ * and on V003, V00x, M030, V103, L103, X035 and V205 the CPU and interrupts stop while it is
+ * busy (a unit takes about 6 ms on V003: UART bytes are lost; millis()
+ * still counts the time).
  *
  * Every series has the same functions; each costs nothing unless called.
  * They take the flash's own addresses: the code flash from
@@ -17,19 +18,21 @@
  * CH32RV_FLASH_ADDR() turns it into the flash's own. Flash reads as ordinary
  * memory.
  *
- * The functions refuse - return false and touch nothing - a range that is not
- * aligned to its unit, is empty, is not inside the code flash or the BOOT
- * area or, where the program runs from flash, overlaps the program itself.
+ * They refuse - return false and touches nothing - an address that is not
+ * aligned to the unit, is not inside the code flash or the BOOT area
+ * or, where the program runs from flash, falls in the program itself.
  * CH32H41x run from RAM (CH32RV_FLASH_SELF_WRITE), so there the whole code
  * flash, the program's own image included, can be rewritten and the next
  * reset runs what was written. They also return false on a write protection
- * error or when the flash does not finish; what the range then holds is
+ * error or when the flash does not finish; what the unit then holds is
  * undefined.
  *
  * Steps: EVT FLASH_ErasePage_Fast / FLASH_ProgramPage_Fast / FLASH_BufLoad of
  * each series, or FLASH_ROM_ERASE / FLASH_ROM_WRITE where there is no fast
- * erase (V4x7, X3x5, H41x); the standard halfword program (CTLR.PG) for what
- * is shorter than a page. */
+ * erase (V4x7, X3x5, H41x), a page at a time. Nothing is written by halfwords
+ * (V00x, M030, X03x, L103 and V205 have no halfword program) and nothing is
+ * written into a unit without erasing it first (0xE339 series and M030 garble
+ * a page written twice). */
 #pragma once
 
 #include <stdbool.h>
@@ -41,8 +44,10 @@
 #define CH32RV_FLASH_SELF_WRITE 0
 #endif
 
-/* CH32RV_FLASH_ERASE_SIZE: the smallest erase. CH32RV_FLASH_WRITE_SIZE: the
- * page programmed at once. */
+/* CH32RV_FLASH_ERASE_SIZE: the chip's smallest erase. CH32RV_FLASH_WRITE_SIZE:
+ * the page it programs at once. CH32RV_FLASH_UNIT_SIZE: what the functions
+ * below erase, read and write at once - the larger of the two, so a unit is
+ * always whole erases and whole pages. */
 #if defined(CH32RV_SERIES_CH32V003)
 #define CH32RV_FLASH_ERASE_SIZE 64u
 #define CH32RV_FLASH_WRITE_SIZE 64u
@@ -62,6 +67,8 @@
 #define CH32RV_FLASH_ERASE_SIZE 256u
 #define CH32RV_FLASH_WRITE_SIZE 256u
 #endif
+#define CH32RV_FLASH_UNIT_SIZE \
+    (CH32RV_FLASH_ERASE_SIZE > CH32RV_FLASH_WRITE_SIZE ? CH32RV_FLASH_ERASE_SIZE : CH32RV_FLASH_WRITE_SIZE)
 
 /* What an erased word reads as. Tell written data by a version or a check
  * value, not by blank bytes: the value differs by series. */
@@ -77,34 +84,6 @@
 /* Where the code flash is programmed (its link address, 0, aliases it). */
 #define CH32RV_FLASH_CODE_START 0x08000000u
 #define CH32RV_FLASH_ADDR(p) (CH32RV_FLASH_CODE_START | (uint32_t)(uintptr_t)(p))
-
-/* The smallest write that lands on its own: a halfword, or a whole page on
- * M030 (each word keeps an ECC, and a word written in two halves reads wrong),
- * V00x (bits outside the halfword drop) and X03x, L103, M103 and V205, whose
- * flash has no halfword program (a halfword written with CTLR.PG lands on its
- * neighbours too). */
-#if defined(CH32RV_SERIES_CH32M030) || defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) || \
-    defined(CH32RV_SERIES_CH32V005) || defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) ||  \
-    defined(CH32RV_SERIES_CH32M007) || defined(CH32RV_SERIES_CH32X033) || defined(CH32RV_SERIES_CH32X035) ||  \
-    defined(CH32RV_SERIES_CH32L103) || defined(CH32RV_SERIES_CH32M103) || defined(CH32RV_SERIES_CH32V205)
-#define CH32RV_FLASH_MIN_WRITE CH32RV_FLASH_WRITE_SIZE
-#else
-#define CH32RV_FLASH_MIN_WRITE 2u
-#endif
-
-/* How many times one page may be written between erases, each write
- * programming bytes still erased. 1 where the erased value is 0xE339 (a page
- * written twice reads wrong as a whole) and on M030; 8 on V00x and 16 on the
- * other 0xFF series, kept below where single bits started to drop when
- * measured (X035 about 20, V00x 16). */
-#if CH32RV_FLASH_ERASED_WORD != 0xFFFFFFFFu || defined(CH32RV_SERIES_CH32M030)
-#define CH32RV_FLASH_REWRITES 1u
-#elif defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V004) || defined(CH32RV_SERIES_CH32V005) || \
-    defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) || defined(CH32RV_SERIES_CH32M007)
-#define CH32RV_FLASH_REWRITES 8u
-#else
-#define CH32RV_FLASH_REWRITES 16u
-#endif
 
 /* The BOOT area (where the factory bootloader is), on the series where a
  * program can erase and program it with the code flash's own steps. Size 0
@@ -129,13 +108,13 @@
 #define CH32RV_FLASH_BOOT_SIZE 0u
 #endif
 
-/* Reserve `size` bytes (rounded up to whole erase units) for `name`, packed
+/* Reserve `size` bytes (rounded up to whole units) for `name`, packed
  * against the end of FLASH and kept out of the uploaded image. Nothing is
  * reserved unless the sketch uses `name`. Read it as memory; change it only
- * through the functions below. */
+ * through ch32rv_flash_erase_unit() / ch32rv_flash_write_unit(). */
 #define CH32RV_FLASH_STORE(name, size)                                                                  \
-    __attribute__((section(".ch32rv_store"), aligned(CH32RV_FLASH_ERASE_SIZE))) uint8_t               \
-        name[((size) + CH32RV_FLASH_ERASE_SIZE - 1u) / CH32RV_FLASH_ERASE_SIZE * CH32RV_FLASH_ERASE_SIZE]
+    __attribute__((section(".ch32rv_store"), aligned(CH32RV_FLASH_UNIT_SIZE))) uint8_t               \
+        name[((size) + CH32RV_FLASH_UNIT_SIZE - 1u) / CH32RV_FLASH_UNIT_SIZE * CH32RV_FLASH_UNIT_SIZE]
 
 /* The same in the code flash past the zero-wait part, where a part has one
  * that this core knows - CH32RV_FLASH_FAR_SIZE bytes (the build's define, 0
@@ -160,8 +139,8 @@
     CH32RV_FLASH_STATIC_ASSERT((size) <= CH32RV_FLASH_FAR_SIZE,                                         \
                                "CH32RV_FLASH_FAR_STORE: more than this part's flash past the zero-wait " \
                                "part (CH32RV_FLASH_FAR_SIZE; 0 where the core knows of none)");          \
-    __attribute__((section(".ch32rv_far_store"), aligned(CH32RV_FLASH_ERASE_SIZE))) uint8_t           \
-        name[((size) + CH32RV_FLASH_ERASE_SIZE - 1u) / CH32RV_FLASH_ERASE_SIZE * CH32RV_FLASH_ERASE_SIZE]
+    __attribute__((section(".ch32rv_far_store"), aligned(CH32RV_FLASH_UNIT_SIZE))) uint8_t           \
+        name[((size) + CH32RV_FLASH_UNIT_SIZE - 1u) / CH32RV_FLASH_UNIT_SIZE * CH32RV_FLASH_UNIT_SIZE]
 
 /* Constant data in the same flash, part of the uploaded image: `static const
  * T name CH32RV_FLASH_FAR_CONST = {...};` (tables, fonts, sounds). It reads
@@ -176,7 +155,7 @@ extern "C" {
 #endif
 
 /* The code flash this build uses (FLASH in the linker script; on H41x, what
- * FLASH_CFGR0.DBMODE gives), and its erase unit. */
+ * FLASH_CFGR0.DBMODE gives), and its erase unit (CH32RV_FLASH_ERASE_SIZE). */
 uint32_t ch32rv_flash_size(void);
 uint32_t ch32rv_flash_erase_size(void);
 /* The code flash past the zero-wait part, from offset ch32rv_flash_size()
@@ -190,16 +169,23 @@ uint32_t ch32rv_flash_far_size(void);
  * calls it and defines its own HardFault_Handler does not link. */
 uint32_t ch32rv_flash_chip_size(void);
 
-/* Erase [addr, addr + length): multiples of CH32RV_FLASH_ERASE_SIZE. */
-bool ch32rv_flash_erase(uint32_t addr, uint32_t length);
-/* Program erased flash: addr and length multiples of CH32RV_FLASH_MIN_WRITE;
- * data any alignment. Whole pages go in a page at a time, the rest a halfword
- * at a time. */
-bool ch32rv_flash_write(uint32_t addr, const void *data, uint32_t length);
+/* One unit - the CH32RV_FLASH_UNIT_SIZE bytes at addr, aligned to that
+ * size - at a time; data is CH32RV_FLASH_UNIT_SIZE / 4 words. All three
+ * take the same addresses and refuse the same ones.
+ *
+ * erase_unit: erase it and read it back: true only when every word reads
+ *   CH32RV_FLASH_ERASED_WORD.
+ * read_unit: copy it into data (the same as reading the memory).
+ * write_unit: erase it, program it from data and read it back: true only
+ *   when the flash holds data. It always erases first, so it does not
+ *   matter what the unit held. */
+bool ch32rv_flash_erase_unit(uint32_t addr);
+bool ch32rv_flash_read_unit(uint32_t addr, uint32_t *data);
+bool ch32rv_flash_write_unit(uint32_t addr, const uint32_t *data);
 
 /* Replacing the program (Update, the USB firmware classes): a new image is
  * staged in the flash after this one, checked, then copied over offset 0 and
- * the chip reset. The staging area runs from the first erase unit after the
+ * the chip reset. The staging area runs from the first unit after the
  * image to the CH32RV_FLASH_STORE areas, so they survive an update; an image
  * as long as the area fits, since the copy runs forward and the bytes it
  * overwrites in the area have been copied already.

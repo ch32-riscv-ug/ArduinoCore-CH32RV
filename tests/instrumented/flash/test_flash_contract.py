@@ -1,19 +1,19 @@
 """flash.units / flash.kept / flash.time: ch32rv_flash.h on the DUT itself
-(tests/sketch_support/flash/flash.ino). No wiring. About 16 erases of two stores
+(tests/sketch_support/flash/flash.ino). No wiring. About 13 erases of two stores
 at the end of flash per run.
 
-- flash.units: erase and write on a scratch store: one and two units, a page,
-  a page from unaligned data, a write shorter than a page off its start, a
-  second write into what the first left erased (where a page takes more than
-  one), and the refusals (the program itself, unaligned, past FLASH, empty, a
-  link address).
-- flash.kept: a value saved (erase, write) is read back by setup() after a
+- flash.units: on a scratch store, write_unit of a unit, the next one (the
+  first left as it was), the first again over what it held; read_unit of it;
+  erase_unit of it (the next left as it was); and the refusals of all three
+  (the program itself, not on a unit, past the code flash, a link address,
+  RAM).
+- flash.kept: a value saved with write_unit is read back by setup() after a
   software reset.
 - flash.chip: getFlashChipSize() is whole erase units, no less than the build
   links, and the unit just below it erases, programs and reads back.
-- flash.time: erasing a unit and writing its page takes a sane time; whether millis() kept up is
-  recorded (it falls behind where the CPU stops while the flash is busy: V003,
-  V00x, M030, V103, L103, X035, V205)."""
+- flash.time: one write_unit takes a sane time; whether millis() kept up is
+  recorded (the CPU stops while the flash is busy on V003, V00x, M030, V103,
+  L103, X035, V205)."""
 import json
 import pathlib
 import secrets
@@ -46,7 +46,7 @@ def test_flash_contract(dut, record_property):
 
     # flash.units
     m = ask(dut, "units", rb"UNITS (\d+) ([0-9A-F]+)", timeout=30)
-    assert int(m.group(1)) == 18
+    assert int(m.group(1)) == 15
     assert int(m.group(2), 16) == 0, f"failed steps (bitmap, see flash.ino): {m.group(2).decode()}"
 
     # flash.kept
@@ -64,7 +64,7 @@ def test_flash_contract(dut, record_property):
     far, steps, failed = int(m.group(1)), int(m.group(2)), int(m.group(3), 16)
     record_property("far_size", far)
     if far:
-        assert steps == 8 and failed == 0, f"far steps failed (bitmap, see flash.ino): {failed:x}"
+        assert steps == 6 and failed == 0, f"far steps failed (bitmap, see flash.ino): {failed:x}"
 
     # flash.chip: getFlashChipSize(), measured on the chip, ends where the flash does
     m = ask(dut, "chip", rb"CHIP (\d+) (\d+) ([0-9A-F]+)", timeout=30)
@@ -79,4 +79,4 @@ def test_flash_contract(dut, record_property):
     record_property("rewrite_us", us)
     record_property("millis_advance", ms)
     record_property("micros_advance", micros)
-    assert 300 <= us <= 60000, "erasing a unit and writing its page took an unlikely time"
+    assert 300 <= us <= 60000, "one write_unit took an unlikely time"

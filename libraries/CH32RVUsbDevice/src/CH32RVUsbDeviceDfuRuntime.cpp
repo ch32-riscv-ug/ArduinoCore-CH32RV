@@ -16,6 +16,7 @@
 #include "internal/CH32RVUsbDeviceInternal.h"
 
 #include <ch32rv_flash.h>
+#include <internal/ch32rv_flash_pages.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -143,7 +144,6 @@ void CH32RVUsbDeviceDfuRuntime::setState(uint8_t state, uint8_t status)
  * that is not erased yet, then program it padded to the write unit. */
 bool CH32RVUsbDeviceDfuRuntime::writeBlock(uint16_t length)
 {
-    const uint32_t unit = ch32rv_flash_erase_size();
     const uint32_t padded = (length + CH32RV_FLASH_WRITE_SIZE - 1u) & ~(CH32RV_FLASH_WRITE_SIZE - 1u);
     if (_offset + padded > ch32rv_flash_size()) {
         setState(DFU_ERROR, ST_ERR_ADDR);
@@ -151,18 +151,21 @@ bool CH32RVUsbDeviceDfuRuntime::writeBlock(uint16_t length)
         return false;
     }
     while (_erased < _offset + padded) {
-        if (!ch32rv_flash_erase(CH32RV_FLASH_CODE_START + _erased, unit)) {
+        if (!ch32rv_flash_erase_unit(CH32RV_FLASH_CODE_START + _erased)) {
             setState(DFU_ERROR, ST_ERR_ERASE);
             log_e("DFU: erasing the flash failed at 0x%lx", (unsigned long)_erased);
             return false;
         }
-        _erased += unit;
+        _erased += CH32RV_FLASH_UNIT_SIZE;
     }
     memset(_block + length, 0xFF, padded - length);
-    if (!ch32rv_flash_write(CH32RV_FLASH_CODE_START + _offset, _block, padded)) {
-        setState(DFU_ERROR, ST_ERR_WRITE);
-        log_e("DFU: writing the flash failed at 0x%lx", (unsigned long)_offset);
-        return false;
+    for (uint32_t done = 0; done < padded; done += CH32RV_FLASH_WRITE_SIZE) {
+        /* _block is from malloc(): word-aligned */
+        if (!ch32rv_flash_program_page(CH32RV_FLASH_CODE_START + _offset + done, (const uint32_t *)(_block + done))) {
+            setState(DFU_ERROR, ST_ERR_WRITE);
+            log_e("DFU: writing the flash failed at 0x%lx", (unsigned long)(_offset + done));
+            return false;
+        }
     }
     _offset += padded;
     return true;

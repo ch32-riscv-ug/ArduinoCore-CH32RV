@@ -66,7 +66,7 @@ debug probe's Erase All) removes it.
   shipped: for a button on PD7 to enter the bootloader, upload a sketch built with Tools > Reset Pin set to GPIO.
 - Power lost while it writes leaves the BOOT area broken and no USB upload: upload this sketch again with a debug probe
   (or write an image directly with `ch32rv flash`).
-- It writes as [ch32_user_bootloader_flasher](https://github.com/monte-monte/ch32_user_bootloader_flasher) (MIT) does:
-  FLASH's BOOT_MODEKEYR unlocks the BOOT area, erased and written by the chip's page (64 bytes on CH32V003, 256 on
-  CH32V006).
+- The BOOT area is erased and written an erase unit at a time (64 bytes on CH32V003, 256 on CH32V006) by the core's
+  `ch32rv_flash_write_unit()`. Writing the BOOT area follows
+  [ch32_user_bootloader_flasher](https://github.com/monte-monte/ch32_user_bootloader_flasher) (MIT).
 - `images.h` is made from the bootloaders' images by `tools/generate/softusb_bootloader_images.py` (do not edit it).
