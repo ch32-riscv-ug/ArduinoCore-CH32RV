@@ -4,8 +4,9 @@
 
 WeAct CH32X035 Core Board の USB-C につないだ PD 充電器が出せる電圧（プロファイル）の一覧を、SH1106 の OLED に出します。
 3 つのタッチの端子でカーソルを動かし、選んだ電圧を充電器に頼みます。PPS（電圧を細かく決められるプロファイル）は、
-タッチで電圧を 0.1 V ずつ決めてから頼みます。OLED の描き方は [WeActCH32X035OledSH1106TinyGFX](../../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.ja.md)
-と同じです。
+タッチで電圧を 0.1 V ずつ決めてから頼みます。OLED のつなぎ方は [WeActCH32X035OledSH1106TinyGFX](../../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.ja.md)
+と同じです。画面は文字だけで、TinyGFX の `TinyGFXText` と `TinyGFXText16` でフレームバッファを使わずに描きます（TinyGFX の例
+OledText・OledText16）。
 
 ## 必要なものと配線
 
@@ -41,12 +42,13 @@ PC につないで書き込みます。手順は [WeActCH32X035OledSH1106TinyGFX
 ## 操作と期待する結果
 
 1. 起動すると、最初の一瞬 `DON'T TOUCH` と出ます。この間は端子に触れません（触れていないときの値を覚えます）。
-2. 充電器をつなぐと、いちばん上の行に今の契約（`5.00V 3.0A` など）が出て、その下に充電器のプロファイルが並びます。
-   行は「番号、種類（`FIX` は固定、`PPS` は可変）、電圧、電流」で、今の契約の行の右に `*` が付きます。
+2. 充電器をつなぐと、上に今の契約が大きな字で出て（`5.00V 3.0A` など。PPS の契約なら横に `PPS`）、その下に充電器の
+   プロファイルが 5 行ずつ並びます。行は「番号、種類（`FIX` は固定、`PPS` は可変）、電圧、電流」で、今の契約の行の右に
+   チェックの印が付きます。
 3. 「上」「下」でカーソル（反転した行）を動かし、「決定」で選びます。
    - `FIX` の行: その電圧を頼みます。下の行に `REQUESTING...`、続いて `ACCEPTED`（受け入れた）か `REFUSED`（断られた）が出ます。
      断られたときは、前の契約のままです。
-   - `PPS` の行: 下の行が `SET 5.00V` になります。「上」「下」で 0.1 V ずつ（触れたままにすると続けて）変え、「決定」で頼みます。
+   - `PPS` の行: 下の行が反転して `SET 5.00V` になります。「上」「下」で 0.1 V ずつ（触れたままにすると続けて）変え、「決定」で頼みます。
 4. PD を話さない USB-C の電源では `NO PD (TYPE-C ONLY)`、何もつながないと `CONNECT A PD CHARGER` と出ます。
 
 ## API と処理の流れ
@@ -58,6 +60,7 @@ PC につないで書き込みます。手順は [WeActCH32X035OledSH1106TinyGFX
 | `USBPD.profileCount()` / `profile(i)` | 充電器が広告したプロファイル。`kind`、`min_mv` / `max_mv`、`max_ma` を表示します。 |
 | `USBPD.requestProfile(i, mv)` | 選んだプロファイルを頼みます（PPS は電圧も渡す）。答えを待つので、最大約 1.5 秒戻りません。 |
 | `USBPD.voltage()` / `current()` / `contractProfile()` / `pps()` | 今の契約。測った値ではなく、充電器との約束です。 |
+| `TinyGFXText` / `TinyGFXText16` | プロファイルと下の行は 5x8 の字（25 文字×8 行）、契約は 7x14 の字（2 行分の高さ）。行ごとに全部を書いてから `clearToEndOfLine()` で残りを消すので、先に消さず、ちらつきません。カーソルの行は `setInverted(true)` で右端まで光らせます。 |
 | `touchRead(pin)` | タッチの数値。触れていないときの値の 1/8 を超えて上がったら触れたとします。 |
 
 画面は、何か変わったときと 1 秒ごとに描き直します（契約は充電器の側からも変わるため）。
