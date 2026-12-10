@@ -195,7 +195,7 @@ Adafruit_Something device(&bus);
 - **SoftI2CScanner** — 同じことを`SoftWire`で、選んだ2 padに対して行います。
 - **I2COledSH1106** — SH1106（128×64 の OLED）に、Wire だけで文字とカウンタを出します。
 - **I2COledSH1106U8g2** — 同じ表示を U8g2 のライブラリで（フォント・図形。U8g2 は同梱しません）。
-- **I2COledSH1106TinyGFX** — 同じ表示を TinyGFX のライブラリで（LGFX Font Tool で作ったフォントと図形。V003 にも入る。TinyGFX は同梱しません）。
+- **I2COledSH1106TinyGFX** — 同じ表示を TinyGFX のライブラリで（内蔵の文字のフォントと図形。V003 にも入る。TinyGFX は同梱しません）。
 
 ## サンプルの詳しい使い方
 

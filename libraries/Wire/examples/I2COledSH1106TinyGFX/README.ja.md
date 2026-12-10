@@ -2,8 +2,8 @@
 
 [English](README.md)
 
-SH1106（128×64 の OLED、I2C）に、[TinyGFX](https://github.com/tanakamasayuki/TinyGFX) のライブラリで文字・カウンタ・棒を描きます。
-フォントと図形が使え、RAM 2 KB の石にも入ります。同じ絵を U8g2 で描く版は [I2COledSH1106U8g2](../I2COledSH1106U8g2/README.ja.md)、
+SH1106（128×64 の OLED、I2C）に、[TinyGFX](https://github.com/tanakamasayuki/TinyGFX) のライブラリで、文字とカウンタを内蔵の文字の
+フォントで、棒を図形で描きます。RAM 2 KB の石にも入ります。U8g2 で描く版は [I2COledSH1106U8g2](../I2COledSH1106U8g2/README.ja.md)、
 表示のライブラリを使わない版は [I2COledSH1106](../I2COledSH1106/README.ja.md) です。
 
 ## 必要なものと配線
@@ -16,28 +16,33 @@ TinyGFX はコアに同梱していません。ライブラリマネージャで
 
 ## 操作と期待する結果
 
-`HELLO, SH1106!`、`CH32RV + TINYGFX`、`UPTIME <seconds> S` が出て、下の棒が 10 秒かけて満ちてはまた始まります（フォントの
-Silkscreen は、どの文字も大文字の形で描きます）。
+`Hello, SH1106!`、`CH32RV + TinyGFX`、`uptime` と大きな字の経過秒が出て、下の棒が 10 秒かけて満ちてはまた始まります。
 
 ## API と処理の流れ
 
 - **バスはスケッチのもの**: TinyGFX は `Wire.begin()` を呼びません。スケッチが `Wire.setPins()` と `Wire.begin()` で開いてから
-  `lcd.begin()` を呼びます。
-- **1 ページの帯で描く**: パネルに 128 バイト（1 ページ = 128 × 8 ドット）のバッファを渡し、`panel.render(lcd, scene)` が
-  ページごとに「消す → `scene()` で描く → 送る」をくり返します。`scene()` は画面全体の座標で描き、ページの外に描いた分は
-  捨てられます。V003（RAM 2 KB）で flash 約 7.9 KB・RAM 392 B です（U8g2 版は 13.2 KB・464 B）。
-- **フォント**: TinyGFX 自体はフォントを持ちません。`font_silkscreen8.h` は、Google Fonts の Silkscreen（SIL Open Font
-  License 1.1）を [LGFX Font Tool](https://github.com/tanakamasayuki/LGFXFontToolJs) で CellFont にしたものです。作り直すときの
-  コマンドはファイルの頭にあります（`npx lgfx-font-tool@3.0.0 build --google Silkscreen --em 8 ...`）。ファイルの頭のライセンスの
-  注記は、消さずに残してください。
-- **数を出す**: `TinyGFXPrint` は Print を継いでいるので、`lcd.print(seconds)` のように数をそのまま出せます。
+  `lcd.begin()` を呼び、`text.clear()` で画面全体を消します。
+- **文字と描画を 1 つの画面に:** 文字は TinyGFX の文字のクラス（例 OledText・OledText16）で書きます。`TinyGFXText`（5x8、
+  25 文字×8 行）と `TinyGFXText16`（7x14、1 行で 2 行分の高さ。`TINYGFX_TEXT16_FIRST` / `_LAST` で数字だけに絞る）です。
+  フォントは内蔵で、1 文字ずつパネルへ直接送ります。棒は普通の TinyGFX の描画（`drawRect`・`fillRect`）で、パネルのバッファを
+  通します。2 つはページ（8 ドットの行）で画面を分けます。文字は 0〜5 行目、棒は 6〜7 ページ（y 48〜63）です。`display()` は
+  描いたページだけを送るので、文字は残ります。文字と図形を同じページに置かないでください（そのページを送ると、中の文字が
+  消えます）。
+- **ちらつかない:** 経過秒は書いてから `clearToEndOfLine()` で行の残りを消します。先に消さないので、数が短くなっても前の字が
+  残りません。
+- **棒は 1 ページずつ**: パネルに 128 バイト（1 ページ = 128 × 8 ドット）のバッファを渡します。6 と 7 のページごとに、帯を
+  そのページに向け（`setBandPage()`）、消して、そのページに切り抜いて（`setClipRect()`）棒を描き、送ります。V003（RAM 2 KB）で
+  flash 約 7.4 KB・RAM 388 B です（U8g2 版は 13.2 KB・464 B）。
+- **数を出す**: 文字のクラスは Print を継いでいるので、`big.print(seconds)` のように数をそのまま出せます。
 
 ## 改造するときの注意
 
-- RAM に余裕がある石では、バッファを画面全体（`TinyGFXPanelSH1106_128x64::kBufferBytes`、1 KB）にすると、`render()` の代わりに
-  描いてから `panel.display()` で変わったページだけを送れます。
-- SSD1306 のモジュールは `TinyGFX/panels/SSD1306_128x64.h` と `TinyGFXPanelSSD1306_128x64` にします。
-- ほかのフォントは LGFX Font Tool で作れます（`--google <family> --em <px>` など）。大きいフォントほど flash を使います。
+- RAM に余裕がある石では、バッファを画面全体（`TinyGFXPanelSH1106_128x64::kBufferBytes`、1 KB）にすると帯は要りません。
+  描いてから `panel.display()` で変わったページだけを送れます（CH32RV の例
+  [WeActCH32X035OledSH1106TinyGFX](../../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.ja.md)）。
+- SSD1306 のモジュールは `TinyGFX/panels/SSD1306_128x64.h` と `TinyGFXPanelSSD1306_128x64` にします（`TINYGFX_PANEL` は自動で変わります）。
+- ほかのフォントや大きさの文字は、[LGFX Font Tool](https://github.com/tanakamasayuki/LGFXFontToolJs) で作ったフォントを TinyGFX の
+  普通の描画で使います（TinyGFX の docs/FONTS.ja.md）。大きいフォントほど flash を使います。
 - **WeAct CH32X035（F8U6）**で PC18 / PC19 を使うときは、コメントの端子に切り替えて `USE_DEBUG_PADS` を 1 にします（USB の
   デバイスを動かすので、次の書き込みも USB でできます）。
 

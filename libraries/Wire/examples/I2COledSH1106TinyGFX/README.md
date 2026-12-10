@@ -2,8 +2,8 @@
 
 [日本語](README.ja.md)
 
-Draws text, a counter and a bar on an SH1106 (128x64 OLED, I2C) with the [TinyGFX](https://github.com/tanakamasayuki/TinyGFX)
-library: a font and shapes, small enough for a 2 KB part. The same picture with U8g2 is
+Draws text and a counter (TinyGFX's built-in text fonts) and a bar (shapes) on an SH1106 (128x64 OLED, I2C) with the
+[TinyGFX](https://github.com/tanakamasayuki/TinyGFX) library, small enough for a 2 KB part. The U8g2 version is
 [I2COledSH1106U8g2](../I2COledSH1106U8g2/README.md); without a display library, [I2COledSH1106](../I2COledSH1106/README.md).
 
 ## What you need and wiring
@@ -16,29 +16,34 @@ version it uses (0.4.0), so a profile build installs that one.
 
 ## Operation and expected result
 
-`HELLO, SH1106!`, `CH32RV + TINYGFX` and `UPTIME <seconds> S` show, and the bar at the bottom fills in 10 seconds and
-starts again (the Silkscreen font draws every letter as a capital).
+`Hello, SH1106!`, `CH32RV + TinyGFX`, `uptime` and the seconds in big digits show, and the bar at the bottom fills in 10
+seconds and starts again.
 
 ## API and flow
 
 - **The bus is the sketch's**: TinyGFX never calls `Wire.begin()`. The sketch opens it with `Wire.setPins()` and
-  `Wire.begin()`, then calls `lcd.begin()`.
-- **Drawn a page at a time**: the panel gets a 128-byte buffer (one page = 128 x 8 pixels), and
-  `panel.render(lcd, scene)` clears, draws with `scene()` and sends, page by page. `scene()` draws in screen coordinates;
-  what falls outside the page is dropped. On V003 (2 KB of RAM): about 7.9 KB of flash and 392 B of RAM (U8g2's version:
-  13.2 KB and 464 B).
-- **The font**: TinyGFX has no fonts of its own. `font_silkscreen8.h` is Google Fonts' Silkscreen (SIL Open Font
-  License 1.1) made into a CellFont with the [LGFX Font Tool](https://github.com/tanakamasayuki/LGFXFontToolJs); the
-  command that rebuilds it is at the top of the file (`npx lgfx-font-tool@3.0.0 build --google Silkscreen --em 8 ...`).
-  Keep the license notice at the top of the file.
-- **Numbers**: `TinyGFXPrint` is a Print, so `lcd.print(seconds)` prints a number as it is.
+  `Wire.begin()`, then calls `lcd.begin()`; `text.clear()` then clears the whole screen.
+- **Text and drawing on one screen:** the text goes through TinyGFX's text classes (its examples OledText and
+  OledText16): `TinyGFXText` (5x8, 25 characters x 8 rows) and `TinyGFXText16` (7x14, a line two rows high, cut to the
+  digits with `TINYGFX_TEXT16_FIRST` / `_LAST`). Their fonts are built in and each character goes straight to the panel.
+  The bar is ordinary TinyGFX drawing (`drawRect`, `fillRect`) through the panel's buffer. The two split the screen by
+  page (8-pixel row): text on rows 0-5, the bar on pages 6-7 (y 48-63). `display()` sends only the pages drawing touched,
+  so the text stays. Text and shapes must not share a page: sending the page would wipe the text in it.
+- **No flicker:** the seconds are printed, then `clearToEndOfLine()` clears the rest of the line. Nothing is cleared first,
+  and a shorter number leaves nothing behind.
+- **The bar a page at a time**: the panel gets a 128-byte buffer (one page = 128 x 8 pixels). For pages 6 and 7 the
+  sketch points the band at the page (`setBandPage()`), clears it, draws the bar clipped to it (`setClipRect()`) and sends
+  it. On V003 (2 KB of RAM): about 7.4 KB of flash and 388 B of RAM (U8g2's version: 13.2 KB and 464 B).
+- **Numbers**: the text classes are a Print, so `big.print(seconds)` prints a number as it is.
 
 ## When you change it
 
-- With RAM to spare, a whole-screen buffer (`TinyGFXPanelSH1106_128x64::kBufferBytes`, 1 KB) lets you draw and then send
-  only the pages that changed with `panel.display()`, instead of `render()`.
-- For an SSD1306 module use `TinyGFX/panels/SSD1306_128x64.h` and `TinyGFXPanelSSD1306_128x64`.
-- Other fonts come from the LGFX Font Tool the same way (`--google <family> --em <px>`, ...); a larger font takes more
+- With RAM to spare, a whole-screen buffer (`TinyGFXPanelSH1106_128x64::kBufferBytes`, 1 KB) needs no band: draw, then
+  `panel.display()` sends only the pages that changed (CH32RV's example
+  [WeActCH32X035OledSH1106TinyGFX](../../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.md)).
+- For an SSD1306 module use `TinyGFX/panels/SSD1306_128x64.h` and `TinyGFXPanelSSD1306_128x64` (`TINYGFX_PANEL` follows).
+- Other fonts or sizes of text: TinyGFX's ordinary drawing with a font made by the
+  [LGFX Font Tool](https://github.com/tanakamasayuki/LGFXFontToolJs) (TinyGFX's docs/FONTS.md); a larger font takes more
   flash.
 - **WeAct CH32X035 (F8U6)** on PC18 / PC19: switch to the commented pins and set `USE_DEBUG_PADS` to 1 (a USB device is
   kept up, so the next upload goes over USB).

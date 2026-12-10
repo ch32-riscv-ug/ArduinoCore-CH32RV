@@ -3,7 +3,8 @@
 [日本語](README.ja.md)
 
 An SH1106 (128x64 OLED, I2C) on the WeAct CH32X035 Core Board's PC18 (SDA) / PC19 (SCL), drawn with the
-[TinyGFX](https://github.com/tanakamasayuki/TinyGFX) library: text, a counter and a bar. The U8g2 version is
+[TinyGFX](https://github.com/tanakamasayuki/TinyGFX) library: text and a counter with its built-in text fonts, and a bar
+drawn as shapes. The U8g2 version is
 [WeActCH32X035OledSH1106](../../WeActCH32X035/WeActCH32X035OledSH1106/README.md).
 
 ## What you need and wiring
@@ -33,23 +34,31 @@ ordinary pads with `CH32RV.releaseDebugPins()`, so no WCH-Link or OEP probe can 
   can upload while this sketch runs.
 - **After a sketch that does not drive the USB:** the next upload takes the first-time steps again (the DOWNLOAD key).
   To keep uploading automatically, have the sketch keep a `CH32RVUsbDevice` USB device up (`SerialUSB.begin()` or the like).
-- **What you should see:** `HELLO, SH1106!`, `WEACT CH32X035` and `UPTIME <seconds> S`, and the bar at the bottom growing over
-  10 seconds and starting again (the Silkscreen font draws every letter as a capital).
+- **What you should see:** `Hello, SH1106!`, `WeAct CH32X035`, `uptime` and the seconds in big digits, and the bar at the
+  bottom growing over 10 seconds and starting again.
 
 ## API and flow
 
-- **A whole-screen buffer:** this chip has 20 KB of RAM, so the whole screen (1 KB) lives in `framebuffer`. `setup()` draws
-  the fixed text and the frame and sends them; `loop()` draws again only what changes (the seconds and the bar) and calls
-  `panel.display()`, which sends only the pages that changed. The one-page band for 2 KB parts is in Wire's example
+- **Text and drawing on one screen:** the text goes through TinyGFX's text classes (its examples OledText and
+  OledText16): `TinyGFXText` (5x8, 25 characters x 8 rows) and `TinyGFXText16` (7x14, a line two rows high, cut to the
+  digits with `TINYGFX_TEXT16_FIRST` / `_LAST`). Their fonts are built in and each character goes straight to the panel.
+  The bar is ordinary TinyGFX drawing (`drawRect`, `fillRect`) through the panel's buffer. The two split the screen by
+  page (8-pixel row): text on rows 0-5, the bar on pages 6-7 (y 48-63). `display()` sends only the pages drawing touched,
+  so the text stays. Text and shapes must not share a page: sending the page would wipe the text in it.
+- **No flicker:** the seconds are printed, then `clearToEndOfLine()` clears the rest of the line. Nothing is cleared first,
+  and a shorter number leaves nothing behind.
+- **A whole-screen buffer for the drawing:** this chip has 20 KB of RAM, so the whole screen (1 KB) lives in
+  `framebuffer`. `setup()` draws the bar's frame and calls `display()` once: the whole buffer goes out, which also clears
+  the screen. After that the text is printed, and `loop()` redraws only the bar's inside, so `display()` sends pages 6-7
+  only. The one-page band for 2 KB parts is in Wire's example
   [I2COledSH1106TinyGFX](../../../../../Wire/examples/I2COledSH1106TinyGFX/README.md).
-- **The font:** TinyGFX has no fonts of its own. `font_silkscreen8.h` is Google Fonts' Silkscreen (SIL Open Font License
-  1.1) made into a CellFont with the [LGFX Font Tool](https://github.com/tanakamasayuki/LGFXFontToolJs); the command that
-  rebuilds it is at the top of the file. Keep the license notice there.
 
 ## When you change it
 
 - Keep `SerialUSB.begin()`. Giving the debug pads away with no USB device up leaves no way to upload but the DOWNLOAD key.
-- For an SSD1306 module use `TinyGFX/panels/SSD1306_128x64.h` and `TinyGFXPanelSSD1306_128x64`.
+- For an SSD1306 module use `TinyGFX/panels/SSD1306_128x64.h` and `TinyGFXPanelSSD1306_128x64` (`TINYGFX_PANEL` follows).
+- Other fonts or sizes of text: TinyGFX's ordinary drawing with a font made by the
+  [LGFX Font Tool](https://github.com/tanakamasayuki/LGFXFontToolJs) (TinyGFX's docs/FONTS.md).
 
 ## Related
 

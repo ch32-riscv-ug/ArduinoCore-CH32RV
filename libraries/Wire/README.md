@@ -262,7 +262,7 @@ compile.
 - **SoftI2CScanner** - the same with `SoftWire`, on two pads you choose.
 - **I2COledSH1106** - text and a counter on an SH1106 128x64 OLED, with Wire alone.
 - **I2COledSH1106U8g2** - the same display with the U8g2 library (fonts, drawing; U8g2 is not bundled).
-- **I2COledSH1106TinyGFX** - the same display with the TinyGFX library (a font made with the LGFX Font Tool, shapes; small enough for V003; TinyGFX is not bundled).
+- **I2COledSH1106TinyGFX** - the same display with the TinyGFX library (built-in text fonts and shapes; small enough for V003; TinyGFX is not bundled).
 
 ## Detailed example guides
 
