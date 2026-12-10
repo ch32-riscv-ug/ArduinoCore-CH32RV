@@ -100,13 +100,42 @@ static inline void ch32rv_systick_compare(uint32_t lo, uint32_t hi)
  * or anything uses a pin: crt0 calls it once, when the build sets
  * -DCH32RV_BOOT_HOLD_MS=<ms>. For an image under test that may stop a debugger
  * from attaching (a clock the probe cannot follow, the debug pins taken):
- * NRST plus this long gives connect-under-reset time to halt it. Counted on
- * the reset clock, which is HSI or slower, at four or more cycles a turn - so
- * at least the time asked for, longer where reset divides HSI. */
+ * NRST plus this long gives connect-under-reset time to halt it. Counted with
+ * SysTick on the reset clock: HSI divided by the AHB prescaler as reset left it
+ * (/3 on V00x, /6 on X035, /1 on the STM32F1-shaped families, read with the
+ * chip held in reset). A busy loop counted in turns took 5-25 times as long:
+ * it assumed HSI at four cycles a turn, and ran at 8 MHz on V00x / X035 at 7-15
+ * cycles a turn. SysTick is put back as reset left it for SystemInit(). */
 void ch32rv_boot_hold(void)
 {
-    for (volatile uint32_t n = (uint32_t)CH32RV_BOOT_HOLD_MS * (CH32RV_HSI_HZ / 4000u); n; n--) {
+    const uint32_t hpre = (CH32RV_RCC_CFGR0 & CH32RV_RCC_CFGR0_HPRE_MASK) >> 4;
+#if CH32RV_HPRE_LINEAR
+    const uint32_t div = hpre <= 0xAu ? hpre + 1u : 1u << (hpre - 7u);
+#else
+    const uint32_t div = hpre < 8u ? 1u : hpre <= 0xBu ? 1u << (hpre - 7u) : 1u << (hpre - 6u);
+#endif
+#if CH32RV_SYSTICK_V103
+    const uint32_t per_ms = CH32RV_HSI_HZ / div / 8000u; /* its source is fixed at HCLK / 8 */
+#else
+    const uint32_t per_ms = CH32RV_HSI_HZ / div / 1000u;
+#endif
+    const uint32_t ticks = (uint32_t)CH32RV_BOOT_HOLD_MS * per_ms;
+    CH32RV_SYSTICK_CTLR = 0u;
+#if CH32RV_SYSTICK_V103
+    CH32RV_SYSTICK_WRITE8(0x04u, 0u);
+    CH32RV_SYSTICK_CTLR = CH32RV_SYSTICK_CTLR_STE;
+#else
+    CH32RV_SYSTICK_CNT = 0u;
+    CH32RV_SYSTICK_CTLR = CH32RV_SYSTICK_CTLR_STE | CH32RV_SYSTICK_CTLR_STCLK;
+#endif
+    while (CH32RV_SYSTICK_CNT < ticks) {
     }
+    CH32RV_SYSTICK_CTLR = 0u;
+#if CH32RV_SYSTICK_V103
+    CH32RV_SYSTICK_WRITE8(0x04u, 0u);
+#else
+    CH32RV_SYSTICK_CNT = 0u;
+#endif
 }
 #endif
 
