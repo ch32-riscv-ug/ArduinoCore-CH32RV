@@ -1301,11 +1301,10 @@ docs/toolchain.ja.md。
   読める（V103 だけリセットまで古い値）。OBR にはリセットで入る。全部 0xFF に戻し、保護なし。
 - M030 のオプションバイトは 0x1FFFF300（EVT の OB_BASE）にあり、16 バイトの高速ページで書く。コアは 0x1FFFF800 を読み書きして
   いて、Reset Pin のメニューと ch32rv_option_user_set() が効いていなかった。直した（12-10、実機で USER の 1 ビットを変えて戻した）。
-- [ ] H417 でオプションバイトを書くと、RDPR だけ 0xE339 のまま残り、読み出し保護が掛かった（ほかの 7 つは書けた。手順は
-  KEYR・OBKEYR の解錠 → OPTER → OPTPG → 8 halfword を 1 つずつ fence と BSY 待ち）。コアの rewrite() も同じ手順なので、H41x の
-  Watchdog Auto Start のメニューで同じことが起きうる。`target protect off` と option set で戻したが、その後 flash の書き込みが
-  run timeout で通らない（[ch32rv] が調査中）。EVT との違いは OBKEYR だけで解錠する・OPTPG の後に fence が無い・最後に LOCK
-  しない。どれが効くかを実験して、コアを直す。
+- H417 でオプションバイトを書くと、RDPR だけ 0xE339 のまま残り、読み出し保護が掛かった（ほかの 7 つは書けた）。原因は OPTPG を
+  立てた直後に fence が無いこと（V5F が RDPR への書き込みを CTLR への書き込みより先に出す）。6-1 で fence なしは再現し、fence
+  ありは DATA の書き込み 7 回と、コアの ch32rv_option_user_set() で USER のビット 6 を 2 往復、すべて保護なしで通った。コアに
+  入れた（12-10）。空の flash の H417 に OEP で書けなかったのは、走っているコア 1 のせいで、ch32rv 76f0f3a で直った（未リリース）。
 - [ ] CH32RV_BOOT_HOLD_MS=1000 の待ちが 1 秒よりずっと長い（V003 で 5 秒超、X035 で 20〜25 秒）。SystemInit の前のクロックが
   CH32RV_HSI_HZ の見込みより遅い。待ちの数え方を直す。
 

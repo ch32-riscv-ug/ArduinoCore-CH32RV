@@ -133,6 +133,10 @@ static void rewrite(uint32_t value, uint32_t mask)
     FLASH_CTLR |= CR_FLOCK | CR_LOCK;
 #else
     FLASH_CTLR |= CR_OPTPG;
+    /* OPTPG set before the first halfword goes out: without this the V5F
+     * (H41x) lets the store to RDPR pass the one to CTLR, RDPR is left erased
+     * and the chip comes up read-protected (the rest are written) */
+    __asm__ volatile("fence rw, rw" ::: "memory");
     for (int i = 0; i < 8; i++) {
         ob[i] = v[i];
         /* the store out before the busy flag is read: the V5F (H41x) may hold
