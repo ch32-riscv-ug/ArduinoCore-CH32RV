@@ -1,13 +1,31 @@
-// en: Print build, memory and optional chip-signature information.
-// ja: ビルド対象・メモリ・利用可能なチップ固有情報を表示する。
+// en: Print build, memory and chip information: what the chip really has, what the build links, what is in use.
+// ja: ビルド対象・メモリ・チップの情報を表示する。石が実際に持つ量、ビルドがリンクした量、使っている量。
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
 
 #include <CH32RV.h>
 
+static void row(const char *name, uint32_t bytes)
+{
+    Serial.print(name);
+    Serial.print(bytes);
+    Serial.println(" B");
+}
+
+static void printHeap()
+{
+    // en: Free heap can be split into pieces; the largest block is what one malloc() can still get.
+    // ja: 空きヒープは分かれていることがある。一度の malloc() で取れるのは最大の塊まで。
+    row("Free heap:            ", CH32RV.getFreeHeap());
+    row("Largest heap block:   ", CH32RV.getMaxAllocHeap());
+    row("Free stack (now):     ", CH32RV.getFreeStack());
+}
+
 void setup()
 {
     Serial.begin(115200, SERIAL_8N1, RX, TX);
+    while (!Serial) {
+    }
     Serial.print("Series: ");
     Serial.println(CH32RV.getChipModel());
     Serial.print("CPU MHz: ");
@@ -18,38 +36,34 @@ void setup()
     Serial.println(CH32RV.getClockSource() == CH32RVClockSource::Hse ? "HSE (crystal)" : "HSI (internal)");
     Serial.print("Reset: ");
     Serial.println(CH32RV.getResetReasonName());
-    Serial.print("Sketch bytes: ");
-    Serial.println(CH32RV.getSketchSize());
-    // en: This is unused linked Flash, not an area reserved for persistent settings.
-    // ja: リンク対象Flashの未使用量。設定保存用に予約された領域ではない。
-    Serial.print("Unused sketch Flash bytes: ");
-    Serial.println(CH32RV.getFreeSketchSpace());
-    Serial.print("Heap bytes: ");
-    Serial.println(CH32RV.getHeapSize());
-    Serial.print("Free heap bytes: ");
-    Serial.println(CH32RV.getFreeHeap());
 
-    // en: These members exist where the chip has an electronic signature (CH32RV_HAS_UNIQUE_ID).
-    // ja: 電子署名を持つチップの場合だけ、対応するメンバーがある（CH32RV_HAS_UNIQUE_ID）。
+    // en: Flash: the chip's own size is measured on the chip; the sketch can use the part the build links.
+    // ja: Flash: 石の大きさは実機で測る。スケッチが使えるのはビルドがリンクした部分。
+    row("Flash on the chip:    ", CH32RV.getFlashChipSize());
+    row("Sketch:               ", CH32RV.getSketchSize());
+    row("Unused linked flash:  ", CH32RV.getFreeSketchSpace());
+
+    // en: RAM: measured on the chip, and what the build links (the Part Number or the RAM Split menu).
+    // ja: RAM: 実機で測った大きさと、ビルドがリンクした大きさ（Part Number や RAM Split のメニュー）。
+    row("RAM on the chip:      ", CH32RV.getRamChipSize());
+    row("RAM linked:           ", CH32RV.getRamSize());
+    row("Heap:                 ", CH32RV.getHeapSize());
+    row("Stack reserved:       ", CH32RV.getStackSize());
+    printHeap();
+
 #ifdef CH32RV_HAS_UNIQUE_ID
-    Serial.print("Silicon Flash bytes: ");
-    Serial.println(CH32RV.getFlashChipSize());
     const uint64_t uid = CH32RV.getUniqueId();
     Serial.print("UID high/low (hex): ");
     Serial.print((uint32_t)(uid >> 32), HEX);
     Serial.print('/');
     Serial.println((uint32_t)uid, HEX);
-#else
-    Serial.println("Electronic signature unavailable");
 #endif
-    Serial.println("Send i to print free heap again");
+    Serial.println("Send i to print the heap and stack again");
 }
 
 void loop()
 {
     if (Serial.available() && Serial.read() == 'i') {
-        // en: Free space can be fragmented; this is not the largest allocatable block.
-        // ja: 空き領域は分断されている場合があり、この大きさを一度に確保できるとは限らない。
-        Serial.println(CH32RV.getFreeHeap());
+        printHeap();
     }
 }

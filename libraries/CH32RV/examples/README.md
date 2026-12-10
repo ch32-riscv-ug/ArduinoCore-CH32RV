@@ -85,7 +85,7 @@ Blink needs the actual board LED assigned to `LED_BUILTIN`. Use a product-board 
 |---|---|
 | [LowVoltageDetect](06.System/LowVoltageDetect/README.md) | Warn when the supply falls below a threshold (the PVD's EXTI line), and raise the line from software. |
 | [Crc32](06.System/Crc32/README.md) | Check data with `CH32RV.crc32()`, in one call or in pieces. |
-| [SystemInfo](06.System/SystemInfo/README.md) | Print the build target, memory information and optional chip identity. |
+| [SystemInfo](06.System/SystemInfo/README.md) | Print the build target and the memory: what the chip has, what the build links, what is in use. |
 | [ResetReason](06.System/ResetReason/README.md) | Compare the current reset reason with a command-triggered software reset. |
 | [WatchdogRecovery](06.System/WatchdogRecovery/README.md) | Start the watchdog on command and observe a reset after feeding stops. |
 | [WindowWatchdog](06.System/WindowWatchdog/README.md) | Start the window watchdog on command and see it reset on a late and on an early feed. |

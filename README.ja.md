@@ -142,6 +142,7 @@ Board Manager の配布物は allowlist 方式で作られます。正確な対�
 - [デバッガ](docs/debugger.ja.md)
 - [ログ出力（log_e 〜 log_v）](docs/logging.ja.md)
 - [スケッチを小さくする](docs/small-sketch.ja.md)（メニュー・出力の経路・書き方。測った大きさつき）
+- [メモリと容量](docs/memory.ja.md)（石が持つ量・リンクした量・ヒープとスタック）
 - [フラッシュ使用量の調べ方](docs/flash-size.ja.md)
 - [設計判断](docs/adr/README.ja.md)
 

@@ -89,7 +89,7 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 |---|---|
 | [LowVoltageDetect](06.System/LowVoltageDetect/README.ja.md) | 電源が閾値を下回ったら知らせ（PVDのEXTIの線）、線をソフトウェアから起こしてもみます。 |
 | [Crc32](06.System/Crc32/README.ja.md) | `CH32RV.crc32()` でデータを検査します（1 回でも分けても）。 |
-| [SystemInfo](06.System/SystemInfo/README.ja.md) | ビルド対象・メモリ・利用可能なチップ固有情報を表示します。 |
+| [SystemInfo](06.System/SystemInfo/README.ja.md) | ビルド対象と、メモリ（石が持つ量・リンクした量・使っている量）を表示します。 |
 | [ResetReason](06.System/ResetReason/README.ja.md) | リセット理由と、操作によるソフトウェア再起動を比較します。 |
 | [WatchdogRecovery](06.System/WatchdogRecovery/README.ja.md) | 操作でwatchdogを開始し、給餌停止による再起動を確認します。 |
 | [WindowWatchdog](06.System/WindowWatchdog/README.ja.md) | 操作で窓ウォッチドッグを開始し、遅い餌と早い餌でのリセットを確認します。 |

@@ -149,6 +149,7 @@ Board Manager archives use an allowlist. `PLATFORM_ENTRIES` in
 - [Debugger setup](docs/debugger.ja.md) (Japanese)
 - [Log output (log_e .. log_v)](docs/logging.ja.md) (Japanese)
 - [Making a sketch small](docs/small-sketch.ja.md) (Japanese): menu settings, output paths and coding, with measured sizes
+- [Memory and sizes](docs/memory.ja.md) (Japanese; what the chip has, what the build links, the heap and the stack)
 - [Flash-size analysis](docs/flash-size.ja.md) (Japanese)
 - [Architecture decisions](docs/adr/README.ja.md) (Japanese)
 

@@ -1333,7 +1333,13 @@ docs/toolchain.ja.md。
   通り malloc(max+1) が失敗。V307 を 32K でリンクして（RAM Split の書き換えを外して）石の 64K を測れた。費用は呼んだときだけ
   （getRamChipSize 約 210 B、H41x 8 B、getMaxAllocHeap 約 190 B、getRamSize 12 B、getFreeStack 20 B）。
   注意: RAM Split のメニューを付けたスケッチは起動時に option bytes を書き換える。試しで別の Split を書いたら既定に戻す。
-- 残り: ヒープの最小の空き（malloc を見張る費用がかかる）、option bytes の Split の今の設定、文書「メモリと容量」と例。
+- 文書 docs/memory.ja.md と例 SystemInfo（すべての大きさを表示）を足した。
+- ヒープの最小の空き（ESP の getMinFreeHeap）の試作（scratchpad の minheap-proto.patch）: 確保する関数を常に --wrap し、
+  getter を呼んだときだけ確保のたびに空きを数える。V003・V307 で、最小の空きが途中のいちばん少ない値と一致した。
+  呼ばなくても 0 B にはできない: lld はリンカースクリプトの PROVIDE / DEFINED からはアーカイブを引かず、`__wrap_malloc` を
+  定義するファイルは --wrap の参照で必ず引かれる。weak のフックの形で、malloc を使うスケッチが呼ばなくても +56 B（V003）・
+  +60 B（V307）、呼ぶとさらに +84 B。判断待ち（推奨は入れない）。
+- option bytes の Split の今の設定を返す getter は、getRamChipSize() が今の分け方の RAM を実測するので要らない（推奨）。
 
 ## examples
 

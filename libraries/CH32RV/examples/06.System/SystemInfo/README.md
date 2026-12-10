@@ -2,19 +2,20 @@
 
 [日本語](README.ja.md)
 
-Print the build's target series, CPU frequency, clock source, reset reason, sketch size and heap information. This example needs only the UART connection.
+Print the build's target series, CPU frequency, clock source and reset reason, then the memory three ways: what the chip really has, what the build links, and what is in use. This example needs only the UART connection.
 
 ## Operation and API
 
-Reset the board with the terminal open to see the report. Send `i` to read the free heap again. The sketch does not allocate memory to demonstrate exhaustion.
+Reset the board with the terminal open to see the report. Send `i` to read the heap and the stack again. The sketch does not allocate memory to demonstrate exhaustion.
 
 - `getChipModel()` identifies the series the binary was built for; it is not a board or package detector.
 - `getClockSource()` says HSE only when the Clock Source menu chose the crystal (`clocksrc=crystal`; the default on V208) and it started at boot. A crystal that does not start leaves the same CPU Clock running on HSI, so a board without one prints HSI either way.
-- `getSketchSize()` and `getFreeSketchSpace()` describe the linked program and its selected Flash region. Free space is not a persistent-storage allocation.
-- `getHeapSize()` and `getFreeHeap()` report bytes. Fragmentation can prevent a single allocation as large as the free total.
-- When `CH32RV_HAS_UNIQUE_ID` is defined (every series today), the sketch also calls `getFlashChipSize()` and `getUniqueId()`. Otherwise it reports that the signature is unavailable. The UID is displayed as high/low hexadecimal halves without zero padding; it is neither a MAC address nor a secret.
+- `getFlashChipSize()` and `getRamChipSize()` are measured on the chip the first time they are called, not looked up from the Part Number. A chip with more than the build links (a Part Number with less, or the ANY entry) shows its own size here.
+- `getSketchSize()` and `getFreeSketchSpace()` describe the linked program and its selected Flash region; `getRamSize()` is the RAM the build links. Free space is not a persistent-storage allocation.
+- `getFreeHeap()` is all the free heap; `getMaxAllocHeap()` is the largest block one `malloc()` can get now, smaller when the free heap is split into pieces. `getFreeStack()` is the stack left below where the sketch is running.
+- When `CH32RV_HAS_UNIQUE_ID` is defined (every series today), the sketch prints `getUniqueId()` as high/low hexadecimal halves without zero padding; it is neither a MAC address nor a secret.
 
-If the signature's Flash size differs from the linked capacity, check the selected Part Number. Runtime values belong to this build and chip; do not treat the sample output as a specification for another board.
+Runtime values belong to this build and chip; do not treat the sample output as a specification for another board. [Memory and sizes](../../../../../docs/memory.ja.md) (Japanese) explains each value.
 
 ## Before running
 
