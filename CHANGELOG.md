@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) ch32rv 0.59.0: uploading to a CH32H41x through an OEP probe works when its flash is empty (after Remove Read Protection or Erase All Flash): the second core (V5F) ran the erased flash and the write timed out (run: timeout 0x04); it is now halted for the write.
+- (JA) ch32rv 0.59.0: OEP プローブで CH32H41x に書くとき、flash が空でも書ける（Remove Read Protection や Erase All Flash の後）。前は 2 つ目のコア（V5F）が消えた flash を走っていて、書き込みがタイムアウトしていた（run: timeout 0x04）。書く間はそのコアを止める。
 - (EN) The TinyGFX examples move to TinyGFX 1.0.0. I2COledSH1106TinyGFX draws its bar with the new `panel.render(lcd, draw, 6, 2)` (pages 6-7 only, one-page buffer, the bar in a lambda) instead of its own loop over the pages: the same 7,172 B / 388 B on V003.
 - (JA) TinyGFX の例を TinyGFX 1.0.0 にした。I2COledSH1106TinyGFX の棒は、ページを回す自前のくり返しをやめ、新しい `panel.render(lcd, draw, 6, 2)`（6〜7 ページだけ、1 ページのバッファ、棒はラムダで）で描く。V003 で 7,172 B / 388 B と変わらない。
 - (EN) `-DCH32RV_BOOT_HOLD_MS=<ms>` now waits about the time asked for (about 1 s for 1000 on the 12 series checked). It was counted in loop turns at the internal oscillator's speed, but reset leaves HCLK divided (8 MHz on V00x and X035) and a turn takes more cycles, so 1000 waited over 5 s on V003 and 20-25 s on X035. It now counts SysTick on the reset clock.
