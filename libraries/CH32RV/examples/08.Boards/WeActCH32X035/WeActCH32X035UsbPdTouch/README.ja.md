@@ -1,0 +1,79 @@
+# WeActCH32X035UsbPdTouch
+
+[English](README.md)
+
+WeAct CH32X035 Core Board の USB-C につないだ PD 充電器が出せる電圧（プロファイル）の一覧を、SH1106 の OLED に出します。
+3 つのタッチの端子でカーソルを動かし、選んだ電圧を充電器に頼みます。PPS（電圧を細かく決められるプロファイル）は、
+タッチで電圧を 0.1 V ずつ決めてから頼みます。OLED の描き方は [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.ja.md)
+と同じです。
+
+## 必要なものと配線
+
+- WeAct CH32X035 Core Board（CH32X035F8U6）
+- USB PD の充電器（PPS を試すなら PPS 対応のもの）と USB-C のケーブル
+- SH1106 の OLED（128×64、I2C）
+- タッチの端子にする線か銅箔を 3 本（指で触れる所）
+
+| つなぐもの | WeAct CH32X035 |
+|---|---|
+| OLED の VCC / GND | 3.3 V / GND |
+| OLED の SDA / SCL | PC18 / PC19 |
+| タッチ「上」 | PA0（A0） |
+| タッチ「下」 | PA1（A1） |
+| タッチ「決定」 | PA4（A4） |
+
+タッチの端子は、アナログの端子ならどれでも使えます（スケッチの `TOUCH_UP`・`TOUCH_DOWN`・`TOUCH_OK`）。線の先をむき出しにせず、
+テープや薄い板の上から触れても反応します。
+
+**電圧に注意:** 頼んだ電圧は USB-C の VBUS にそのまま出ます（20 V までありえます）。基板は VBUS から電源を取るので、基板の
+電源の入力がその電圧に耐えるかを、基板の回路図（WeActStudio.CH32X035CoreBoard の `WeAct-CH32X035_CoreBoard_V10`）で確かめて
+ください。VBUS にほかの部品をつなぐときも同じです。
+
+TinyGFX はライブラリマネージャで入れます（この例の版は 0.4.0。sketch.yaml のプロファイルでビルドすると自動で入ります）。
+
+## 書き込み
+
+PC につないで書き込みます。手順は [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.ja.md) と同じです（最初の
+1 回は DOWNLOAD キー、2 回目からは基板の USB で）。デバッグの端子を OLED に使うので、このスケッチの動いている間はプローブ
+からは書けません。書き終わったら、USB-C を PC から PD の充電器につなぎ替えます。
+
+## 操作と期待する結果
+
+1. 起動すると、最初の一瞬 `DON'T TOUCH` と出ます。この間は端子に触れません（触れていないときの値を覚えます）。
+2. 充電器をつなぐと、いちばん上の行に今の契約（`5.00V 3.0A` など）が出て、その下に充電器のプロファイルが並びます。
+   行は「番号、種類（`FIX` は固定、`PPS` は可変）、電圧、電流」で、今の契約の行の右に `*` が付きます。
+3. 「上」「下」でカーソル（反転した行）を動かし、「決定」で選びます。
+   - `FIX` の行: その電圧を頼みます。下の行に `REQUESTING...`、続いて `ACCEPTED`（受け入れた）か `REFUSED`（断られた）が出ます。
+     断られたときは、前の契約のままです。
+   - `PPS` の行: 下の行が `SET 5.00V` になります。「上」「下」で 0.1 V ずつ（触れたままにすると続けて）変え、「決定」で頼みます。
+4. PD を話さない USB-C の電源では `NO PD (TYPE-C ONLY)`、何もつながないと `CONNECT A PD CHARGER` と出ます。
+
+## API と処理の流れ
+
+| API | この例での使い方 |
+|---|---|
+| `USBPD.begin()` | PD のドライバを裏で動かし始めます。接続の検出、仕様のタイマー、PPS の維持は `delay()` と `loop()` の戻りで進むので、`maintain()` は呼びません。 |
+| `USBPD.ready()` / `connected()` | 契約ができたか、PD を話さない電源か、何もないかを分けます。 |
+| `USBPD.profileCount()` / `profile(i)` | 充電器が広告したプロファイル。`kind`、`min_mv` / `max_mv`、`max_ma` を表示します。 |
+| `USBPD.requestProfile(i, mv)` | 選んだプロファイルを頼みます（PPS は電圧も渡す）。答えを待つので、最大約 1.5 秒戻りません。 |
+| `USBPD.voltage()` / `current()` / `contractProfile()` / `pps()` | 今の契約。測った値ではなく、充電器との約束です。 |
+| `touchRead(pin)` | タッチの数値。触れていないときの値の 1/8 を超えて上がったら触れたとします。 |
+
+画面は、何か変わったときと 1 秒ごとに描き直します（契約は充電器の側からも変わるため）。
+
+## 改造するときの注意
+
+- 軽く触れて反応しないときは `THRESHOLD_DIVISOR` を上げ、触れていないのに動くときは下げます。端子の線を長くすると、
+  起動時の値も変わります（起動のたびに覚え直します）。
+- PPS の 1 歩は `PPS_STEP_MV` です（充電器の刻みは 20 mV）。
+- 電流は指定していません（`requestProfile()` の 3 つ目を 0 にすると、プロファイルの最大）。負荷に合わせて小さく頼むときは
+  3 つ目に mA を渡します。
+- `SerialUSB.begin()` を消さないでください。USB のデバイスを動かさずにデバッグの端子を手放すと、次の書き込みは DOWNLOAD
+  キーでしかできません。
+
+## 関連資料
+
+- [スケッチ](WeActCH32X035UsbPdTouch.ino)
+- [CH32RVUsbPd](../../../../../CH32RVUsbPd/README.ja.md)：PD のライブラリと、ほかの PD の例（ListProfiles・CycleVoltages・PpsVoltageControl）
+- [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.ja.md)：OLED と書き込みの手順
+- [TouchRead](../../../02.GPIO/TouchRead/README.ja.md)：タッチの値の読み方

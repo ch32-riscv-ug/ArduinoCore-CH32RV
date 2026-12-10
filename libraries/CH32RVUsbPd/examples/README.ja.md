@@ -15,6 +15,7 @@ UART アダプタの RX をボードの TX、TX を RX、GND 同士を接続し�
 | ListProfiles | Sink | PD 充電器。起動後に9 Vを要求 |
 | CycleVoltages | Sink | PD 充電器、PA1–GND ボタン。固定電圧を循環 |
 | PpsVoltageControl | Sink | PPS の PD 充電器。UART で mV を打つ |
+| [WeActCH32X035UsbPdTouch](../../CH32RV/examples/08.Boards/WeActCH32X035/WeActCH32X035UsbPdTouch/README.ja.md) | Sink | WeAct CH32X035、SH1106 の OLED、タッチの端子 3 つ。一覧を画面に出し、タッチで固定・PPS を選ぶ |
 | PowerSource | Source | 外部の可変電源、VBUSスイッチ、Source用 CC 回路と実制御 callback |
 
 ListProfiles と CycleVoltages と PpsVoltageControl は VBUS の電圧を変えます。VBUS をボードの電源入力に使う場合、そのレギュレータと接続負荷を要求電圧へ対応させます。`voltage()` / `current()` は契約値であり、実測値ではありません。

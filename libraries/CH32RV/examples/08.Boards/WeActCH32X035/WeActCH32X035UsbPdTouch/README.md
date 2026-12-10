@@ -1,0 +1,79 @@
+# WeActCH32X035UsbPdTouch
+
+[日本語](README.ja.md)
+
+List what the USB PD charger on the WeAct CH32X035 Core Board's USB-C offers (its profiles) on an SH1106 OLED. Three
+touch pads move a cursor and ask the charger for the voltage chosen. For PPS (a profile whose voltage can be set
+finely) the pads set the voltage in 0.1 V steps first. The OLED is drawn as in
+[WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.md).
+
+## What you need and wiring
+
+- WeAct CH32X035 Core Board (CH32X035F8U6)
+- A USB PD charger (one with PPS to try PPS) and a USB-C cable
+- An SH1106 OLED (128x64, I2C)
+- Three wires or pieces of copper foil as touch pads (where the finger goes)
+
+| Part | WeAct CH32X035 |
+|---|---|
+| OLED VCC / GND | 3.3 V / GND |
+| OLED SDA / SCL | PC18 / PC19 |
+| Touch "up" | PA0 (A0) |
+| Touch "down" | PA1 (A1) |
+| Touch "OK" | PA4 (A4) |
+
+Any analog pin can be a touch pad (the sketch's `TOUCH_UP`, `TOUCH_DOWN`, `TOUCH_OK`). The wire's end need not be bare:
+touching it through tape or a thin board works too.
+
+**Mind the voltage:** the voltage asked for appears on the USB-C's VBUS as it is (up to 20 V). The board takes its power
+from VBUS: check that its power input stands that voltage in the board's schematic (WeActStudio.CH32X035CoreBoard's
+`WeAct-CH32X035_CoreBoard_V10`). The same for anything else on VBUS.
+
+Install TinyGFX with the Library Manager (this example's version is 0.4.0; building with sketch.yaml's profile installs it).
+
+## Uploading
+
+Upload from a PC, as in [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.md) (the DOWNLOAD key
+the first time, the board's USB after that). The OLED takes the debug pads, so no probe can upload while this sketch
+runs. Once written, move the USB-C from the PC to the PD charger.
+
+## Operation and expected results
+
+1. At start `DON'T TOUCH` shows for a moment: keep off the pads (it learns their untouched values).
+2. With a charger plugged in, the top line shows the contract (`5.00V 3.0A` and the like) and the charger's profiles are
+   listed below: number, kind (`FIX` fixed, `PPS` adjustable), voltage, current; the contract's row ends with `*`.
+3. "Up" and "down" move the cursor (the inverted row); "OK" picks it.
+   - A `FIX` row: that voltage is asked for. The bottom line shows `REQUESTING...`, then `ACCEPTED` or `REFUSED`; after a
+     refusal the previous contract stands.
+   - A `PPS` row: the bottom line becomes `SET 5.00V`. "Up" and "down" change it by 0.1 V (repeating while held), "OK"
+     asks for it.
+4. A USB-C supply that does not speak PD shows `NO PD (TYPE-C ONLY)`; nothing plugged in, `CONNECT A PD CHARGER`.
+
+## API and flow
+
+| API | Use in this example |
+|---|---|
+| `USBPD.begin()` | Starts the PD driver in the background. Attach detection, the spec's timers and the PPS keepalive run from `delay()` and the return of `loop()`: no `maintain()`. |
+| `USBPD.ready()` / `connected()` | A contract, a supply without PD, or nothing. |
+| `USBPD.profileCount()` / `profile(i)` | The charger's advertisement: `kind`, `min_mv` / `max_mv`, `max_ma` are shown. |
+| `USBPD.requestProfile(i, mv)` | Asks for the profile chosen (with a voltage for PPS). It waits for the answer: up to about 1.5 s. |
+| `USBPD.voltage()` / `current()` / `contractProfile()` / `pps()` | The contract: what the charger promised, not a measurement. |
+| `touchRead(pin)` | The pad's touch count: a rise of more than 1/8 over the untouched value is a touch. |
+
+The screen is drawn again on any change and once a second (the charger can change the contract too).
+
+## Changing it
+
+- Raise `THRESHOLD_DIVISOR` when a light touch is missed, lower it when the cursor moves untouched. A longer wire changes
+  the untouched value too (it is learnt again at every start).
+- One PPS step is `PPS_STEP_MV` (the charger's own step is 20 mV).
+- No current is asked for (0 as `requestProfile()`'s third argument: the profile's maximum). Pass mA there to ask for
+  less to suit the load.
+- Keep `SerialUSB.begin()`: with the debug pads given away and no USB device running, the next upload needs the DOWNLOAD key.
+
+## Related
+
+- [Sketch](WeActCH32X035UsbPdTouch.ino)
+- [CH32RVUsbPd](../../../../../CH32RVUsbPd/README.md): the PD library and its other examples (ListProfiles, CycleVoltages, PpsVoltageControl)
+- [WeActCH32X035OledSH1106TinyGFX](../WeActCH32X035OledSH1106TinyGFX/README.md): the OLED and how to upload
+- [TouchRead](../../../02.GPIO/TouchRead/README.md): reading touch values
