@@ -1,55 +1,14 @@
 /* The code flash the chip really has, measured by reading past the program
- * (ch32rv_flash.h). Linked only into sketches that call it: the fault handler
- * below comes with it. */
+ * (ch32rv_flash.h). Linked only into sketches that call it, with the fault
+ * handler of ch32rv_fault_probe.c. */
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "ch32rv_flash.h"
+#include "internal/ch32rv_fault_probe.h"
 #include "internal/ch32rv_irq.h"
 
 extern const char _ch32rv_image_end[];
-
-/* 1 while a load below may fault; the fault handler clears it and skips the
- * load. */
-volatile uint32_t ch32rv_fault_skip;
-
-/* A load fault while armed: disarm, step over the 4-byte load, return. Any
- * other exception goes on to the Stack Check menu's handler (ch32rv_stack.c:
- * this takes the place of its weak ch32rv_fault_entry) or as the default
- * handler does.
- * Only t0 is used, kept in mscratch: nothing else to save. */
-#if CH32RV_STACK_CHECK
-#define FAULT_ENTRY ch32rv_fault_entry
-#else
-#define FAULT_ENTRY HardFault_Handler
-#endif
-/* `used` and default visibility: only crt0's vector table or ch32rv_stack.c's
- * assembly reach it, which LTO does not see (as ch32rv_stack_overflow). */
-__attribute__((naked, used, visibility("default"))) void FAULT_ENTRY(void)
-{
-    __asm__ volatile(
-        "csrw mscratch, t0\n\t"
-        "csrr t0, mcause\n\t"
-        "addi t0, t0, -5\n\t"             /* load access fault */
-        "bnez t0, 1f\n\t"
-        "la t0, ch32rv_fault_skip\n\t"
-        "lw t0, 0(t0)\n\t"
-        "beqz t0, 1f\n\t"
-        "la t0, ch32rv_fault_skip\n\t"
-        "sw zero, 0(t0)\n\t"
-        "csrr t0, mepc\n\t"
-        "addi t0, t0, 4\n\t"
-        "csrw mepc, t0\n\t"
-        "csrr t0, mscratch\n\t"
-        "mret\n"
-        "1:\n\t"
-        "csrr t0, mscratch\n\t"
-#if CH32RV_STACK_CHECK
-        "j ch32rv_stack_fault\n");
-#else
-        "j ch32rv_irq_unhandled\n");
-#endif
-}
 
 #define FLASH_MEM 0x08000000u
 /* Far beyond any part: no end found below it is reported as 0. */
@@ -62,16 +21,10 @@ static inline uint32_t rd(uint32_t a)
     return v;
 }
 
-/* One word, or false when the read faults. A 4-byte lw (no compressed form):
- * the handler steps over 4 bytes. */
 static bool rd_or_fault(uint32_t a)
 {
     uint32_t v = 0;
-    ch32rv_fault_skip = 1u;
-    __asm__ volatile(".option push\n\t.option norvc\n\tlw %0, 0(%1)\n\t.option pop" : "+r"(v) : "r"(a) : "memory");
-    const bool ok = ch32rv_fault_skip != 0u;
-    ch32rv_fault_skip = 0u;
-    return ok;
+    return ch32rv_fault_probe_load(a, &v);
 }
 
 /* Past the end of its flash a chip does one of three things (measured on

@@ -35,6 +35,10 @@ CH32RV.getHeapSize();                    // the heap, and what malloc() can stil
 CH32RV.getFreeHeap();
 CH32RV.getStackSize();                   // the stack reserved (Stack Size menu) and what was left at its deepest
 CH32RV.getMinFreeStack();                // (the latter with the Stack Check menu on; 0 when off)
+CH32RV.getFreeStack();                   // the stack left below the stack pointer now
+CH32RV.getMaxAllocHeap();                // the largest block one malloc() can hand out now
+CH32RV.getRamSize();                     // the RAM this build is linked for
+CH32RV.getRamChipSize();                 // the SRAM the chip really has, measured on it
 CH32RV.getChipModel();                   // "CH32V003": the series built for
 CH32RV.getCpuFreqMHz();                  // the CPU clock in MHz (F_CPU; as arduino-esp32's ESP.getCpuFreqMHz())
 CH32RV.getSketchSize();                  // flash used, and what is left of the part's

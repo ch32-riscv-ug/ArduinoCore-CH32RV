@@ -5,7 +5,7 @@ CASES = {"runtime", "uart", "uart-dma", "uart-sync", "software-serial", "pioc", 
          "eth", "eth-libs", "logic", "logicout", "pd", "synckit",
          "flash", "wire", "softwire", "softspi", "spi", "sd", "periph", "signals", "system",
          "console-dmdata", "console-sdi", "analog", "selfcheck", "selfbus", "selfsys", "selfapi",
-         "selfexti",
+         "selfexti", "memory",
          "usb-peer", "usb-peer-classes", "usb-peer-media", "usb-peer-net", "usb-peer-fs", "usb-peer-firmware",
          "usb-peer-host", "usb-peer-host-classes", "usb-peer-host-input",
          "usb-peer-host-storage", "usb-peer-host-fs", "usb-peer-host-power", "usb-peer-host-net", "usb-peer-host-media", "usb-peer-input"}

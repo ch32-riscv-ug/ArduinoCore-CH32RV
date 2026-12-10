@@ -95,6 +95,17 @@ void *__wrap_aligned_alloc(size_t align, size_t size)
     return p;
 }
 
+/* For a walk of the heap outside malloc (ch32rv_heap_max_alloc.c). */
+void ch32rv_heap_lock(void)
+{
+    heap_lock();
+}
+
+void ch32rv_heap_unlock(void)
+{
+    heap_unlock();
+}
+
 struct mallinfo __wrap_mallinfo(void)
 {
     heap_lock();

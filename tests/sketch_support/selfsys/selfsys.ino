@@ -2,7 +2,7 @@
  * selfcheck and selfbus. Console on CONSOLE (bench_console.h):
  *
  *   ready <nonce>             READY <nonce> <build id>
- *   id                        ID <UNIID1 UNIID2 as 16 hex digits, or -> <getFlashChipSize()> <getChipModel()>
+ *   id                        ID <UNIID1 UNIID2 as 16 hex digits, or -> <getChipModel()>
  *   temp                      TEMP <analogReadTemp() x 10, or -9999 where there is no sensor> <the factory's
  *                             calibration word in hex, or ->
  *   restart                   RESTARTING, then CH32RV.restart() (the next STARTUP line says why it booted)
@@ -27,7 +27,8 @@
  *                             <the longest gap between them, us> <the call's us>, or RGBIRQ NONE (no WS2812
  *                             block in the series, or no timer)
  *   tone <pin> <hz>           tone(pin, hz), the pad read for 100 ms: TONE <rising edges> <samples>
- *   servo <pin> <us>          a Servo on pin at us, pulseIn() three times: SERVO <width> <width> <width>
+ *   servo <pin> <us>          a Servo on pin at us, pulseIn() three times: SERVO <width> <width> <width>, or
+ *                             SERVO NONE (V003: not in its 16 KB with the rest)
  *   wwdg <early|late>         the window watchdog, T = min(wwdgMaxTimeoutUs(), 40 ms), window T / 2:
  *                             WWDG <T us> <window us> <max us>; fed every 3T/4 for 300 ms, then once
  *                             more T/8 after the last feed (early: before the window) or never
@@ -286,10 +287,10 @@ static void reply(char *command)
     } else if (!strcmp(argv[0], "id")) {
 #ifdef CH32RV_HAS_UNIQUE_ID
         const uint64_t uid = CH32RV.getUniqueId();
-        CONSOLE.printf("ID %08lx%08lx %lu %s\r\n", (unsigned long)(uint32_t)uid, (unsigned long)(uint32_t)(uid >> 32),
-                           (unsigned long)CH32RV.getFlashChipSize(), CH32RV.getChipModel());
+        CONSOLE.printf("ID %08lx%08lx %s\r\n", (unsigned long)(uint32_t)uid, (unsigned long)(uint32_t)(uid >> 32),
+                       CH32RV.getChipModel());
 #else
-        CONSOLE.printf("ID - %lu %s\r\n", (unsigned long)CH32RV.getFlashChipSize(), CH32RV.getChipModel());
+        CONSOLE.printf("ID - %s\r\n", CH32RV.getChipModel());
 #endif
     } else if (!strcmp(argv[0], "temp")) {
 #if CH32RV_ADC_CLOCK_OK
@@ -425,6 +426,9 @@ static void reply(char *command)
         pinMode(p, INPUT);
         CONSOLE.printf("TONE %lu %lu\r\n", (unsigned long)edges, (unsigned long)samples);
     } else if (!strcmp(argv[0], "servo") && argc == 3) {
+#if defined(CH32RV_VARIANT_CH32V003)   /* V003's 16 KB: the rest passed it by 68 B */
+        CONSOLE.printf("SERVO NONE\r\n");
+#else
         const pin_size_t p = (pin_size_t)atoi(argv[1]);
         Servo servo;
         servo.attach(p);
@@ -437,6 +441,7 @@ static void reply(char *command)
         servo.detach();
         pinMode(p, INPUT);
         CONSOLE.printf("SERVO %lu %lu %lu\r\n", w[0], w[1], w[2]);
+#endif
     } else if (!strcmp(argv[0], "wwdg") && argc == 2) {
         const bool early = !strcmp(argv[1], "early");
         const uint32_t max = CH32RV.wwdgMaxTimeoutUs();

@@ -13,6 +13,7 @@
 extern "C" {
 extern char _end[];
 extern char _heap_end[];
+extern char _susrstack[];
 extern char _ch32rv_image_end[];       /* the end of the image in flash, every layout */
 extern char _ch32rv_flash_origin[];
 extern char _ch32rv_flash_length[];
@@ -358,4 +359,12 @@ uint32_t CH32RVSystem::getStackSize()
 uint32_t CH32RVSystem::getMinFreeStack()
 {
     return ch32rv_stack_min_free();
+}
+
+uint32_t CH32RVSystem::getFreeStack()
+{
+    uintptr_t sp;
+    __asm__ volatile("mv %0, sp" : "=r"(sp));
+    const uintptr_t bottom = (uintptr_t)_susrstack;
+    return sp > bottom ? (uint32_t)(sp - bottom) : 0u;
 }

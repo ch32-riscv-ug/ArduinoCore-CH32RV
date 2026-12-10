@@ -13,6 +13,9 @@ PROVIDE( _ch32rv_flash_origin = ORIGIN(FLASH) );
 PROVIDE( _ch32rv_flash_length = LENGTH(FLASH) );
 PROVIDE( _ch32rv_flash_far_origin = ORIGIN(FLASH_FAR) );
 PROVIDE( _ch32rv_flash_far_length = LENGTH(FLASH_FAR) );
+/* The RAM linked for (internal/ch32rv_ram.h). */
+PROVIDE( _ch32rv_ram_end = ORIGIN(RAM) + LENGTH(RAM) );
+PROVIDE( _ch32rv_ram_length = LENGTH(RAM) );
 
 SECTIONS
 {

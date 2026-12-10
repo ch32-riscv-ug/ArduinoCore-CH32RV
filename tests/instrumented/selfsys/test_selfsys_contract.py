@@ -2,8 +2,7 @@
 selfcheck and selfbus - so they run on a WCH-LinkE's targets too.
 
 selfsys.identity: CH32RV.getUniqueId() is the UID ch32rv read through the debugger (UNIID1's eight digits first, as
-ch32rv writes it), getChipModel() names the board's series, and getFlashChipSize() is not 0 where the family has an
-electronic signature.
+ch32rv writes it) and getChipModel() names the board's series (the sizes: case memory).
 
 selfsys.temperature: analogReadTemp() reads 0-70 degrees C where the family has a sensor (the bench is indoors); the
 factory's calibration word is recorded.
@@ -33,7 +32,7 @@ standby again (2026-10).
 
 selfsys.tone / servo: on the first free pad (not kept off, not held), tone(1000 Hz) gives 100 periods in 100 ms
 (+-3) on the pad's own input path, and a Servo at 1000 / 1500 / 2000 us gives pulseIn() widths within 3 % - the
-timers' clocks, tone's toggling, Servo's frame and pulseIn() itself.
+timers' clocks, tone's toggling, Servo's frame and pulseIn() itself. Servo is n/a on V003 (the sketch leaves it out of 16 KB).
 
 selfsys.adc_pads: every bonded pad with an ADC1 channel (not kept off, not held) driven 1 and then 0 as an output,
 converted with the pad left as it is, each time right after another channel (the internal reference): at least
@@ -95,14 +94,13 @@ def ready(dut):
 
 
 def test_identity(dut, ready, record_property):
-    uid, flash, model = (x.decode() for x in ask(dut, "id", rb"ID (\S+) (\d+) (\S+)").groups())
-    record_property("identity", json.dumps(dict(uid=uid, flash=int(flash), model=model)))
+    uid, model = (x.decode() for x in ask(dut, "id", rb"ID (\S+) (\S+)").groups())
+    record_property("identity", json.dumps(dict(uid=uid, model=model)))
     assert ready["fqbn"].split(":")[2].startswith(model) or model in ready.get("chip", ""), \
         f"getChipModel() {model} for a {ready.get('chip')}"
     if uid == "-":
         pytest.skip("no electronic signature on this family")
     assert uid == ready["dut_uid"].lower(), f"getUniqueId() {uid}, ch32rv read {ready['dut_uid']}"
-    assert int(flash) > 0
 
 
 def test_temperature(dut, ready, record_property):
@@ -284,7 +282,10 @@ def test_servo(dut, ready, record_property):
     name = free_pad(dut, ready)
     seen, wrong = {}, []
     for us in (1000, 1500, 2000):
-        widths = [int(x) for x in ask(dut, f"servo {pin_of(name)} {us}", rb"SERVO (\d+) (\d+) (\d+)").groups()]
+        reply = ask(dut, f"servo {pin_of(name)} {us}", rb"SERVO (NONE|\d+ \d+ \d+)").group(1)
+        if reply == b"NONE":
+            pytest.skip("the sketch leaves Servo out on this series (V003: flash)")
+        widths = [int(x) for x in reply.split()]
         seen[us] = widths
         if any(abs(w - us) > 0.03 * us for w in widths):
             wrong.append(f"{us} us on {name}: pulseIn() read {widths}")

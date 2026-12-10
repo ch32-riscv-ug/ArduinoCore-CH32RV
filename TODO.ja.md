@@ -1322,8 +1322,18 @@ docs/toolchain.ja.md。
 - getFlashChipSize() は実機で測る形にした（12-10 合意、ch32rv_flash_chip_size()）。run_hardware の flash.chip で 12 系列とも
   PASS（測った大きさの直下の 1 単位を消して書いて読み直す）、Stack Check オンでも V003・V307・V103・H417・V407 で同じ値、
   あふれのリセットも V003・V307・H417 で効く。ESIG の生の値を返す関数は置いていない。
-- 案（合意前）: ビルドで決まる値は定数（型番の容量、リンクした容量、スタック）、実行時の値は CH32RV の getter（今の SP からの空き、
-  ヒープの最小の空き、使えるいちばん大きい塊、オプションバイトの Split の今の設定、ESIG の生の値）。
+- RAM の終わりの先（flx/RamScan）: H41x 以外の 11 系列はリンクした RAM の終わりが石の終わり。先は load / store の例外、V103 は
+  書いたものが消える。H417 は ITCM の下（0x200A0000 未満）が例外、共有 SRAM の上（0x20180000 から）は共有 512K の写しで、
+  キャッシュのため 1 語の書いて読むでは写しと分からない（領域をそっくり埋めると分かる）。資料は H415・H416・H417 とも 896K。
+- 12-10 合意（ファミリーで同じで事前に確かめたものは定数、石ごとのものは表の誤り・抜けに備える）で getter を足した:
+  getRamChipSize()（H41x 以外は実測: リンクの終わりから 1K ごとに読み、1 語を書いて戻し、例外・消える・先頭の写しで止まる。
+  H41x は 896K の定数）、getRamSize()（リンクした RAM、V5F は ITCM+DTCM+共有）、getMaxAllocHeap()（picolibc 1.8 の malloc の
+  規則から確保せずに求める。V5F は HSEM のヒープの鍵の中）、getFreeStack()。例外を受ける処理は ch32rv_fault_probe.c に分けた
+  （load と store）。実機: 12 系列と H417 V3F・Stack Check オン（V003・V103・V307）で、7 つのヒープの状態すべてで malloc(max) が
+  通り malloc(max+1) が失敗。V307 を 32K でリンクして（RAM Split の書き換えを外して）石の 64K を測れた。費用は呼んだときだけ
+  （getRamChipSize 約 210 B、H41x 8 B、getMaxAllocHeap 約 190 B、getRamSize 12 B、getFreeStack 20 B）。
+  注意: RAM Split のメニューを付けたスケッチは起動時に option bytes を書き換える。試しで別の Split を書いたら既定に戻す。
+- 残り: ヒープの最小の空き（malloc を見張る費用がかかる）、option bytes の Split の今の設定、文書「メモリと容量」と例。
 
 ## examples
 

@@ -1022,7 +1022,7 @@ any_of = ["I2C1", "I2C2"]
 kind = "self"
 
 [[item]]
-id = "selfsys-identity"     # getUniqueId, the model and the flash size
+id = "selfsys-identity"     # getUniqueId and the model
 test = "selfsys::test_identity"
 scope = "series"
 kind = "self"
@@ -1192,6 +1192,19 @@ scope = "series"
 kind = "self"
 not_on = ["CH32M030"]
 missing = ["CH32H415", "CH32H416", "CH32H417", "CH32V004", "CH32V007", "CH32M007"]
+
+# The memory's sizes (CH32RV.getRamSize() / getRamChipSize() / getFreeStack() / getMaxAllocHeap()): every series.
+[[item]]
+id = "memory-sizes"         # the RAM linked and measured, the stack and heap getters against each other
+test = "memory::test_sizes"
+scope = "series"
+kind = "self"
+
+[[item]]
+id = "memory-alloc"         # getMaxAllocHeap() exact: malloc(max) works, one byte more fails, in seven heap states
+test = "memory::test_alloc"
+scope = "series"
+kind = "self"
 
 [[item]]
 id = "pvd-fall"             # a real fall below the PVD threshold (a variable supply; single, TEST_PLAN.ja.md)

@@ -160,6 +160,7 @@
 #include <Arduino.h>          /* ch32rv_adc_vdd_millivolts(), declared where the CPU Clock may forbid it */
 #include "ch32rv_crc.h"
 #include "ch32rv_flash.h"     /* ch32rv_flash_chip_size() */
+#include "internal/ch32rv_ram.h"   /* RAM sizes, getMaxAllocHeap() */
 #include "ch32rv_multicore.h"
 #include <time.h>
 
@@ -389,6 +390,18 @@ public:
      * setup() (its high-water mark, as FreeRTOS's uxTaskGetStackHighWaterMark
      * in arduino-esp32); 0 unless the Stack Check menu is on. */
     uint32_t getMinFreeStack();
+    /* Bytes between the stack pointer now and the reservation's bottom. */
+    uint32_t getFreeStack();
+    /* The largest block one malloc() can hand out now: what getFreeHeap()
+     * counts, the largest piece of it in one. */
+    uint32_t getMaxAllocHeap() { return ch32rv_heap_max_alloc(); }
+    /* The RAM this build is linked for (the variant's, with the RAM Split
+     * menu's share; on CH32H41x's V5F its ITCM, DTCM and the shared SRAM). */
+    uint32_t getRamSize() { return ch32rv_ram_size(); }
+    /* The SRAM the chip really has: measured on the chip past the linked RAM
+     * (read, and a word written and put back); CH32H41x's 896 KiB, the same
+     * on every part of the family. */
+    uint32_t getRamChipSize() { return ch32rv_ram_chip_size(); }
     uint32_t getCpuFreqMHz() { return (uint32_t)(F_CPU / 1000000UL); }
     /* The supply voltage in mV, from the ADC's internal reference (typical
      * value, so within a few percent); 0 where the family has none in the

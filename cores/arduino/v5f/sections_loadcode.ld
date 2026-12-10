@@ -34,6 +34,9 @@ PROVIDE( _stack_size = __stack_size );
 
 PROVIDE( _ch32rv_flash_origin = ORIGIN(FLASH) );
 PROVIDE( _ch32rv_flash_length = LENGTH(FLASH) );
+/* The RAM linked for (internal/ch32rv_ram.h): the V5F's ITCM and DTCM and
+ * the shared SRAM. */
+PROVIDE( _ch32rv_ram_length = LENGTH(ITCM) + LENGTH(DTCM) + LENGTH(RAM) );
 
 /* The HPE's save area at the DTCM's start (HW_POPDM_ADDR's reset value): the
  * EVT leaves 768 bytes; 1 KiB here. */

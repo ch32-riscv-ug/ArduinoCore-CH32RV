@@ -33,6 +33,10 @@ CH32RV.getHeapSize();                    // ヒープの大きさと、malloc() 
 CH32RV.getFreeHeap();
 CH32RV.getStackSize();                   // スタックの確保（メニュー Stack Size）と、いちばん深く使ったときの残り
 CH32RV.getMinFreeStack();                // （残りはメニュー Stack Check が On のときだけ。Off では 0）
+CH32RV.getFreeStack();                   // 今のスタックポインタから下に残るスタック
+CH32RV.getMaxAllocHeap();                // 今 1 回の malloc() で取れるいちばん大きいブロック
+CH32RV.getRamSize();                     // このビルドがリンクした RAM の大きさ
+CH32RV.getRamChipSize();                 // 石が実際に持つ SRAM の大きさ(実機で測る)
 CH32RV.getChipModel();                   // "CH32V003": ビルドした系列
 CH32RV.getCpuFreqMHz();                  // CPU のクロック（MHz。F_CPU。arduino-esp32 の ESP.getCpuFreqMHz() と同じ）
 CH32RV.getSketchSize();                  // スケッチが使う flash と、その部品の残り
