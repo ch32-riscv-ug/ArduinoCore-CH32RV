@@ -16,7 +16,7 @@ version it uses (0.4.0), so a profile build installs that one.
 
 ## Operation and expected result
 
-`Hello, SH1106!`, `CH32RV + TinyGFX`, `uptime` and the seconds in big digits show, and the bar at the bottom fills in 10
+`Hello, SH1106!`, `CH32RV + TinyGFX`, `uptime` and the seconds in big digits with `S` show, and the bar at the bottom fills in 10
 seconds and starts again.
 
 ## API and flow
@@ -29,11 +29,11 @@ seconds and starts again.
   The bar is ordinary TinyGFX drawing (`drawRect`, `fillRect`) through the panel's buffer. The two split the screen by
   page (8-pixel row): text on rows 0-5, the bar on pages 6-7 (y 48-63). `display()` sends only the pages drawing touched,
   so the text stays. Text and shapes must not share a page: sending the page would wipe the text in it.
-- **No flicker:** the seconds are printed, then `clearToEndOfLine()` clears the rest of the line. Nothing is cleared first,
-  and a shorter number leaves nothing behind.
+- **No flicker:** nothing is cleared. The seconds only gain digits, and a new digit covers the `S` printed after the old
+  number, so the number is simply printed again over itself.
 - **The bar a page at a time**: the panel gets a 128-byte buffer (one page = 128 x 8 pixels). For pages 6 and 7 the
   sketch points the band at the page (`setBandPage()`), clears it, draws the bar clipped to it (`setClipRect()`) and sends
-  it. On V003 (2 KB of RAM): about 7.4 KB of flash and 388 B of RAM (U8g2's version: 13.2 KB and 464 B).
+  it. On V003 (2 KB of RAM): about 7.3 KB of flash and 388 B of RAM (U8g2's version: 13.2 KB and 464 B).
 - **Numbers**: the text classes are a Print, so `big.print(seconds)` prints a number as it is.
 
 ## When you change it

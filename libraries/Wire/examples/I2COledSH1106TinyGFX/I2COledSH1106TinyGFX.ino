@@ -81,15 +81,14 @@ void setup()
 void loop()
 {
     const unsigned long seconds = millis() / 1000;
-    // en: The number in big digits on rows 4-5, "s" right after it on the lower half. Print, then clear the rest:
-    // en: nothing is cleared first, so nothing flickers, and a shorter number leaves nothing behind.
-    // ja: 数は大きな字で4〜5行目、"s"はそのすぐ右の下半分。書いてから残りを消す。先に消さないのでちらつかず、
-    // ja: 数が短くなっても前の字が残らない。
+    // en: The number in big digits on rows 4-5, "S" right after it on the lower half. Nothing is cleared: the
+    // en: seconds only gain digits, and a new digit covers the old "S", so nothing flickers.
+    // ja: 数は大きな字で4〜5行目、"S"はそのすぐ右の下半分。消さない。経過秒は桁が増えるだけで、増えた桁が前の"S"を
+    // ja: 上書きするので、ちらつかない。
     big.setCursor(0, 4);
     big.print(seconds);
-    big.clearToEndOfLine();
     text.setCursorPixel((uint8_t)(big.getCursorX() + 2), 5);
-    text.print("s");
+    text.print("S");
     // en: A bar that fills in 10 seconds, then starts again, on pages 6-7 (y 48-63): for each page, point the band at
     // en: it, clear it, draw the bar clipped to it, send it. Pages 0-5 and their text are never sent.
     // ja: 10秒で満ちて、また始まる棒。6〜7ページ（y 48〜63）に、ページごとに「帯を向ける → 消す → そのページに

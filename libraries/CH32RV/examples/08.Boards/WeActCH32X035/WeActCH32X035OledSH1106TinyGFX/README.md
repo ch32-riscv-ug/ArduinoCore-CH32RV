@@ -34,7 +34,7 @@ ordinary pads with `CH32RV.releaseDebugPins()`, so no WCH-Link or OEP probe can 
   can upload while this sketch runs.
 - **After a sketch that does not drive the USB:** the next upload takes the first-time steps again (the DOWNLOAD key).
   To keep uploading automatically, have the sketch keep a `CH32RVUsbDevice` USB device up (`SerialUSB.begin()` or the like).
-- **What you should see:** `Hello, SH1106!`, `WeAct CH32X035`, `uptime` and the seconds in big digits, and the bar at the
+- **What you should see:** `Hello, SH1106!`, `WeAct CH32X035`, `uptime` and the seconds in big digits with `S`, and the bar at the
   bottom growing over 10 seconds and starting again.
 
 ## API and flow
@@ -45,8 +45,8 @@ ordinary pads with `CH32RV.releaseDebugPins()`, so no WCH-Link or OEP probe can 
   The bar is ordinary TinyGFX drawing (`drawRect`, `fillRect`) through the panel's buffer. The two split the screen by
   page (8-pixel row): text on rows 0-5, the bar on pages 6-7 (y 48-63). `display()` sends only the pages drawing touched,
   so the text stays. Text and shapes must not share a page: sending the page would wipe the text in it.
-- **No flicker:** the seconds are printed, then `clearToEndOfLine()` clears the rest of the line. Nothing is cleared first,
-  and a shorter number leaves nothing behind.
+- **No flicker:** nothing is cleared. The seconds only gain digits, and a new digit covers the `S` printed after the old
+  number, so the number is simply printed again over itself.
 - **A whole-screen buffer for the drawing:** this chip has 20 KB of RAM, so the whole screen (1 KB) lives in
   `framebuffer`. `setup()` draws the bar's frame and calls `display()` once: the whole buffer goes out, which also clears
   the screen. After that the text is printed, and `loop()` redraws only the bar's inside, so `display()` sends pages 6-7
