@@ -4,7 +4,7 @@
 // ja: 配線と操作: README.ja.md。
 
 /* requires: SPI1, PA2, PA3, PA4 */
-/* libraries: TinyGFX (0.4.0) */
+/* libraries: TinyGFX (1.0.0) */
 
 #include <SPI.h>
 #include <TinyGFX.h>

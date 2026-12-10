@@ -4,7 +4,7 @@
 // ja: 配線と操作: README.ja.md。
 
 /* requires: I2C1 */
-/* libraries: TinyGFX (0.4.0) */
+/* libraries: TinyGFX (1.0.0) */
 
 #include <Wire.h>
 // en: Text with TinyGFX's text classes (its examples OledText and OledText16): built-in fonts, each character sent
@@ -48,10 +48,10 @@ static const int SCL_PIN = SCL;
 TinyGFXBusI2C bus(Wire, 0x3C);
 TinyGFXText<TINYGFX_PANEL> text(bus);    // en: 25 characters x 8 rows / ja: 25文字×8行
 TinyGFXText16<TINYGFX_PANEL> big(bus);   // en: 18 characters x 4 lines, a line two rows high / ja: 18文字×4行。1行で2行分の高さ
-// en: One page (128 x 8 pixels, 128 bytes) of buffer for the bar, drawn a page at a time: small enough for 2 KB
+// en: One page (128 x 8 pixels, 128 bytes) of buffer for the bar, drawn a page at a time by render(): small enough for 2 KB
 // en: parts such as V003. With RAM to spare, a whole-screen buffer (TinyGFXPanelSH1106_128x64::kBufferBytes, 1 KB)
 // en: is simpler: draw, then display() (CH32RV's example WeActCH32X035OledSH1106TinyGFX).
-// ja: 棒のための1ページ（128 x 8ドット、128バイト）のバッファ。1ページずつ描くので、V003のようなRAM 2 KBの石にも
+// ja: 棒のための1ページ（128 x 8ドット、128バイト）のバッファ。render()が1ページずつ描くので、V003のようなRAM 2 KBの石にも
 // ja: 入る。RAMに余裕があれば、画面全体のバッファ（TinyGFXPanelSH1106_128x64::kBufferBytes、1 KB）に描いて
 // ja: display()するほうが簡単（CH32RVの例 WeActCH32X035OledSH1106TinyGFX）。
 static uint8_t band[128];
@@ -89,17 +89,15 @@ void loop()
     big.print(seconds);
     text.setCursorPixel((uint8_t)(big.getCursorX() + 2), 5);
     text.print("S");
-    // en: A bar that fills in 10 seconds, then starts again, on pages 6-7 (y 48-63): for each page, point the band at
-    // en: it, clear it, draw the bar (what falls outside the band is dropped), send it. Pages 0-5 and their text are
-    // en: never sent.
-    // ja: 10秒で満ちて、また始まる棒。6〜7ページ（y 48〜63）に、ページごとに「帯を向ける → 消す → 棒を描く（帯の外は
-    // ja: 捨てられる） → 送る」。0〜5ページとその文字は送らない。
-    for (int16_t page = 6; page < 8; page++) {
-        panel.setBandPage(page);
-        panel.clearBuffer();
-        lcd.drawRect(0, 48, 128, 12, TFT_WHITE);
-        lcd.fillRect(2, 50, (int16_t)((seconds % 10 + 1) * 124 / 10), 8, TFT_WHITE);
-        panel.display();
-    }
+    // en: A bar that fills in 10 seconds, then starts again, on pages 6-7 (y 48-63). render() over those two pages
+    // en: clears the one-page buffer, draws the bar into it and sends it, a page at a time; pages 0-5 and their text
+    // en: are never sent. It needs a one-page buffer (with any other it does nothing and returns false).
+    // ja: 10秒で満ちて、また始まる棒。6〜7ページ（y 48〜63）に。その2ページを指定したrender()が、1ページのバッファを
+    // ja: 消して棒を描いて送る、をページごとにくり返す。0〜5ページとその文字は送らない。バッファは1ページ専用
+    // ja: （ほかのバッファでは何もせずfalseを返す）。
+    panel.render(lcd, [&](TinyGFX &g) {
+        g.drawRect(0, 48, 128, 12, TFT_WHITE);
+        g.fillRect(2, 50, (int16_t)((seconds % 10 + 1) * 124 / 10), 8, TFT_WHITE);
+    }, 6, 2);
     delay(500);
 }

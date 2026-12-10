@@ -33,7 +33,7 @@ brings VBUS through a diode to VCC and down to 3.3 V; its schematic (WeActStudio
 `WeAct-CH32X035_CoreBoard_V10`) gives VCC as 3.3-20 V. Anything wired to the header's VBUS or VCC must stand the voltage
 asked for.
 
-Install TinyGFX with the Library Manager (this example's version is 0.4.0; building with sketch.yaml's profile installs it).
+Install TinyGFX with the Library Manager (this example's version is 1.0.0; building with sketch.yaml's profile installs it).
 
 ## Uploading
 

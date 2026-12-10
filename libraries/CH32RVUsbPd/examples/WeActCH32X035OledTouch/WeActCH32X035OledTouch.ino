@@ -3,7 +3,7 @@
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
 /* board: CH32X035:part=CH32X035F8U6 */
-/* libraries: TinyGFX (0.4.0) */
+/* libraries: TinyGFX (1.0.0) */
 
 #include <CH32RV.h>
 #include <CH32RVUsbDevice.h>

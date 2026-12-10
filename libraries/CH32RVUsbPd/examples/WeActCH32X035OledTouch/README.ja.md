@@ -31,7 +31,7 @@ OledText・OledText16）。
 VCC を 3.3 V に下げる回路で、回路図（WeActStudio.CH32X035CoreBoard の `WeAct-CH32X035_CoreBoard_V10`）の VCC の範囲は 3.3〜20 V
 です。ピンヘッダーの VBUS・VCC にほかの部品をつなぐときは、その部品が頼んだ電圧に耐えるものにします。
 
-TinyGFX はライブラリマネージャで入れます（この例の版は 0.4.0。sketch.yaml のプロファイルでビルドすると自動で入ります）。
+TinyGFX はライブラリマネージャで入れます（この例の版は 1.0.0。sketch.yaml のプロファイルでビルドすると自動で入ります）。
 
 ## 書き込み
 

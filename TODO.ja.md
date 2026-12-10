@@ -1361,7 +1361,6 @@ docs/toolchain.ja.md。
 例を足すときの決まりは [examples のビルド規則](docs/examples-build-rules.ja.md)。
 
 - [ ] WeActCH32X035OledTouch（PD の一覧とタッチの操作）の実機の確認: ビルドだけ。WeAct X035 の板・SH1106・PD 充電器（PPS あり）・タッチの線 3 本で、一覧、固定の要求、PPS の 0.1 V 刻み、断られたときの表示、タッチの閾値（1/8）を見る。
-- [ ] Wire / I2COledSH1106TinyGFX の棒を TinyGFX の範囲を渡す `panel.render(lcd, draw, 6, 2)` に切り替える: TinyGFX の main に入った（2026-12-10、未 push・未リリース）。TinyGFX のリリース後に sketch.yaml の版を上げ、draw はラムダで渡す（関数名だと +72 B）。今の手書きのくり返しは V003 で 7,172 B / 388 B、範囲の render は約 +32 B の見込み。戻り値は 1 ページの帯以外で false。
 - [ ] SH1106 の TinyGFX の 2 例（I2COledSH1106TinyGFX・WeActCH32X035OledSH1106TinyGFX）の実機の確認: 文字のクラスと棒の描画がページで分かれて共存するか（棒を送っても 0〜5 行目の文字が消えない、経過秒の S がちらつかない）。ビルドだけ。
 - [ ] 実機での確認がまだのもの: 第1弾（UART の操作、PWM の波形、ハードウェアの I2C の対向通信・相手不在・復旧、外部 SPI Flash の ID）、
   第2弾（ボタンの押下・長押し・解放、可変抵抗と PWM、USB の再接続時の中立、ゲームパッドの軸・両端・中立帯を PC の確認画面で）。

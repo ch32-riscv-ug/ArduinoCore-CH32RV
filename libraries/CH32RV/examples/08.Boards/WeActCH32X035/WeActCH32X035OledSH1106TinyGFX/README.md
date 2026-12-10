@@ -19,7 +19,7 @@ drawn as shapes. The U8g2 version is
 Most modules carry pull-ups (4.7-10 kOhm); without them, add them to SDA and SCL. The address is 0x3C (0x3D with the
 module's jumper moved; the sketch's `TinyGFXBusI2C bus(Wire, 0x3C)`).
 
-TinyGFX is not bundled with the core: install "TinyGFX" from the Library Manager (the example uses 0.4.0; a build through the
+TinyGFX is not bundled with the core: install "TinyGFX" from the Library Manager (the example uses 1.0.0; a build through the
 sketch.yaml's profile installs that version).
 
 ## Upload and operation
