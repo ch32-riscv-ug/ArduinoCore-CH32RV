@@ -70,6 +70,12 @@
 #define CH32RV_FLASH_UNIT_SIZE \
     (CH32RV_FLASH_ERASE_SIZE > CH32RV_FLASH_WRITE_SIZE ? CH32RV_FLASH_ERASE_SIZE : CH32RV_FLASH_WRITE_SIZE)
 
+/* One unit in RAM: whole, and word-aligned. */
+typedef union {
+    uint8_t bytes[CH32RV_FLASH_UNIT_SIZE];
+    uint32_t words[CH32RV_FLASH_UNIT_SIZE / sizeof(uint32_t)];
+} ch32rv_flash_unit_t;
+
 /* What an erased word reads as. Tell written data by a version or a check
  * value, not by blank bytes: the value differs by series. */
 #if defined(CH32RV_SERIES_CH32V203) || defined(CH32RV_SERIES_CH32V208) || defined(CH32RV_SERIES_CH32V303) ||  \
@@ -108,15 +114,27 @@
 #define CH32RV_FLASH_BOOT_SIZE 0u
 #endif
 
-/* Reserve `size` bytes (rounded up to whole units) for `name`, packed
- * against the end of FLASH and kept out of the uploaded image. Nothing is
- * reserved unless the sketch uses `name`. Read it as memory; change it only
- * through ch32rv_flash_erase_unit() / ch32rv_flash_write_unit(). */
-#define CH32RV_FLASH_STORE(name, size)                                                                  \
-    __attribute__((section(".ch32rv_store"), aligned(CH32RV_FLASH_UNIT_SIZE))) uint8_t               \
-        name[((size) + CH32RV_FLASH_UNIT_SIZE - 1u) / CH32RV_FLASH_UNIT_SIZE * CH32RV_FLASH_UNIT_SIZE]
+/* A T kept in the code flash: CH32RV_FLASH_STORE(Settings, settings);
+ * declares `settings`, whole units (enough for sizeof(T)) packed against the
+ * end of FLASH and kept out of the uploaded image, ordered by name. Nothing
+ * is reserved unless the sketch uses it; a second store of the same name,
+ * in any file, stops the link. Bring it into RAM with CH32RV_FLASH_READ()
+ * and save it with CH32RV_FLASH_WRITE() (below). `settings.value` reads it
+ * in place (a write through it faults); `settings.unit` are its units for
+ * ch32rv_flash_*_unit(), with CH32RV_FLASH_ADDR(&settings.unit[i]).
+ * Whether what it holds is valid (never written, another layout, a write
+ * cut off) is for the sketch to tell, by a version or a check value. */
+#define CH32RV_FLASH_UNITS_FOR(bytes) (((bytes) + CH32RV_FLASH_UNIT_SIZE - 1u) / CH32RV_FLASH_UNIT_SIZE)
+#define CH32RV_FLASH_STORE_IN_(section_, T, name)                                                       \
+    __attribute__((used, section(section_ "." #name), aligned(CH32RV_FLASH_UNIT_SIZE)))                \
+    union ch32rv_store_##name {                                                                         \
+        ch32rv_flash_unit_t unit[CH32RV_FLASH_UNITS_FOR(sizeof(T))];                                   \
+        T value;                                                                                        \
+    } name
+#define CH32RV_FLASH_STORE(T, name) CH32RV_FLASH_STORE_IN_(".ch32rv_store", T, name)
 
-/* The same in the code flash past the zero-wait part, where a part has one
+/* CH32RV_FLASH_FAR_STORE(T, name): the same in the code flash past the
+ * zero-wait part, where a part has one
  * that this core knows - CH32RV_FLASH_FAR_SIZE bytes (the build's define, 0
  * elsewhere): on CH32V203, 160K past the 64K of V203C8 / F8 / G8 / K8, 192K
  * past the 32K of V203C6 / F6 / G6 / K6, 352K past the 128K of V203RB; on
@@ -135,12 +153,12 @@
 #else
 #define CH32RV_FLASH_STATIC_ASSERT _Static_assert
 #endif
-#define CH32RV_FLASH_FAR_STORE(name, size)                                                              \
-    CH32RV_FLASH_STATIC_ASSERT((size) <= CH32RV_FLASH_FAR_SIZE,                                         \
+#define CH32RV_FLASH_FAR_STORE(T, name)                                                                  \
+    CH32RV_FLASH_STATIC_ASSERT(CH32RV_FLASH_UNITS_FOR(sizeof(T)) * CH32RV_FLASH_UNIT_SIZE <=             \
+                                   CH32RV_FLASH_FAR_SIZE,                                                \
                                "CH32RV_FLASH_FAR_STORE: more than this part's flash past the zero-wait " \
                                "part (CH32RV_FLASH_FAR_SIZE; 0 where the core knows of none)");          \
-    __attribute__((section(".ch32rv_far_store"), aligned(CH32RV_FLASH_UNIT_SIZE))) uint8_t           \
-        name[((size) + CH32RV_FLASH_UNIT_SIZE - 1u) / CH32RV_FLASH_UNIT_SIZE * CH32RV_FLASH_UNIT_SIZE]
+    CH32RV_FLASH_STORE_IN_(".ch32rv_far_store", T, name)
 
 /* Constant data in the same flash, part of the uploaded image: `static const
  * T name CH32RV_FLASH_FAR_CONST = {...};` (tables, fonts, sounds). It reads
@@ -170,18 +188,53 @@ uint32_t ch32rv_flash_far_size(void);
 uint32_t ch32rv_flash_chip_size(void);
 
 /* One unit - the CH32RV_FLASH_UNIT_SIZE bytes at addr, aligned to that
- * size - at a time; data is CH32RV_FLASH_UNIT_SIZE / 4 words. All three
- * take the same addresses and refuse the same ones.
+ * size - at a time. All three take the same addresses and refuse the same
+ * ones; sketches mostly want CH32RV_FLASH_READ / CH32RV_FLASH_WRITE below.
  *
- * erase_unit: erase it and read it back: true only when every word reads
- *   CH32RV_FLASH_ERASED_WORD.
- * read_unit: copy it into data (the same as reading the memory).
- * write_unit: erase it, program it from data and read it back: true only
- *   when the flash holds data. It always erases first, so it does not
- *   matter what the unit held. */
+ * ch32rv_flash_erase_unit(addr): erase it and read it back: true only when
+ *   every word reads CH32RV_FLASH_ERASED_WORD.
+ * ch32rv_flash_read_unit(addr, &unit): copy it into a ch32rv_flash_unit_t
+ *   (the same as reading the memory).
+ * ch32rv_flash_write_unit(addr, &unit): erase it, program the whole
+ *   ch32rv_flash_unit_t and read it back: true only when the flash holds it.
+ * ch32rv_flash_write_unit(addr, data, len): the same with len bytes (at most
+ *   a unit, any alignment) at the start of the unit: the pages len reaches
+ *   are programmed (the last one padded with 0xFF), the rest is left erased,
+ *   and the len bytes are read back. false, touching nothing, when len is
+ *   more than a unit.
+ * Both writes always erase first, so it does not matter what the unit held. */
 bool ch32rv_flash_erase_unit(uint32_t addr);
-bool ch32rv_flash_read_unit(uint32_t addr, uint32_t *data);
-bool ch32rv_flash_write_unit(uint32_t addr, const uint32_t *data);
+bool ch32rv_flash_read_unit(uint32_t addr, ch32rv_flash_unit_t *unit);
+bool ch32rv_flash_write_unit_len(uint32_t addr, const void *data, uint32_t len);
+static inline bool ch32rv_flash_write_unit_whole(uint32_t addr, const ch32rv_flash_unit_t *unit)
+{
+    return ch32rv_flash_write_unit_len(addr, unit, CH32RV_FLASH_UNIT_SIZE);
+}
+#define CH32RV_FLASH_PICK3_(a, b, c, name, ...) name
+#define ch32rv_flash_write_unit(...) \
+    CH32RV_FLASH_PICK3_(__VA_ARGS__, ch32rv_flash_write_unit_len, ch32rv_flash_write_unit_whole, ~)(__VA_ARGS__)
+
+/* A CH32RV_FLASH_STORE(T, name) (or FAR_STORE) and a T in RAM:
+ * CH32RV_FLASH_READ(name, &t) copies the store into t; CH32RV_FLASH_WRITE(
+ * name, &t) writes t into it a unit at a time with ch32rv_flash_write_unit()
+ * and returns whether every unit read back (a cut-off write leaves the
+ * units before the failing one new, the rest old or erased). t must be a T:
+ * another type stops the build. */
+void ch32rv_flash_store_read(const volatile void *store, void *data, uint32_t len);
+bool ch32rv_flash_store_write(const volatile void *store, const void *data, uint32_t len);
+#ifdef __cplusplus
+#define CH32RV_FLASH_SAME_TYPE_(name, ptr)                                                              \
+    static_assert(__is_same(__typeof__((name).value), __remove_cv(__typeof__(*(ptr)))),               \
+                  "the variable's type is not the store's")
+#else
+#define CH32RV_FLASH_SAME_TYPE_(name, ptr)                                                              \
+    _Static_assert(__builtin_types_compatible_p(__typeof__((name).value), __typeof__(*(ptr))),        \
+                   "the variable's type is not the store's")
+#endif
+#define CH32RV_FLASH_READ(name, ptr) \
+    ({ CH32RV_FLASH_SAME_TYPE_(name, ptr); ch32rv_flash_store_read(&(name), (ptr), sizeof((name).value)); })
+#define CH32RV_FLASH_WRITE(name, ptr) \
+    ({ CH32RV_FLASH_SAME_TYPE_(name, ptr); ch32rv_flash_store_write(&(name), (ptr), sizeof((name).value)); })
 
 /* Replacing the program (Update, the USB firmware classes): a new image is
  * staged in the flash after this one, checked, then copied over offset 0 and

@@ -167,7 +167,7 @@ SECTIONS
     .ch32rv_store ORIGIN(FLASH) + LENGTH(FLASH) - SIZEOF(.ch32rv_store) (NOLOAD) :
     {
         PROVIDE( _ch32rv_store_start = . );
-        *(.ch32rv_store*)
+        *(SORT_BY_NAME(.ch32rv_store*))
         PROVIDE( _ch32rv_store_end = . );
     } >FLASH
 }

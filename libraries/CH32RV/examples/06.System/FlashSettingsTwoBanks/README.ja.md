@@ -10,15 +10,15 @@
 
 操作は [FlashSettings](../FlashSettings/README.ja.md) と同じです。数を送ると保存し、リセットすると読み戻します。
 
-- `CH32RV_FLASH_STORE(store, 2 * CH32RV_FLASH_UNIT_SIZE)` で、2 単位分を確保します。
-- 各単位の頭に CRC-16 と世代を置きます。読むときは、CRC が合う単位のうち、世代が新しいほうを使います。
-- 保存は、古いほうの単位を `ch32rv_flash_write_unit()` で書き直します。書いている途中で切れても、新しいほうの単位はそのまま残ります。
+- `CH32RV_FLASH_STORE(Bank, bank0)` と `CH32RV_FLASH_STORE(Bank, bank1)` で、1 単位ずつ確保します。
+- 各 `Bank` の頭に CRC-16 と世代を置きます。読むとき（`CH32RV_FLASH_READ`）は、CRC が合うもののうち、世代が新しいほうを使います。
+- 保存は、古いほうを `CH32RV_FLASH_WRITE` で書き直します。書いている途中で切れても、新しいほうはそのまま残ります。
 - 版（`kVersion`）と大きさの確かめ方、変わっていなければ書かないことは、FlashSettings と同じです。
 - 2 つの単位を交互に消すので、1 単位あたりの消去の回数は半分になります。
 
 ## 費用
 
-`setup()` から読み書きする部分だけで、V003 で約 +510 B、X035 で約 +630 B です。RAM は、FlashSettings と同じく 1 単位分増えます。確保するフラッシュは FlashSettings の 2 倍です（4 KB 単位の系列では 8 KB、H415/H417 では 16 KB）。系列ごとの値は[フラッシュへの保存](../../../../../docs/flash-store.ja.md)にあります。
+`setup()` から読み書きする部分だけで、V003 で約 +620 B、X035 で約 +740 B です。RAM は、どの系列でもスタックに置く `Bank`（1 つ 12 B）の分だけです。確保するフラッシュは FlashSettings の 2 倍です（4 KB 単位の系列では 8 KB、H415/H417 では 16 KB）。系列ごとの値は[フラッシュへの保存](../../../../../docs/flash-store.ja.md)にあります。
 
 ## 実行前の準備
 

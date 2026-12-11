@@ -68,14 +68,18 @@ static const unsigned WORDS = BOOTLOADER_BYTES / 4u;
 static_assert(BOOTLOADER_BYTES % CH32RV_FLASH_UNIT_SIZE == 0 && BOOTLOADER_BYTES <= CH32RV_FLASH_BOOT_SIZE,
               "the bootloader in whole erase units of the BOOT area");
 
-// en: The replaced bootloader, kept against the end of flash (outside the uploaded image), and after it a page with a
+// en: The replaced bootloader, kept against the end of flash (outside the uploaded image), and after it a unit with a
 // en: mark and the copy's CRC: an earlier sketch's leftovers there are not taken for a kept copy.
-// ja: 置き換えたブートローダーの控え。フラッシュの最後（書き込むイメージの外）に置き、後ろの1ページに印と控えのCRCを
+// ja: 置き換えたブートローダーの控え。フラッシュの最後（書き込むイメージの外）に置き、後ろの1単位に印と控えのCRCを
 // ja: 置く: 前のスケッチがそこに残したものを控えと取り違えない。
-CH32RV_FLASH_STORE(kept, BOOTLOADER_BYTES + CH32RV_FLASH_UNIT_SIZE);
+struct Kept {
+    uint32_t image[WORDS];
+    uint32_t mark, crc;   // in the unit after the image
+};
+CH32RV_FLASH_STORE(Kept, kept);
 static const uint32_t KEPT_MARK = 0x4B425355u;   // "USBK"
 
-#define IMAGE_BACKUP ((const uint32_t *)kept)
+#define IMAGE_BACKUP (kept.value.image)
 
 #define REG(a) (*(volatile uint32_t *)(a))
 // en: The option bytes' USER byte: START_MODE (bit 5). 1, as shipped (start-mode=boot): the chip starts in the BOOT
@@ -86,12 +90,12 @@ static const uint32_t KEPT_MARK = 0x4B425355u;   // "USBK"
 // ja: BOOT領域が選んだものになったら1にする。
 static const uint32_t START_MODE = 1u << 5;
 
-// en: Flash at addr, an erase unit at a time: each erased, written from words and read back.
-// ja: addrからのフラッシュを消去の単位ずつ、消してwordsを書き、読み直して確かめる。
-static bool rewrite(uint32_t addr, const uint32_t *words, uint32_t length)
+// en: Flash at addr, a unit at a time: each erased, written from data and read back.
+// ja: addrからのフラッシュを単位ずつ、消してdataを書き、読み直して確かめる。
+static bool rewrite(uint32_t addr, const void *data, uint32_t length)
 {
     for (uint32_t i = 0; i < length; i += CH32RV_FLASH_UNIT_SIZE) {
-        if (!ch32rv_flash_write_unit(addr + i, words + i / 4u)) {
+        if (!ch32rv_flash_write_unit(addr + i, (const uint8_t *)data + i, CH32RV_FLASH_UNIT_SIZE)) {
             return false;
         }
     }
@@ -121,8 +125,8 @@ static uint32_t crc32(const uint8_t *p, unsigned n)
 
 static bool kept_present()
 {
-    const volatile uint32_t *tail = (const volatile uint32_t *)(kept + BOOTLOADER_BYTES);
-    return tail[0] == KEPT_MARK && tail[1] == crc32(kept, BOOTLOADER_BYTES);
+    const volatile Kept &k = kept.value;
+    return k.mark == KEPT_MARK && k.crc == crc32((const uint8_t *)kept.value.image, BOOTLOADER_BYTES);
 }
 
 static const char *swap()
@@ -135,19 +139,14 @@ static const char *swap()
         return nullptr;                                      // already there
     }
     if (image != IMAGE_BACKUP && !kept_present()) {          // keep the one in place, once
-        if (!rewrite(CH32RV_FLASH_ADDR(kept), (const uint32_t *)BOOT, BOOTLOADER_BYTES)) {
+        if (!rewrite(CH32RV_FLASH_ADDR(&kept), (const void *)BOOT, BOOTLOADER_BYTES)) {
             return "keeping the current bootloader failed";
         }
-        if (memcmp((const void *)kept, (const void *)BOOT, BOOTLOADER_BYTES) != 0) {
+        if (memcmp(kept.value.image, (const void *)BOOT, BOOTLOADER_BYTES) != 0) {
             return "the kept copy does not read back equal";
         }
-        uint32_t tail[CH32RV_FLASH_UNIT_SIZE / 4u];
-        for (auto &w : tail) {
-            w = CH32RV_FLASH_ERASED_WORD;
-        }
-        tail[0] = KEPT_MARK;
-        tail[1] = crc32(kept, BOOTLOADER_BYTES);
-        if (!rewrite(CH32RV_FLASH_ADDR(kept) + BOOTLOADER_BYTES, tail, sizeof tail) || !kept_present()) {
+        const uint32_t tail[2] = {KEPT_MARK, crc32((const uint8_t *)kept.value.image, BOOTLOADER_BYTES)};
+        if (!ch32rv_flash_write_unit(CH32RV_FLASH_ADDR(&kept.value.mark), tail, sizeof tail) || !kept_present()) {
             return "marking the kept copy failed";
         }
     }
@@ -183,7 +182,7 @@ static const char *boot_name(uint32_t crc)
             return k.name;
         }
     }
-    return kept_present() && crc == crc32(kept, BOOTLOADER_BYTES) ? "the kept copy" : "unknown";
+    return kept_present() && crc == crc32((const uint8_t *)kept.value.image, BOOTLOADER_BYTES) ? "the kept copy" : "unknown";
 }
 
 static void say_crc(const char *what, uint32_t crc, const char *name)

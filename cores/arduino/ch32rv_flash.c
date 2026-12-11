@@ -63,22 +63,32 @@ static bool erase_unit(uint32_t addr)
     return ok;
 }
 
-bool ch32rv_flash_write_unit(uint32_t addr, const uint32_t *data)
+bool ch32rv_flash_write_unit_len(uint32_t addr, const void *data, uint32_t len)
 {
-    if (!unit_ok(addr, CH32RV_FLASH_UNIT_SIZE)) {
+    if (len > CH32RV_FLASH_UNIT_SIZE || !unit_ok(addr, CH32RV_FLASH_UNIT_SIZE)) {
         return false;
     }
+    const uint8_t *src = (const uint8_t *)data;
+    const bool aligned = ((uintptr_t)src & (sizeof(uint32_t) - 1u)) == 0u;
+    const uint32_t whole = len & ~(CH32RV_FLASH_WRITE_SIZE - 1u);
     unlock();
     bool ok = erase_unit(addr);
-    for (uint32_t i = 0; ok && i < CH32RV_FLASH_UNIT_SIZE; i += CH32RV_FLASH_WRITE_SIZE) {
-        ok = write_one(addr + i, (const uint8_t *)data + i, true);
+    for (uint32_t i = 0; ok && i < whole; i += CH32RV_FLASH_WRITE_SIZE) {
+        ok = write_one(addr + i, src + i, aligned);
+    }
+    if (ok && whole < len) {
+        uint32_t page[CH32RV_FLASH_WRITE_SIZE / sizeof(uint32_t)];
+        uint8_t *p = (uint8_t *)page;
+        for (uint32_t i = 0; i < CH32RV_FLASH_WRITE_SIZE; i++) {
+            p[i] = whole + i < len ? src[whole + i] : 0xFFu;
+        }
+        ok = write_one(addr + whole, p, true);
     }
     lock();
-    /* What the flash reads is what was given: also a unit written twice, or
-     * a cell that did not take, comes back false. */
-    const volatile uint32_t *f = (const volatile uint32_t *)(uintptr_t)addr;
-    for (uint32_t i = 0; ok && i < CH32RV_FLASH_UNIT_SIZE / 4u; i++) {
-        ok = f[i] == data[i];
+    /* What the flash reads is what was given: also a cell that did not take. */
+    const volatile uint8_t *f = (const volatile uint8_t *)(uintptr_t)addr;
+    for (uint32_t i = 0; ok && i < len; i++) {
+        ok = f[i] == src[i];
     }
     return ok;
 }
@@ -98,14 +108,14 @@ bool ch32rv_flash_erase_unit(uint32_t addr)
     return ok;
 }
 
-bool ch32rv_flash_read_unit(uint32_t addr, uint32_t *data)
+bool ch32rv_flash_read_unit(uint32_t addr, ch32rv_flash_unit_t *unit)
 {
     if (!unit_ok(addr, CH32RV_FLASH_UNIT_SIZE)) {
         return false;
     }
     const volatile uint32_t *f = (const volatile uint32_t *)(uintptr_t)addr;
-    for (uint32_t i = 0; i < CH32RV_FLASH_UNIT_SIZE / 4u; i++) {
-        data[i] = f[i];
+    for (uint32_t i = 0; i < CH32RV_FLASH_UNIT_SIZE / sizeof(uint32_t); i++) {
+        unit->words[i] = f[i];
     }
     return true;
 }

@@ -1291,6 +1291,15 @@ docs/toolchain.ja.md。
   V205 の BOOT 領域 0x1FFF0C00 の 1 ページを、前の形のときにコアの関数で消す・書く・消し戻すが通り、BOOT 領域の全体は前後で一致。
   ブートローダーの例 4 つは自前のレジスタの操作をやめてコアの関数で書く（約 300〜400 B 小さい）。10-1 の V006 と 8-1 では前の形の
   ときに同じ確認をした（write_unit では流し直していない）。
+- 2 階を入れた（12-11 合意）。`CH32RV_FLASH_STORE(T, name)`（型で確保。union ch32rv_store_<name> { unit[n]; T value; }、used、
+  `.ch32rv_store.<name>` を SORT_BY_NAME で名前の順、同じ名前はリンクで止まる）と `CH32RV_FLASH_READ` / `CH32RV_FLASH_WRITE`
+  （型が T でないと C・C++ ともビルドが止まる。WRITE は単位ごとに len 付きの write_unit を呼ぶので 1 単位の RAM が要らない）。
+  1 階は `ch32rv_flash_unit_t` を受ける形と、引数の数で選ぶ `write_unit(addr, data, len)`（1 単位まで、そろい不問、len が届く
+  ページだけ書き残りは消えたまま）。FAR_STORE も (T, name) に。`used` が無いと、読むだけの領域が LTO で 0 に畳まれて区画ごと
+  消えていた。例 FlashSettings / TwoBanks は READ / WRITE（V407・X315・H41x で RAM 4〜8 KB 減、flash +32〜128 B）、ブートローダーの
+  例 4 つは 1 階を直接（控えの印は len 付きで 8 B だけ書く）。run_hardware の flash（units 22 段、far 6 段）は V003・V006・X035・
+  L103・V103・V203・V205・V307・V407・X315・H417（6-3）・M030 で PASS。H417 の write_unit が 22.4 → 26.2 ms（読み直しをバイト
+  ごとにした）。ブートローダーの例は実機で流し直していない（ビルドだけ）。
 - ESIG の容量: X315 は読めない（0xE339）。V203 は zero-wait の大きさ（64）、H417 は 960。
 - v103r8t6-evt で、プローブで書いた直後の実験のスケッチがページの書き込みの所で止まり、デバッグも NRST も届かなくなった。
   3-2.4 port 4 の電源の切り入れで戻り、その後は同じスケッチが最後まで走った。止まった後、電源を切り入れるまでは、開始から

@@ -10,15 +10,15 @@ Keep a few settings in the internal flash and read them back after a reset. Two 
 
 The operation is the same as [FlashSettings](../FlashSettings/README.md): send a number to save it, reset to read it back.
 
-- `CH32RV_FLASH_STORE(store, 2 * CH32RV_FLASH_UNIT_SIZE)` reserves two units.
-- Each unit starts with a CRC-16 and a generation. Reading uses the newer of the units whose CRC matches.
-- Saving rewrites the older unit with `ch32rv_flash_write_unit()`. If power is cut while it is written, the newer unit is still there.
+- `CH32RV_FLASH_STORE(Bank, bank0)` and `CH32RV_FLASH_STORE(Bank, bank1)` reserve a unit each.
+- Each `Bank` starts with a CRC-16 and a generation. Reading (`CH32RV_FLASH_READ`) uses the newer of the banks whose CRC matches.
+- Saving rewrites the older bank with `CH32RV_FLASH_WRITE`. If power is cut while it is written, the newer bank is still there.
 - The version (`kVersion`) and size check, and skipping unchanged contents, are as in FlashSettings.
 - The two units are erased in turn, which halves the erases of each.
 
 ## Cost
 
-The load and save part called from `setup()` alone adds about 510 B on V003 and 630 B on X035. RAM grows by one erase unit, as in FlashSettings. It reserves twice the flash of FlashSettings (8 KB on series that erase by 4 KB, 16 KB on H415/H417). Per-series values are in [storing in flash](../../../../../docs/flash-store.ja.md) (Japanese).
+The load and save part called from `setup()` alone adds about 620 B on V003 and 740 B on X035. RAM grows only by the `Bank` copies on the stack (12 B each), on every series. It reserves twice the flash of FlashSettings (8 KB on series that erase by 4 KB, 16 KB on H415/H417). Per-series values are in [storing in flash](../../../../../docs/flash-store.ja.md) (Japanese).
 
 ## Before running
 

@@ -191,7 +191,7 @@ STATUS = {
         "ほかは休止のあと再起動。M030のAWUは約150 ms単位で、端数は普通のWFIで待つ。V103・V4x7・X305/X315・M030はビルドのみ(2026-11-15、実機未確認。V103は以前最初の休止から起きなかった)"
         "。設計と実測はdocs/peripheral-a-design.ja.md 5.1"),
     "FLASH (自己書き換え)": ("実装済", "ch32rv_flash.h",
-        "全系列で同じ関数(消す・書く・消して書く、範囲と1単位)とCH32RV_FLASH_STORE(末尾の確保)。上級者向け。推奨は外部のSD・EEPROM。EEPROM.hは無い。例はFlashSettings・FlashSettingsTwoBanks。"
+        "全系列で同じ。CH32RV_FLASH_STORE(T, name)(末尾に型で確保)とCH32RV_FLASH_READ/WRITE、1単位の関数(消す・読む・書く)。上級者向け。推奨は外部のSD・EEPROM。EEPROM.hは無い。例はFlashSettings・FlashSettingsTwoBanks。"
         "H415/H416/H417は自分のイメージも書き換えられる(DFU runtimeが使う)。docs/flash-store.ja.md"),
     "USART": ("実装済", "Serial", "全インスタンス(V205/V30x/V407/V467のUSART6〜10も、Serial9まで)。V205・X305/X315は端子ごとのAF番号を書く(V205RCT6・X315MCU6で既定のTXの波形を確認)。RS485の方向制御は`setMode(UART_MODE_RS485_HALF_DUPLEX)`(DEはRTSに名指した任意の端子をコアがTCの割込みで動かす。DEを持つUSARTは無い)。受信エラーの通知は`onReceiveError()`(ノイズもUART_NOISE_ERRORで)。GPIOのUARTはSoftwareSerial(library、全系列)。IrDAは`setMode(UART_MODE_IRDA)`。マルチプロセッサ(ミュートモード)は`setAddress()`・`writeAddress()`・`mute()`(2026-11-19、実機未確認)。同期モードはSPIのコントローラーとして`UsartSPI`(SPIライブラリ、2026-11-19、実機未確認。V00x・M007には無い)。LINは`setMode(UART_MODE_LIN)`と`sendBreak()`(13ビットのブレーク。受けたブレークは`onReceiveError()`のUART_BREAK_ERROR、2026-11-23、V203・X035・V003・H417でWireSkeinのlin)。スマートカードは未実装。2026-11-17の追加分は実機未確認"),
     "USART フロー制御 (RTS/CTS)": ("実装済", "setPins(rx, tx, cts, rts), setHwFlowCtrlMode()",
