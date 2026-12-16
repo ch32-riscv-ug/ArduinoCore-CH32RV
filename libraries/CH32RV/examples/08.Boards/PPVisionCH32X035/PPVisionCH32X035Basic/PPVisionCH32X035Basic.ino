@@ -5,7 +5,7 @@
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
 /* board: CH32X035:part=CH32X035G8U6 */
-/* libraries: Adafruit ST7735 and ST7789 Library (1.12.0), Adafruit GFX Library (2.0.0), Adafruit BusIO (1.17.4) */
+/* libraries: Adafruit ST7735 and ST7789 Library (1.12.0), Adafruit GFX Library (2.0.1), Adafruit BusIO (1.17.4) */
 
 #include <CH32RVUsbDevice.h>
 #include <SPI.h>

@@ -3,7 +3,7 @@
 // en: Wiring, the PC side and what to expect: README.md.
 // ja: 配線、PC側、期待する結果: README.ja.md。
 /* board: UIAPDUINO_V003_V14 */
-/* libraries: TinyGFX (0.3.0) */
+/* libraries: TinyGFX (1.0.0) */
 
 // en: No frame buffer: the text goes straight to the panel (TinyGFXText, a 5x8 font), and the graph's three bottom rows
 // en: are sent column by column, each byte worked out as it goes (16 bytes at a time). The two never share a row.
