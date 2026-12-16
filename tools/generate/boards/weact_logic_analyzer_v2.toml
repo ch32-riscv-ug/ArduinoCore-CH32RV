@@ -12,12 +12,22 @@ part_label = "CH32H417WEU6 (fixed on the WeAct Logic Analyzer V2)"
 # USB-serial + DAP (slot 1) stay.
 [defaults]
 appstart = "slot2"
+# VIO18 (the D terminals' supply) comes from the board's regulator, set by PA5's DAC (the variant's
+# CH32RV_BOARD_VIO18_*): 3.3 V as WeAct's firmware starts, and the chip's LDO off as CH32H417RM asks.
+vio18 = "3v3"
 
 [labels.appstart]
 flash = "0x08000000: over WeAct's IAP (not for this board)"
 slot0 = "Slot 0 (0x08006000, over the logic analyzer)"
 slot1 = "Slot 1 (0x08052000, over the USB-serial + DAP)"
 slot2 = "Slot 2 (0x0809E000, the user's slot)"
+
+[labels.vio18]
+strap = "As WeAct's IAP leaves it (chip LDO on, PA5 not driven)"
+"3v3" = "3.3 V (PA5 sets the board's regulator)"
+"2v5" = "2.5 V (PA5 sets the board's regulator)"
+"1v8" = "1.8 V (PA5 sets the board's regulator)"
+"1v2" = "1.2 V (PA5 sets the board's regulator)"
 
 [set]
 name = "WeAct Logic Analyzer V2"

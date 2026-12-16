@@ -862,6 +862,13 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
     書いて起動（2.1 s）、スケッチの口から 1200 bps で入って `--no-activate`、0x08000000 の像は exit 2 で断る、select 0 で純正に
     戻る。[ch32rv] のリリース・同梱のあとに WEACT_LA_V2 の upload（`ch32rv boot iap flash … --device {upload.port.address}`、
     発見は ch32rv-iap://）をつなぐ。
+  - [x] VIO18 を基板のレギュレーター（PA5 の DAC2）で動かし、チップの LDO を切る（VIO18 Supply メニューと
+    `CH32RV.setVio18Millivolts()`、ch32rv_vio18.c の CH32RV_BOARD_VIO18_*）。IAP は LDO を入れたまま（ストラップの 1.2 V）、
+    DAC を止めて渡していた。12-16 に手元の 1 台でレジスターを確かめた（VSEL 111b、1.2 V で DAC 2606 は WeAct と同じ、範囲外は false）。
+    `rgbLedWrite()` の反転（CH32RV_RGB_LED_INVERTED）: PC2 を DMA で取り込み、極性と GRB の値、T0H 330〜440 ns・T1H 770〜880 ns を確かめた。
+    例 3 つ（Basic・Meter・SerialBridge）を実機で: Meter は自分で出した 1 kHz / 390.625 kHz / 6.25 MHz を測れ、SerialBridge は D13 に TX。
+  - [ ] 目で見る確認（ユーザー）: LED が電圧の色で明滅するか（段が本当に反転か）、KEY の色の切り替え、D0 の High が IO 電圧か（テスター）。
+    PC6（D9）は WeAct が SWPMI のバイパスを入れるが、無しで入出力とも動いたので入れていない。
   - [ ] OEP の H417 ファームを LA V2 で: UHSIF のデータ線と D0〜D15 が同じ。スロットのビルドと、起動時に PA5（閾値の DAC）を
     決めること、入力の前段の回路図が無いので出力にしない構成を [oep] と相談。
   - [ ] 純正のホストのソフト（U3LogicAnalyzer 0.2.1）の不具合 2 つを WeAct に知らせるか（ユーザーの判断）: CLI がヘッダーの

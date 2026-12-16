@@ -141,6 +141,14 @@ Each board's folder holds its examples.
 | [WeActCH32X035OledSH1106](08.Boards/WeActCH32X035/WeActCH32X035OledSH1106/README.md) | An SH1106 OLED on the WeAct CH32X035's PC18 / PC19, drawn with U8g2 (the debug pads released, uploads over USB). |
 | [WeActCH32X035OledSH1106TinyGFX](08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.md) | The same SH1106 OLED drawn with TinyGFX (a whole-screen buffer; only the pages that changed are sent). |
 
+#### WeAct Logic Analyzer V2 (`08.Boards/WeActLogicAnalyzerV2`)
+
+| Example | What it teaches |
+|---|---|
+| [WeActLogicAnalyzerV2Basic](08.Boards/WeActLogicAnalyzerV2/WeActLogicAnalyzerV2Basic/README.md) | Runs in slot 2 beside WeAct's firmware: KEY steps the IO level and the slot, the RGB LED breathes (what WeAct's Slot2_Example does). |
+| [WeActLogicAnalyzerV2Meter](08.Boards/WeActLogicAnalyzerV2/WeActLogicAnalyzerV2Meter/README.md) | A 16-channel frequency and duty meter on D0-D15 (UHSIF at 6.25 MS/s and 200 MS/s). |
+| [WeActLogicAnalyzerV2SerialBridge](08.Boards/WeActLogicAnalyzerV2/WeActLogicAnalyzerV2SerialBridge/README.md) | A USB-serial adapter on D13 / D14 at an IO level from 1.2 to 3.3 V. |
+
 Verify examples separately before combining them. Examples that wait in `delay()` and extensive demonstration logging are not intended as the final structure for many concurrent features. Continue with the [sketch composition guide](../../../docs/sketch-guide.ja.md) (Japanese) for time management, ISR data transfer and callback handling.
 
 See the [example guide](../../../docs/examples.md) for all libraries and [build rules](../../../docs/examples-build-rules.ja.md) (Japanese) for profiles.

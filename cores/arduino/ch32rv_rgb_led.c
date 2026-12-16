@@ -179,11 +179,22 @@ static uint32_t rgb_pad_config(uint8_t port, uint8_t bit)
 
 #define RGB_CFG_OUT_PP_FAST 0x3u   /* push-pull, the fastest edge (MODE 11) */
 
+/* A board whose LED sits behind an inverting stage (the variant's
+ * CH32RV_RGB_LED_INVERTED(pin): the LED's data line is high while the pad is
+ * low) gets the same frame upside down, and the pad idles high. */
+#ifndef CH32RV_RGB_LED_INVERTED
+#define CH32RV_RGB_LED_INVERTED(pin) 0
+#endif
+
 /* The first call on a pad: kept in flash, out of the RAM-resident path. */
 static __attribute__((noinline)) void rgb_pad_setup(pin_size_t pin, uint8_t port, uint8_t bit)
 {
     ch32rv_gpio_clock_enable(port);
-    ch32rv_gpio_clear(port, bit);                     /* idle low from the first moment */
+    if (CH32RV_RGB_LED_INVERTED(pin)) {
+        ch32rv_gpio_set(port, bit);                   /* the line idles low from the first moment */
+    } else {
+        ch32rv_gpio_clear(port, bit);                 /* idle low from the first moment */
+    }
     pinMode(pin, OUTPUT);                             /* ends a PWM on the pad */
     ch32rv_gpio_set_config(port, bit, RGB_CFG_OUT_PP_FAST);
 }
@@ -309,7 +320,12 @@ void ch32rv_rgb_led_write(pin_size_t pin, const uint8_t *data, size_t len)
     const uint32_t set_mask = 1u << bit;
 #endif
     const uint32_t saved = ch32rv_irq_save();
-    rgb_send(set, &CH32RV_GPIO_BCR(port), set_mask, 1u << bit, data, data + len);
+    if (CH32RV_RGB_LED_INVERTED(pin)) {
+        /* The line's high is the pad's low: the clear register starts a bit, the set register ends it. */
+        rgb_send(&CH32RV_GPIO_BCR(port), set, 1u << bit, set_mask, data, data + len);
+    } else {
+        rgb_send(set, &CH32RV_GPIO_BCR(port), set_mask, 1u << bit, data, data + len);
+    }
     ch32rv_irq_restore(saved);
 }
 

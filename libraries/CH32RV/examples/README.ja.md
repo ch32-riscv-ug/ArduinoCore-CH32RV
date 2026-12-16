@@ -145,6 +145,14 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 | [WeActCH32X035OledSH1106](08.Boards/WeActCH32X035/WeActCH32X035OledSH1106/README.ja.md) | WeAct CH32X035 の PC18 / PC19 に SH1106 の OLED をつなぎ、U8g2 で描きます（デバッグの端子を手放し、書き込みは USB）。 |
 | [WeActCH32X035OledSH1106TinyGFX](08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.ja.md) | 同じ SH1106 の OLED を TinyGFX で描きます（画面全体のバッファで、変わったページだけを送る）。 |
 
+#### WeAct Logic Analyzer V2（`08.Boards/WeActLogicAnalyzerV2`）
+
+| 例 | 学ぶこと |
+|---|---|
+| [WeActLogicAnalyzerV2Basic](08.Boards/WeActLogicAnalyzerV2/WeActLogicAnalyzerV2Basic/README.ja.md) | WeAct のファームを残したままスロット 2 で動かします。KEY で IO 電圧とスロットを切り替え、RGB LED を明滅させます（WeAct の Slot2_Example と同じ）。 |
+| [WeActLogicAnalyzerV2Meter](08.Boards/WeActLogicAnalyzerV2/WeActLogicAnalyzerV2Meter/README.ja.md) | D0〜D15 の 16 本の周波数・デューティ計です（UHSIF で 6.25 MS/s と 200 MS/s）。 |
+| [WeActLogicAnalyzerV2SerialBridge](08.Boards/WeActLogicAnalyzerV2/WeActLogicAnalyzerV2SerialBridge/README.ja.md) | D13 / D14 で USB シリアル変換器です。IO 電圧を 1.2〜3.3 V から選べます。 |
+
 一つずつ動作を確認してから組み合わせます。`delay()` で待つ例や、見せるためにログを多く出す例は、
 多数の機能を同時に動かす最終形ではありません。[スケッチの組み立て方](../../../docs/sketch-guide.ja.md) で
 時刻管理・割り込みからの受け渡し・callback の扱いへ進んでください。

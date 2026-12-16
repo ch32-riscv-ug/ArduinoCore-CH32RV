@@ -8753,15 +8753,15 @@ WEACT_LA_V2.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 WEACT_LA_V2.menu.core.v3f.build.core_run_defines=
 WEACT_LA_V2.menu.core.v3f.build.ld_layout_flags=
 
-WEACT_LA_V2.menu.vio18.strap=Keep chip strap (default)
-WEACT_LA_V2.menu.vio18.strap.build.vio18_defines=
-WEACT_LA_V2.menu.vio18.3v3=3.3 V
+WEACT_LA_V2.menu.vio18.3v3=3.3 V (PA5 sets the board's regulator) (default)
 WEACT_LA_V2.menu.vio18.3v3.build.vio18_defines=-DCH32RV_VIO18_MV=3300
-WEACT_LA_V2.menu.vio18.2v5=2.5 V
+WEACT_LA_V2.menu.vio18.strap=As WeAct's IAP leaves it (chip LDO on, PA5 not driven)
+WEACT_LA_V2.menu.vio18.strap.build.vio18_defines=
+WEACT_LA_V2.menu.vio18.2v5=2.5 V (PA5 sets the board's regulator)
 WEACT_LA_V2.menu.vio18.2v5.build.vio18_defines=-DCH32RV_VIO18_MV=2500
-WEACT_LA_V2.menu.vio18.1v8=1.8 V
+WEACT_LA_V2.menu.vio18.1v8=1.8 V (PA5 sets the board's regulator)
 WEACT_LA_V2.menu.vio18.1v8.build.vio18_defines=-DCH32RV_VIO18_MV=1800
-WEACT_LA_V2.menu.vio18.1v2=1.2 V
+WEACT_LA_V2.menu.vio18.1v2=1.2 V (PA5 sets the board's regulator)
 WEACT_LA_V2.menu.vio18.1v2.build.vio18_defines=-DCH32RV_VIO18_MV=1200
 
 WEACT_LA_V2.menu.appstart.slot2=Slot 2 (0x0809E000, the user's slot) (default)
