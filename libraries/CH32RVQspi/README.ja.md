@@ -40,7 +40,3 @@ void setup() {
 ## 例
 
 - [QspiFlashInfo](examples/QspiFlashInfo/README.ja.md): フラッシュの JEDEC ID と、1・2・4 線の読み出し。
-
-## 試験
-
-periph::test_qspi: 1 つ目のフラッシュの SCK・CS・IO0・IO1 の 4 本の線で、消去（20）・書き込み（02）・2 線の書き込み（A2）・高速読み出し（0B、ダミー 8）・2 線の読み出し（BB、ダミー 4）を WireSkein の qspi で段ごとに判定（相手は無く、IO はプローブのプルアップで ff）。

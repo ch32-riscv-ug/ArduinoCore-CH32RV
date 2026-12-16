@@ -43,7 +43,3 @@ void setup() {
 ## 例
 
 - [LowPowerTick](examples/LowPowerTick/README.ja.md): lightSleep() で眠り、LSI の LPTIM に 250 ms ごとに起こしてもらう。
-
-## 試験
-
-periph::test_lptim: ラベル付きの線のうち LPTIM の CH1 の端子（DUT が lptfind で探す）にプローブの PWM を入れ、バスのクロックの周期の数、LSI の速さ、標本化と非同期の数え（1 kHz・10 kHz）、LSI の周期での lightSleep() からの起床を DUT が数えた値で判定する。

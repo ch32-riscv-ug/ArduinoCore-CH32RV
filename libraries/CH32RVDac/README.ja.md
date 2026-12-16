@@ -36,9 +36,3 @@ dac.write(2048);                   // 普通の値に戻す（波形は止まる
   再生中だけ使います。
 - `triangle()`・`noise()`・`play()` では、2 つのチャネルはそれぞれ別のタイマーで動きます。同時に変えたいときは `playBoth()` を使います。
 - DAC の無い系列では、どの関数も false を返します。
-
-## 試験
-
-`analog::test_dac_waves`（tests/instrumented/analog）が、三角波・ノイズ・サンプルの再生を、同じ石の ADC で読み戻して
-範囲・変化の数・タイマーの速さを判定します。`analog::test_dac_both` は、`playBoth()` の逆向きの方形波を ADC1 と ADC2 の同時変換で読み、
-どの回も 2 つの和が保たれる（同時に変わる）ことを確かめます。

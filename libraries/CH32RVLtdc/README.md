@@ -46,7 +46,3 @@ void setup() {
 ## Examples
 
 - [LtdcColorBars](examples/LtdcColorBars/README.md): eight colour bars on a 480 x 272 panel.
-
-## Tests
-
-periph::test_ltdc: HSYNC, VSYNC, DE and one R and one G line captured; WireSkein checks the sync periods and duties, DE against the colour line, and the other colour staying low - the background only, a colour layer, and a transparent layer over the background.

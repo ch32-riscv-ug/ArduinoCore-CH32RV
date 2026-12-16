@@ -43,7 +43,3 @@ void setup() {
 ## Examples
 
 - [LowPowerTick](examples/LowPowerTick/README.md): sleeps in lightSleep() and lets the LPTIM on LSI wake the chip every 250 ms.
-
-## Tests
-
-periph::test_lptim: the probe's PWM on a labelled line that is an LPTIM's CH1 pad (the DUT finds it: lptfind); the periods on the bus clock, LSI's rate, the sampled and asynchronous counts (1 kHz, 10 kHz) and waking from lightSleep() at an LSI period, judged from what the DUT counts.

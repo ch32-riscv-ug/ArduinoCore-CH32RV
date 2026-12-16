@@ -46,7 +46,3 @@ void setup() {
 ## 例
 
 - [LtdcColorBars](examples/LtdcColorBars/README.ja.md): 480 x 272 のパネルに 8 本の色の帯。
-
-## 試験
-
-periph::test_ltdc: HSYNC・VSYNC・DE と R・G の 1 本ずつを取り込み、WireSkein で同期の周期とデューティー、DE と色の線のずれ、もう一方の色が Low のままかを判定します（背景だけ、色のレイヤー、背景の上の透明なレイヤー）。
