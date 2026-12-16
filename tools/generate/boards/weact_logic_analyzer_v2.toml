@@ -33,3 +33,7 @@ strap = "As WeAct's IAP leaves it (chip LDO on, PA5 not driven)"
 name = "WeAct Logic Analyzer V2"
 "build.board" = "WEACT_LA_V2"
 "build.variant" = "WeAct_LogicAnalyzerV2"
+# Written through WeAct's IAP into the slot App Start links for, from the IAP's port or a running sketch's
+# (a DFU download would go to the slot the running sketch is in, whatever App Start says).
+"upload.tool.ch32rv-app" = "ch32rv_iap"
+"upload.tool.ch32rv-iap" = "ch32rv_iap"

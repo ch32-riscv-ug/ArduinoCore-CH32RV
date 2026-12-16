@@ -8661,7 +8661,7 @@ WEACT_LA_V2.monitor_port.serial.baudrate=115200
 WEACT_LA_V2.monitor_port.wchlink.baudrate=115200
 WEACT_LA_V2.monitor_port.oep.baudrate=115200
 WEACT_LA_V2.upload.protocol=ch32rv
-WEACT_LA_V2.upload.tool.ch32rv-app=ch32rv_dfu
+WEACT_LA_V2.upload.tool.ch32rv-app=ch32rv_iap
 WEACT_LA_V2.build.variant=WeAct_LogicAnalyzerV2
 WEACT_LA_V2.build.march=rv32imafc_zicsr_zba_zbb_zbs
 WEACT_LA_V2.build.mabi=ilp32f
@@ -8679,6 +8679,7 @@ WEACT_LA_V2.build.core_defines=-DCH32RV_GPIO_PORT_WIDTH=16 -DCH32RV_SYSTICK_64=0
 WEACT_LA_V2.build.clock_defines=-DCH32RV_FLASH_LATENCY=0 -DCH32RV_CLOCK_SYSCLK_HZ=400000000 -DCH32RV_CLOCK_USE_PLL=1 -DCH32RV_CLOCK_PLL_MASK=0x3fffu -DCH32RV_CLOCK_PLL_VALUE=0x10u -DCH32RV_CLOCK_EXTEN_ADDR=0x0u -DCH32RV_CLOCK_EXTEN_BITS=0x0u -DCH32RV_CLOCK_PLL_ADDR=0x40021008u -DCH32RV_CLOCK_FPRE_MASK=0x30000u -DCH32RV_CLOCK_FPRE_VALUE=0x20000u -DCH32RV_CLOCK_FPRE_DIV=4 -DCH32RV_CLOCK_SYSPLL_SEL_MASK=0x70000000u -DCH32RV_CLOCK_SYSPLL_GATE=0x80000000u -DCH32RV_CLOCK_ACTLR_ADDR=0x40022000u -DCH32RV_CLOCK_ACTLR_MASK=0x3u -DCH32RV_CLOCK_ACTLR_VALUE=0x1u
 WEACT_LA_V2.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=25000000 -DCH32RV_CLOCK_HSE_USE_PLL=1 -DCH32RV_CLOCK_HSE_PLL_MASK=0x3fffu -DCH32RV_CLOCK_HSE_PLL_VALUE=0x30u
 WEACT_LA_V2.build.periph_defines={build.usart1_mode} {build.usart2_mode} {build.usart3_mode} {build.usart4_mode} {build.usart5_mode} {build.usart6_mode} {build.usart7_mode} {build.usart8_mode} {build.i2c1_mode} {build.i2c2_mode} {build.spi1_mode} {build.spi2_mode} {build.spi3_mode}
+WEACT_LA_V2.upload.tool.ch32rv-iap=ch32rv_iap
 
 WEACT_LA_V2.menu.part.ANY=CH32H417WEU6 (fixed on the WeAct Logic Analyzer V2)
 WEACT_LA_V2.menu.part.ANY.build.part=CH32H417WEU6

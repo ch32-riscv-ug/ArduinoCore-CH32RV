@@ -256,6 +256,8 @@ tools.ch32rv.cmd.windows=ch32rv.exe
 #   ch32rv-app  ch32rv-app://<USB serial>, a running sketch with CH32RVUsbDevice's
 #            DFU runtime (its interface named "CH32RV"); written over USB alone
 #   ch32rv-isp  ch32rv-isp://<USB position>, the factory USB bootloader (1a86:55e0)
+#   ch32rv-iap  ch32rv-iap://<USB position>, WeAct's IAP bootloader or its firmware (WeAct
+#            Logic Analyzer V2, ch32rv 0.61.0); boards.txt names the tool where it applies
 #   ch32rv-bootloader  ch32rv-bootloader://WAIT_FOR_BOOT, always listed (ch32rv
 #            after 0.29.1): the upload waits for the board's USB bootloader to
 #            appear - the user presses BOOT - and writes the one that does.
@@ -340,6 +342,17 @@ tools.ch32rv_hid.cmd.windows=ch32rv.exe
 tools.ch32rv_hid.upload.params.verbose=--verbose
 tools.ch32rv_hid.upload.params.quiet=
 tools.ch32rv_hid.upload.pattern="{path}/{cmd}" --non-interactive --progress none boot hid flash "{build.path}/{build.project_name}.elf" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}
+
+# WeAct's IAP bootloader (WeAct Logic Analyzer V2): ch32rv writes the ELF into the slot it is linked
+# for (App Start), checks it and makes it the boot slot. From a running sketch's port it asks for the
+# IAP first (the 1200 bps touch); the IAP and WeAct's own firmware are listed as ch32rv-iap://.
+# `boot iap` is in ch32rv 0.61.0 and later.
+tools.ch32rv_iap.path={runtime.tools.ch32rv.path}
+tools.ch32rv_iap.cmd=ch32rv
+tools.ch32rv_iap.cmd.windows=ch32rv.exe
+tools.ch32rv_iap.upload.params.verbose=--verbose
+tools.ch32rv_iap.upload.params.quiet=
+tools.ch32rv_iap.upload.pattern="{path}/{cmd}" --non-interactive --progress none boot iap flash "{build.path}/{build.project_name}.elf" --device "{upload.port.address}" {upload.verbose}
 
 # ---------------------------------------------------------------- discovery
 # ch32rv lists what a plain serial scan cannot see or name: every WCH-Link as

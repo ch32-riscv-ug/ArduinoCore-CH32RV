@@ -84,7 +84,7 @@ PD0〜PD7、PD9〜PD15、PE0〜PE1、PE7〜PE15、PF0〜PF5、PF11〜PF14 は、
 | UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader upload。UART / GPIO / ADC / I2C / SPI は Generic CH32V003 の実装を使用 |
 | WeAct CH32V003F4U6 CoreBoard | HID bootloader upload（rv003usb）。ほかは Generic CH32V003 の実装を使用 |
 | WeAct CH32V006F8U6 CoreBoard | HID bootloader upload（rv003usb、LED が PC4 の像）。ほかは Generic CH32V006 の実装を使用 |
-| WeAct Logic Analyzer V2 | CH32H417WEU6。WeAct の IAP（0x08000000 の 24 KB）を残し、App Start で選んだスロット（既定はスロット 2、0x0809E000）にリンクする。端子名 D0〜D15、`PIN_BUTTON`（KEY、PE1）、`PIN_RGB_LED`（WS2812、PC2）、`PIN_LEVEL_DAC`（PA5）。1200 bps の自動リセットと DFU_DETACH で IAP（1a86:fe17）に入る。ほかは Generic CH32H417 の実装を使用 |
+| WeAct Logic Analyzer V2 | CH32H417WEU6。WeAct の IAP（0x08000000 の 24 KB）を残し、App Start で選んだスロット（既定はスロット 2、0x0809E000）にリンクする。端子名 D0〜D15、`PIN_BUTTON`（KEY、PE1）、`PIN_RGB_LED`（WS2812、PC2）、`PIN_LEVEL_DAC`（PA5）。書き込みは WeAct の IAP 経由（IAP の口か動いているスケッチの口、1200 bps の自動リセットで IAP（1a86:fe17）に入る）。ほかは Generic CH32H417 の実装を使用 |
 
 ペリフェラル単位の実装範囲は [ペリフェラル対応表(family別)](peripheral-support.ja.md) を参照してください。
 
