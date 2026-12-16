@@ -57,7 +57,7 @@ except usb.core.USBTimeoutError as e:
 back = read_some(len(block), timeout=500)
 print(f"stalled: the write took {taken or len(back)} bytes before the device stopped reading, {len(back)} came back")
 # The rest, a packet's worth at a time while reading: written in one go it would stall again where the device's
-# buffers fill (3 KB on a SuperSpeed H417, 2026-11-20), the host not reading meanwhile.
+# buffers fill (3 KB on a SuperSpeed H417), the host not reading meanwhile.
 pos = len(back)
 while pos < len(block):
     chunk = block[pos:pos + ep_out.wMaxPacketSize]
