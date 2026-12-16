@@ -193,7 +193,7 @@
   upload-routes・flash-store・printf-float・debug-output・sketch-guide・support-status・small-sketch・logging）。flash-store と
   printf-float の確かめた記録は tests/instrumented/flash/MEASUREMENTS.ja.md と tests/unit/printf-float-checks.ja.md へ。ソフト USB の測定の記録は
   tests/instrumented/softusb/MEASUREMENTS へ移した。残り: docs/ の設計・測定の記録（filesystem・flash-raw・h417-*・network-stack・toolchain など。下の docs/ の整理で開発者向けへ）、
-  生成物の peripheral-support（tools/generate/peripheral_matrix.py の備考に日付と「実機確認」が 42 か所）、
+  （peripheral-support は 12-17 に済: 生成器の備考から日付と確かめた記録を外し、生成器を文書のリンクの形と V103 の OpenHarmony に合わせた）、
   対応の表の「確かめた」の列（UsbHost・UsbPd）を印にすること、README の periph::test_* の試験の説明の置き場所、コードのコメント。
 - [ ] docs/ の整理（2026-12-04 ユーザー）: 必要な情報に内容を組み直し、数を減らしてまとめる。今は 1 つの話題が複数の文書に
   分かれ、作業の記録に近い文書（設計の検討・測定の記録・計画）と利用者向けの文書が同じ場所に並ぶ。決めること: 利用者向けの
