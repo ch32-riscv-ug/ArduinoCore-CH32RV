@@ -287,7 +287,8 @@ bool ch32rv_flash_dual_write(const volatile void *store, const void *data, uint3
  * overwrites in the area have been copied already.
  *
  * ch32rv_flash_install() copies `length` bytes from `from` (an offset in the
- * staging area) to offset 0 with interrupts off, from RAM (CH32RV_RAMFUNC:
+ * staging area) to the image's start (where it was linked: 0, or on H41x the
+ * App Start menu's, behind a bootloader left as it is) with interrupts off, from RAM (CH32RV_RAMFUNC:
  * the RAM it takes is linked only with it), feeding the independent watchdog
  * as it goes, retrying a unit that does not read back, and resets. It does
  * not return. Losing power during the copy leaves a part-written program:

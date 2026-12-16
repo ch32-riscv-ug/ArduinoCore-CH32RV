@@ -17,6 +17,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+extern "C" uint8_t _ch32rv_flash_origin[];   /* the linker script's ORIGIN(FLASH) */
+
 #define SECTOR 512u
 #define MAX_CLUSTERS 4084u
 #define UF2_MAGIC0 0x0A324655u                /* "UF2\n" */
@@ -378,8 +380,15 @@ bool CH32RVUsbDeviceMscFirmwareDisk::uf2(const uint8_t *b)
         fail(CH32RV_UPDATE_UF2_FAMILY);
         return false;
     }
-    /* Addresses as the code flash's own (0x08000000) or its alias at 0. */
-    const uint32_t offset = target >= 0x08000000u ? target - 0x08000000u : target;
+    /* Addresses as the code flash's own (0x08000000) or its alias at 0, from
+     * where this sketch was linked (0, or on H41x the App Start menu's): an
+     * image for the same slot starts there. */
+#if CH32RV_FLASH_SELF_WRITE
+    const uint32_t origin = (uint32_t)(uintptr_t)_ch32rv_flash_origin;
+#else
+    const uint32_t origin = 0;   /* App Start is H41x's only */
+#endif
+    const uint32_t offset = (target >= 0x08000000u ? target - 0x08000000u : target) - origin;
     if (!_format) {
         /* Any block says where the image starts: it must be the flash's start. */
         if (offset != number * payload) {

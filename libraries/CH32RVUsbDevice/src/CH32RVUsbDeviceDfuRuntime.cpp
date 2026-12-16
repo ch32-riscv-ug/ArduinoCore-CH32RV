@@ -20,6 +20,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+extern "C" uint8_t _ch32rv_flash_origin[];   /* the linker script's ORIGIN(FLASH) */
+
 #define DFU_DETACH    0
 #define DFU_DNLOAD    1
 #define DFU_UPLOAD    2
@@ -270,14 +272,21 @@ bool CH32RVUsbDeviceDfuRuntime::usbControl(CH32RVUsbControlStage stage, const CH
             if (state == DFU_IDLE) {
                 _offset = 0;
             }
-            const uint32_t size = ch32rv_flash_size();
+            /* The image's part of the flash: from where it was linked (0, or
+             * on H41x the App Start menu's) to the chip's end. */
+#if CH32RV_FLASH_SELF_WRITE
+            const uint32_t origin = (uint32_t)(uintptr_t)_ch32rv_flash_origin;
+#else
+            const uint32_t origin = 0;   /* App Start is H41x's only */
+#endif
+            const uint32_t size = ch32rv_flash_size() - origin;
             uint32_t n = s.wLength;
             if (n > size - _offset) {
                 n = size - _offset;
             }
             /* Read at the flash's own address: 0x0 shows the system flash
              * when the BOOT area started us. */
-            const uint8_t *src = (const uint8_t *)(uintptr_t)(0x08000000u + _offset);
+            const uint8_t *src = (const uint8_t *)(uintptr_t)(0x08000000u + origin + _offset);
             _offset += n;
             setState(n < s.wLength ? DFU_IDLE : DFU_UPLOAD_IDLE, ST_OK);
             return device().controlIn(src, (uint16_t)n);

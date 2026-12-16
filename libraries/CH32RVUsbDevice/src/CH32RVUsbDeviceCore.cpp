@@ -1205,7 +1205,8 @@ bool CH32RVUsbDevice::controlStatus()
 }
 
 /* Leave the bus first so the host sees the device go away now, not at the
- * next transfer timeout; the bootloader then enumerates as 1a86:55e0. */
+ * next transfer timeout; the bootloader then enumerates as 1a86:55e0, or as
+ * the board's own (CH32RV_BOARD_BOOTLOADER_ENTRY). */
 [[noreturn]] void CH32RVUsbDevice::enterBootloader()
 {
     Core::bootloader = false;           /* the end() below is this departure's own */
@@ -1216,7 +1217,11 @@ bool CH32RVUsbDevice::controlStatus()
     while ((uint32_t)(millis() - t0) < 50u) {
     }
     noInterrupts();
-#ifdef CH32RV_USB_FACTORY_ISP_ENTRY
+#if defined(CH32RV_BOARD_BOOTLOADER_ENTRY)
+    /* A board whose bootloader is another's (its variant's pins_arduino.h):
+     * what that bootloader reads after the reset to stay in. */
+    CH32RV_BOARD_BOOTLOADER_ENTRY();
+#elif defined(CH32RV_USB_FACTORY_ISP_ENTRY)
     port_set_boot_mode();
 #endif
     CH32RV_SYSTEM_RESET();

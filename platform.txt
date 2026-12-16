@@ -85,6 +85,10 @@ compiler.common_flags={compiler.target_flags} -march={compiler.march} -mabi={bui
 build.periph_defines=
 # CH32H41x's VIO18 Supply menu (boards.txt); empty: the XO strap's voltage.
 build.vio18_defines=
+# CH32H41x's App Start menu (boards.txt): where the image is linked in the code
+# flash (--defsym _ch32rv_app_start / _ch32rv_app_size for the .ld's MEMORY);
+# empty: all of the code flash from its start.
+build.app_start_flags=
 # CH32H41x's CPU Core menu (boards.txt): -DCH32RV_RUN_V5F=1 runs the sketch on
 # the V5F, and the link then takes cores/arduino/v5f/sections_loadcode.ld (code
 # in the V5F's ITCM, spilling into the shared SRAM) ahead of the core's own.
@@ -202,7 +206,7 @@ recipe.ar.pattern="{compiler.path}{compiler.ar.cmd}" rcs "{archive_file_path}" "
 # order the sketch includes them, and one library's archive may need
 # another's that came earlier (a sketch with NetworkClientSecure.h before
 # Network.h).
-recipe.c.combine.pattern="{compiler.path}{compiler.c.cmd}" {compiler.target_flags} -march={compiler.march} -mabi={build.mabi} -ffunction-sections -fdata-sections {compiler.optimization_flags} -nostartfiles {compiler.ld_flags} {build.lto_flags} {compiler.c.elf.extra_flags} -Wl,--gc-sections {build.ld_layout_flags} "-L{build.core.path}" "-L{build.variant.path}" "-T{build.variant.path}/{build.ldscript}" "-Wl,--defsym=__stack_size={build.stack_size}" "-Wl,-Map,{build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf" -Wl,--start-group {object_files} "{build.path}/{archive_file}" {compiler.libs} -Wl,--end-group
+recipe.c.combine.pattern="{compiler.path}{compiler.c.cmd}" {compiler.target_flags} -march={compiler.march} -mabi={build.mabi} -ffunction-sections -fdata-sections {compiler.optimization_flags} -nostartfiles {compiler.ld_flags} {build.lto_flags} {compiler.c.elf.extra_flags} -Wl,--gc-sections {build.ld_layout_flags} {build.app_start_flags} "-L{build.core.path}" "-L{build.variant.path}" "-T{build.variant.path}/{build.ldscript}" "-Wl,--defsym=__stack_size={build.stack_size}" "-Wl,-Map,{build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf" -Wl,--start-group {object_files} "{build.path}/{archive_file}" {compiler.libs} -Wl,--end-group
 recipe.objcopy.hex.pattern="{compiler.path}{compiler.objcopy.cmd}" -O ihex "{build.path}/{build.project_name}.elf" "{build.path}/{build.project_name}.hex"
 recipe.objcopy.bin.pattern="{compiler.path}{compiler.objcopy.cmd}" -O binary "{build.path}/{build.project_name}.elf" "{build.path}/{build.project_name}.bin"
 

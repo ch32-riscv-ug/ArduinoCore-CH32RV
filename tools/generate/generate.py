@@ -271,6 +271,7 @@ MENU_HEADER = ("menu.part=Part Number\nmenu.clock=CPU Clock\nmenu.clocksrc=Clock
                + "".join(f"menu.{pin_menu_id('spi', n)}=SPI{n}\n" for n in range(1, 4))
                + "menu.core=CPU Core\n"
                + "menu.vio18=VIO18 Supply\n"
+               + "menu.appstart=App Start\n"
                + "menu.ramsplit=Flash / RAM Split\n"
                + "menu.resetpin=Reset Pin\n"
                + "menu.wdtautostart=Watchdog Auto Start\n"
@@ -760,6 +761,38 @@ def vio18_menu(board: str) -> list[str]:
     for key, label, flags in VIO18_MENU:
         lines.append(f"{board}.menu.vio18.{key}={label}")
         lines.append(f"{board}.menu.vio18.{key}.build.vio18_defines={flags}")
+    return lines
+
+
+# App Start (H41x, the series that copy their code into RAM): where in the code flash the image is linked and
+# how much of it is the image's. The default is the flash's start; the others leave what is in front of them to
+# a bootloader that jumps there - the slots of WeAct Studio's Logic Analyzer V2 IAP (24 KB at 0x08000000, three
+# 304 KB slots, 24 KB of settings at 0x080EA000), its product board's menu over this one. The linker takes them
+# as _ch32rv_app_start / _ch32rv_app_size (the MEMORY of the generated .ld); everything that writes or installs
+# an image goes by the linked range (_ch32rv_flash_origin), so Update installs into the slot, not over the
+# bootloader. An entry the series' smallest flash cannot hold is left out (H416, 480 KB: the first slot only).
+APP_START_MENU = (
+    ("flash", "0x08000000 (default)", 0x00000, None),
+    ("slot0", "0x08006000 (304 KB)", 0x06000, 0x4C000),
+    ("slot1", "0x08052000 (304 KB)", 0x52000, 0x4C000),
+    ("slot2", "0x0809E000 (304 KB)", 0x9E000, 0x4C000),
+)
+
+
+def app_start_menu(board: str, flash: int) -> list[str]:
+    """No upload.maximum_size here: the Part Number menu sets it, and of two menus setting one key neither is sure
+    to win. A slot's limit is the linker's: an image past its LENGTH does not link."""
+    lines = []
+    for key, label, start, size in APP_START_MENU:
+        if size is not None and start + size > flash:
+            continue
+        pfx = f"{board}.menu.appstart.{key}"
+        lines.append(f"{pfx}={label}")
+        if size is None:
+            lines.append(f"{pfx}.build.app_start_flags=")
+        else:
+            lines.append(f"{pfx}.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x{start:x} "
+                         f"-Wl,--defsym=_ch32rv_app_size=0x{size:x}")
     return lines
 
 # Optimisation (platform.txt build.optimize_flags): the level and LTO. -Oz
@@ -6180,9 +6213,12 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
                 ld_files[name] = (
                     ld_header()
                     + f"/* FLASH {kb(flash)}K, SRAM {kb(sram)}K, of which the {kb(length)}K at\n"
-                    + f" * 0x{origin:08x} holds the code and the data (CH32RV_LOADCODE) */\n"
+                    + f" * 0x{origin:08x} holds the code and the data (CH32RV_LOADCODE).\n"
+                    + " * The image's part of the code flash: all of it, or the App Start menu's\n"
+                    + " * (_ch32rv_app_start / _ch32rv_app_size, --defsym) */\n"
                     + "ENTRY( _start )\n\nMEMORY\n{\n"
-                    + f"    FLASH (rx) : ORIGIN = 0x00000000, LENGTH = {flash}\n"
+                    + "    FLASH (rx) : ORIGIN = DEFINED(_ch32rv_app_start) ? _ch32rv_app_start : 0x00000000,\n"
+                    + f"                 LENGTH = DEFINED(_ch32rv_app_size) ? _ch32rv_app_size : {flash}\n"
                     + far_line
                     + f"    RAM (xrw)  : ORIGIN = 0x{origin:08x}, LENGTH = {length}\n"
                     + "".join(f"    {name} (xrw) : ORIGIN = 0x{o:08x}, LENGTH = {n}\n"
@@ -6292,6 +6328,8 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
         lines.append("")
         lines += vio18_menu(board)
         lines.append("")
+        lines += app_start_menu(board, min_flash)
+        lines.append("")
     if split_parts:
         lines += ramsplit_menu(board, series)
         lines.append("")
@@ -6319,7 +6357,7 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
 def product_board(spec: dict, base_block: str, pin_menus: list, source: str) -> str:
     """A product board (tools/generate/boards/*.toml): the generic board `base` with the rules on
     top - one fixed part (the Part Number menu keeps a single ANY entry with that part's lines),
-    menus dropped, menu defaults moved, properties set. The pin menus are made again over that
+    menus dropped, menu defaults moved, entries relabelled, properties set. The pin menus are made again over that
     one part (pin_menus). Everything else is the generic board's, so it follows the series."""
     base, board, part = spec["base"], spec["id"], spec["part"]
     drop = set(spec.get("drop_menus", [])) | {"part"}
@@ -6352,6 +6390,14 @@ def product_board(spec: dict, base_block: str, pin_menus: list, source: str) -> 
         head = fixed[entry][0]
         fixed[entry][0] = head + " (default)"
         menus[menu] = fixed
+    for menu, relabel in spec.get("labels", {}).items():
+        entries = menus.get(menu)
+        for entry, label in relabel.items():
+            if not entries or entry not in entries:
+                raise SystemExit(f"ERROR: {source}: no {menu} entry {entry!r} in {base} to relabel")
+            head = entries[entry][0]
+            default = " (default)" if head.endswith(" (default)") else ""
+            entries[entry][0] = head.split("=", 1)[0] + "=" + label + default
     part_lines = [ln for ln in out if ".menu.part.ANY" in ln]
     if not part_lines:
         raise SystemExit(f"ERROR: {source}: part {part} is not in {base}'s Part Number menu")

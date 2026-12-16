@@ -1,0 +1,25 @@
+# WeAct Studio Logic Analyzer V2 (WeActStudio.LogicAnalyzerV2): the generic CH32H417 board, with these rules on top.
+# Everything not named here comes from the generic board, so it follows the series.
+# The board keeps WeAct's IAP (24 KB at 0x08000000, the only way back to its firmware) and its three 304 KB slots:
+# a sketch is linked for one of them (App Start) and written there through the IAP, the others left as they are.
+id = "WEACT_LA_V2"
+base = "CH32H417"
+# The chip as the board is built: CH32H417WEU6 (QFN68). Its DBGMCU chip ID reads 0x4172053D.
+part = "CH32H417WEU6"
+part_label = "CH32H417WEU6 (fixed on the WeAct Logic Analyzer V2)"
+
+# Slot 2 by default: the one WeAct leaves for the user's own app, so the logic analyzer (slot 0) and the
+# USB-serial + DAP (slot 1) stay.
+[defaults]
+appstart = "slot2"
+
+[labels.appstart]
+flash = "0x08000000: over WeAct's IAP (not for this board)"
+slot0 = "Slot 0 (0x08006000, over the logic analyzer)"
+slot1 = "Slot 1 (0x08052000, over the USB-serial + DAP)"
+slot2 = "Slot 2 (0x0809E000, the user's slot)"
+
+[set]
+name = "WeAct Logic Analyzer V2"
+"build.board" = "WEACT_LA_V2"
+"build.variant" = "WeAct_LogicAnalyzerV2"
