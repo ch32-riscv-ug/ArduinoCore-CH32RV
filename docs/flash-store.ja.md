@@ -18,7 +18,7 @@
 | 消す単位 | 決まった単位（64 B〜8 KB）で丸ごと消します。1 バイトずつは書き換えられません。 |
 | 書く単位 | いつも 1 単位を消してから書きます。消したあとの値は系列で違います（0xFF か 0xE339）。 |
 | 書いている間 | V003、V00x、M030、V103、L103、X035、V205 では、数 ms の間 CPU と割り込みが止まります。UART の受信が落ちます。`millis()` と `micros()` は、止まった間の分も進みます。 |
-| 電源断 | 書いている途中で電源が切れると、その単位の中身は壊れます。前の値を残したいときは、2 か所に交互に書きます。 |
+| 電源断 | 書いている途中で電源が切れると、その単位の中身は壊れます。前の値を残したいときは、2 か所に交互に書きます（`CH32RV_FLASH_STORE_DUAL`）。 |
 
 ## 何を使うか
 
@@ -27,6 +27,7 @@
 | 数個の設定を残す（電源断で既定値に戻ってよい） | 例 [FlashSettings](../libraries/CH32RV/examples/06.System/FlashSettings/README.ja.md) |
 | 数個の設定を残す（電源断でも前の値を残す） | 例 [FlashSettingsTwoBanks](../libraries/CH32RV/examples/06.System/FlashSettingsTwoBanks/README.ja.md) |
 | 構造体を 1 つ残す | 下の `CH32RV_FLASH_STORE` と `CH32RV_FLASH_READ` / `CH32RV_FLASH_WRITE` |
+| 構造体を 1 つ残す（電源断でも前の値を残す） | 下の `CH32RV_FLASH_STORE_DUAL` と同じ `CH32RV_FLASH_READ` / `CH32RV_FLASH_WRITE` |
 | 単位ごとに自分で扱う（ブートローダーなど） | 下の単位の関数を直接使う |
 
 `EEPROM.h` は用意しません。Arduino の EEPROM の API は 1 バイトずつ書き換えられる前提ですが、フラッシュでは単位ごとに消すので、同じ使い方をすると寿命と時間を大きく使います。
@@ -46,7 +47,7 @@ struct Settings {
 CH32RV_FLASH_STORE(Settings, settings);   // 型と名前。フラッシュの末尾に、Settings が入るだけの単位を取る
 
 Settings s;
-CH32RV_FLASH_READ(settings, &s);          // フラッシュから RAM へ写す
+CH32RV_FLASH_READ(settings, &s);          // フラッシュから RAM へ写す（この形ではいつも true）
 if (s.version != 1) s = {1, 500, 1.0f};   // 保存が無い・形が違うときの扱いはスケッチで決める
 s.interval = 1000;
 CH32RV_FLASH_WRITE(settings, &s);         // 書いて読み直す。合わなければ false
@@ -54,13 +55,31 @@ CH32RV_FLASH_WRITE(settings, &s);         // 書いて読み直す。合わな�
 
 - **確保:** `CH32RV_FLASH_STORE(T, name)` は、`T` が入るだけの単位（`CH32RV_FLASH_UNIT_SIZE` の倍数）をフラッシュの末尾に取ります。書き込むイメージには入りません。コードと重なればリンクで止まります。`T` が大きくなれば、取る単位の数も合わせて増えます。
 - **並び:** 2 つ以上置くと、名前の順（ASCII の順）に並びます。宣言の順やファイルの順には寄りません。同じ名前を 2 か所（別のファイルでも）に置くと、リンクで止まります。
-- **読む:** `CH32RV_FLASH_READ(name, &t)` で RAM の `T` に写します。`name.value` で直接読むこともできます（上級者向け。書くことはできず、書くと例外になります）。
+- **読む:** `CH32RV_FLASH_READ(name, &t)` で RAM の `T` に写します。`CH32RV_FLASH_STORE` ではいつも true を返します。`name.value` で直接読むこともできます（上級者向け。書くことはできず、書くと例外になります）。
 - **書く:** `CH32RV_FLASH_WRITE(name, &t)` は、`T` を単位ごとに分けて、下の `ch32rv_flash_write_unit(addr, data, len)` で書きます。共用の 1 単位の RAM は使いません。どの単位も読み直して合えば true です。途中で失敗すると、それより前の単位は新しく、後ろは古いか消えたままです。
 - **型:** `&t` の型が `T` でないと、ビルドが止まります（C と C++ のどちらも）。
 - **中身が正しいか:** 書いたことが無い・形が変わった・書いている途中で切れた、を見分けるのはスケッチの役目です。版の値や CRC を `T` に入れます。消したあとの値は系列で違うので、空かどうかでは見分けません。
 - **位置が動くとき:** 末尾は、選んだ型番（Part Number）のフラッシュの大きさで決まります。
   - 型番のメニューを変えると、位置が動き、前に保存した中身を見つけられなくなります。たとえば V006 の `ANY` は 16 KB として扱い、実際の部品の 62 KB の末尾とは違います。
   - `T` の大きさが単位をまたいで変わったときや、ほかの `CH32RV_FLASH_STORE` を足したり除いたりしたときも、位置が動きます。動いた後の中身は保たず、上の「中身が正しいか」で見分けます。
+
+### 2 か所に交互に書く
+
+```cpp
+CH32RV_FLASH_STORE_DUAL(Settings, settings);   // 2 組。1 組は「世代と CRC の 8 B＋Settings」が入る単位
+
+Settings s;
+if (!CH32RV_FLASH_READ(settings, &s)          // false: 2 組とも無いか壊れている
+    || s.version != 1) s = {1, 500, 1.0f};
+CH32RV_FLASH_WRITE(settings, &s);             // 古いほうの組に書く。新しいほうは書き終わるまで残る
+```
+
+- **確保:** `CH32RV_FLASH_STORE_DUAL(T, name)` は、`T` の前に世代（4 B）と CRC-32（4 B、世代と `T` から計算）を置いた組を 2 つ取ります。1 組は単位に切り上げるので、フラッシュは `CH32RV_FLASH_STORE` の 2 倍です。置き場所・並び・同じ名前の扱いは `CH32RV_FLASH_STORE` と同じです。
+- **読む:** `CH32RV_FLASH_READ` は、CRC が合う組のうち世代が新しいほうを写して true を返します。どちらも合わなければ（書いたことが無い、2 組とも壊れた）、`t` を変えずに false を返します。世代が一周しても（0xFFFFFFFF の次は 0）新しいほうを選びます。
+- **書く:** `CH32RV_FLASH_WRITE` は、古いほうの組（どちらも合わなければ 1 組目）に、次の世代で書いて読み直します。書いている途中で切れると、その組は CRC が合わず、次の `CH32RV_FLASH_READ` はもう一方を使います。
+- **RAM:** 書くときにスタックで 1 ページ（64〜256 B）を使います。1 単位分の RAM は要りません。
+- **中身が正しいか:** 途中で切れたかどうかはこの形が見分けます。`T` の形が今のスケッチと合うか（版）は、これまでどおりスケッチで見ます。
+- **寿命:** 2 組を交互に消すので、1 組あたりの消去の回数は半分になります。
 
 ### 単位の関数
 
@@ -143,6 +162,7 @@ uint32_t ch32rv_flash_far_size(void);      // zero-wait の外の大きさ（無
 |---|---|
 | `CH32RV_FLASH_READ` だけ | +32〜52 |
 | `CH32RV_FLASH_READ` と `CH32RV_FLASH_WRITE`（12 B の構造体） | +468〜552 |
+| 同じ、`CH32RV_FLASH_STORE_DUAL` | +716〜816 |
 | 同じ、1.5 単位の構造体 | +552〜788 |
 | `erase_unit` だけ | +188〜252 |
 | `read_unit` だけ | +88〜108 |

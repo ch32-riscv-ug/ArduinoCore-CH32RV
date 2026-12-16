@@ -130,8 +130,39 @@ typedef union {
     union ch32rv_store_##name {                                                                         \
         ch32rv_flash_unit_t unit[CH32RV_FLASH_UNITS_FOR(sizeof(T))];                                   \
         T value;                                                                                        \
+        char ch32rv_kind_[1];                                                                           \
+        T *ch32rv_type_;                                                                                \
     } name
 #define CH32RV_FLASH_STORE(T, name) CH32RV_FLASH_STORE_IN_(".ch32rv_store", T, name)
+
+/* CH32RV_FLASH_STORE_DUAL(T, name): two copies of a T, written in turn, so
+ * a write cut off (power, reset) leaves the one before. Each bank is a
+ * generation and a CRC-32 (of the generation and the T) before the T,
+ * rounded up to whole units: twice the flash of CH32RV_FLASH_STORE.
+ * CH32RV_FLASH_READ() takes the newer of the banks whose CRC matches and
+ * returns false when neither does (never written, or both damaged);
+ * CH32RV_FLASH_WRITE() writes over the older one. Placed, ordered and
+ * checked for a second name like CH32RV_FLASH_STORE. Whether a whole T is
+ * the layout the sketch expects (a version in T) is still the sketch's. */
+typedef struct {
+    uint32_t gen;
+    uint32_t crc;
+} ch32rv_flash_dual_head_t;
+#define CH32RV_FLASH_DUAL_UNITS_(T) CH32RV_FLASH_UNITS_FOR(sizeof(ch32rv_flash_dual_head_t) + sizeof(T))
+#define CH32RV_FLASH_STORE_DUAL(T, name)                                                                \
+    __attribute__((used, section(".ch32rv_store." #name), aligned(CH32RV_FLASH_UNIT_SIZE)))            \
+    union ch32rv_store_##name {                                                                         \
+        ch32rv_flash_unit_t unit[2 * CH32RV_FLASH_DUAL_UNITS_(T)];                                     \
+        union {                                                                                         \
+            ch32rv_flash_unit_t unit[CH32RV_FLASH_DUAL_UNITS_(T)];                                     \
+            struct {                                                                                    \
+                ch32rv_flash_dual_head_t head;                                                          \
+                T value;                                                                                \
+            } is;                                                                                       \
+        } bank[2];                                                                                      \
+        char ch32rv_kind_[2];                                                                           \
+        T *ch32rv_type_;                                                                                \
+    } name
 
 /* CH32RV_FLASH_FAR_STORE(T, name): the same in the code flash past the
  * zero-wait part, where a part has one
@@ -214,28 +245,40 @@ static inline bool ch32rv_flash_write_unit_whole(uint32_t addr, const ch32rv_fla
 #define ch32rv_flash_write_unit(...) \
     CH32RV_FLASH_PICK3_(__VA_ARGS__, ch32rv_flash_write_unit_len, ch32rv_flash_write_unit_whole, ~)(__VA_ARGS__)
 
-/* A CH32RV_FLASH_STORE(T, name) (or FAR_STORE) and a T in RAM:
- * CH32RV_FLASH_READ(name, &t) copies the store into t; CH32RV_FLASH_WRITE(
- * name, &t) writes t into it a unit at a time with ch32rv_flash_write_unit()
- * and returns whether every unit read back (a cut-off write leaves the
- * units before the failing one new, the rest old or erased). t must be a T:
- * another type stops the build. */
+/* A store and a T in RAM. CH32RV_FLASH_READ(name, &t) copies the store
+ * into t: true, except for a CH32RV_FLASH_STORE_DUAL with neither bank whole
+ * (t then left as it was). CH32RV_FLASH_WRITE(name, &t) writes t a unit at a
+ * time with ch32rv_flash_write_unit() and returns whether every unit read
+ * back; in a CH32RV_FLASH_STORE a cut-off write leaves the units before the
+ * failing one new and the rest old or erased, in a CH32RV_FLASH_STORE_DUAL
+ * the other bank. t must be a T: another type stops the build. */
 void ch32rv_flash_store_read(const volatile void *store, void *data, uint32_t len);
 bool ch32rv_flash_store_write(const volatile void *store, const void *data, uint32_t len);
+bool ch32rv_flash_dual_read(const volatile void *store, void *data, uint32_t len);
+bool ch32rv_flash_dual_write(const volatile void *store, const void *data, uint32_t len);
 #ifdef __cplusplus
 #define CH32RV_FLASH_SAME_TYPE_(name, ptr)                                                              \
-    static_assert(__is_same(__typeof__((name).value), __remove_cv(__typeof__(*(ptr)))),               \
+    static_assert(__is_same(__typeof__(*(name).ch32rv_type_), __remove_cv(__typeof__(*(ptr)))),       \
                   "the variable's type is not the store's")
 #else
 #define CH32RV_FLASH_SAME_TYPE_(name, ptr)                                                              \
-    _Static_assert(__builtin_types_compatible_p(__typeof__((name).value), __typeof__(*(ptr))),        \
+    _Static_assert(__builtin_types_compatible_p(__typeof__(*(name).ch32rv_type_), __typeof__(*(ptr))), \
                    "the variable's type is not the store's")
 #endif
-#define CH32RV_FLASH_READ(name, ptr) \
-    ({ CH32RV_FLASH_SAME_TYPE_(name, ptr); ch32rv_flash_store_read(&(name), (ptr), sizeof((name).value)); })
-#define CH32RV_FLASH_WRITE(name, ptr) \
-    ({ CH32RV_FLASH_SAME_TYPE_(name, ptr); ch32rv_flash_store_write(&(name), (ptr), sizeof((name).value)); })
-
+#define CH32RV_FLASH_LEN_(name) ((uint32_t)sizeof(*(name).ch32rv_type_))
+#define CH32RV_FLASH_IS_DUAL_(name) (sizeof((name).ch32rv_kind_) == 2u)
+#define CH32RV_FLASH_READ(name, ptr)                                                                   \
+    ({                                                                                                  \
+        CH32RV_FLASH_SAME_TYPE_(name, ptr);                                                             \
+        CH32RV_FLASH_IS_DUAL_(name) ? ch32rv_flash_dual_read(&(name), (ptr), CH32RV_FLASH_LEN_(name))  \
+                                    : (ch32rv_flash_store_read(&(name), (ptr), CH32RV_FLASH_LEN_(name)), true); \
+    })
+#define CH32RV_FLASH_WRITE(name, ptr)                                                                  \
+    ({                                                                                                  \
+        CH32RV_FLASH_SAME_TYPE_(name, ptr);                                                             \
+        CH32RV_FLASH_IS_DUAL_(name) ? ch32rv_flash_dual_write(&(name), (ptr), CH32RV_FLASH_LEN_(name)) \
+                                    : ch32rv_flash_store_write(&(name), (ptr), CH32RV_FLASH_LEN_(name)); \
+    })
 /* Replacing the program (Update, the USB firmware classes): a new image is
  * staged in the flash after this one, checked, then copied over offset 0 and
  * the chip reset. The staging area runs from the first unit after the

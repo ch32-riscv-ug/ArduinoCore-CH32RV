@@ -93,6 +93,34 @@ bool ch32rv_flash_write_unit_len(uint32_t addr, const void *data, uint32_t len)
     return ok;
 }
 
+/* head (hlen bytes) then data (dlen), at most a unit together, from the
+ * unit's start: each page put together in a page on the stack. */
+bool ch32rv_flash_write_unit_parts(uint32_t addr, const void *head, uint32_t hlen, const void *data, uint32_t dlen)
+{
+    const uint32_t len = hlen + dlen;
+    if (len > CH32RV_FLASH_UNIT_SIZE || !unit_ok(addr, CH32RV_FLASH_UNIT_SIZE)) {
+        return false;
+    }
+    const uint8_t *h = (const uint8_t *)head, *d = (const uint8_t *)data;
+    uint32_t page[CH32RV_FLASH_WRITE_SIZE / sizeof(uint32_t)];
+    uint8_t *p = (uint8_t *)page;
+    unlock();
+    bool ok = erase_unit(addr);
+    for (uint32_t at = 0; ok && at < len; at += CH32RV_FLASH_WRITE_SIZE) {
+        for (uint32_t i = 0; i < CH32RV_FLASH_WRITE_SIZE; i++) {
+            const uint32_t k = at + i;
+            p[i] = k < hlen ? h[k] : k < len ? d[k - hlen] : 0xFFu;
+        }
+        ok = write_one(addr + at, p, true);
+    }
+    lock();
+    const volatile uint8_t *f = (const volatile uint8_t *)(uintptr_t)addr;
+    for (uint32_t k = 0; ok && k < len; k++) {
+        ok = f[k] == (k < hlen ? h[k] : d[k - hlen]);
+    }
+    return ok;
+}
+
 bool ch32rv_flash_erase_unit(uint32_t addr)
 {
     if (!unit_ok(addr, CH32RV_FLASH_UNIT_SIZE)) {

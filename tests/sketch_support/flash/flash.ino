@@ -1,6 +1,6 @@
 /* ch32rv_flash contracts (tests/instrumented/flash): every function and every
  * refusal on a scratch store, a value kept across a software reset, and how
- * writing a unit treats the CPU. No wiring. About 18 erases of the stores
+ * writing a unit treats the CPU. No wiring. About 34 erases of the stores
  * at the end of flash per run. Console on CONSOLE (bench_console.h):
  *
  *   ready <nonce>  READY <nonce> <build id> <erase size> <write size> <erased word, hex>
@@ -12,6 +12,10 @@
  *                  past the zero-wait part (CH32RV_FLASH_FAR_STORE; FAR 0 0 0
  *                  where the part has none): write_unit() of its last two
  *                  units, read back, and a unit past its end refused
+ *   dual           DUAL <steps> <failed-step bitmap, hex>: CH32RV_FLASH_STORE_DUAL
+ *                  - nothing found when both banks are erased, writes in
+ *                  turn, a damaged or cut-off bank passed over, the
+ *                  generation wrapping, one and a half units
  *   chip           CHIP <getFlashChipSize()> <steps> <failed-step bitmap, hex>:
  *                  the reported size is whole erase units and no less than
  *                  the build links; the unit just below it erases, programs
@@ -25,6 +29,7 @@
 #include "bench_console.h"
 #include <ch32rv_flash.h>
 #include <internal/ch32rv_flash_ops.h>   /* chip: the steps past what the public functions allow */
+#include <internal/ch32rv_flash_pages.h>   /* dual: a bank written by hand */
 #include <internal/ch32rv_irq.h>
 #include <internal/ch32rv_registers.h>
 #include <stdlib.h>
@@ -56,6 +61,12 @@ struct FarArea {
 };
 CH32RV_FLASH_FAR_STORE(FarArea, farArea);
 #endif
+
+struct Dual {
+    uint32_t v[3];
+};
+CH32RV_FLASH_STORE_DUAL(Dual, dual);
+CH32RV_FLASH_STORE_DUAL(Scratch, dualBig);
 
 static ch32rv_flash_unit_t buf;   /* one unit (64 B to 8 KiB) */
 static Scratch big;
@@ -256,6 +267,87 @@ static void units()
     CONSOLE.println((unsigned long)fails, HEX);
 }
 
+static uint32_t crcAdd(uint32_t c, const uint8_t *p, uint32_t n)
+{
+    while (n--) {
+        c ^= *p++;
+        for (int k = 0; k < 8; k++) {
+            c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
+        }
+    }
+    return c;
+}
+
+/* Bank b of `dual` written by hand: generation gen, value v, the CRC right or not. */
+static bool dualBank(int b, uint32_t gen, uint32_t v, bool crcOk)
+{
+    const Dual d = {{v, ~v, v * 3u}};
+    ch32rv_flash_dual_head_t h;
+    h.gen = gen;
+    h.crc = ~crcAdd(crcAdd(0xFFFFFFFFu, (const uint8_t *)&h.gen, 4u), (const uint8_t *)&d, sizeof d) ^ (crcOk ? 0u : 1u);
+    return ch32rv_flash_write_unit_parts(CH32RV_FLASH_ADDR(&dual.bank[b]), &h, sizeof h, &d, sizeof d);
+}
+
+/* READ finds v (and its other words) */
+static bool dualIs(uint32_t v)
+{
+    Dual d = {{0, 0, 0}};
+    return CH32RV_FLASH_READ(dual, &d) && d.v[0] == v && d.v[1] == ~v && d.v[2] == v * 3u;
+}
+
+/* A word of the flash read now (not one the compiler kept from before a write) */
+static uint32_t vr(const void *p)
+{
+    return *(const volatile uint32_t *)p;
+}
+
+static bool dualWrite(uint32_t v)
+{
+    const Dual d = {{v, ~v, v * 3u}};
+    return CH32RV_FLASH_WRITE(dual, &d);
+}
+
+static void dualSteps()
+{
+    steps = fails = 0;
+    const uint32_t b0 = CH32RV_FLASH_ADDR(&dual.bank[0]), b1 = CH32RV_FLASH_ADDR(&dual.bank[1]);
+    /* 0: both banks erased: READ finds nothing and leaves t alone */
+    Dual d = {{7, 7, 7}};
+    step(ch32rv_flash_erase_unit(b0) && ch32rv_flash_erase_unit(b1) && !CH32RV_FLASH_READ(dual, &d) && d.v[0] == 7u);
+    /* 1-3: three writes go to bank 0, 1, 0; READ finds the last each time */
+    step(dualWrite(1) && dualIs(1) && vr(&dual.bank[0].is.head.gen) == 1u);
+    step(dualWrite(2) && dualIs(2) && vr(&dual.bank[1].is.head.gen) == 2u && vr(&dual.bank[0].is.value.v[0]) == 1u);
+    step(dualWrite(3) && dualIs(3) && vr(&dual.bank[0].is.head.gen) == 3u && vr(&dual.bank[1].is.value.v[0]) == 2u);
+    /* 4: the newer bank damaged (erased): READ finds the other */
+    step(ch32rv_flash_erase_unit(b0) && dualIs(2));
+    /* 5: the next write goes over the damaged one */
+    step(dualWrite(4) && dualIs(4) && vr(&dual.bank[0].is.head.gen) == 3u && vr(&dual.bank[1].is.value.v[0]) == 2u);
+    /* 6: a newer generation whose CRC does not match (a write cut off) is passed over */
+    step(dualBank(1, 9, 9, false) && dualIs(4));
+    /* 7: the generation wraps: 0 is newer than 0xFFFFFFFF */
+    step(dualBank(0, 0xFFFFFFFFu, 5, true) && dualBank(1, 0, 6, true) && dualIs(6));
+    /* 8: the next write goes over 0xFFFFFFFF, as generation 1 */
+    step(dualWrite(7) && dualIs(7) && vr(&dual.bank[0].is.head.gen) == 1u && vr(&dual.bank[1].is.value.v[0]) == 6u);
+    /* 9-10: one and a half units, written twice (both banks) and read back */
+    for (int round = 0; round < 2; round++) {
+        for (uint32_t i = 0; i < sizeof big.b; i++) {
+            big.b[i] = (uint8_t)(pattern(10u + (uint32_t)round, i / 4u) >> (8u * (i % 4u)));
+        }
+        bool ok = CH32RV_FLASH_WRITE(dualBig, &big);
+        const uint8_t first = big.b[1], last = big.b[sizeof big.b - 1u];
+        memset(&big, 0, sizeof big);
+        ok = ok && CH32RV_FLASH_READ(dualBig, &big) && big.b[1] == first && big.b[sizeof big.b - 1u] == last;
+        for (uint32_t i = 0; ok && i < sizeof big.b; i++) {
+            ok = big.b[i] == (uint8_t)(pattern(10u + (uint32_t)round, i / 4u) >> (8u * (i % 4u)));
+        }
+        step(ok);
+    }
+    CONSOLE.print("DUAL ");
+    CONSOLE.print((unsigned long)steps);
+    CONSOLE.print(' ');
+    CONSOLE.println((unsigned long)fails, HEX);
+}
+
 static void save(uint32_t value)
 {
     const Kept k = {KEPT_MAGIC, value, ~value};
@@ -360,6 +452,8 @@ void loop()
 #else
             CONSOLE.println("FAR 0 0 0");
 #endif
+        } else if (strcmp(line, "dual") == 0) {
+            dualSteps();
         } else if (strcmp(line, "chip") == 0) {
             chipOne();
         } else if (strcmp(line, "time") == 0) {

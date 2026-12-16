@@ -1,5 +1,5 @@
 """flash.units / flash.kept / flash.time: ch32rv_flash.h on the DUT itself
-(tests/sketch_support/flash/flash.ino). No wiring. About 18 erases of two stores
+(tests/sketch_support/flash/flash.ino). No wiring. About 34 erases of the stores
 at the end of flash per run.
 
 - flash.units: on a scratch store, write_unit of a unit, the next one (the
@@ -9,6 +9,9 @@ at the end of flash per run.
   RAM); write_unit of len bytes from an odd address (the rest of the page
   0xFF, the pages after erased), more than a unit refused, none erasing it;
   CH32RV_FLASH_WRITE / READ of one and a half units.
+- flash.dual: CH32RV_FLASH_STORE_DUAL: nothing found in erased banks, writes
+  in turn, a damaged or cut-off bank passed over, the generation wrapping,
+  one and a half units.
 - flash.kept: a value saved with CH32RV_FLASH_WRITE is read back by setup()
   (CH32RV_FLASH_READ) after a software reset.
 - flash.chip: getFlashChipSize() is whole erase units, no less than the build
@@ -50,6 +53,11 @@ def test_flash_contract(dut, record_property):
     m = ask(dut, "units", rb"UNITS (\d+) ([0-9A-F]+)", timeout=30)
     assert int(m.group(1)) == 22
     assert int(m.group(2), 16) == 0, f"failed steps (bitmap, see flash.ino): {m.group(2).decode()}"
+
+    # flash.dual
+    m = ask(dut, "dual", rb"DUAL (\d+) ([0-9A-F]+)", timeout=60)
+    assert int(m.group(1)) == 11
+    assert int(m.group(2), 16) == 0, f"failed dual steps (bitmap, see flash.ino): {m.group(2).decode()}"
 
     # flash.kept
     value = secrets.randbelow(0xFFFFFFF0) + 1

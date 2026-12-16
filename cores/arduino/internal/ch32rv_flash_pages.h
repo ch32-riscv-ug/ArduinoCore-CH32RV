@@ -17,6 +17,9 @@ extern "C" {
 /* Program the CH32RV_FLASH_WRITE_SIZE bytes at addr (aligned to that size,
  * erased) from data (word-aligned). */
 bool ch32rv_flash_program_page(uint32_t addr, const uint32_t *data);
+/* ch32rv_flash_write_unit(addr, data, len) with head (hlen bytes) before
+ * data (dlen), hlen + dlen at most a unit (CH32RV_FLASH_STORE_DUAL). */
+bool ch32rv_flash_write_unit_parts(uint32_t addr, const void *head, uint32_t hlen, const void *data, uint32_t dlen);
 
 #ifdef __cplusplus
 }
