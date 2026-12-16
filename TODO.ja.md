@@ -877,8 +877,8 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
     [oep] に 2 件を送った: Ch32.h の oepAddCdc が USBDevice.begin より前に cdc().begin を呼び、コアが既定の設定で USB を
     始めて VID/PID が 1209:0001 になる。oep-client の acquire が最初の logic（fn 1、250 kHz）しか選べず UHSIF に届かない。
     oep-probe-arduino に LA V2 の例を置くかはユーザーの判断。2 件は [oep] が直し（867b971 / b62b54d、未リリース）、実機で確かめた。
-  - [ ] H417 の USBSS の速さが関数の配置に左右される: OEP の 50 MS/s の stream が、USBSS の dcd_poll から後ろが 4 バイト
-    ずれただけで欠落 0 →毎回欠落に変わり、-falign-functions=16 で戻る（+3.2 KB）。熱い経路だけを揃えれば足りるか測る。
+    50 MS/s は際（きわ）: ホストが混んでいた時間帯（load 8〜10）は版によって毎回区間を落とし、空いてから同じ版で 8 回とも欠落 0。
+    関数の配置を疑って揃える試しもしたが、配置では説明できなかった。
   - [ ] 純正のホストのソフト（U3LogicAnalyzer 0.2.1）の不具合 2 つを WeAct に知らせるか（ユーザーの判断）: CLI がヘッダーの
     処理中に届いた先頭の約 30 ms を捨てる、遅い速さで 256 KB×32 本の転送が 500 ms で時間切れになり途中のデータごと捨てる。
 - [ ] **H417 / H416 の USBSS のホスト（フルスペック、2026-11-14 ユーザー）**: ハードはホストにも対応（RM 27 章「USB3.0 SuperSpeed
