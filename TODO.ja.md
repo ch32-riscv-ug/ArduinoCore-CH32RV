@@ -918,6 +918,11 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
     欠落 0 のまま。host test の logic-uhsif は 54/54。3 本は 16ch×200 で約 96 % だが、8ch×200 で落ちたので採らない。
     フレーム 63 KiB は悪化（リング 4 本）。RAM の空きは 411 KB で、32 本のリングは入らない。落ちた所が数千の区間になると、
     クライアントのスプールが区間ごとに 17 個のファイルを開いて詰まる。差分（runs-out-2.diff）と合わせて [oep] に送った。
+    [oep] が両方を自分の形で入れた（oep-probe-arduino b7bc757、oep-client-python 8cf9502〜7b326ec、未 push）。LA V2 の実機で
+    確かめた（環境変数なし、スプールは tmpfs、load 5〜9）: 8ch×200 MS/s と 16ch×100 MS/s の 6 秒は backlog 既定・512 MiB とも
+    3 回ずつ欠落 0。16ch×200 MS/s の 1 秒は既定の 64 MiB で 66〜70 %（split で約 105 MB 落ちる）、512 MiB で 91〜98 %
+    （落ちたのはプローブ側だけ）。SuperSpeed の機器は backlog の既定を大きくする案を [oep] に送った（判断は [oep]）。
+    スプールの残りは無くなった。リリースされたら tests の oep-client を上げ、LA V2 で同じ測りをもう一度する。
   - [ ] 純正のホストのソフト（U3LogicAnalyzer 0.2.1）の不具合 2 つを WeAct に知らせるか（ユーザーの判断）: CLI がヘッダーの
     処理中に届いた先頭の約 30 ms を捨てる、遅い速さで 256 KB×32 本の転送が 500 ms で時間切れになり途中のデータごと捨てる。
 - [ ] **H417 / H416 の USBSS のホスト（フルスペック、2026-11-14 ユーザー）**: ハードはホストにも対応（RM 27 章「USB3.0 SuperSpeed
