@@ -26,24 +26,26 @@ void loop() { deliverEvents(); }   // callback はここで動く。スタック
 
 ## 対応
 
-| 系列 | ポート | 確認 |
-|---|---|---|
-| CH32X035 R8T6 / C8T6 / G8U6 / G8R6 | USBFS（PC16 / PC17） | C8T6 で ESP32-S3（EspUsbDevice）相手に HID・CDC・MSC・MIDI・ベンダー・CCID を実機確認 |
-| CH32X035 F8U6 / F7P6 / D8U6、CH32X033 | — （シリコンにホストが無い。`begin()` が `Unsupported`） | F8U6 で `Unsupported` を実機確認 |
-| CH32V203 / V208 | USBFS（PB6 / PB7） | ビルドのみ |
-| CH32V103 | USB（旧 USBFS の IP、PA11 / PA12） | ビルドのみ。CPU Clock は 48 / 72 MHz（PLL から 48 MHz を作る） |
-| CH32V303 / V305 / V307 / V317 | USBFS（PA11 / PA12）。V305 / V307 / V317 は `CH32RV_USB_HOST_PORT_HIGH_SPEED` で第 1 世代の USBHS（PB6 / PB7、HSE が要る） | ビルドのみ |
-| CH32V205、CH32M030、CH32H415 / H416 / H417 | USBFS（PA11 / PA12）。V205 と H41x は `CH32RV_USB_HOST_PORT_HIGH_SPEED` で USBHS（H41x は PB8 / PB9 で SWD と兼用） | ビルドのみ。48 MHz の作り方はデバイスと同じ（V205 と H41x は USBHS PLL、M030 は 144 MHz の PLL） |
-| CH32H416 / H417（追加） | `CH32RV_USB_HOST_PORT_SUPER_SPEED` で USBSS。USB 3（5 Gbps）だけ | 実装済み、実機では未確認 |
-| CH32V407 / V467 | USBHS1（既定、`HIGH_SPEED`）、USBHS2（`HIGH_SPEED_2`） | V407 の USBHS1 で ESP32-P4（EspUsbDevice、HS）相手に HID・CDC・MSC・MIDI・ベンダー・CCID を実機確認 |
-| CH32X305 / X315 | USBHS（既定） | ビルドのみ |
-| CH32L103 / M103 | USBFS（PA11 / PA12） | ビルドのみ。CPU Clock の 8 MHz では 48 MHz が作れず `begin()` が失敗する（48 / 72 / 96 MHz を選ぶ。未確認） |
-| ほかの系列 | — （`begin()` が `Unsupported`） | ビルドのみ |
+| 系列 | ポート | 備考 | 対向試験 |
+|---|---|---|---|
+| CH32X035 R8T6 / C8T6 / G8U6 / G8R6 | USBFS（PC16 / PC17） | | ● |
+| CH32X035 F8U6 / F7P6 / D8U6、CH32X033 | — （シリコンにホストが無い） | `begin()` が `Unsupported` | |
+| CH32V203 / V208 | USBFS（PB6 / PB7） | | |
+| CH32V103 | USB（旧 USBFS の IP、PA11 / PA12） | CPU Clock は 48 / 72 MHz（PLL から 48 MHz を作る） | |
+| CH32V303 / V305 / V307 / V317 | USBFS（PA11 / PA12）。V305 / V307 / V317 は `CH32RV_USB_HOST_PORT_HIGH_SPEED` で第 1 世代の USBHS（PB6 / PB7、HSE が要る） | | |
+| CH32V205、CH32M030、CH32H415 / H416 / H417 | USBFS（PA11 / PA12）。V205 と H41x は `CH32RV_USB_HOST_PORT_HIGH_SPEED` で USBHS（H41x は PB8 / PB9 で SWD と兼用） | 48 MHz の作り方はデバイスと同じ（V205 と H41x は USBHS PLL、M030 は 144 MHz の PLL） | |
+| CH32H416 / H417（追加） | `CH32RV_USB_HOST_PORT_SUPER_SPEED` で USBSS。USB 3（5 Gbps）だけ | | |
+| CH32V407 / V467 | USBHS1（既定、`HIGH_SPEED`）、USBHS2（`HIGH_SPEED_2`） | | ●（USBHS1、HS） |
+| CH32X305 / X315 | USBHS（既定） | | |
+| CH32L103 / M103 | USBFS（PA11 / PA12） | CPU Clock の 8 MHz では 48 MHz が作れず `begin()` が失敗する。48 / 72 / 96 MHz を選ぶ | |
+| ほかの系列 | — | `begin()` が `Unsupported` | |
+
+● 対向試験: その系列は試験のベンチで [tests/peer/usb/host](../../tests/peer/usb/host/) の対向試験
+（usb-peer-host / usb-peer-host-classes: HID・CDC・MSC・MIDI・ベンダー・CCID）を流します。相手は EspUsbDevice の
+ESP32-S3（X035）か ESP32-P4（V407）。表の系列はすべて CI でビルドします。
 
 X035 のどの型番がホストを持つかはデータシートの型番表のとおりで、`begin()` は BASE_CTRL のホストモードのビットが
-立つかどうかで実際に確かめます（F8U6 では立ちません）。対向試験は [tests/peer/usb/host](../../tests/peer/usb/host/)
-にあり、CH32X035C8T6 と ESP32-S3 で両方（usb-peer-host / usb-peer-host-classes）が、V407 と ESP32-P4（HS）でも
-両方が通っています。
+立つかどうかをチップで調べます（F8U6 では立ちません）。
 
 **VBUS は基板が供給します。** チップには VBUS を入り切りする機能がありません。ホストを始めても、Type-C のソースの CC の回路や、
 基板の外部電源の切り替えは設定しません。

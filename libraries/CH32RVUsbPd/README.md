@@ -41,14 +41,16 @@ source's supply control [PowerSource](examples/PowerSource/README.md).
 | The hardware driver (CC detection, BMC send and receive, GoodCRC, the sink's state machine) | implemented on the series below, fixed and PPS contracts |
 | X033 | `begin()` is `false` (no CC pad) |
 
-| Series | CC1 / CC2 | Pads | Status |
-|---|---|---|---|
-| CH32X035 | PC14 / PC15 | input | sink checked on hardware, source built only |
-| CH32L103 / M103 | PB6 / PB7 | input | built only |
-| CH32V205 | PA0 / PA1 | AF7 | built only (lots whose 5th digit is 0 have no USBPD) |
-| CH32X305 / X315 | PD4 / PD5 | AF2 | built only |
-| CH32H415 / H416 / H417 | PB3 / PB4 | AF4 | built only |
-| CH32M030 | PA0 / PA1 (USBPD0) | input | built only. USBPD1 (PA2 / PA3) is not used. Its comparator bits (CC_CE, CC_CVS) take other values |
+| Series | CC1 / CC2 | Pads | Notes | Tested |
+|---|---|---|---|---|
+| CH32X035 | PC14 / PC15 | input | | ● (sink) |
+| CH32L103 / M103 | PB6 / PB7 | input | | |
+| CH32V205 | PA0 / PA1 | AF7 | lots whose 5th digit is 0 have no USBPD | |
+| CH32X305 / X315 | PD4 / PD5 | AF2 | | |
+| CH32H415 / H416 / H417 | PB3 / PB4 | AF4 | | |
+| CH32M030 | PA0 / PA1 (USBPD0) | input | USBPD1 (PA2 / PA3) is not used. Its comparator bits (CC_CE, CC_CVS) take other values | |
+
+● Tested: run against a USB PD charger on hardware. Every series in the table is built in CI.
 
 The block is the same on every series; where it sits, the CC pads and the
 PHY's AFIO bits differ (`usbpd_hw.h`). The BMC clock is derived from F_CPU (at

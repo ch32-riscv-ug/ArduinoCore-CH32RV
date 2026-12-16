@@ -27,25 +27,27 @@ void loop() { deliverEvents(); }   // the callbacks run here; the stack runs aft
 
 ## Support
 
-| Series | Port | Checked |
-|---|---|---|
-| CH32X035 R8T6 / C8T6 / G8U6 / G8R6 | USBFS (PC16 / PC17) | on a C8T6 against an ESP32-S3 (EspUsbDevice): HID, CDC, MSC, MIDI, vendor, CCID |
-| CH32X035 F8U6 / F7P6 / D8U6, CH32X033 | - (no host in silicon; `begin()` says `Unsupported`) | `Unsupported` seen on an F8U6 |
-| CH32V203 / V208 | USBFS (PB6 / PB7) | built only |
-| CH32V103 | USB (the older USBFS IP, PA11 / PA12) | built only. CPU Clock 48 / 72 MHz (48 MHz from the PLL) |
-| CH32V303 / V305 / V307 / V317 | USBFS (PA11 / PA12). V305 / V307 / V317: the first-generation USBHS with `CH32RV_USB_HOST_PORT_HIGH_SPEED` (PB6 / PB7, needs HSE) | built only |
-| CH32V205, CH32M030, CH32H415 / H416 / H417 | USBFS (PA11 / PA12). V205 and H41x: USBHS with `CH32RV_USB_HOST_PORT_HIGH_SPEED` (H41x: PB8 / PB9, shared with SWD) | built only. 48 MHz is made as for the device (V205 and H41x from the USBHS PLL, M030 from the 144 MHz PLL) |
-| CH32H416 / H417 (also) | USBSS with `CH32RV_USB_HOST_PORT_SUPER_SPEED`: USB 3 at 5 Gbit/s only | implemented, not yet tested on hardware |
-| CH32V407 / V467 | USBHS1 (default, `HIGH_SPEED`), USBHS2 (`HIGH_SPEED_2`) | on a V407's USBHS1 against an ESP32-P4 (EspUsbDevice, high speed): HID, CDC, MSC, MIDI, vendor, CCID |
-| CH32X305 / X315 | USBHS (default) | built only |
-| CH32L103 / M103 | USBFS (PA11 / PA12) | built only. The 8 MHz CPU Clock cannot make 48 MHz and `begin()` fails (choose 48 / 72 / 96 MHz; not checked) |
-| other series | - (`begin()` says `Unsupported`) | built only |
+| Series | Port | Notes | Peer test |
+|---|---|---|---|
+| CH32X035 R8T6 / C8T6 / G8U6 / G8R6 | USBFS (PC16 / PC17) | | ● |
+| CH32X035 F8U6 / F7P6 / D8U6, CH32X033 | - (no host in silicon) | `begin()` says `Unsupported` | |
+| CH32V203 / V208 | USBFS (PB6 / PB7) | | |
+| CH32V103 | USB (the older USBFS IP, PA11 / PA12) | CPU Clock 48 / 72 MHz (48 MHz from the PLL) | |
+| CH32V303 / V305 / V307 / V317 | USBFS (PA11 / PA12). V305 / V307 / V317: the first-generation USBHS with `CH32RV_USB_HOST_PORT_HIGH_SPEED` (PB6 / PB7, needs HSE) | | |
+| CH32V205, CH32M030, CH32H415 / H416 / H417 | USBFS (PA11 / PA12). V205 and H41x: USBHS with `CH32RV_USB_HOST_PORT_HIGH_SPEED` (H41x: PB8 / PB9, shared with SWD) | 48 MHz is made as for the device (V205 and H41x from the USBHS PLL, M030 from the 144 MHz PLL) | |
+| CH32H416 / H417 (also) | USBSS with `CH32RV_USB_HOST_PORT_SUPER_SPEED`: USB 3 at 5 Gbit/s only | | |
+| CH32V407 / V467 | USBHS1 (default, `HIGH_SPEED`), USBHS2 (`HIGH_SPEED_2`) | | ● (USBHS1, high speed) |
+| CH32X305 / X315 | USBHS (default) | | |
+| CH32L103 / M103 | USBFS (PA11 / PA12) | The 8 MHz CPU Clock cannot make 48 MHz and `begin()` fails: choose 48 / 72 / 96 MHz | |
+| other series | - | `begin()` says `Unsupported` | |
+
+● Peer test: the series runs the peer tests in [tests/peer/usb/host](../../tests/peer/usb/host/)
+(usb-peer-host / usb-peer-host-classes: HID, CDC, MSC, MIDI, vendor, CCID) on the test bench, against
+an ESP32-S3 (X035) or an ESP32-P4 (V407) running EspUsbDevice. Every series in the table is built in CI.
 
 Which X035 parts have a host is the datasheet's part table, and `begin()`
 checks it on the chip: whether BASE_CTRL's host-mode bit sets (it does not on
-an F8U6). The peer tests are in [tests/peer/usb/host](../../tests/peer/usb/host/);
-both (usb-peer-host / usb-peer-host-classes) pass on a CH32X035C8T6 against an
-ESP32-S3, and on a V407 against an ESP32-P4 at high speed.
+an F8U6).
 
 **The board supplies VBUS.** The chip cannot switch it. Starting the host does
 not set up a Type-C source's CC circuit or switch the board's external supply.
