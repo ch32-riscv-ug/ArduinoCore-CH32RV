@@ -1299,7 +1299,10 @@ docs/toolchain.ja.md。
   消えていた。例 FlashSettings / TwoBanks は READ / WRITE（V407・X315・H41x で RAM 4〜8 KB 減、flash +32〜128 B）、ブートローダーの
   例 4 つは 1 階を直接（控えの印は len 付きで 8 B だけ書く）。run_hardware の flash（units 22 段、far 6 段）は V003・V006・X035・
   L103・V103・V203・V205・V307・V407・X315・H417（6-3）・M030 で PASS。H417 の write_unit が 22.4 → 26.2 ms（読み直しをバイト
-  ごとにした）。ブートローダーの例は実機で流し直していない（ビルドだけ）。
+  ごとにした）。ブートローダーの例は 12-16 に実機で確かめた（ch32rv 0.60.0、プローブで書き込み、erase chip で控えを消してから）:
+  8-1 で UIAPduinoProMicroBootloader と SoftUsbBootloader、10-1 で WeActCH32V006F8U6Bootloader と SoftUsbBootloader が、
+  BOOT 領域を rv003usb の像に入れ替え（softreboot / led_pc4 を控え、len 付きで印と CRC）、IMAGE_BACKUP で元に戻して読み戻しが一致。
+  WeActCH32V003F4U6Bootloader は板が無く、同じコードの UIAPduino で代える。両方の台は BOOT・アプリの領域とも元どおりに戻した。
 - 2 か所に交互に書く形を入れた（12-16 合意）。`CH32RV_FLASH_STORE_DUAL(T, name)`: 2 組の [世代 4 B、CRC-32 4 B、T]、同じ
   READ / WRITE（union の ch32rv_kind_ の大きさでビルドのときに振り分け。READ は bool に戻した。名前を分ける案と 12 系列で同じ
   バイト数）。先頭の単位は内部の ch32rv_flash_write_unit_parts（8 B と T の頭を 1 ページずつスタックで組み立てる）。1 か所より
