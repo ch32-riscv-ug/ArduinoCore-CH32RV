@@ -15,6 +15,14 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="1a86", ATTR{idProduct}=="8012", MODE="0660", 
 # IAP mode here, and the reserved `isp` will use the ISP bootloader.
 SUBSYSTEM=="usb", ATTR{idVendor}=="4348", ATTR{idProduct}=="55e0", MODE="0660", GROUP="plugdev", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTR{idVendor}=="1a86", ATTR{idProduct}=="55e0", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+# WeAct's CH32H417 Logic Analyzer V2 for `boot iap flash`: its IAP bootloader (1a86:fe17; HID by
+# class, but Linux binds no usbhid, so the USB node), its logic analyzer (1a86:5537, asked for the
+# IAP on its bulk endpoint) and its USB-UART + DAP (1a86:5540: the USB node for the DAP, the tty
+# for the 2048-baud request).
+SUBSYSTEM=="usb", ATTR{idVendor}=="1a86", ATTR{idProduct}=="fe17", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="1a86", ATTR{idProduct}=="5537", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="1a86", ATTR{idProduct}=="5540", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="5540", TAG+="uaccess"
 # HID bootloaders for `boot hid flash` (UIAPduino 1209:b803, rv003usb 1209:b003): the USB node and hidraw.
 SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="b803", MODE="0660", GROUP="plugdev", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="b003", MODE="0660", GROUP="plugdev", TAG+="uaccess"
