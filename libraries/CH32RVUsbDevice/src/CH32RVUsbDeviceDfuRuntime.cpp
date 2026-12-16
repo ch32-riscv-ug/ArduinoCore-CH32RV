@@ -5,8 +5,9 @@
  * (CH32RV_FLASH_SELF_WRITE: CH32H41x), the device comes back on the bus in
  * DFU mode instead, with this interface as its only function. DFU mode takes
  * a download (dfu-util -D image.bin) block by block into the code flash from
- * offset 0, erasing ahead of the writes, answers an upload (dfu-util -U) from
- * the flash, and resets once the download is complete. It is not
+ * where the running image was linked (offset 0, or the App Start menu's
+ * slot), erasing ahead of the writes, answers an upload (dfu-util -U) from
+ * the same place, and resets once the download is complete. It is not
  * manifestation tolerant: the reset runs the new image.
  *
  * Windows has no in-box driver for a DFU interface; dfu-util (libusb) and
@@ -143,17 +144,21 @@ void CH32RVUsbDeviceDfuRuntime::setState(uint8_t state, uint8_t status)
 
 #if CH32RV_FLASH_SELF_WRITE
 /* One downloaded block at the running offset: erase what the block reaches
- * that is not erased yet, then program it padded to the write unit. */
+ * that is not erased yet, then program it padded to the write unit. Block 0
+ * is where the image was linked (0, or the App Start menu's slot), as for
+ * the upload: a bootloader below it is never touched. */
 bool CH32RVUsbDeviceDfuRuntime::writeBlock(uint16_t length)
 {
+    const uint32_t origin = (uint32_t)(uintptr_t)_ch32rv_flash_origin;
+    const uint32_t base = CH32RV_FLASH_CODE_START + origin;
     const uint32_t padded = (length + CH32RV_FLASH_WRITE_SIZE - 1u) & ~(CH32RV_FLASH_WRITE_SIZE - 1u);
-    if (_offset + padded > ch32rv_flash_size()) {
+    if (_offset + padded > ch32rv_flash_size() - origin) {
         setState(DFU_ERROR, ST_ERR_ADDR);
         log_e("DFU: the image is larger than the flash staging area");
         return false;
     }
     while (_erased < _offset + padded) {
-        if (!ch32rv_flash_erase_unit(CH32RV_FLASH_CODE_START + _erased)) {
+        if (!ch32rv_flash_erase_unit(base + _erased)) {
             setState(DFU_ERROR, ST_ERR_ERASE);
             log_e("DFU: erasing the flash failed at 0x%lx", (unsigned long)_erased);
             return false;
@@ -163,7 +168,7 @@ bool CH32RVUsbDeviceDfuRuntime::writeBlock(uint16_t length)
     memset(_block + length, 0xFF, padded - length);
     for (uint32_t done = 0; done < padded; done += CH32RV_FLASH_WRITE_SIZE) {
         /* _block is from malloc(): word-aligned */
-        if (!ch32rv_flash_program_page(CH32RV_FLASH_CODE_START + _offset + done, (const uint32_t *)(_block + done))) {
+        if (!ch32rv_flash_program_page(base + _offset + done, (const uint32_t *)(_block + done))) {
             setState(DFU_ERROR, ST_ERR_WRITE);
             log_e("DFU: writing the flash failed at 0x%lx", (unsigned long)(_offset + done));
             return false;
@@ -207,7 +212,13 @@ bool CH32RVUsbDeviceDfuRuntime::usbControl(CH32RVUsbControlStage stage, const CH
             return device().controlIn(_status, sizeof _status);
         }
         if (stage == CH32RVUsbControlStage::Ack && _status[4] == DFU_MANIFEST) {
-            CH32RVUsbDevice::requestBootloader();        /* no bootloader here: a plain reset into the new image */
+#if CH32RV_FLASH_SELF_WRITE
+            /* A plain reset into the new image, not enterBootloader(): on a
+             * board whose bootloader is another's that would stay in it. */
+            ch32rv_usb_install_after(device(), 20);
+#else
+            CH32RVUsbDevice::requestBootloader();
+#endif
         }
         return true;
     case DFU_GETSTATE:

@@ -869,8 +869,16 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
     例 3 つ（Basic・Meter・SerialBridge）を実機で: Meter は自分で出した 1 kHz / 390.625 kHz / 6.25 MHz を測れ、SerialBridge は D13 に TX。
   - [ ] 目で見る確認（ユーザー）: LED が電圧の色で明滅するか（段が本当に反転か）、KEY の色の切り替え、D0 の High が IO 電圧か（テスター）。
     PC6（D9）は WeAct が SWPMI のバイパスを入れるが、無しで入出力とも動いたので入れていない。
-  - [ ] OEP の H417 ファームを LA V2 で: UHSIF のデータ線と D0〜D15 が同じ。スロットのビルドと、起動時に PA5（閾値の DAC）を
-    決めること、入力の前段の回路図が無いので出力にしない構成を [oep] と相談。
+  - [ ] OEP の H417 ファームを LA V2 で: UHSIF のデータ線と D0〜D15 が同じ。スロットのビルド（App Start）、起動時に VIO18 を
+    決めること（PA5 の DAC2 が基板のレギュレーターの電圧を決め、チップの LDO は切る。入力のしきい値も VIO18 に従う）、
+    入力の前段の回路図が無いので出力にしない構成を [oep] と相談。
+    試した（スクラッチ、oep-probe-arduino 0.0.69、bulk・HID・CDC・logic・counter）: スロット 2 で 72 KB、1209:4F45 が
+    SuperSpeed で列挙、UHSIF の 16 本の stream は 50 MS/s まで欠落 0、100 MS/s 以上は区間を落とす。CDC への 1200 bps で IAP に戻れる。
+    [oep] に 2 件を送った: Ch32.h の oepAddCdc が USBDevice.begin より前に cdc().begin を呼び、コアが既定の設定で USB を
+    始めて VID/PID が 1209:0001 になる。oep-client の acquire が最初の logic（fn 1、250 kHz）しか選べず UHSIF に届かない。
+    oep-probe-arduino に LA V2 の例を置くかはユーザーの判断。2 件は [oep] が直し（867b971 / b62b54d、未リリース）、実機で確かめた。
+  - [ ] H417 の USBSS の速さが関数の配置に左右される: OEP の 50 MS/s の stream が、USBSS の dcd_poll から後ろが 4 バイト
+    ずれただけで欠落 0 →毎回欠落に変わり、-falign-functions=16 で戻る（+3.2 KB）。熱い経路だけを揃えれば足りるか測る。
   - [ ] 純正のホストのソフト（U3LogicAnalyzer 0.2.1）の不具合 2 つを WeAct に知らせるか（ユーザーの判断）: CLI がヘッダーの
     処理中に届いた先頭の約 30 ms を捨てる、遅い速さで 256 KB×32 本の転送が 500 ms で時間切れになり途中のデータごと捨てる。
 - [ ] **H417 / H416 の USBSS のホスト（フルスペック、2026-11-14 ユーザー）**: ハードはホストにも対応（RM 27 章「USB3.0 SuperSpeed

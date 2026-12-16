@@ -39,7 +39,7 @@
 
 /* WeAct's IAP (24 KB at 0x08000000) starts the slot the App Start menu links for. It stays in its upgrade mode
  * (USB 1a86:fe17) after a reset when this word is at the top of the RAM: what CH32RVUsbDevice::enterBootloader()
- * (a 1200 bps touch, DFU_DETACH) writes before it resets. */
+ * (a 1200 bps touch) writes before it resets. DFU_DETACH does not come here: the sketch comes back in DFU mode. */
 #define CH32RV_WEACT_IAP_FLAG_ADDR 0x2017FFF0u
 #define CH32RV_WEACT_IAP_FLAG      0x69617021u
 #define CH32RV_BOARD_BOOTLOADER_ENTRY() \
