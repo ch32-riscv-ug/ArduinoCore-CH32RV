@@ -152,6 +152,10 @@
   （Pico のピアの 5 つ。TinyUSB へのパッチの当て直しが要るので個別に判断）。`npx arduino-sketch-tool check . --recursive`
   でも同じ結果（work/ の外: 更新候補は rp2040 の 5 つだけ。ch32rv 0.28.0 が公開の 0.27.0 より新しいのは未リリースだから。
   Pico のピアの TinyUSB は手元のパッチ済みの写しで、未固定と出る）。
+  12-17: oep-client-python 0.0.67、lock の全体（pytest-embedded / -serial 2.12.0、filelock・hidapi・portalocker・pyyaml）を上げた。
+  ボード不要の試験 1019 件と、v203c8t6 の gpio・logic を実機で通した。例の TinyGFX 0.3.0 → 1.0.0（SoftUsbOledMonitor だけ
+  残っていた）と Adafruit GFX 2.0.1 を上げた。残りは rp2040:rp2040 6.3.2（最新 6.5.0、Pico の対向 5 つ。パッチの当て直しが要る
+  ので個別に判断）と、work/ の中の古い写し（esp32 3.3.12 など。作業ツリーの残りで、本流ではない）。
 - [ ] CI の例のビルドが全系列で警告なしに通る（`--fail-on-warning`）ことを、リリース候補のコミットで確かめる。
 
 ### 4. インストールと文書
@@ -852,7 +856,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   USBSS で列挙、1200 bps の自動リセットで IAP（fe17）に入る、FirmwareCDC（Update）での入れ替えがスロット 2 の中だけに書く
   （前後で IAP・スロット 0/1 は 1 バイトも変わらず。設定の領域は IAP がスロットの選択のたびに足す 16 B の記録だけ）。
   残り:
-  - [ ] ch32rv に WeAct の IAP の書き込みの経路（[ch32rv] に依頼）。fe17 は Linux で usbhid が付かず hidraw が出ないので
+  - [x] ch32rv に WeAct の IAP の書き込みの経路（[ch32rv] に依頼）。fe17 は Linux で usbhid が付かず hidraw が出ないので
     EP2（割り込み）を直接。命令は消去 0x81（番地）・書く 0x80（62 B ずつ、長さ 0 で終わり）・照合 0x82・終了 0x83・再起動 0x85・
     スロットの選択 0x86。照合は番地の欄を無視して読み位置が進む（IAP に入った直後は 0x08006000）。8 KB に 0xFF で埋める。
     IAP と設定の領域（0x080EA000〜）への書き込みは断る。入り方: うちのスケッチは 1200 bps、純正のロジアナは bulk の 0xAE、
@@ -862,6 +866,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
     書いて起動（2.1 s）、スケッチの口から 1200 bps で入って `--no-activate`、0x08000000 の像は exit 2 で断る、select 0 で純正に
     戻る。[ch32rv] のリリース・同梱のあとに WEACT_LA_V2 の upload（`ch32rv boot iap flash … --device {upload.port.address}`、
     発見は ch32rv-iap://）をつなぐ。
+    → ch32rv 0.61.0 を同梱し、upload をつないだ（f4d49030）。udev の規則（fe17 / 5537 / 5540）の写しも 0.61.0 に合わせた。
   - [x] VIO18 を基板のレギュレーター（PA5 の DAC2）で動かし、チップの LDO を切る（VIO18 Supply メニューと
     `CH32RV.setVio18Millivolts()`、ch32rv_vio18.c の CH32RV_BOARD_VIO18_*）。IAP は LDO を入れたまま（ストラップの 1.2 V）、
     DAC を止めて渡していた。12-16 に手元の 1 台でレジスターを確かめた（VSEL 111b、1.2 V で DAC 2606 は WeAct と同じ、範囲外は false）。
@@ -1243,6 +1248,9 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   単発、起動待ちのイメージで）。表は tests/TEST_PLAN.ja.md の「ホストのコントローラーの配線待ち」。
 - [ ] UHSIF 200 MS/s を PC へ流す余裕を広げる。V5F の試作では 120 秒で崩れ 11 か所、ITCM に置いた既定の形では 30 秒で
   91 か所（USB は 407 MB/s まで、必要 400 MB/s）。USB の割り込みと送り出しの処理の置き場所、リングの深さ、ITCM に入れる順番。
+  12-17 に LA V2 で測り直した生の bulk IN は 400〜404 MB/s（64 / 128 KB の転送を完了の割り込みから続けて出す形、UHSIF を
+  200 MS/s で同時に動かしても同じ）。16 本の 200 MS/s は余裕が 1 % 以下で、長く欠落 0 は望めない。OEP の形では送り出しを
+  2 本積むと 367 MB/s（上の WeAct LA V2 の項）。
 - [ ] H417 の HSADC（高速 ADC）を常駐ベンチで試す配線を足す（2026-11-14 ユーザー、あとで）。試験は periph の hs-adc（VDDIO の
   PF8〜PF10 に、プローブのラベル付きの線が要る。PC0〜PC3 は VIO18 なので使わない）。
 - [ ] 常駐ベンチに USB PD の配線を足す（2026-11-14 ユーザー）。CH32RV のボード 2 台の CC の線どうしと GND をつなぐ（または両方の
