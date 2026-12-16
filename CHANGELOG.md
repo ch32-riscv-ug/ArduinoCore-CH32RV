@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+
+## 0.35.0
 - (EN) ch32rv 0.60.0: on macOS, uploading through a USB bootloader (Tools > Port `ch32rv-bootloader://WAIT_FOR_BOOT` included) or a probe no longer fails at once with `failed to open device: interface not found` (exit 11) when macOS has not yet published the device's interface: ch32rv sets the configuration and tries again for about 1 s. The upload also writes CH32V205's BOOT area (3,328 B at 0x1FFF0000), as on CH32V00x / X035 / L103.
 - (JA) ch32rv 0.60.0: macOS で、USB の bootloader（ツール → ポートの `ch32rv-bootloader://WAIT_FOR_BOOT` も）やプローブへの書き込みが、macOS が device の interface をまだ公開していないときに `failed to open device: interface not found`（exit 11）ですぐ失敗しなくなった。ch32rv が configuration を設定して約 1 秒試し直す。CH32V205 の BOOT 領域（0x1FFF0000 の 3,328 B）にも、CH32V00x / X035 / L103 と同じく書けるようになった。
 - (EN) `CH32RV_FLASH_STORE_DUAL(T, name)` keeps two copies of a `T`, written in turn, so a write cut off by power or a reset leaves the one before: each has a generation and a CRC-32 in front, and the same `CH32RV_FLASH_READ` / `CH32RV_FLASH_WRITE` take the newer copy whose CRC matches (false when neither does, the variable left as it was) and write over the older one. Twice the flash of `CH32RV_FLASH_STORE`, a page of stack while writing, about 230-250 B more than the single store. `CH32RV_FLASH_READ` now returns a bool (always true for `CH32RV_FLASH_STORE`). FlashSettingsTwoBanks uses it: FlashSettings with one line changed.
