@@ -35,6 +35,6 @@ For another medium, use `onRead()` / `onWrite()` or a storage object. The byte p
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [MSC.ino](MSC.ino)

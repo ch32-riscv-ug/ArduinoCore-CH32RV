@@ -1,5 +1,7 @@
 # 系列ごとの実装範囲
 
+[English](support-status.md)
+
 全系列を `Generic <SERIES>` として build でき、同梱の `ch32rv` で書き込めます。
 「実装済（未検証）」は、ch32rv が同じ family の手順で書き込みますが、その系列では実機で確認していないものです。
 経路別、probe 別の対応は [書き込み経路](upload-routes.ja.md) を参照してください。

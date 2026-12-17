@@ -36,6 +36,6 @@ SELECT MF support depends on the card. The emulated [SmartCardReader](../../../C
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [CcidReader.ino](CcidReader.ino)

@@ -1,5 +1,7 @@
 # printf と浮動小数
 
+[English](printf-float.md)
+
 `Serial.printf()`、`printf()`、`sprintf()` / `snprintf()` と、`Serial.print(float)`、`String(float)`、`dtostrf()` の書式化、`Serial.parseFloat()` の読み取り、それに `strftime()` などの時刻の関数について説明します。書式化はコア（`cores/arduino/ch32rv_format.c`）で、読み取りの計算もコア（`cores/arduino/internal/ch32rv_parse_float.h`）で動きます。浮動小数の扱いは **Floating Point**（`float`）と **parseFloat**（`parsefloat`）の 2 つのメニューで選びます。どちらの項目の組み合わせも選べます。
 
 ## Floating Point のメニュー
@@ -35,8 +37,8 @@
   - FPU のない系列（V00x、X035、L103 など）では、この float の計算を、float の値のビットに対する整数の計算で行います。丸めも float の計算と同じなので、出力は 1 文字も変わりません。小数の表示のためだけに soft-float が入ることはありません。
   - AVR の Arduino（double が 32 bit）と同じ精度で、有効数字は 7 桁ほどです。
   - double の正確な定数が要るときは、`(double)3.14159265358979L` と書きます。`L` を付けずにキャストしただけでは、float の精度のままです。
-- **計算が double の選択肢**：`Serial.print(float)`、`String(float)`、`dtostrf()` の出力は、以前のコアと同じです。
-- **picolibc の選択肢**（`double_libc_printf`、`double_libc_printf_scanf`）：printf の系統は picolibc の書式化（double の版）に戻ります。`%e` と `%g` も出せます。picolibc の浮動小数の書式化が入るので、約 6 KB 増えます（newlib の頃は約 21 KB）。
+- **計算が double の選択肢**：`Serial.print(float)`、`String(float)`、`dtostrf()` は double で計算します。
+- **picolibc の選択肢**（`double_libc_printf`、`double_libc_printf_scanf`）：printf の系統は picolibc の書式化（double の版）に戻ります。`%e` と `%g` も出せます。picolibc の浮動小数の書式化が入るので、約 6 KB 増えます。
 - **printf の `%f` を有効にしていない選択肢**：`%f` は書式の文字列（`%.2f` など）のまま出ます。浮動小数の処理は何もつながりません。
 
 ## 既定と選び方
@@ -69,7 +71,7 @@ V003 で、機能を足していったときの実測です。
 ### 既定（`float_printf`）にした理由
 
 - **小数を使わず printf も使わないスケッチ**は、どの選択肢でも同じ大きさです。V003 で一番小さくするなら、この書き方にします。
-- **小数を使うスケッチ**は、Float なら soft-double（V003 で約 3.7 KB。GCC の頃は 9〜15 KB）が入りません。`%f` を足しても数十 B です。
+- **小数を使うスケッチ**は、Float なら soft-double（V003 で約 3.7 KB）が入りません。`%f` を足しても数十 B です。
 - **損をするのは、小数を使わずに printf を使うスケッチだけ**です（V003 で +1.0 KB、X035 で +0.9 KB、V307 で +1.0 KB）。16 KB の部品では、printf はもともと贅沢なので、`%f` も書けるほうが混乱が少ないと判断しました。
   - これを省くには、`Float (32-bit)` の選択肢（`float`）を選びます。
 - **Double が要るとき**は、`double` か `double_printf` を選びます。GPS の緯度経度（float では 0.5 m ほどの誤差）や、小さな値を何万回も足す計算です。ARM や ESP32 の Arduino と同じ結果がほしいときも同様です。
@@ -104,10 +106,10 @@ V003 と V307 もこれと 1 KB 以内の差で、V003（16 KB）では `double_
 | | X035 | 7144 | 7144 | 5140 | 5140 |
 
 - **`%f` を有効にする費用**：printf の書式化の中に `%f` の処理があると、`%f` を書かなくても、浮動小数の計算の処理がつながります。
-  - double のとき：約 4.3〜5.0 KB（GCC と newlib の頃は約 10 KB）
+  - double のとき：約 4.3〜5.0 KB
   - float のとき：約 0.9〜1.0 KB（float の計算を整数で行うため）。単精度の FPU のある V307 も同じくらい
 - スケッチがもともと浮動小数を表示していれば、その処理はすでに入っているので、増えるのは数百 B です。
-- **小数を表示するスケッチは、float にすると約 2.1〜2.5 KB 小さくなります**（V003、X035、V307。GCC と newlib の頃は、V307 で約 14 KB の差があった）。
+- **小数を表示するスケッチは、float にすると約 2.1〜2.5 KB 小さくなります**（V003、X035、V307）。
 - **定数と `printFloat` の片方だけを float にすると、逆に大きくなります**（float と double の両方の処理が入るため）。そのため、メニューでまとめて切り替える作りにしています。
 
 ## parseFloat の計算
@@ -134,7 +136,6 @@ V003 と V307 もこれと 1 KB 以内の差で、V003（16 KB）では `double_
 | | X035 | 8412 | 5740 | 5376 | 8412 | 5740 | 5376 |
 | | V307 | 11552 | 5056 | 3596 | 11552 | 5056 | 3596 |
 
-- 以前のコアでは、`parseFloat` のスケッチは V003 で 11176 B と 10556 B でした（Float の選択肢では 13892 B と 10556 B）。double の計算は、結果を変えずに約 2.3 KB 小さくなりました（`int` から double への変換が 1 回で済むようにしたため）。
 - **double の計算がすでに入っているスケッチ**（Double の選択肢で float を表示するもの）では、`double` がいちばん小さくなります。
 - **それ以外**では、`int` と `float` が 1.6〜11 KB 小さくなります。
 
@@ -148,7 +149,7 @@ V003 と V307 もこれと 1 KB 以内の差で、V003（16 KB）では `double_
   - 精度は、整数なら最低の桁数（`%.5d` → `00042`）、文字列なら最大の文字数（`%.3s`）、`%f` なら小数点以下の桁数です。
 - **長さ**：`hh h l ll j z t`
   - `%lld`、`%llu`、`%llx` などの 64 bit は、実行時のルーチンの 64 bit の割り算を使わずに、32 bit の割り算で 16 bit ずつ出します。printf を使うスケッチは、使わなくても V003 で約 50 B 増えます（X035 は約 25 B）。
-  - そのかわり、printf の数字は 1 桁ごとに割り算が 4 回になり、以前より遅くなります。`Serial.print(int)` は別の処理なので変わりません。
+  - そのかわり、printf の数字は 1 桁ごとに割り算が 4 回になります。`Serial.print(int)` は別の処理なので変わりません。
 
 出せないもの（`%e %g %a`、`%n`）は、**書式の文字列のまま**出します。黙って捨てることはしません。そのあとの引数もずれません。
 
@@ -163,7 +164,7 @@ V003 と V307 もこれと 1 KB 以内の差で、V003（16 KB）では `double_
 
 ### スタックと出力のしかた
 
-- **スタック**：printf 1 回で、以前は 500〜700 B 使っていました。スタックの確保（512 B）をはみ出して、ヒープを壊すことがありました。今は 240〜340 B です。
+- **スタック**：printf 1 回で 240〜340 B 使います。
 - **出力のしかた**：行を一時領域に組み立てずに、出力先へ少しずつ書きます。ヒープも使いません。
 - **`printf()`、`puts()`、`putchar()`**：picolibc の FILE を通さず、すぐに標準出力の先（`Serial` など）へ書きます。
   - この 3 つを混ぜても、順番どおりに出ます。
@@ -185,24 +186,6 @@ picolibc のものと比べると、コアのものはどれも小さくなり�
 | `setenv("TZ")`、`tzset()`、`localtime_r()`、`strftime("%F %T %Z %z")` | V003 | 入らない（5.8 KB 超える） | 14672 |
 | | X035 | 21156 | 14120 |
 | `mktime()` | V003 | 9148 | 6516 |
-
-C ライブラリが newlib だった頃は、そのままでは次のものが一緒に入っていました。
-
-- `strftime()`：newlib の printf と、TZ を読むための sscanf と malloc
-- `gmtime_r()`：64 bit の割り算（RV32 で 1.9 KB）
-- `tzset()`：sscanf と malloc（`localtime_r()` と `configTzTime()` が呼びます）
-
-コアのものは、これらを使いません。
-
-| スケッチ（Float + printf %f、GCC の頃） | 系列 | newlib | コア |
-|---|---|---|---|
-| `gmtime_r()` の結果を `Serial.print` | V003 | 5640 | 2960 |
-| | X035 | 5384 | 3208 |
-| `gmtime_r()` と `strftime("%F %T %s")` | V003 | 入らない | 8384 |
-| | X035 | 17900 | 8312 |
-| `setenv("TZ")`、`tzset()`、`localtime_r()`、`strftime("%F %T %Z %z")` | V003 | 入らない | 12576 |
-| | X035 | 18884 | 12364 |
-| 例 NetworkTime | V307 | 61060 | 54636 |
 
 使い方は C の標準どおりです。newlib との違いは次の 2 つだけです。
 

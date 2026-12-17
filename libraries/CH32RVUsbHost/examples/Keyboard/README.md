@@ -35,6 +35,6 @@ Caps/Num state is shared across the sample. Track it by address for independent 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [Keyboard.ino](Keyboard.ino)

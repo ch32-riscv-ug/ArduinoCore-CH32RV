@@ -35,6 +35,6 @@ Connection events also occur for non-vendor devices. Select the intended interfa
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [VendorBulk.ino](VendorBulk.ino)

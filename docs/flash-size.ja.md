@@ -1,5 +1,7 @@
 # Flash 使用量の調べ方
 
+[English](flash-size.md)
+
 小容量の CH32 では、標準 library の一機能が sketch 本体より大きくなることがあります。
 推測で API を避けるのではなく、ELF と linker map から原因を特定します。メニューや書き方ごとの効き目の
 目安は [スケッチを小さくする](small-sketch.ja.md) にあります。

@@ -36,6 +36,6 @@ Enumeration does not establish class usability. Next check the class's `*Ready()
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [DeviceInfo.ino](DeviceInfo.ino)

@@ -36,6 +36,6 @@ When processing audio, preserve channel ordering and signed PCM range. This samp
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [AudioHeadset.ino](AudioHeadset.ino)

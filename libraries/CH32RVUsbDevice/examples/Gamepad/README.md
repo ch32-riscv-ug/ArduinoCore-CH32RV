@@ -35,6 +35,6 @@ Reports describe full state, not changes. Clear a button bit on release and send
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [Gamepad.ino](Gamepad.ino)

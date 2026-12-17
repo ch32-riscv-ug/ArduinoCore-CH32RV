@@ -36,6 +36,6 @@ CDC and HID are separate channels. If implementing the same protocol on both, de
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [CustomDevice.ino](CustomDevice.ino)

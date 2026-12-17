@@ -1,5 +1,7 @@
 # USB の使い方（デバイス・ホスト・PD）
 
+[English](usb.md)
+
 このコアの USB は、次の3つのライブラリで構成します。デバイスもホストもこのコア自身のスタックで、TinyUSB は使いません（[ADR-0012](adr/0012-usb-stack.ja.md)）。
 
 | ライブラリ | 役割 | スケッチから |
@@ -240,8 +242,8 @@ ch32rv --non-interactive isp flash sketch.ino.elf --entry auto --device /dev/tty
 ビルドからも外すには、スケッチの `build_opt.h` に `-DCH32RV_USB_NO_DEFAULT_DFU` と書きます。
 
 **ch32rv の discovery**: DFU ランタイムのインターフェース名が "CH32RV"（`CH32RV_USB_DFU_RUNTIME_NAME`）のデバイスは、
-ch32rv の discovery が書き込み先のポート（`ch32rv-app://<USB シリアル>`、表示は「<製品名> <USB シリアル> (<シリアルポート>)」。ch32rv 0.36.0 から。モニタは同じデバイスの
-CDC）として出します（ch32rv f20aee7）。
+ch32rv の discovery が書き込み先のポート（`ch32rv-app://<USB シリアル>`、表示は「<製品名> <USB シリアル> (<シリアルポート>)」。モニタは同じデバイスの
+CDC）として出します。
 VID:PID ではこのコアのスケッチだと判定できないので、この名前を目印にしています。名前を変えると DFU_DETACH 自体は
 動きますが、このポートには出なくなります。工場出荷のブートローダーにいる間は `ch32rv-isp://<USB の位置>` が出ます。
 Arduino IDE ではこのポートを選んで「書き込み」を押すだけで、USB だけで書き込めます（`isp flash --entry auto`）。
@@ -260,7 +262,7 @@ H41x の自己書き換えに対応した構成では、DFU_DETACH 後に DFU mo
   インストールなしで dfu-util から開けるはずです（Windows では未確認）。
 - Linux: DETACH を送るプログラムには、そのデバイス（VID:PID）を開く権限が要ります（udev のルール）。
 - ch32rv の `--entry` は `auto`（DFU ランタイムがあれば DETACH、CDC ならタッチ、どちらも無ければ案内を出して
-  待つ）、`dfu-detach`、`touch1200`、`probe` です（ch32rv 69b2840 以降）。Arduino IDE の書き込みはこれを使う予定です。
+  待つ）、`dfu-detach`、`touch1200`、`probe` です。Arduino IDE の書き込みは `auto` を使います。
 - DETACH への応答は、ホスト側でよく STALL（Pipe error）になります。ch32rv は警告だけ出して、ブートローダーの
   出現を待ちます。
 
@@ -458,28 +460,25 @@ void loop() { }                     // begin() が PPS の契約を保つ
 - PD とデバイスは同じ USB-C で同時に使えます（CC は PC14 / PC15、データは PC16 / PC17）。ただし、データ
   通信のできる PD 電源（PD に対応した PC のポートなど）でなければ、両方が同時に役立つ場面はありません。
 - 確認: シンクは固定電圧と PPS の充電器を相手に、X035 で実機確認済みです。ソースはビルドと単体試験のみで、X035 どうしの
-  対向試験はまだです（ソースにする板は CC の Rd、WeAct なら R4 / R5 を外す）。名前を変えた後も、PD の無い電源（PC のポート）を
-  正しく判定することを確かめています。
+  対向試験はまだです（ソースにする板は CC の Rd、WeAct なら R4 / R5 を外す）。
 
 ## 費用（X035、空のスケッチ Flash 744 B / RAM 4 B との差）
 
-右の列は、TinyUSB を使っていたとき（コミット 3ab1761）の同じスケッチの値です（Flash / RAM）。
+| スケッチ | Flash | RAM |
+|---|---|---|
+| `#include <CH32RVUsbDevice.h>` だけ | 0 | 0 |
+| DFU ランタイムだけ（`USBDevice.begin()`） | +10.8 KB | +1.8 KB |
+| `SerialUSB` のエコー（既定の DFU ランタイム込み） | +13.1 KB | +2.4 KB |
+| キーボード1つ（US 配列、DFU 込み） | +16.0 KB | +2.1 KB |
+| ベンダー（バルク）の往復（DFU 込み、BOS / MS OS 2.0 も込み） | +12.5 KB | +2.4 KB |
+| MSC + 8 KB の RAM ディスク（DFU 込み。RAM はディスクの 8 KB を含む） | +14.4 KB | +10.5 KB |
+| CCID（DFU 込み） | +13.4 KB | +2.6 KB |
+| ネットワーク（NCM、DFU 込み） | +13.4 KB | +5.9 KB |
+| オーディオ（16 kHz モノラルのマイク、DFU 込み） | +18.4 KB | +2.8 KB |
+| ビデオ（UVC、生成した絵、DFU 込み） | +14.4 KB | +2.1 KB |
 
-| スケッチ | Flash | RAM | TinyUSB の時 |
-|---|---|---|---|
-| `#include <CH32RVUsbDevice.h>` だけ | 0 | 0 | 0 / 0 |
-| DFU ランタイムだけ（`USBDevice.begin()`） | +10.8 KB | +1.8 KB | +10.6 KB / +3.1 KB |
-| `SerialUSB` のエコー（既定の DFU ランタイム込み） | +13.1 KB | +2.4 KB | +14.6 KB / +3.9 KB |
-| キーボード1つ（US 配列、DFU 込み） | +16.0 KB | +2.1 KB | +16.8 KB / +3.7 KB |
-| ベンダー（バルク）の往復（DFU 込み、BOS / MS OS 2.0 も込み） | +12.5 KB | +2.4 KB | +13.3 KB / +3.6 KB |
-| MSC + 8 KB の RAM ディスク（DFU 込み。RAM はディスクの 8 KB を含む） | +14.4 KB | +10.5 KB | +15.3 KB / +11.8 KB |
-| CCID（DFU 込み） | +13.4 KB | +2.6 KB | +13.4 KB / +3.9 KB |
-| ネットワーク（NCM、DFU 込み） | +13.4 KB | +5.9 KB | +14.4 KB / +7.3 KB |
-| オーディオ（16 kHz モノラルのマイク、DFU 込み） | +18.4 KB | +2.8 KB | +23.0 KB / +4.2 KB |
-| ビデオ（UVC、生成した絵、DFU 込み） | +14.4 KB | +2.1 KB | +18.3 KB / +3.3 KB |
-
-記述子（構成、HID の合成レポート、BOS、MS OS 2.0）は RAM に置かず、ホストが読むときに作ります。そのぶん
-Flash は約 1 KB 増え、RAM は約 0.9 KB 減りました（RAM の少ない X035 に合わせた選択です）。
+記述子（構成、HID の合成レポート、BOS、MS OS 2.0）は RAM に置かず、ホストが読むときに作ります。RAM に置くより
+Flash は約 1 KB 多く、RAM は約 0.9 KB 少なくなります（RAM の少ない X035 に合わせた選択です）。
 どのクラスを使っても1回だけかかるのは、コア（EP0・標準要求・記述子の組み立て、約 3 KB）、X035 のドライバ
 （約 2.7 KB）、DFU ランタイムが連れてくる BOS / MS OS 2.0（約 1.8 KB）です。系列が届かない速度（X035 では
 High / SuperSpeed）のための処理は、ビルドの時点で落ちます。キーボードのレイアウトは1種あたり約 1 KB です。

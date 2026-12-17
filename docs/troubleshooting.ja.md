@@ -1,5 +1,7 @@
 # 困ったとき
 
+[English](troubleshooting.md)
+
 書き込みや接続で止まったときの、よくある原因と直し方です。詳しい説明は、各項目のリンク先にあります。
 
 ## 書き込みが `error[target-protected]`（exit 21）で止まる

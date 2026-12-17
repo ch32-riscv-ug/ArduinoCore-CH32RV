@@ -10,7 +10,7 @@ interface (an upload entry), combined by declaring them. The API follows
 [EspUsbDevice](https://github.com/tanakamasayuki/EspUsbDevice); migration also
 requires checking API differences, pins, RAM, endpoints and bandwidth below. Built on its own device stack, not
 TinyUSB ([ADR-0012](../../docs/adr/0012-usb-stack.ja.md) (Japanese)). The full guide is
-[the USB guide](../../docs/usb.ja.md) (Japanese).
+[the USB guide](../../docs/usb.md).
 
 ```cpp
 #include <CH32RVUsbDevice.h>
@@ -93,10 +93,10 @@ CDC, and troubleshooting. Every example has English and Japanese instructions.
   has `#include <Network.h>` too. That library is for the series with an Ethernet
   MAC (V208, V307/V317, V407/V467, H41x), not the X035. Without
   `beginNetwork()` the function exchanges raw Ethernet frames. Each controller's
-  support is in the [USB support table](../../docs/usb.ja.md#対応状況) (Japanese).
+  support is in the [USB support table](../../docs/usb.md#support).
 - **Firmware update**: `CH32RVUsbDeviceDfu` (DFU download) and `CH32RVUsbDeviceMscFirmwareDisk` (a drive for a UF2 or
   `.bin`). The image is staged in the flash after the sketch, checked, and copied over the sketch at the restart
-  ([the USB guide](../../docs/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ) (Japanese)).
+  ([the USB guide](../../docs/usb.md#firmware-update-dfu-download-uf2-drive)).
 - **The CDC and vendor classes' direct path (`writeDirect()`, from their shared base `CH32RVUsbDeviceBulkStream`) works on every series**:
   one transfer straight from the caller's buffer, which stays untouched until
   `onDirectTxComplete()` hands it back (once, whether sent, reset or `end()`).
@@ -110,7 +110,7 @@ CDC, and troubleshooting. Every example has English and Japanese instructions.
 - **A DFU runtime interface comes by default**; `config.dfuRuntime = false`
   leaves it out. The transition and programming method depend on the series:
   factory ISP, self-programming DFU mode, or a normal reset. See
-  [USB uploading](../../docs/usb.ja.md#書き込み) (Japanese).
+  [USB uploading](../../docs/usb.md#writing).
 - **The descriptor getters have the same names** (`deviceDescriptor()`,
   `configurationDescriptor()`, `stringDescriptor()`, `bosDescriptor()`,
   `microsoftOs20Descriptor()`, `hidReportDescriptor()` and the rest). Nothing
@@ -289,7 +289,7 @@ interface. Default DFU uses no endpoint.
 Controllers differ in IN/OUT resources, packet memory and ISO limits. Do not
 apply ESP32-specific endpoint counts to CH32. `OutOfEndpoints` and
 `TooManyInstances` indicate different resource limits; see the
-[controller table](../../docs/usb.ja.md#コントローラと速度) (Japanese).
+[controller table](../../docs/usb.md#controller-and-speed).
 
 `begin()` returning true means the stack started; `ready()` means the host
 configured the device; a CDC port's `connected()` means DTR is set. In a long
@@ -325,9 +325,9 @@ lose data.
 
 ## Support
 
-See the [USB support table](../../docs/usb.ja.md#対応状況) (Japanese) for implemented controllers, exact-part exceptions, pins and clocks.
+See the [USB support table](../../docs/usb.md#support) for implemented controllers, exact-part exceptions, pins and clocks.
 
 ## Uploading
 
-CDC 1200-bps touch and DFU_DETACH provide update entry points. The destination and programming method depend on the series; follow the [USB upload guide](../../docs/usb.ja.md#書き込み) (Japanese).
+CDC 1200-bps touch and DFU_DETACH provide update entry points. The destination and programming method depend on the series; follow the [USB upload guide](../../docs/usb.md#writing).
 `onDetach()` makes an immediate transition decision and does not wait for notification delivery through `deliverEvents()`. Returning false stalls the DFU_DETACH request, so the host sees it fail. Once accepted, the device leaves whatever follows - `end()`, a bus reset, SET_CONFIGURATION 0 (`end()` then does not return). The request's wValue and the descriptor's wDetachTimeOut (1000 ms) are not used: the device detaches itself (WILL_DETACH). EspUsbDevice v3 keeps the same contract.

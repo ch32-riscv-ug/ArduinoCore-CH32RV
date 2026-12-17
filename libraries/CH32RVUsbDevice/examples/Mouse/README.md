@@ -35,6 +35,6 @@ The sample's `delay(50)` demonstrates a held button. To handle other inputs conc
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [Mouse.ino](Mouse.ino)

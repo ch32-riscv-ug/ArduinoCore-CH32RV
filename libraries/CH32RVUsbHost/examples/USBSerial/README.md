@@ -38,6 +38,6 @@ This example consumes input before writing each byte and does not retain failed 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbHost API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [USBSerial.ino](USBSerial.ino)

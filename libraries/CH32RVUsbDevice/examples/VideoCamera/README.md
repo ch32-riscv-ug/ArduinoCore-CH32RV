@@ -37,6 +37,6 @@ Keep `drawingFrame` stable during a frame. With `sendFrame()`, retain the image 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [VideoCamera.ino](VideoCamera.ino)

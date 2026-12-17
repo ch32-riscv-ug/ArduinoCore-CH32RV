@@ -1,7 +1,9 @@
 # GDB デバッガ
 
+[English](debugger.md)
+
 `arduino-cli debug` と Arduino IDE 2 のデバッガで、ブレークポイント、ステップ実行、バックトレース、変数の読み書きができます。
-GDB は ch32rv-toolchain に、GDB サーバーは同梱の ch32rv（0.40.0 から）に入っているので、**OpenOCD などを別に入れる必要は
+GDB は ch32rv-toolchain に、GDB サーバーは同梱の ch32rv に入っているので、**OpenOCD などを別に入れる必要は
 ありません**。WCH-Link と OEP のプローブの両方で使えます。
 
 ## しくみ
@@ -22,18 +24,15 @@ arduino-cli と IDE 2（cortex-debug）は、GDB サーバーとして OpenOCD �
 - monitor のコマンドは `reset halt`・`halt`・`reset`・`resume`・`gdb_sync` を受けます（IDE 2 の起動・リセットのボタンが使う）。
 - arduino-cli と同じ OpenOCD の形で起動するほかのデバッガ（VS Code の cppdbg など）のために、起動の引数の最後の
   `-c init -c "reset halt"` で、GDB がつながる前にリセットしてリセットベクタで止めます（`setup()` から追えます）。デバッグを
-  終えるときの `monitor shutdown` で、ch32rv が終わります（WSL から起動した Windows 側の ch32rv.exe も残りません）。どちらも
-  ch32rv 0.45.0 から。IDE 2 と arduino-cli は、この 2 つを使いません。
+  終えるときの `monitor shutdown` で、ch32rv が終わります（WSL から起動した Windows 側の ch32rv.exe も残りません）。IDE 2 と arduino-cli は、この 2 つを使いません。
 - CH32H41x は 2 つの core がデバッグのレジスタを共有するので、ch32rv は一方の core を読み書きする間、もう一方を止めて、終わったら
-  走らせ直します（0.46.0 から。前は、V5F の `SerialDMSeq` などが書いた値が、読んだメモリーに混ざることがありました。0.45.0 は
-  WCH-Link 経由の書き込みで石を止めるので使いません）。
+  走らせ直します。
 - 設定は platform.txt の debug の節にあります。`debug/ch32rv.cfg` は ch32rv が読まない説明用のファイルです。
 
 ## レジスタの表示（SVD）
 
 IDE 2 のデバッグ画面の **Peripherals（周辺機能）** に、GPIO・USART・TIM・RCC などのレジスタが名前とビットフィールドで
 並びます。値を読むだけでなく、書き換えることもできます。arduino-cli のコマンドラインの GDB には効きません。
-IDE 2 で、GPIOA の OUTDR（ODR0）が `digitalWrite()` に合わせて変わることを確かめています（2026-11-30）。
 
 - 元は ch32-device-data のレジスタの表（EVT のヘッダーとリファレンスマニュアルで突き合わせたもの）です。ベンダーの SVD は
   使っていません。`tools/generate/svd.py` が family ごとに `debug/svd/<family>.svd` を作り、ボードの `build.svd` が使う
@@ -74,7 +73,7 @@ GDB のプロンプトが出たら、たとえば次のように使います。
 
 ## 注意
 
-- **デバッグ中は、同じプローブへのほかの接続を断ります**（ch32rv 0.42.0 から WCH-Link も同じ）。2 つ目のデバッグ、書き込み、
+- **デバッグ中は、同じプローブへのほかの接続を断ります**（WCH-Link も同じ）。2 つ目のデバッグ、書き込み、
   情報の読み出しは、すぐ次のエラー（exit 13）で止まります。先にデバッグを終えてから書き込みます。
 
   ```
@@ -84,7 +83,7 @@ GDB のプロンプトが出たら、たとえば次のように使います。
   前のデバッグの GDB が残っているとき（IDE やコマンドを強制終了したときなど）も、この pid を名指したエラーになるので、そのプロセス
   を終わらせます。
 - **monitor:** OEP のプローブでは、monitor を開いたままデバッグできます（同じブローカーを通る）。WCH-Link では、monitor の Auto
-  がまだ Link を直接使うので、デバッグ中に開くとすぐ UART だけを読みます（ch32rv 0.43.0 から。`warning: reading the UART only;
+  がまだ Link を直接使うので、デバッグ中に開くとすぐ UART だけを読みます（`warning: reading the UART only;
   the debug paths did not open: a gdb session (ch32rv pid N) is debugging the target on this probe ...`）。SerialDMSeq や SerialDMDATA の
   出力は、デバッグを終えて monitor を開き直すと読めます。
 - 止めている間も SysTick は数え続けるので、`continue` の後の `millis()` は止めていた時間の分だけ進みます。2^32 tick（144 MHz で

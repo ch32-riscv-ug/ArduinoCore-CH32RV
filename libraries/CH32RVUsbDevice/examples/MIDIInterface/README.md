@@ -35,6 +35,6 @@ UART-to-USB input uses a simple parser for basic channel voice messages. It does
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [MIDIInterface.ino](MIDIInterface.ino)

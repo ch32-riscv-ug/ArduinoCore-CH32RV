@@ -1,5 +1,7 @@
 # UIAPduino Pro Micro CH32V003 V1.4 の HID 書き込み
 
+[English](uiapduino-hid-upload.md)
+
 対象 board の FQBN は `ch32-riscv-ug:ch32rv:UIAPDUINO_V003_V14`、bootloader の USB ID は
 `1209:b803` です。
 

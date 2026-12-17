@@ -31,7 +31,7 @@ if (Update.end()) {
   debug interface still reach the chip.
 - A sketch running a USB device ends it first (`USBDevice.end()`): it does not answer during the copy.
 
-Details: [the USB guide's firmware update section](../../docs/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ)
+Details: [the USB guide's firmware update section](../../docs/usb.md#firmware-update-dfu-download-uf2-drive)
 (Japanese) and the core's `internal/ch32rv_update.h`.
 
 ## Differences from arduino-esp32

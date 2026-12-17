@@ -1,10 +1,10 @@
 # 書き込み経路
 
+[English](upload-routes.md)
+
 系列と製品ボードごとに、どの経路で書き込めるか、書き込みモードへどう入るかをまとめます。
 書き込みツールは同梱の `ch32rv` に一本化しています（[ADR-0008](adr/0008-upload-strategy.ja.md)）。
 IDE port と経路の対応、discovery の設計は [OEP を含む開発ワークフロー](oep-workflow.ja.md) §3 を参照してください。
-
-文書基準: ch32rv 0.25.1（`tools/index/tools_ch32rv.json`）、ch32-device-data@e6062d6。
 
 ## 経路の一覧
 
@@ -17,7 +17,7 @@ IDE port と経路の対応、discovery の設計は [OEP を含む開発ワー�
 | factory USB ISP、X033 / X035 | USB | ○ 動いているアプリからは自動 | 初回は必要: PC17（USB D+）を High にして電源投入 | 可能: `CH32RVUsbDevice` の DFU_DETACH または 1200bps touch → boot mode 設定 → software reset | 実装済（X035 で実機確認） | 結線済（`ch32rv-app://`、`ch32rv-isp://` の口。`--entry auto`） |
 | factory USB ISP、X305 / X315 | USB | 未確認 | 未確認 | 可能: X033 / X035 と同じ手順を入れてある（実機は未確認） | 未確認 | 結線済（同じ recipe） |
 | factory UART ISP | USB-UART 変換 | — | — | V00x はアプリ経由、他は BOOT ピン | 未実装 | 未実装（[未実装の一覧](unimplemented.ja.md)） |
-| DFU（アプリの DFU runtime、CH32H41x） | USB のみ | ○ 動いているアプリの DFU_DETACH で入る | 不要 | 可能（DFU runtime は既定で付く） | 実装済（`boot dfu flash` / `boot dfu info`） | 結線済（CH32H41x の `ch32rv-app://` の口、platform.txt の ch32rv_dfu）。H417 の FS で arduino-cli から書けた |
+| DFU（アプリの DFU runtime、CH32H41x） | USB のみ | ○ 動いているアプリの DFU_DETACH で入る | 不要 | 可能（DFU runtime は既定で付く） | 実装済（`boot dfu flash` / `boot dfu info`） | 結線済（CH32H41x の `ch32rv-app://` の口、platform.txt の ch32rv_dfu） |
 | 独自 bootloader（UF2 / UART） | 板による | — | — | — | `boot uf2` / `boot uart` は予約のみ | 未実装（[未実装の一覧](unimplemented.ja.md)） |
 
 デバッグ線の経路でも、アプリが SWIO を GPIO にした場合（`pinV32_DisconnectDebug()`）や深い sleep 中は接続できません。
@@ -103,8 +103,8 @@ probe 側を SWIO だけにする必要があります。
 
 ## 読み出し保護を外して書くか（Remove Read Protection Before Sketch Upload）
 
-読み出し保護（RDPR）が掛かったチップには、そのままでは書けません。ch32rv 0.38.0 からは、書く前に保護を見つけて止まり、
-次のエラーを出します（exit 21）。経路で文言が少し違いますが、どれも `error[target-protected]` と `read-protected` を含み、型番（工場の ISP ではブートローダーの版も）を括弧で添えます（0.43.0 から）。
+読み出し保護（RDPR）が掛かったチップには、そのままでは書けません。ch32rv は、書く前に保護を見つけて止まり、
+次のエラーを出します（exit 21）。経路で文言が少し違いますが、どれも `error[target-protected]` と `read-protected` を含み、型番（工場の ISP ではブートローダーの版も）を括弧で添えます。
 
 ```
 ch32rv: error[target-protected]: the chip (CH32X035G8U6) is read-protected: code flash cannot be written while it is

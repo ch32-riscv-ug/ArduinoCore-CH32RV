@@ -36,6 +36,6 @@ For a real ADC, match sampling time, signed representation, byte order and chann
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [AudioMicrophone.ino](AudioMicrophone.ino)

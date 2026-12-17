@@ -1,5 +1,7 @@
 # 公開する API
 
+[English](public-api.md)
+
 このコアが版をまたいで保つものの一覧です。**公開かどうかはこの表で決まります。** 表に無いものは内部で、版で変わります。内部のものの多くは置き場所でも分かります（コアの `cores/arduino/internal/` と、各ライブラリの `src/internal/`）。ただし、`Arduino.h` が読み込む internal/ のヘッダーにある名前でも、この表に載せたもの（`CH32RV_PIN_BIT()`、`CH32RV_HCLK_HZ`、`CH32RV_EXTI_<名前>` など）は公開です。
 
 ## スケッチとライブラリが使ってよいもの

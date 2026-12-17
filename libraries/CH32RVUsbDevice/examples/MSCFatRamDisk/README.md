@@ -36,6 +36,6 @@ For text, leave one byte for a terminator and write `\0` at the length `readFile
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [MSCFatRamDisk.ino](MSCFatRamDisk.ino)

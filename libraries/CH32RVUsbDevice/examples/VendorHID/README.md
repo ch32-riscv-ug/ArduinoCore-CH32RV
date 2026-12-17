@@ -35,6 +35,6 @@ When adding commands, define command identifiers and lengths, then check `report
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [VendorHID.ino](VendorHID.ino)

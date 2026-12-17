@@ -1,5 +1,7 @@
 # デバッグ出力
 
+[English](debug-output.md)
+
 CH32RV では UART と debug interface を使う複数の `Print` / `Stream` を選べます。
 
 | API | Host 側 | 方向 | 主な制約 |
@@ -38,7 +40,7 @@ WCH-Link は `wchlink://…`、OEP probe は `oep://…` の port として disc
 モニターが何を読むかは、ch32rv の monitor の設定 **Monitor Source**（id は `source`）で決まります。既定は **Auto** で、
 スケッチが使っている経路を全部一緒に読むので、ふつうは選ぶ必要がありません。
 
-**Auto（既定、ch32rv 0.35.0 から）:**
+**Auto（既定）:**
 
 - **読むもの:** UART（LinkE の CDC、OEP の probe の fixture-uart）と、郵便受け系の 1 つ（`SerialDMSeq`・`SerialSDI`・`SerialDMDATA`
   のうちスケッチが使うもの）を、1 本にまとめて出します。どの経路から来た行かは付きません。

@@ -6,7 +6,7 @@ The board is the USB host; the PC observes its UART. Start with [DeviceInfo](Dev
 
 ## Parts and connections
 
-Check the exact part for host capability. A working USB device port does not establish host support. Consult the [library support information](../README.md#対応) for controller, pins, clocks and hardware verification.
+Check the exact part for host capability. A working USB device port does not establish host support. Consult the [library support information](../README.md#support) for controller, pins, clocks and hardware verification.
 
 Wire D+/D− and GND, and provide 5-V VBUS to the device from the board power circuit/switch. `usb.begin()` does not create a supply or configure the Type-C power role. A device-only Type-C connector with sink Rd resistors does not by itself provide host/source wiring; check the board source/CC circuit.
 
@@ -30,7 +30,7 @@ Generated `sketch.yaml` profiles declare build conditions, not host-capable hard
 
 ## Task processing and selection
 
-The host stack runs after `loop()` and during `delay()`. Call `usb.task()` in long processing loops. Callbacks run only from `deliverEvents()`, which each example calls at the top of `loop()`; they may use blocking APIs but should remain short. Several examples set a flag and open or transfer from `loop()`. See the [guide](../../../docs/sketch-guide.ja.md) (Japanese).
+The host stack runs after `loop()` and during `delay()`. Call `usb.task()` in long processing loops. Callbacks run only from `deliverEvents()`, which each example calls at the top of `loop()`; they may use blocking APIs but should remain short. Several examples set a flag and open or transfer from `loop()`. See the [guide](../../../docs/sketch-guide.md).
 
 | API/state | Meaning |
 |---|---|

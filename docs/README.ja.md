@@ -1,5 +1,7 @@
 # ドキュメント
 
+[English](README.md)
+
 このディレクトリには、利用方法、保守に必要な仕様、変更時に必要な設計判断だけを置きます。
 過去の調査、実験、作業メモ、完了済み TODO は Git 履歴で参照します。
 
@@ -17,7 +19,7 @@
 | [ペリフェラル対応表(family別)](peripheral-support.ja.md) | ペリフェラル別の実装範囲と制約 |
 | [系列ごとの注意点](chip-caveats.ja.md) | 系列ごとの注意点。エラッタには無いが、知らないとつまずく振る舞いと、コアの対応、自分で書くときに要ること |
 | [USB の使い方（デバイス・ホスト・PD）](usb.ja.md) | USB Device・Host・PD、サンプルの入口、配線・操作と USB 書き込み |
-| [HID シリアル（約束事）](hid-serial.ja.md) | HID シリアル: HID の Feature 報告でバイトをやり取りする約束事（SerialSoftUSB が話す。英語版 hid-serial.md あり） |
+| [HID シリアル（約束事）](hid-serial.ja.md) | HID シリアル: HID の Feature 報告でバイトをやり取りする約束事（SerialSoftUSB が話す） |
 | [デバッグ出力](debug-output.ja.md) | UART、SDI、DMDATA、DMSEQ の使い分け |
 | [ログ出力（log_e 〜 log_v）](logging.ja.md) | `log_e` 〜 `log_v` と Core Debug Level、出力先 |
 | [GDB デバッガ](debugger.ja.md) | `arduino-cli debug` と IDE 2 のデバッガ（同梱の ch32rv が GDB サーバー） |

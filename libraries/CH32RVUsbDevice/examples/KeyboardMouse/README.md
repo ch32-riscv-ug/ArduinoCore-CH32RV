@@ -35,6 +35,6 @@ Movement and a click follow keyboard input and may change focus. For physical co
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.ja.md) (Japanese)
+- [USB guide](../../../../docs/usb.md)
 
 [KeyboardMouse.ino](KeyboardMouse.ino)
