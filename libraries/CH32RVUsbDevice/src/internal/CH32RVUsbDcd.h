@@ -39,7 +39,7 @@ struct CH32RVUsbDcd {
     /* Start a transfer of `length` bytes (0: a zero-length packet). An OUT
      * transfer ends on a short packet or when `length` is reached. The
      * buffer stays the caller's until the completion. */
-    bool (*xfer)(uint8_t address, uint8_t *buffer, uint16_t length);
+    bool (*xfer)(uint8_t address, uint8_t *buffer, uint32_t length);
     /* Drop the transfer in flight without completing it; the endpoint NAKs
      * (isochronous: sends nothing) until the next xfer. */
     void (*abort)(uint8_t address);
@@ -50,6 +50,10 @@ struct CH32RVUsbDcd {
     /* Optional: called from the device task, for work a driver must not do
      * in its interrupt or has to time (USBSS: releasing a held link). */
     void (*poll)(void);
+    /* The longest xfer it takes, in bytes; 0: 65535. A longer one goes to it
+     * in pieces, each started from the device task after the last finished
+     * (USBSS chains a whole transfer in its interrupt). */
+    uint32_t maxTransfer;
 };
 
 static inline bool ch32rv_usb_dcd_can(const CH32RVUsbDcd &dcd, CH32RVUsbSpeed speed)
@@ -62,7 +66,7 @@ static inline bool ch32rv_usb_dcd_can(const CH32RVUsbDcd &dcd, CH32RVUsbSpeed sp
 extern "C" {
 void ch32rv_usbd_isr_reset(void);
 void ch32rv_usbd_isr_setup(const uint8_t setup[8]);
-void ch32rv_usbd_isr_xfer(uint8_t address, uint16_t length);   /* a transfer finished */
+void ch32rv_usbd_isr_xfer(uint8_t address, uint32_t length);   /* a transfer finished */
 void ch32rv_usbd_isr_suspend(void);
 void ch32rv_usbd_isr_resume(void);
 }

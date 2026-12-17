@@ -109,6 +109,10 @@ H417 / H416 use USBSS (`CH32RVUsbDcdUsbss.cpp`) and connect only to SuperSpeed h
   `write()` puts one byte at a time into the FIFO, so it does not reach these. `writeDirect()` (two 16 KB buffers
   alternated from the completion notification) gave IN 194–206 MB/s, and giving `onRxData()` a 32 KB receive buffer
   (`configure()`) gave OUT 52 MB/s (limited by the receiving side's `memcpy`).
+- **A SuperSpeed transfer can be long.** `transfer()` takes up to `maxTransfer()` bytes: 65535 on the other USB blocks, and on
+  USBSS a whole transfer whose 16-packet chains follow each other from the interrupt, so a borrowed `writeDirect()` goes
+  out as one. With transfers of 192 KB or more, bulk IN reached 406–415 MB/s on a CH32H417 (16 KB: 156–176 MB/s, 64 KB:
+  mostly 361–384 MB/s).
 - **Isochronous endpoints can send several bursts per interval (companion Mult 1–2).** In a class's descriptor function,
   calling `w.superSpeedBurst(maxBurst, mult, bytesPerInterval)` before the endpoint descriptor makes that endpoint's
   companion declare bMaxBurst, Mult and wBytesPerInterval (it does nothing except on SS). One `transfer()` is one interval,

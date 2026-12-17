@@ -98,7 +98,7 @@ protected:
                               bool terminate);
     void usbReset() override;
     void usbConfigured(CH32RVUsbSpeed speed) override;
-    void usbTransferred(uint8_t address, uint16_t length) override;
+    void usbTransferred(uint8_t address, uint32_t length) override;
     /* The packet size of the bulk pair at the speed the host picked. */
     void bulkConfigured(uint16_t packet);
     virtual size_t usbDeliver();
@@ -126,21 +126,23 @@ private:
      * table: set by the calls that start them, so a sketch that never does
      * (most SerialUSB ones) links none of their code. */
     struct Extra {
-        bool (*transferred)(CH32RVUsbDeviceBulkStream &s, uint8_t address, uint16_t length);
+        bool (*transferred)(CH32RVUsbDeviceBulkStream &s, uint8_t address, uint32_t length);
         void (*reset)(CH32RVUsbDeviceBulkStream &s, CH32RVUsbTransferStatus why);
         size_t (*deliver)(CH32RVUsbDeviceBulkStream &s);
         bool (*receive)(CH32RVUsbDeviceBulkStream &s);
     };
     static const Extra extra;
     const Extra *_extra = nullptr;
-    static bool extraTransferred(CH32RVUsbDeviceBulkStream &s, uint8_t address, uint16_t length);
+    static bool extraTransferred(CH32RVUsbDeviceBulkStream &s, uint8_t address, uint32_t length);
     static void extraReset(CH32RVUsbDeviceBulkStream &s, CH32RVUsbTransferStatus why);
     static size_t extraDeliver(CH32RVUsbDeviceBulkStream &s);
     static bool extraReceive(CH32RVUsbDeviceBulkStream &s);
     static constexpr uint16_t BUFFER = CH32RV_USB_MAX_PACKET < 128 ? 256 : 2 * CH32RV_USB_MAX_PACKET;
     static constexpr size_t DIRECT_MAX = 0x7FFFFFFFu;
     /* A borrowed transfer is armed in pieces of whole packets the controller takes at once. */
-    uint16_t directPiece() const { return (uint16_t)(0xFFFFu / _packet * _packet); }
+    /* A borrowed transfer's piece: whole packets, as long as the controller
+     * takes at once (USBSS: the whole transfer, no device task in between). */
+    uint32_t directPiece() const { return (uint32_t)(device().maxTransfer() / _packet * _packet); }
     void receive();
     uint16_t rxUsed() const;
     CH32RVUsbBulkStreamConfig _config;
@@ -166,11 +168,11 @@ private:
     CH32RVUsbTransferResult _directOut;   /* the loan in flight, then its result */
     bool _direct = false, _directDone = false;
     bool _directZlp = false;             /* EndWithShortPacket: a ZLP follows */
-    uint16_t _directArmed = 0;           /* the piece in flight */
+    uint32_t _directArmed = 0;           /* the piece in flight */
     uint32_t _directId = 0;
     DirectCompleteCallback _onDirectRx = nullptr;
     CH32RVUsbTransferResult _directIn;   /* readDirect()'s loan, then its result */
     bool _directRx = false, _directInDone = false;
-    uint16_t _directInArmed = 0;
+    uint32_t _directInArmed = 0;
     uint32_t _directInId = 0;
 };

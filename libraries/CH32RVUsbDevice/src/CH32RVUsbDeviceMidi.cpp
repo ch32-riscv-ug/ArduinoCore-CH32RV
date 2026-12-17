@@ -242,7 +242,7 @@ void CH32RVUsbDeviceMidi::push()
     _inLength = n;
 }
 
-void CH32RVUsbDeviceMidi::usbTransferred(uint8_t address, uint16_t length)
+void CH32RVUsbDeviceMidi::usbTransferred(uint8_t address, uint32_t length)
 {
     if (address == _ep) {
         _outBusy = false;

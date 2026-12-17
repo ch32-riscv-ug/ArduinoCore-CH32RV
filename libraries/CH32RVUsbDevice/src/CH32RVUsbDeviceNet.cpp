@@ -424,7 +424,7 @@ void CH32RVUsbDeviceNet::sendNext()
     }
 }
 
-void CH32RVUsbDeviceNet::usbTransferred(uint8_t address, uint16_t length)
+void CH32RVUsbDeviceNet::usbTransferred(uint8_t address, uint32_t length)
 {
     if (address == drv.ep_out) {
         drv.rx_armed = false;

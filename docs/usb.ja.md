@@ -105,6 +105,10 @@ H417 / H416 は USBSS（`CH32RVUsbDcdUsbss.cpp`）で、SuperSpeed のホスト�
   OUT 0.7 MB/s です。Vendor クラスの `write()` は 1 バイトずつ FIFO に入れるので、ここまでは出ません。
   `writeDirect()`（16 KB のバッファ 2 つを完了の通知から交互に）で IN 194〜206 MB/s、`onRxData()` に
   32 KB の受信バッファ（`configure()`）を与えて OUT 52 MB/s でした（受け取った側の `memcpy` が律速）。
+- **SuperSpeed の転送は長くできます。** `transfer()` は `maxTransfer()` バイトまで受け付けます。ほかの USB の
+  ブロックでは 65535、USBSS では転送の全体で、16 パケットの chain を割り込みの中で次々につなぐので、借用した
+  `writeDirect()` も 1 本で出ます。CH32H417 で 192 KB 以上の転送ではバルク IN が 406〜415 MB/s でした（16 KB は
+  156〜176 MB/s、64 KB はおおむね 361〜384 MB/s）。
 - **等時のエンドポイントは、1 間隔に複数の burst（companion の Mult 1〜2）を出せます。** クラスの記述子の関数で、
   端点の記述子の前に `w.superSpeedBurst(maxBurst, mult, bytesPerInterval)` を呼ぶと、その端点の companion が
   bMaxBurst・Mult・wBytesPerInterval を名乗ります（SS 以外では何もしません）。1 回の `transfer()` が 1 間隔で、

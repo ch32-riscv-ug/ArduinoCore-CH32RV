@@ -28,7 +28,7 @@ struct CH32RVUsbDeviceCore {
     static volatile uint8_t events;
     static uint8_t setup_raw[8];
     static volatile uint16_t done_in, done_out;       /* bit n: endpoint n finished */
-    static volatile uint16_t len_in[MAX_EP], len_out[MAX_EP];
+    static volatile uint32_t len_in[MAX_EP], len_out[MAX_EP];
 
     /* Control transfer. */
     enum Ep0 : uint8_t { IDLE, DATA_IN, DATA_OUT, STATUS_IN, STATUS_OUT };
@@ -98,7 +98,7 @@ const CH32RVUsbDcd *CH32RVUsbDeviceCore::dcd;
 volatile uint8_t CH32RVUsbDeviceCore::events;
 uint8_t CH32RVUsbDeviceCore::setup_raw[8];
 volatile uint16_t CH32RVUsbDeviceCore::done_in, CH32RVUsbDeviceCore::done_out;
-volatile uint16_t CH32RVUsbDeviceCore::len_in[MAX_EP], CH32RVUsbDeviceCore::len_out[MAX_EP];
+volatile uint32_t CH32RVUsbDeviceCore::len_in[MAX_EP], CH32RVUsbDeviceCore::len_out[MAX_EP];
 CH32RVUsbDeviceCore::Ep0 CH32RVUsbDeviceCore::ep0;
 CH32RVUsbSetup CH32RVUsbDeviceCore::req;
 CH32RVUsbDeviceFunction *CH32RVUsbDeviceCore::owner;
@@ -260,7 +260,7 @@ extern "C" void ch32rv_usbd_isr_setup(const uint8_t setup[8])
     Core::done_out = (uint16_t)(Core::done_out & ~1u);
 }
 
-extern "C" void ch32rv_usbd_isr_xfer(uint8_t address, uint16_t length)
+extern "C" void ch32rv_usbd_isr_xfer(uint8_t address, uint32_t length)
 {
     const uint8_t ep = address & 0x0F;
     if (address & 0x80) {
@@ -807,10 +807,10 @@ void Core::task()
          * early, its status never came and EP0 stopped answering (usbhid
          * -110, 2026-11-14). */
         if (dout & 1u) {
-            ep0_superseded(false, len_out[0]);
+            ep0_superseded(false, (uint16_t)len_out[0]);
         }
         if (din & 1u) {
-            ep0_superseded(true, len_in[0]);
+            ep0_superseded(true, (uint16_t)len_in[0]);
         }
         dout &= (uint16_t)~1u;
         din &= (uint16_t)~1u;
@@ -826,10 +826,10 @@ void Core::task()
         note(configured ? CH32RVUsbBusEvent::Configured : CH32RVUsbBusEvent::Unconfigured);
     }
     if (dout & 1u) {
-        ep0_done(false, len_out[0]);
+        ep0_done(false, (uint16_t)len_out[0]);
     }
     if (din & 1u) {
-        ep0_done(true, len_in[0]);
+        ep0_done(true, (uint16_t)len_in[0]);
     }
     for (uint8_t ep = 1; ep < MAX_EP; ep++) {
         const uint16_t bit = (uint16_t)(1u << ep);
@@ -1071,10 +1071,15 @@ void CH32RVUsbDevice::task()
     ch32rv_usb_task();
 }
 
-bool CH32RVUsbDevice::transfer(uint8_t address, void *buffer, uint16_t length)
+size_t CH32RVUsbDevice::maxTransfer() const
+{
+    return Core::dcd && Core::dcd->maxTransfer ? Core::dcd->maxTransfer : 0xFFFFu;
+}
+
+bool CH32RVUsbDevice::transfer(uint8_t address, void *buffer, uint32_t length)
 {
     const uint8_t ep = address & 0x0F;
-    if (!ready() || ep == 0 || ep >= MAX_EP || !Core::ep_owner[ep]) {
+    if (!ready() || ep == 0 || ep >= MAX_EP || !Core::ep_owner[ep] || length > maxTransfer()) {
         return false;
     }
     const uint16_t bit = (uint16_t)(1u << ep);

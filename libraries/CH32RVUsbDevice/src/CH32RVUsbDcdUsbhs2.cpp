@@ -295,7 +295,7 @@ struct Hs {
         interrupts();
     }
 
-    static bool xfer(uint8_t address, uint8_t *buffer, uint16_t length)
+    static bool xfer(uint8_t address, uint8_t *buffer, uint32_t length)
     {
         const uint8_t ep = address & 0x0F;
         if (ep > 7) {

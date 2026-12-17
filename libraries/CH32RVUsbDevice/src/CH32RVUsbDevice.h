@@ -329,7 +329,7 @@ protected:
     }
     /* A transfer on one of its endpoints (address, bit 7 for IN) finished;
      * `length` is what moved (an OUT transfer ends early on a short packet). */
-    virtual void usbTransferred(uint8_t address, uint16_t length)
+    virtual void usbTransferred(uint8_t address, uint32_t length)
     {
         (void)address;
         (void)length;
@@ -435,8 +435,13 @@ public:
 
     /* For the classes: transfers on their endpoints (address, bit 7 for IN).
      * The buffer stays theirs until usbTransferred(). False while a transfer
-     * is in flight there, or when the device is not configured. */
-    bool transfer(uint8_t address, void *buffer, uint16_t length);
+     * is in flight there, when the device is not configured, or for one
+     * longer than maxTransfer(). */
+    bool transfer(uint8_t address, void *buffer, uint32_t length);
+    /* The longest transfer() the controller takes at once: 65535 bytes, or
+     * (USBSS) one whose packets follow each other without the device task
+     * in between - a borrowed stream at SuperSpeed goes as one. */
+    size_t maxTransfer() const;
     bool transferBusy(uint8_t address) const;
     /* Drop the transfer in flight there: no usbTransferred() for it. */
     void abort(uint8_t address);

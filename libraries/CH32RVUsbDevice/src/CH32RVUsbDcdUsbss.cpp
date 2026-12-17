@@ -203,7 +203,7 @@ static uint8_t ep0_buf[EP0_SIZE] CH32RV_DMA_MEM __attribute__((aligned(16)));
 namespace {
 struct Xfer {
     uint8_t *buf;
-    uint16_t len, done;
+    uint32_t len, done;          /* a whole transfer: its chains follow each other from the interrupt */
     uint16_t armed;              /* bytes in the chain in flight */
     uint16_t mps;
     uint8_t *bounce;             /* one packet; when the caller's buffer cannot take the DMA */
@@ -299,7 +299,7 @@ static void arm_in(uint8_t ep)
 {
     Xfer &x = xin[ep];
     const uint32_t b = EP_TX(ep);
-    const uint16_t left = (uint16_t)(x.len - x.done);
+    const uint32_t left = x.len - x.done;
     uint16_t npkt, last;
     uint8_t *src = x.buf + x.done;
     if (x.bounce && (((uintptr_t)src & 3u) != 0)) {
@@ -315,11 +315,12 @@ static void arm_in(uint8_t ep)
         last = 0;
     } else {
         const uint16_t most = x.iso ? ISO_CHAIN_MAX : CHAIN_MAX;
-        npkt = (uint16_t)((left + x.mps - 1u) / x.mps);
-        if (npkt > most) {
+        const uint32_t want = (left + x.mps - 1u) / x.mps;
+        if (want > most) {
             npkt = most;
             last = x.mps;
         } else {
+            npkt = (uint16_t)want;
             last = (uint16_t)(left - (uint16_t)(npkt - 1u) * x.mps);
         }
     }
@@ -351,13 +352,11 @@ static void arm_out(uint8_t ep)
     Xfer &x = xout[ep];
     const uint32_t b = EP_RX(ep);
     uint8_t *dst = x.buf + x.done;
-    const uint16_t room = (uint16_t)(x.len - x.done);
+    const uint32_t room = x.len - x.done;
     x.bounced = room < x.mps || ((uintptr_t)dst & 3u) != 0;
-    uint16_t npkt = x.bounced ? 1u : (uint16_t)(room / x.mps);
-    const uint16_t most = x.iso ? ISO_CHAIN_MAX : CHAIN_MAX;
-    if (npkt > most) {
-        npkt = most;
-    }
+    const uint32_t most = x.iso ? ISO_CHAIN_MAX : CHAIN_MAX;
+    const uint32_t fit = room / x.mps;
+    const uint16_t npkt = x.bounced ? 1u : (uint16_t)(fit > most ? most : fit);
     EP_DMA(b) = (uint32_t)(uintptr_t)(x.bounced ? x.bounce : dst);
     EP_DMA_OFS(b) = x.mps;
     EP_CHAIN_NUMP(b) = (uint8_t)npkt;
@@ -608,7 +607,7 @@ static void ep0_xfer(bool in, uint8_t *buffer, uint16_t length)
     }
 }
 
-static bool dcd_xfer(uint8_t address, uint8_t *buffer, uint16_t length)
+static bool dcd_xfer(uint8_t address, uint8_t *buffer, uint32_t length)
 {
     const uint8_t ep = address & 0x0F;
     if (ep > 7) {
@@ -911,7 +910,7 @@ static void ep_in_isr(uint8_t ep)
     if (!x.active) {
         return;
     }
-    x.done = (uint16_t)(x.done + x.armed);
+    x.done += x.armed;
     if (x.done < x.len) {
         arm_in(ep);
         return;
@@ -931,12 +930,12 @@ static void ep_out_isr(uint8_t ep)
         return;
     }
     const uint32_t n = got ? (uint32_t)(got - 1u) * x.mps + last : last;
-    const uint16_t room = (uint16_t)(x.len - x.done);
-    const uint16_t take = n < room ? (uint16_t)n : room;
+    const uint32_t room = x.len - x.done;
+    const uint32_t take = n < room ? n : room;
     if (x.bounced && take) {
         memcpy(x.buf + x.done, x.bounce, take);
     }
-    x.done = (uint16_t)(x.done + take);
+    x.done += take;
     /* Isochronous: a chain is a service interval (it ended at the host's LPF
      * or full), and so the transfer. */
     if (x.done >= x.len || last < x.mps || x.iso) {
@@ -986,6 +985,7 @@ const CH32RVUsbDcd ch32rv_usb_dcd_usbss = {
     dcd_open, dcd_close, dcd_connect, dcd_speed, dcd_set_address,
     dcd_ep_open, dcd_ep_close, dcd_ep_close_all, dcd_xfer, dcd_abort, dcd_stall, dcd_ep0_stall, dcd_remote_wakeup,
     dcd_poll,
+    0x7FFFFFFFu,   /* a whole transfer, chain after chain from the interrupt */
 };
 
 #endif

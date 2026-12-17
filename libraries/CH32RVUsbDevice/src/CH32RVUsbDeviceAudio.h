@@ -241,7 +241,7 @@ protected:
     void usbConfigured(CH32RVUsbSpeed speed) override;
     bool usbControl(CH32RVUsbControlStage stage, const CH32RVUsbSetup &setup) override;
     bool usbSetInterface(uint8_t interfaceNumber, uint8_t alternate) override;
-    void usbTransferred(uint8_t address, uint16_t length) override;
+    void usbTransferred(uint8_t address, uint32_t length) override;
 
 private:
     friend struct CH32RVUsbAudioDescriptor;   /* audio_type's writer, CH32RVUsbDeviceAudio.cpp */

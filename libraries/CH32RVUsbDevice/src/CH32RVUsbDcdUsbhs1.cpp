@@ -300,7 +300,7 @@ static void dcd_ep_close_all(void)
     interrupts();
 }
 
-static bool dcd_xfer(uint8_t address, uint8_t *buffer, uint16_t length)
+static bool dcd_xfer(uint8_t address, uint8_t *buffer, uint32_t length)
 {
     const uint8_t ep = address & 0x0F;
     if (ep >= NEP) {

@@ -80,7 +80,7 @@ protected:
     void usbReset() override;
     void usbConfigured(CH32RVUsbSpeed speed) override;
     bool usbControl(CH32RVUsbControlStage stage, const CH32RVUsbSetup &setup) override;
-    void usbTransferred(uint8_t address, uint16_t length) override;
+    void usbTransferred(uint8_t address, uint32_t length) override;
     void usbHaltCleared(uint8_t address) override;
     /* The storage's notifications (eject); its own setters do not reach here. */
     static size_t deliverThis(CH32RVUsbDeviceFunction &f)

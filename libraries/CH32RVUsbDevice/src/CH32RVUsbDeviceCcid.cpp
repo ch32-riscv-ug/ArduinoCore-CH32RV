@@ -264,7 +264,7 @@ bool CH32RVUsbDeviceCcid::usbControl(CH32RVUsbControlStage stage, const CH32RVUs
     return true;
 }
 
-void CH32RVUsbDeviceCcid::usbTransferred(uint8_t address, uint16_t length)
+void CH32RVUsbDeviceCcid::usbTransferred(uint8_t address, uint32_t length)
 {
     if (address == drv.ep_in) {
         if (drv.zlp_pending) {

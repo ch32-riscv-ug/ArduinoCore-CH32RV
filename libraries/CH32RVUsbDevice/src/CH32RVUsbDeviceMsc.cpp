@@ -534,7 +534,7 @@ void CH32RVUsbDeviceMsc::command()
     fail(SENSE_ILLEGAL_REQUEST, 0x20, 0x00);     /* invalid command operation code */
 }
 
-void CH32RVUsbDeviceMsc::usbTransferred(uint8_t address, uint16_t length)
+void CH32RVUsbDeviceMsc::usbTransferred(uint8_t address, uint32_t length)
 {
     if (this != bot.first) {
         return;

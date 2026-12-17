@@ -574,7 +574,7 @@ void CH32RVUsbDeviceVideo::sendPayload()
     }
 }
 
-void CH32RVUsbDeviceVideo::usbTransferred(uint8_t address, uint16_t length)
+void CH32RVUsbDeviceVideo::usbTransferred(uint8_t address, uint32_t length)
 {
     (void)length;
     if (address != _ep || !_inFlight) {

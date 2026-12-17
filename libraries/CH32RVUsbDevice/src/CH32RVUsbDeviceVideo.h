@@ -158,7 +158,7 @@ protected:
     void usbConfigured(CH32RVUsbSpeed speed) override;
     bool usbControl(CH32RVUsbControlStage stage, const CH32RVUsbSetup &setup) override;
     bool usbSetInterface(uint8_t interfaceNumber, uint8_t alternate) override;
-    void usbTransferred(uint8_t address, uint16_t length) override;
+    void usbTransferred(uint8_t address, uint32_t length) override;
     void usbHaltCleared(uint8_t address) override;
     size_t usbDeliver();
     static size_t deliverThis(CH32RVUsbDeviceFunction &f) { return static_cast<CH32RVUsbDeviceVideo &>(f).usbDeliver(); }

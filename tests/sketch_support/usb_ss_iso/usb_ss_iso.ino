@@ -209,7 +209,7 @@ protected:
         return true;
     }
 
-    void usbTransferred(uint8_t address, uint16_t length) override
+    void usbTransferred(uint8_t address, uint32_t length) override
     {
         if (address & 0x80) {
             const uint32_t now = micros();

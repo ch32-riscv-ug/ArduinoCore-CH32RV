@@ -735,7 +735,7 @@ void CH32RVUsbAudioFunction::sendFeedback()
     device().transfer(s.feedbackEndpoint, _feedback, _highSpeed ? 4 : 3);
 }
 
-void CH32RVUsbAudioFunction::usbTransferred(uint8_t address, uint16_t length)
+void CH32RVUsbAudioFunction::usbTransferred(uint8_t address, uint32_t length)
 {
     Stream &ps = _streams[0], &cs = _streams[1];
     if (_playbackEnabled && address == ps.dataEndpoint) {

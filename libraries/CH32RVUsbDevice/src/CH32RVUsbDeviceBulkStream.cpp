@@ -69,7 +69,7 @@ CH32RVUsbTransferSubmission CH32RVUsbDeviceBulkStream::writeDirect(const void *b
     } else if (_inBusy || _zlp || _directDone || _txHead != _txTail) {
         r.error = CH32RVUsbTransferError::Busy;     /* _directDone: the last one is not handed back yet */
     } else if (!device().transfer((uint8_t)(0x80 | _ep), const_cast<void *>(buffer),
-                                  _directArmed = (uint16_t)(length < directPiece() ? length : directPiece()))) {
+                                  _directArmed = (uint32_t)(length < directPiece() ? length : directPiece()))) {
         r.error = CH32RVUsbTransferError::TransferFailed;
     } else {
         _extra = &extra;
@@ -116,7 +116,7 @@ CH32RVUsbTransferSubmission CH32RVUsbDeviceBulkStream::readDirect(void *buffer, 
     } else if (_outBusy || _directInDone) {
         r.error = CH32RVUsbTransferError::Busy;
     } else if (!device().transfer(_ep, buffer,
-                                  _directInArmed = (uint16_t)(capacity < directPiece() ? capacity : directPiece()))) {
+                                  _directInArmed = (uint32_t)(capacity < directPiece() ? capacity : directPiece()))) {
         r.error = CH32RVUsbTransferError::TransferFailed;
     } else {
         _extra = &extra;
@@ -288,7 +288,7 @@ void CH32RVUsbDeviceBulkStream::push()
 }
 
 /* A borrowed transfer's completion, or onRxData()'s; false for the FIFOs'. */
-bool CH32RVUsbDeviceBulkStream::extraTransferred(CH32RVUsbDeviceBulkStream &s, uint8_t address, uint16_t length)
+bool CH32RVUsbDeviceBulkStream::extraTransferred(CH32RVUsbDeviceBulkStream &s, uint8_t address, uint32_t length)
 {
     if (address == s._ep) {
         if (s._directRx) {
@@ -297,7 +297,7 @@ bool CH32RVUsbDeviceBulkStream::extraTransferred(CH32RVUsbDeviceBulkStream &s, u
             if (length == s._directInArmed && s._directIn.actualBytes < s._directIn.requestedBytes) {
                 /* A full piece: the transfer goes on into the next one. */
                 const size_t left = s._directIn.requestedBytes - s._directIn.actualBytes;
-                s._directInArmed = (uint16_t)(left < s.directPiece() ? left : s.directPiece());
+                s._directInArmed = (uint32_t)(left < s.directPiece() ? left : s.directPiece());
                 if (s.device().transfer(s._ep,
                                         (uint8_t *)const_cast<void *>(s._directIn.buffer) + s._directIn.actualBytes,
                                         s._directInArmed)) {
@@ -331,7 +331,7 @@ bool CH32RVUsbDeviceBulkStream::extraTransferred(CH32RVUsbDeviceBulkStream &s, u
     s._directOut.actualBytes += length;
     if (s._directOut.actualBytes < s._directOut.requestedBytes) {
         const size_t left = s._directOut.requestedBytes - s._directOut.actualBytes;
-        s._directArmed = (uint16_t)(left < s.directPiece() ? left : s.directPiece());
+        s._directArmed = (uint32_t)(left < s.directPiece() ? left : s.directPiece());
         if (s.device().transfer((uint8_t)(0x80 | s._ep),
                                 (uint8_t *)const_cast<void *>(s._directOut.buffer) + s._directOut.actualBytes,
                                 s._directArmed)) {
@@ -352,7 +352,7 @@ bool CH32RVUsbDeviceBulkStream::extraTransferred(CH32RVUsbDeviceBulkStream &s, u
     return true;
 }
 
-void CH32RVUsbDeviceBulkStream::usbTransferred(uint8_t address, uint16_t length)
+void CH32RVUsbDeviceBulkStream::usbTransferred(uint8_t address, uint32_t length)
 {
     if (_extra && _extra->transferred(*this, address, length)) {
         return;

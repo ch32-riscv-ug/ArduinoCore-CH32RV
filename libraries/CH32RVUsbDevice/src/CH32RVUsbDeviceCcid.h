@@ -96,7 +96,7 @@ protected:
     void usbReset() override;
     void usbConfigured(CH32RVUsbSpeed speed) override;
     bool usbControl(CH32RVUsbControlStage stage, const CH32RVUsbSetup &setup) override;
-    void usbTransferred(uint8_t address, uint16_t length) override;
+    void usbTransferred(uint8_t address, uint32_t length) override;
     size_t usbDeliver();
     static size_t deliverThis(CH32RVUsbDeviceFunction &f) { return static_cast<CH32RVUsbDeviceCcid &>(f).usbDeliver(); }
 
