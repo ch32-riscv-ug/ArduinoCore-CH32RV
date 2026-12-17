@@ -1673,6 +1673,8 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   → 2026-11-20: 例を数え直した。EspUsbDevice の 45 本のうち、こちらに無いのは M5 の 3 本・P4 の 2 本（板に固有）、AudioPlayback・CdcConsole・
   VendorEcho・FirmwareHTTP（上の理由）、UsbNetwork（Network の UsbNcmNetwork）だけになった（FirmwareVendor・FirmwareBootMode を足した）。
   複数リスナーとキューは、下の「イベントの payload の持ち方」（ユーザーの判断待ち）と同じ設計の問題。64 ビット LBA は 2 TB を超える媒体が要る。
+  → 2026-12-17: CCID の公開関数は EspUsbDevice（b544557）と同じ並びで差は無かった。64 ビット LBA は EspUsbDevice の MSC も 32 bit
+  （begin(uint32_t blockCount, ...)、read10 / write10）なので、合わせる元が無い。残りは複数リスナーとキュー（判断待ち）とホストの等時。
 - ホストで未対応: アイソクロナス（オーディオ・ビデオ）、
   ハブ越しの低速デバイス（PRE PID の実機確認）、split の CLEAR_TT_BUFFER、第 1 世代 USBHS の split。V103（旧 USBFS）と
   第 1 世代 USBHS（V30x）のホスト、HS のハブの先の FS・LS（split）は 2026-11-17 に実装（ビルドのみ）。第 2 世代 USBHS の
