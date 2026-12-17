@@ -44,8 +44,8 @@ picolibc が program に任せるもの（`stdin` / `stdout` / `stderr`、`sbrk`
 最大値や最小値に丸めません。FPU のある系列（V30x、X315、H41x の float）では命令が丸めます。小さい方を選び、
 コアでは揃えません（2026-11-12）。
 
-ホストは Linux（x86_64、arm64）、macOS（Intel、Apple Silicon）、64 bit の Windows です。32 bit の Windows
-（xPack の GCC にはあった）は扱いません。
+ホストは Linux（x86_64、arm64）、macOS（Apple Silicon）、64 bit の Windows です。32 bit の Windows
+（xPack の GCC にはあった）と Intel の Mac は扱いません。
 
 詳細な理由は [ADR-0002](adr/0002-toolchain-distribution.ja.md) と
 [ADR-0004](adr/0004-runtime-and-cxx.ja.md) を参照してください。

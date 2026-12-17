@@ -1,5 +1,5 @@
 {
-  "comment": "ch32rv 0.62.0 tool definition, taken from the ch32-riscv-ug/ch32rv release v0.62.0. No mirror is needed: this is the same organisation's own release, and its archives already contain the single root directory arduino-cli requires. Seven host slots from five artifacts - the three Windows slots share the x64 build on purpose, see the per-entry comments. Adopting a new version is deliberate; rebuild this file rather than hand-editing it.",
+  "comment": "ch32rv 0.62.0 tool definition, taken from the ch32-riscv-ug/ch32rv release v0.62.0. No mirror is needed: this is the same organisation's own release, and its archives already contain the single root directory arduino-cli requires. Six host slots from four artifacts - the three Windows slots share the x64 build on purpose, see the per-entry comments. Adopting a new version is deliberate; rebuild this file rather than hand-editing it.",
   "name": "ch32rv",
   "version": "0.62.0",
   "upstreamTag": "v0.62.0",
@@ -17,13 +17,6 @@
       "archiveFileName": "ch32rv-0.62.0-aarch64-unknown-linux-gnu.tar.gz",
       "checksum": "SHA-256:922bec13baecd351a79a6efc40cc8457d70c1a2cc6d53ec78255f19d4a6061a0",
       "size": "2660860"
-    },
-    {
-      "host": "x86_64-apple-darwin",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v0.62.0/ch32rv-0.62.0-x86_64-apple-darwin.tar.gz",
-      "archiveFileName": "ch32rv-0.62.0-x86_64-apple-darwin.tar.gz",
-      "checksum": "SHA-256:f9aa4739bf1ef121a57a66515296fabbcd0f723eaf1f1014f050821d2919fea2",
-      "size": "2621487"
     },
     {
       "host": "arm64-apple-darwin",

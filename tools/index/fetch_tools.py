@@ -55,7 +55,6 @@ DEFAULT_ROOT = REPO / ".tools"
 HOST_KEYS = {
     ("Linux", "x86_64"): "x86_64-pc-linux-gnu",
     ("Linux", "aarch64"): "aarch64-linux-gnu",
-    ("Darwin", "x86_64"): "x86_64-apple-darwin",
     ("Darwin", "arm64"): "arm64-apple-darwin",
     ("Windows", "AMD64"): "x86_64-mingw32",
     ("Windows", "x86"): "i686-mingw32",

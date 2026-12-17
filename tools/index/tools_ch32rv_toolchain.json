@@ -19,13 +19,6 @@
       "size": "65182523"
     },
     {
-      "host": "x86_64-apple-darwin",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.7-1/ch32rv-toolchain-23.1.7-1-x86_64-apple-darwin.tar.gz",
-      "archiveFileName": "ch32rv-toolchain-23.1.7-1-x86_64-apple-darwin.tar.gz",
-      "checksum": "SHA-256:df6647bb91b8f7e00e368f5c3b086fc05e43737710022af3bbd19940136e9736",
-      "size": "53361435"
-    },
-    {
       "host": "arm64-apple-darwin",
       "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.7-1/ch32rv-toolchain-23.1.7-1-aarch64-apple-darwin.tar.gz",
       "archiveFileName": "ch32rv-toolchain-23.1.7-1-aarch64-apple-darwin.tar.gz",
