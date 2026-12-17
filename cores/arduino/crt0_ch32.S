@@ -18,6 +18,7 @@
  *                       runs on the V5F core. The V3F, which starts at reset,
  *                       only wakes the V5F at handle_reset and sleeps; the V5F
  *                       does everything below with its own CSR values.
+ *   CH32RV_V5F_CORECFGR   optional, the V5F's csr 0xbc0 in place of its own
  */
 
 #ifndef CH32RV_VECTORS
@@ -38,7 +39,12 @@
 /* The V5F's own values (EVT startup_ch32h417_v5f.S): prefetch, nesting
  * depth, nesting and the hardware stack. */
 #undef CH32RV_CORECFGR
+#ifdef CH32RV_V5F_CORECFGR
+/* The V5F Branch Erratum menu's entry that turns next-line prediction off. */
+#define CH32RV_CORECFGR CH32RV_V5F_CORECFGR
+#else
 #define CH32RV_CORECFGR 0x1237B3E0
+#endif
 #undef CH32RV_CSR_BC1
 #define CH32RV_CSR_BC1 0x07
 #undef CH32RV_INTSYSCR_INIT

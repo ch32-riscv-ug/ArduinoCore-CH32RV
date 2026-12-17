@@ -1281,7 +1281,12 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   usb-classes の実機試験 PASS（NLP あり）。CoreMark（400 MHz）: 今 1,335 回/秒、NLP を切ると 1,030（−23 %）、圧縮命令なしで NLP あり
   1,273（−4.7 %）。コードは約 3 割増え（usb-classes 46,736 → 59,992 バイト、CoreMark 6,628 → 8,804）。穴を残さないには、ch32rv-toolchain に
   圧縮命令なしの V5F 用ランタイム（multilib）、boards.txt で V5F の選択だけ -march から c を外す（V3F はそのまま）、.S も同じ -march。
-  H415 / H416 の V5F も同じ。WCH に知らせるかはユーザーに聞く。
+  H415 / H416 の V5F も同じ。WCH にはユーザーが知らせる（再現キットは work/v5f-nlp-repro、EVT + 普通の GCC）。
+  12-17: ツール → V5F Branch Erratum（`v5ferratum`）を入れた。既定 `noc`（C / C++ を target-feature で圧縮命令なし、NLP あり）、
+  `nlpoff`（corecfgr 0x123733E0）、`none`（何もしない）。h417qeu6-pico の usb-classes は noc / nlpoff が PASS、none が FAIL。
+  CoreMark 1,273.2 / 1,020.9 / 1,335.2 回/秒。残り: noc でも .S（crt0 など）とランタイム（malloc・free・realloc・ctype）は圧縮命令の
+  ままで、usb-classes の「上半分がジャンプに読める 32 ビット命令」は 485 → 13 個。[toolchain] に非 C の rv32imaf multilib を依頼済み。
+  出たら noc を V5F の -march から c を外す形にして（.S も同じ -march）、ツールチェーンの版を上げる。
 - [ ] UHSIF 200 MS/s を PC へ流す余裕を広げる。V5F の試作では 120 秒で崩れ 11 か所、ITCM に置いた既定の形では 30 秒で
   91 か所（USB は 407 MB/s まで、必要 400 MB/s）。USB の割り込みと送り出しの処理の置き場所、リングの深さ、ITCM に入れる順番。
   12-17 に LA V2 で測り直した生の bulk IN は 400〜404 MB/s（64 / 128 KB の転送を完了の割り込みから続けて出す形、UHSIF を

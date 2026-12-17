@@ -25,6 +25,7 @@ menu.pin_spi1=SPI1
 menu.pin_spi2=SPI2
 menu.pin_spi3=SPI3
 menu.core=CPU Core
+menu.v5ferratum=V5F Branch Erratum
 menu.vio18=VIO18 Supply
 menu.appstart=App Start
 menu.ramsplit=Flash / RAM Split
@@ -7001,12 +7002,24 @@ CH32H415.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
 
 CH32H415.menu.core.v5f=V5F (default)
 CH32H415.menu.core.v5f.build.f_cpu={build.clock_v5f_hz}L
-CH32H415.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_HZ={build.clock_hclk_hz}
+CH32H415.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_HZ={build.clock_hclk_hz} {build.v5f_erratum_defines}
+CH32H415.menu.core.v5f.build.core_run_cflags={build.v5f_erratum_cflags}
 CH32H415.menu.core.v5f.build.ld_layout_flags="-L{build.core.path}/v5f" -Wl,--enable-non-contiguous-regions -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=memalign -Wl,--wrap=aligned_alloc -Wl,--wrap=mallinfo
 CH32H415.menu.core.v3f=V3F
 CH32H415.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 CH32H415.menu.core.v3f.build.core_run_defines=
+CH32H415.menu.core.v3f.build.core_run_cflags=
 CH32H415.menu.core.v3f.build.ld_layout_flags=
+
+CH32H415.menu.v5ferratum.noc=No compressed code (default)
+CH32H415.menu.v5ferratum.noc.build.v5f_erratum_defines=
+CH32H415.menu.v5ferratum.noc.build.v5f_erratum_cflags=-Xclang -target-feature -Xclang -c -Xclang -target-feature -Xclang -zca -Xclang -target-feature -Xclang -zcf -Xclang -target-feature -Xclang -xwchc
+CH32H415.menu.v5ferratum.nlpoff=Compressed code, next-line prediction off
+CH32H415.menu.v5ferratum.nlpoff.build.v5f_erratum_defines=-DCH32RV_V5F_CORECFGR=0x123733E0
+CH32H415.menu.v5ferratum.nlpoff.build.v5f_erratum_cflags=
+CH32H415.menu.v5ferratum.none=Compressed code, prediction on (unsafe)
+CH32H415.menu.v5ferratum.none.build.v5f_erratum_defines=
+CH32H415.menu.v5ferratum.none.build.v5f_erratum_cflags=
 
 CH32H415.menu.vio18.strap=Keep chip strap (default)
 CH32H415.menu.vio18.strap.build.vio18_defines=
@@ -7401,12 +7414,24 @@ CH32H416.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
 
 CH32H416.menu.core.v5f=V5F (default)
 CH32H416.menu.core.v5f.build.f_cpu={build.clock_v5f_hz}L
-CH32H416.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_HZ={build.clock_hclk_hz}
+CH32H416.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_HZ={build.clock_hclk_hz} {build.v5f_erratum_defines}
+CH32H416.menu.core.v5f.build.core_run_cflags={build.v5f_erratum_cflags}
 CH32H416.menu.core.v5f.build.ld_layout_flags="-L{build.core.path}/v5f" -Wl,--enable-non-contiguous-regions -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=memalign -Wl,--wrap=aligned_alloc -Wl,--wrap=mallinfo
 CH32H416.menu.core.v3f=V3F
 CH32H416.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 CH32H416.menu.core.v3f.build.core_run_defines=
+CH32H416.menu.core.v3f.build.core_run_cflags=
 CH32H416.menu.core.v3f.build.ld_layout_flags=
+
+CH32H416.menu.v5ferratum.noc=No compressed code (default)
+CH32H416.menu.v5ferratum.noc.build.v5f_erratum_defines=
+CH32H416.menu.v5ferratum.noc.build.v5f_erratum_cflags=-Xclang -target-feature -Xclang -c -Xclang -target-feature -Xclang -zca -Xclang -target-feature -Xclang -zcf -Xclang -target-feature -Xclang -xwchc
+CH32H416.menu.v5ferratum.nlpoff=Compressed code, next-line prediction off
+CH32H416.menu.v5ferratum.nlpoff.build.v5f_erratum_defines=-DCH32RV_V5F_CORECFGR=0x123733E0
+CH32H416.menu.v5ferratum.nlpoff.build.v5f_erratum_cflags=
+CH32H416.menu.v5ferratum.none=Compressed code, prediction on (unsafe)
+CH32H416.menu.v5ferratum.none.build.v5f_erratum_defines=
+CH32H416.menu.v5ferratum.none.build.v5f_erratum_cflags=
 
 CH32H416.menu.vio18.strap=Keep chip strap (default)
 CH32H416.menu.vio18.strap.build.vio18_defines=
@@ -7735,12 +7760,24 @@ CH32H417.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
 
 CH32H417.menu.core.v5f=V5F (default)
 CH32H417.menu.core.v5f.build.f_cpu={build.clock_v5f_hz}L
-CH32H417.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_HZ={build.clock_hclk_hz}
+CH32H417.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_HZ={build.clock_hclk_hz} {build.v5f_erratum_defines}
+CH32H417.menu.core.v5f.build.core_run_cflags={build.v5f_erratum_cflags}
 CH32H417.menu.core.v5f.build.ld_layout_flags="-L{build.core.path}/v5f" -Wl,--enable-non-contiguous-regions -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=memalign -Wl,--wrap=aligned_alloc -Wl,--wrap=mallinfo
 CH32H417.menu.core.v3f=V3F
 CH32H417.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 CH32H417.menu.core.v3f.build.core_run_defines=
+CH32H417.menu.core.v3f.build.core_run_cflags=
 CH32H417.menu.core.v3f.build.ld_layout_flags=
+
+CH32H417.menu.v5ferratum.noc=No compressed code (default)
+CH32H417.menu.v5ferratum.noc.build.v5f_erratum_defines=
+CH32H417.menu.v5ferratum.noc.build.v5f_erratum_cflags=-Xclang -target-feature -Xclang -c -Xclang -target-feature -Xclang -zca -Xclang -target-feature -Xclang -zcf -Xclang -target-feature -Xclang -xwchc
+CH32H417.menu.v5ferratum.nlpoff=Compressed code, next-line prediction off
+CH32H417.menu.v5ferratum.nlpoff.build.v5f_erratum_defines=-DCH32RV_V5F_CORECFGR=0x123733E0
+CH32H417.menu.v5ferratum.nlpoff.build.v5f_erratum_cflags=
+CH32H417.menu.v5ferratum.none=Compressed code, prediction on (unsafe)
+CH32H417.menu.v5ferratum.none.build.v5f_erratum_defines=
+CH32H417.menu.v5ferratum.none.build.v5f_erratum_cflags=
 
 CH32H417.menu.vio18.strap=Keep chip strap (default)
 CH32H417.menu.vio18.strap.build.vio18_defines=
@@ -8754,12 +8791,24 @@ WEACT_LA_V2.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
 
 WEACT_LA_V2.menu.core.v5f=V5F (default)
 WEACT_LA_V2.menu.core.v5f.build.f_cpu={build.clock_v5f_hz}L
-WEACT_LA_V2.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_HZ={build.clock_hclk_hz}
+WEACT_LA_V2.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_HZ={build.clock_hclk_hz} {build.v5f_erratum_defines}
+WEACT_LA_V2.menu.core.v5f.build.core_run_cflags={build.v5f_erratum_cflags}
 WEACT_LA_V2.menu.core.v5f.build.ld_layout_flags="-L{build.core.path}/v5f" -Wl,--enable-non-contiguous-regions -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=memalign -Wl,--wrap=aligned_alloc -Wl,--wrap=mallinfo
 WEACT_LA_V2.menu.core.v3f=V3F
 WEACT_LA_V2.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 WEACT_LA_V2.menu.core.v3f.build.core_run_defines=
+WEACT_LA_V2.menu.core.v3f.build.core_run_cflags=
 WEACT_LA_V2.menu.core.v3f.build.ld_layout_flags=
+
+WEACT_LA_V2.menu.v5ferratum.noc=No compressed code (default)
+WEACT_LA_V2.menu.v5ferratum.noc.build.v5f_erratum_defines=
+WEACT_LA_V2.menu.v5ferratum.noc.build.v5f_erratum_cflags=-Xclang -target-feature -Xclang -c -Xclang -target-feature -Xclang -zca -Xclang -target-feature -Xclang -zcf -Xclang -target-feature -Xclang -xwchc
+WEACT_LA_V2.menu.v5ferratum.nlpoff=Compressed code, next-line prediction off
+WEACT_LA_V2.menu.v5ferratum.nlpoff.build.v5f_erratum_defines=-DCH32RV_V5F_CORECFGR=0x123733E0
+WEACT_LA_V2.menu.v5ferratum.nlpoff.build.v5f_erratum_cflags=
+WEACT_LA_V2.menu.v5ferratum.none=Compressed code, prediction on (unsafe)
+WEACT_LA_V2.menu.v5ferratum.none.build.v5f_erratum_defines=
+WEACT_LA_V2.menu.v5ferratum.none.build.v5f_erratum_cflags=
 
 WEACT_LA_V2.menu.vio18.3v3=3.3 V (PA5 sets the board's regulator) (default)
 WEACT_LA_V2.menu.vio18.3v3.build.vio18_defines=-DCH32RV_VIO18_MV=3300

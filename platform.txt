@@ -94,6 +94,8 @@ build.app_start_flags=
 # in the V5F's ITCM, spilling into the shared SRAM) ahead of the core's own.
 # Empty elsewhere: the core that starts at reset runs the sketch.
 build.core_run_defines=
+# The C / C++ code-generation flags of the same entry (the V5F Branch Erratum menu's); empty elsewhere.
+build.core_run_cflags=
 build.ld_layout_flags=
 # The stack the linker reserves above the heap: the Stack Size menu (boards.txt),
 # 512 B for a board without one. Passed as a symbol because lld settles a
@@ -115,8 +117,8 @@ build.ramsplit_defines=
 build.rstpin_defines=
 # The Watchdog Auto Start menu's USER value and mask (ch32rv_option_user.c); empty for the factory entry and where the series has no such menu.
 build.iwdg_defines=
-compiler.c.flags={compiler.common_flags} -std=gnu11 {build.core_defines} {build.core_run_defines} {build.clock_defines} {build.clock_src_defines} {build.rtc_defines} {build.periph_defines} {build.vio18_defines} {build.stackcheck_defines} {build.ramsplit_defines} {build.rstpin_defines} {build.iwdg_defines} {build.fp_flags} {build.parse_defines} {compiler.stdio_flags} {compiler.vector_defines} "-I{build.core.path}/api/deprecated-avr-comp"
-compiler.cpp.flags={compiler.common_flags} {compiler.cpp.compat_flags} -std=gnu++17 {build.core_defines} {build.core_run_defines} {build.clock_defines} {build.clock_src_defines} {build.rtc_defines} {build.periph_defines} {build.vio18_defines} {build.stackcheck_defines} {build.ramsplit_defines} {build.rstpin_defines} {build.iwdg_defines} {build.fp_flags} {build.parse_defines} {compiler.stdio_flags} {compiler.vector_defines} -fno-exceptions -fno-rtti -fno-threadsafe-statics "-I{build.core.path}/api/deprecated-avr-comp" "-I{build.core.path}/api/deprecated"
+compiler.c.flags={compiler.common_flags} -std=gnu11 {build.core_defines} {build.core_run_defines} {build.core_run_cflags} {build.clock_defines} {build.clock_src_defines} {build.rtc_defines} {build.periph_defines} {build.vio18_defines} {build.stackcheck_defines} {build.ramsplit_defines} {build.rstpin_defines} {build.iwdg_defines} {build.fp_flags} {build.parse_defines} {compiler.stdio_flags} {compiler.vector_defines} "-I{build.core.path}/api/deprecated-avr-comp"
+compiler.cpp.flags={compiler.common_flags} {compiler.cpp.compat_flags} -std=gnu++17 {build.core_defines} {build.core_run_defines} {build.core_run_cflags} {build.clock_defines} {build.clock_src_defines} {build.rtc_defines} {build.periph_defines} {build.vio18_defines} {build.stackcheck_defines} {build.ramsplit_defines} {build.rstpin_defines} {build.iwdg_defines} {build.fp_flags} {build.parse_defines} {compiler.stdio_flags} {compiler.vector_defines} -fno-exceptions -fno-rtti -fno-threadsafe-statics "-I{build.core.path}/api/deprecated-avr-comp" "-I{build.core.path}/api/deprecated"
 compiler.S.flags={compiler.common_flags} -x assembler-with-cpp {build.startup_defines} {build.core_run_defines} {build.ramsplit_defines} {build.rstpin_defines} {build.iwdg_defines} {build.stackcheck_defines} -DCH32RV_VECTORS=vectors_{build.vector_variant}.inc
 # The three generated interrupt tables share one stem, so a board - or a
 # single Part Number menu entry, for a part on a different die - selects all
