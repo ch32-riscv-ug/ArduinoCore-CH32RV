@@ -1506,6 +1506,13 @@ CH32V103.menu.parsefloat.float.build.parse_defines=-DCH32RV_PARSE_FLOAT=3
 CH32V103.menu.parsefloat.double=Double
 CH32V103.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
 
+CH32V103.menu.wdtautostart.keep=Keep chip setting (default)
+CH32V103.menu.wdtautostart.keep.build.iwdg_defines=
+CH32V103.menu.wdtautostart.off=Off: starts at wdtEnable() (factory)
+CH32V103.menu.wdtautostart.off.build.iwdg_defines=-DCH32RV_IWDG_USER=0x01u -DCH32RV_IWDG_MASK=0x01u
+CH32V103.menu.wdtautostart.on=On: runs from power-on
+CH32V103.menu.wdtautostart.on.build.iwdg_defines=-DCH32RV_IWDG_USER=0x00u -DCH32RV_IWDG_MASK=0x01u
+
 CH32V103.menu.erase.none=Disabled (default)
 CH32V103.menu.erase.none.upload.erase_args=
 CH32V103.menu.erase.all=Enabled
