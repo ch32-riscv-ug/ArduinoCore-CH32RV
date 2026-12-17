@@ -22,6 +22,8 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) `touchRead()` が残りの TouchKey の系列に対応した: L103 / M103 と H41x（同じ TKey。充電を時間で決め、L103 は CPU Clock で変わる ADCCLK の 200 ns、H41x は HCLK の 500 ns）、V205（独自の TKEY ブロックで、35 µA の電流源で端子を充電）、V103（TKEY_V。端子の発振を 500 µs 数え、0〜16383 を反転して返す）。ほかの系列と同じく、何もつながない端子で中ほど、触ると上がる。L103 の 8 MHz では、いちばん短い充電でも何もつながない端子が満ちる。
 - (EN) CH32H415 / H416 / H417 with CPU Core = V3F: a V5F woken anyway (a debugger resuming both harts does) no longer runs the sketch beside the V3F on the same stack - it waits at the reset entry. Seen as two copies of each line mixed in `Serial`'s output.
 - (JA) CH32H415 / H416 / H417 の CPU Core = V3F: 何かの拍子に起きた V5F（デバッガが両方の hart を resume すると起きる）が、V3F と同じスタックでスケッチを並んで動かさなくなった（起動の入口で待つ）。`Serial` の出力に同じ行が 2 つ混ざって見えていた。
+- (EN) ch32rv 0.62.0: `boot dfu flash` puts an ELF / HEX / UF2 at its lowest address (block 0), so a DFU write of those no longer lands shifted; it goes with the core's DFU fix. The IDE's `.bin` route and `boot iap` are as in 0.61.0.
+- (JA) ch32rv 0.62.0: `boot dfu flash` が ELF / HEX / UF2 を像の最低番地から置く（block 0）。DFU で書いたときに像がずれなくなった（コアの DFU の修正と組）。IDE の `.bin` の経路と `boot iap` は 0.61.0 と同じ。
 
 ## 0.35.0
 - (EN) ch32rv 0.60.0: on macOS, uploading through a USB bootloader (Tools > Port `ch32rv-bootloader://WAIT_FOR_BOOT` included) or a probe no longer fails at once with `failed to open device: interface not found` (exit 11) when macOS has not yet published the device's interface: ch32rv sets the configuration and tries again for about 1 s. The upload also writes CH32V205's BOOT area (3,328 B at 0x1FFF0000), as on CH32V00x / X035 / L103.
