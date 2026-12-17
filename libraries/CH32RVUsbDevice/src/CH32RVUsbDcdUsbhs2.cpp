@@ -521,7 +521,7 @@ struct Hs {
     {
         return {name, 8, 512, (1u << (uint8_t)CH32RVUsbSpeed::Full) | (1u << (uint8_t)CH32RVUsbSpeed::High),
                 open, close, connect, speed, set_address, ep_open, ep_close, ep_close_all, xfer, abort, stall,
-                ep0_stall, remote_wakeup, poll};
+                ep0_stall, remote_wakeup, poll, 0xFFFFu};
     }
 };
 

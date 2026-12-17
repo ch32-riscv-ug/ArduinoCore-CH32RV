@@ -468,6 +468,7 @@ const CH32RVUsbDcd ch32rv_usb_dcd_usb_v103 = {
     "USB (CH32V103)", 8, 64, 1u << (uint8_t)CH32RVUsbSpeed::Full,
     dcd_open, dcd_close, dcd_connect, dcd_speed, dcd_set_address,
     dcd_ep_open, dcd_ep_close, dcd_ep_close_all, dcd_xfer, dcd_abort, dcd_stall, dcd_ep0_stall, dcd_remote_wakeup, nullptr,
+    0xFFFFu,
 };
 
 #endif

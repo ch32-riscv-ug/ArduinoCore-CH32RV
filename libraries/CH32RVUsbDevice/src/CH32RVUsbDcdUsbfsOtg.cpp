@@ -457,6 +457,7 @@ const CH32RVUsbDcd ch32rv_usb_dcd_usbfs_otg = {
     dcd_open, dcd_close, dcd_connect, dcd_speed, dcd_set_address,
     dcd_ep_open, dcd_ep_close, dcd_ep_close_all, dcd_xfer, dcd_abort, dcd_stall, dcd_ep0_stall, dcd_remote_wakeup,
     dcd_poll,
+    0xFFFFu,
 };
 
 #endif
