@@ -1264,13 +1264,16 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   ホストは 2026-11-17 に実装した（ビルドのみ）。配線待ち: V103 の USB の口 → Pico、V307 の USBHS（HSE の板）→ P4、V407 の
   USBHS1 → USB2 の PPPS ハブ（マルチ TT とシングル TT）→ Pico・P4（記録の `hub`）、H417 の USBHS → P4（SWD が外れるので
   単発、起動待ちのイメージで）。表は tests/TEST_PLAN.ja.md の「ホストのコントローラーの配線待ち」。
-- [ ] **H417 の V5F で、LLVM の Machine Outliner が作るコードと組むと落ちる（12-17）**: usb-classes が h417qeu6-pico で落ちる。
-  変更前のコアは MSC のファイルの段で止まり、USB の転送を 32 ビットにした版は起動直後に落ちて列挙しない（配置で症状が変わる）。どちらも
-  リンクに `-Wl,-mllvm,-enable-machine-outliner=never` を足すと PASS（47.9 KB、+1.1 KB）。落ちた版を止めて読むと mcause=2、
-  Print::write の後始末（`jal t0, OUTLINED_FUNCTION_12`）の中で割り込まれた HPE の枠で ra が Serial の番地になっていて、ret で .bss へ飛んでいた。
-  スタックの ra の場所を誰が書いたかは未確定（t0 を戻り先に使う切り出しと、割り込み・HPE・V5F の戻り先予測のどれか）。
-  最後に通ったのは 11-26（ツールチェーン 23.1.6）、23.1.7 は 12-08 から。直し方（H41x だけ Outliner を切る・全系列で切る・原因を詰めて
-  ツールチェーンを直す）はユーザーと決める。
+- [ ] **H417 の V5F で、分岐予測の NLP（corecfgr bit 15）が誤った道をそのまま実行する（12-17）**: usb-classes が h417qeu6-pico で落ちる。
+  変更前のコアは MSC のファイルの段で止まり、USB の転送を 32 ビットにした版は起動直後に落ちて列挙しない（配置で症状が変わる）。
+  同じバイナリで、crt0 の V5F の CORECFGR 0x1237B3E0（EVT と同じ）から bit 15 だけ落とす（0x123733E0）と PASS。bit 13・12 を落としても FAIL。
+  リンクで Machine Outliner を切っても PASS（+1.1 KB、`jal t0`／`jr t0` の切り出しが無くなり配置も変わる）。INTSYSCR で入れ子を止めても FAIL。
+  V5F のトリガー（4 本、NRST でも消えない）で追った: "STARTUP " を出す Print::write のループ（0x200a86c8〜86e4）の途中から、呼ばれていない
+  printNumber の 0x200a8748（その中の `j` の飛び先）へ実行が移り、入口を通らずに本体と後始末を走って、古い値を ra にして ret で .bss へ飛ぶ。
+  飛び元はトリガーの置き方で変わる（ループの中の分岐、後始末の `jal t0`）が、飛び先は毎回 0x200a8748。直前の割り込みの mepc は正しい。
+  小さい再現（t0 の呼び出しの入れ子、20 µs のタイマー割り込みの中でも）は 1,460 万回で誤りなし。NLP を切ると呼び出しの多いループが約 18 % 遅い。
+  記録は scratch の nlp/（trace*.txt、trace.sh、起動待ち 3 秒で配置が同じ usb-classes の版）。直し方（V5F の NLP を切る・H41x の Outliner を切る・
+  WCH に知らせる）はユーザーと決める。
 - [ ] UHSIF 200 MS/s を PC へ流す余裕を広げる。V5F の試作では 120 秒で崩れ 11 か所、ITCM に置いた既定の形では 30 秒で
   91 か所（USB は 407 MB/s まで、必要 400 MB/s）。USB の割り込みと送り出しの処理の置き場所、リングの深さ、ITCM に入れる順番。
   12-17 に LA V2 で測り直した生の bulk IN は 400〜404 MB/s（64 / 128 KB の転送を完了の割り込みから続けて出す形、UHSIF を
