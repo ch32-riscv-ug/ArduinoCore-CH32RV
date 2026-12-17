@@ -63,12 +63,6 @@ The samples the DMA moved (from its half count) over 200 ms.
 `playBurst()`'s figure is 64 samples timed by `micros()`: a rough one. When refilling fast, check that the CPU keeps
 up (V003 at 10 kS/s with 32-sample halves: no half late).
 
-## Test
-
-`tests/instrumented/logicout`: a 10 kS/s counter on four pins of a port, captured by the probe; WireSkein judges each
-line's frequency (10000 / 2^(k+1) Hz) and duty - round and round, with refilled halves, and stopped (low). The speeds
-above are counted there too.
-
 ## Examples
 
 | Example | What it shows |

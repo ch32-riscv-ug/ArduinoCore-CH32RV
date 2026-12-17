@@ -126,7 +126,7 @@ CH32RVSoftUsbDeviceDfuRuntime dfu;   // declared last: the other interfaces keep
 
 - The DFU runtime is one interface with no endpoint, named `CH32RV` (as CH32RVUsbDevice's DFU runtime). Windows gets
   WinUSB on it from Microsoft OS 2.0 descriptors (the device is then USB 2.01 and answers the BOS): no driver install.
-  Its DeviceInterfaceGUIDs is the DFU runtime's GUID (`CH32RV_USB_DFU_RUNTIME_GUID`), by which ch32rv opens the
+  Its `DeviceInterfaceGUIDs` is the DFU runtime's GUID (`CH32RV_USB_DFU_RUNTIME_GUID`), by which ch32rv opens the
   interface. Not declared, none of its code is linked.
 - With both, ch32rv sends DFU_DETACH.
 - With a bootloader that does not stay on the application's request (the factory ones), the sketch just starts again.

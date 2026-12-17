@@ -38,8 +38,3 @@ series without the GPHA.
 - The colour table does not take the GPHA's own load (CMAR, CS, START); the CPU's writes, a colour at a time, do
   (`setPalette()` does that).
 - A blend comes out up to 3 below the exact `(a * f + (255 - a) * b) / 255` per channel (opaque white over black: 0xFD).
-
-## Test
-
-`selfapi::test_gpha` (tests/instrumented/selfapi) checks fills and converting copies (both ways) exactly against the
-CPU's reckoning and blends within -3 .. +1, with every pixel around the rectangles untouched, an L8 copy through a palette and an A8 copy with a layer colour included.

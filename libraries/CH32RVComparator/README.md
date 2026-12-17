@@ -44,9 +44,3 @@ void loop() {
 The pads and their selection values come from device-data's opa_cmp_selects.csv (the reference manuals, measured where they disagree).
 M030's comparators (the motor stage's) are not covered; V205's 4-bit DAC as -, and the outputs to timers, brake
 and wake-up are not there yet.
-
-## Test
-
-selfapi::test_comparator: the first + and - off the board's keep-off list driven as GPIOs, `read()` and the output
-pad's interrupt (two edges) checked; on H41x, + against the inner reference (half the supply) too. Seen on V205,
-X035 and H417.

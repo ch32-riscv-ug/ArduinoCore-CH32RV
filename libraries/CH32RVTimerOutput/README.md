@@ -115,7 +115,8 @@ Steps: 0 = U PWM and V's low side on, 1 = U and W, 2 = V and W, 3 = V and U, 4 =
 Values go through the compare's preload, so each takes effect the period after the DMA moved it (the output starts
 on the duty it had, and the last value stays until `play()` or `stop()`). Keep the array unchanged while `busy()`.
 A pad of a timer without an update DMA request (the variant's `CH32RV_TIMn_DMA_UP`), or with its DMA channel taken,
-makes `begin()` / `play()` false. CH32H41x puts every timer's request on one DMAMUX channel: one sequence at a time. It keeps interrupts on: an alternative to `rgbLedWrite()` where there is no ARGB block.
+makes `begin()` / `play()` false. CH32H41x puts every timer's request on one DMAMUX channel: one sequence at a time.
+A WS2812, for example: one bit a period at 800 kHz, 0 as 32 % of `top()` and 1 as 64 %, then 0 for 60 periods (the reset). It keeps interrupts on: an alternative to `rgbLedWrite()` where there is no ARGB block.
 
 ## Examples
 

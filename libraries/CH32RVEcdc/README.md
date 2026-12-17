@@ -38,9 +38,3 @@ That is down to how the hardware behaves:
 - It works in 32 bytes: three blocks write four, the fourth a copy of the third.
 - Block by block, CTR takes the counter once, at the key expansion, and does not count it. So CTR on that path is ECB
   on the counter, XORed by the CPU.
-
-## Test
-
-`selfapi::test_ecdc` (tests/instrumented/selfapi) checks FIPS-197 C.1 .. C.3 (AES-128 / 192 / 256) and GB/T 32907 A.1
-(SM4) both ways, ECB over three blocks, and NIST SP 800-38A F.5.1 (AES-128 CTR) on 32-byte boundaries, one byte off,
-16 bytes off, at 50 bytes and in place.
