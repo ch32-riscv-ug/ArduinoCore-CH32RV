@@ -43,7 +43,7 @@ Blink needs the actual board LED assigned to `LED_BUILTIN`. Use a product-board 
 | [PinCapabilities](02.GPIO/PinCapabilities/README.md) | Inspect variant-defined pins and their ADC mappings. |
 | [PulseIn](02.GPIO/PulseIn/README.md) | Generate a trigger and measure the duration of a High input pulse. |
 | [RgbLed](02.GPIO/RgbLed/README.md) | Light WS2812 / SK6812 RGB LEDs on any pin with `rgbLedWrite()`. |
-| [TouchRead](02.GPIO/TouchRead/README.md) | Read a TouchKey pad with `touchRead()` and report a touch (V00x, X035, V20x, V30x). |
+| [TouchRead](02.GPIO/TouchRead/README.md) | Read a TouchKey pad with `touchRead()` and report a touch (V00x, V103, V20x, V205, V30x, L103, X035, H41x). |
 
 ### 03.Analog (ADC and PWM)
 

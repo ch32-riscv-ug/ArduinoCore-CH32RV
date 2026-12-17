@@ -61,8 +61,8 @@ V003 / V002 / V004 / V005 / V006 / V007 / M007 have no USB controller.
 
 How 48 MHz is made differs by series (the top of `CH32RVUsbDcdUsbfsOtg.cpp`).
 - **V20x / V30x:** the system clock PLL (96 MHz) divided by 2 with USBPRE.
-- **L103 / M103:** the same method as V20x / V30x. It can be made only when CPU Clock is 48 / 72 / 96 MHz (at the default
-  8 MHz, `begin()` fails; the PLL items are not checked on hardware).
+- **L103 / M103:** the same method as V20x / V30x. It can be made only when CPU Clock is 48 / 72 / 96 MHz (96 MHz is the
+  default; at 8 MHz `begin()` fails; the PLL items are not checked on hardware).
 - **V205:** uses the USBHS PLL, referenced to HSI if there is no HSE.
 - **M030:** starts and uses a fixed-ratio PLL.
 - **H41x:** the USBHS PLL divided by 10.
@@ -561,7 +561,7 @@ void loop() {
 
 - **Device drivers:** checked on hardware are X035 / X033 and H417 (FS, SS). The drivers of other series are build only (the
   controller table above).
-- **Clock:** the L103 / M103 default is 8 MHz; for USB choose 48 / 72 / 96 MHz with CPU Clock (L103 / M103 USB is not checked
+- **Clock:** L103 / M103 USB works only when CPU Clock is 48 / 72 / 96 MHz (96 MHz is the default; L103 / M103 USB is not checked
   on hardware). V208 has no clock that allows USB and Ethernet at the same time (the menu table in the README).
 - **PD:** M030's second block (USBPD1, PA2 / PA3) cannot be used. Only X035 is checked on hardware.
 - **H417:** USBHS is not checked on hardware (it shares pins with SWD; after the host's `begin()` the debugger cannot

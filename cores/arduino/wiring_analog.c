@@ -82,6 +82,14 @@ static uint32_t ch32rv_adc_convert_raw(uint32_t base, uint32_t channel);
 #define CH32RV_ADC_KEEP() ((void)0)
 #endif
 
+/* RCC's ADC divider (2, 4, 6 or 8): the smallest that keeps ADCCLK under the
+ * family's ceiling, 8 where none does. */
+#define CH32RV_ADC_RCC_DIVIDER                                                                        \
+    ((CH32RV_PCLK2_HZ / 2u) <= CH32RV_ADC_MAX_HZ   ? 2u                                               \
+     : (CH32RV_PCLK2_HZ / 4u) <= CH32RV_ADC_MAX_HZ ? 4u                                               \
+     : (CH32RV_PCLK2_HZ / 6u) <= CH32RV_ADC_MAX_HZ ? 6u                                               \
+                                                   : 8u)
+
 #if !CH32RV_ADC_CLOCK_OK
 /* Below the ADC's floor even at its smallest divider (CH32X035 at 8 MHz: 2
  * MHz against 3): a conversion never ends. The sketch's calls are a build
@@ -110,12 +118,8 @@ static void ch32rv_adc_power_up(uint32_t base)
     CH32RV_ADC_CTLR3_AT(base) = (CH32RV_ADC_CTLR3_AT(base) & ~CH32RV_ADC_CTLR3_CLK_DIV_MASK) |
                               CH32RV_ADC_CTLR3_CLK_DIV(divider);
 #else
-    uint32_t divider = 2;
-    while (divider < 8 && (CH32RV_PCLK2_HZ / divider) > CH32RV_ADC_MAX_HZ) {
-        divider += 2;
-    }
     CH32RV_RCC_CFGR0 = (CH32RV_RCC_CFGR0 & ~CH32RV_RCC_CFGR0_ADCPRE_MASK) |
-                     CH32RV_RCC_CFGR0_ADCPRE((divider / 2u) - 1u);
+                     CH32RV_RCC_CFGR0_ADCPRE((CH32RV_ADC_RCC_DIVIDER / 2u) - 1u);
 #endif
 
     /* Longest sample time on every channel. analogRead() is not a fast path,
@@ -421,10 +425,19 @@ CH32RV_ADC_ENTRY float analogReadTemp(void)
  * and EXTTRIG off for the conversion - analogRead()'s longest sample time
  * read 4095 or 0 - and the count grows with the charging time, so the
  * default puts an unconnected pad near mid-scale, leaving room both ways.
- * L103 (same registers, EVT's sequence) read 0 or 4095 whatever the timing,
- * and V205 / H41x have a TKEY block of their own: not here yet. CH32V005 has
- * no TouchKey (CH32V00x reference manual, figure 1-3's note), nor have V002,
- * V003 and V004: those measure the pad's slope instead (below). */
+ * L103 / M103 count the charging time in ADC clocks, and ADCCLK follows the
+ * CPU Clock menu (48 MHz at 96, 4 MHz at 8), so their charge is set in time
+ * and turned into ADC clocks: 200 ns puts an unconnected pad of a
+ * CH32L103C8T6 near mid-scale at 48 to 96 MHz. At 8 MHz the shortest charge
+ * (one clock, 250 ns) already fills an unconnected pad (4095); a pad with a
+ * trace or a wire on it still reads below full scale. H41x has the same
+ * registers with the charging time in HCLK cycles from a 35 uA source: 500 ns
+ * puts an unconnected pad of a CH32H417QEU6 near mid-scale (the count grows
+ * in step with the time). V205 has a TKEY block of its own and V103 counts
+ * instead (both below).
+ * CH32V005 has no TouchKey (CH32V00x reference manual, figure 1-3's note),
+ * nor have V002, V003 and V004: those measure the pad's slope instead
+ * (below). */
 #if defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) || defined(CH32RV_SERIES_CH32M007)
 #define CH32RV_TKEY_CTLR1 (1u << 24)
 #define CH32RV_TKEY_CHARGE 0x0Cu                   /* V006K8U6: ~2000 */
@@ -435,8 +448,62 @@ CH32RV_ADC_ENTRY float analogReadTemp(void)
     defined(CH32RV_SERIES_CH32V305) || defined(CH32RV_SERIES_CH32V307) || defined(CH32RV_SERIES_CH32V317)
 #define CH32RV_TKEY_CTLR1 ((1u << 26) | (1u << 24))
 #define CH32RV_TKEY_CHARGE 0x04u                   /* V203C8T6 / V307VCT6: 2000-2800 */
+#elif defined(CH32RV_SERIES_CH32L103) || defined(CH32RV_SERIES_CH32M103)
+#define CH32RV_TKEY_CTLR1 ((1u << 26) | (1u << 24))
+#define CH32RV_TKEY_CHARGE_NS 200u
+#define CH32RV_TKEY_CHARGE                                                                            \
+    ((CH32RV_PCLK2_HZ / CH32RV_ADC_RCC_DIVIDER / 1000u * CH32RV_TKEY_CHARGE_NS + 500000u) / 1000000u \
+         ? (CH32RV_PCLK2_HZ / CH32RV_ADC_RCC_DIVIDER / 1000u * CH32RV_TKEY_CHARGE_NS + 500000u) / 1000000u \
+         : 1u)
+#elif defined(CH32RV_SERIES_CH32H415) || defined(CH32RV_SERIES_CH32H416) || defined(CH32RV_SERIES_CH32H417)
+#define CH32RV_TKEY_CTLR1 (1u << 24)                /* the buffer comes on with it */
+#define CH32RV_TKEY_CHARGE CH32RV_TKEY_HCLK_CYCLES(500u)
 #endif
 #define CH32RV_TKEY_DISCHARGE 0x8u
+/* `ns` in HCLK cycles, at least one. */
+#define CH32RV_TKEY_HCLK_CYCLES(ns)                                                                   \
+    ((CH32RV_HCLK_HZ / 1000000u * (ns) + 500u) / 1000u ? (CH32RV_HCLK_HZ / 1000000u * (ns) + 500u) / 1000u : 1u)
+
+/* CH32V205's TKEY block (reference manual 13.1.4, current source charging):
+ * the pad (SELCS in CAP_CFG) is discharged for TKCD and charged from a 35 uA
+ * source for TKCC system clocks (CDCC), then converted by the ADC, started by
+ * TKACT through the TKEY trigger (EXTSEL 110, REGUSEL). The value grows in
+ * step with the charging time and falls with the pad's capacitance: 500 ns
+ * puts an unconnected pad of a CH32V205RCT6 near mid-scale; touchRead()
+ * turns it over (full scale less it) so that a finger raises it. */
+#if defined(CH32RV_SERIES_CH32V205)
+#define CH32RV_TKEY_CS 1
+#define CH32RV_TKEY_BASE 0x40012400u
+#define CH32RV_TKEY_CHARGE CH32RV_TKEY_HCLK_CYCLES(500u)
+#endif
+
+/* CH32V103's TouchKey (TKEY_V, reference manual chapter 13.4): with
+ * TKENABLE in CTLR1, writing RSQR3 starts a count of the pad's oscillation
+ * for one period; TKIF (CTLR1 bit 27, write 1 to clear) ends it, and
+ * RDATAR's low 14 bits hold the count, bit 15 set while it is not valid. The
+ * period comes from HCLK through CCSEL (8, 12, 24, 36, 48 or 56 MHz), 500 us
+ * at TKCPS 0 and 1 ms at 1: 72 MHz takes 36 with the 1 ms setting, which is
+ * 500 us at the real clock. A finger adds capacitance and lowers the count;
+ * touchRead() turns it over (16383 less it) so that it rises, as on the
+ * other series. */
+#if defined(CH32RV_SERIES_CH32V103)
+#define CH32RV_TKEY_V 1
+#if CH32RV_HCLK_HZ == 72000000
+#define CH32RV_TKEY_V_CTLR ((3u << 28) | (1u << 26))
+#elif CH32RV_HCLK_HZ >= 56000000
+#define CH32RV_TKEY_V_CTLR (5u << 28)
+#elif CH32RV_HCLK_HZ >= 48000000
+#define CH32RV_TKEY_V_CTLR (4u << 28)
+#elif CH32RV_HCLK_HZ >= 36000000
+#define CH32RV_TKEY_V_CTLR (3u << 28)
+#elif CH32RV_HCLK_HZ >= 24000000
+#define CH32RV_TKEY_V_CTLR (2u << 28)
+#elif CH32RV_HCLK_HZ >= 12000000
+#define CH32RV_TKEY_V_CTLR (1u << 28)
+#else
+#define CH32RV_TKEY_V_CTLR 0u
+#endif
+#endif
 
 /* Touch without TouchKey (V002-V005): the pad's RC slope through its own
  * input pull, sampled by the ADC. Each sample: the pad driven to one level,
@@ -522,14 +589,14 @@ static void ch32rv_touch_sums(uint32_t base, uint8_t port, uint8_t bit, uint32_t
 }
 #endif
 
-#ifdef CH32RV_TKEY_CTLR1
+#if defined(CH32RV_TKEY_CTLR1) || defined(CH32RV_TKEY_CS)
 static uint16_t ch32rv_tkey_charge = CH32RV_TKEY_CHARGE;
 #endif
 
 void touchSetCycles(uint16_t measure, uint16_t sleep)
 {
     (void)sleep;
-#ifdef CH32RV_TKEY_CTLR1
+#if defined(CH32RV_TKEY_CTLR1) || defined(CH32RV_TKEY_CS)
     ch32rv_tkey_charge = measure ? measure : CH32RV_TKEY_CHARGE;
 #elif defined(CH32RV_TOUCH_SLOPE)
     /* The samples each way: more is steadier and slower (about 4.5 us a
@@ -571,6 +638,68 @@ CH32RV_ADC_ENTRY uint16_t touchRead(uint8_t pin)
      * lowers the count itself by about 30 % of full scale (CH32X035F8U6,
      * 2026-12-04; a finger coming close or leaving raised it by up to 10 %). */
     return (uint16_t)(full - count);
+#elif defined(CH32RV_TKEY_CS) && defined(NUM_ANALOG_INPUTS)
+    uint8_t index = 0;
+    const uint32_t channel = ch32rv_adc_prepare((pin_size_t)pin, &index);
+    if (channel == NOT_AN_ANALOG_PIN || index != 0u || channel > 15u) {
+        return 0;
+    }
+    const uint32_t base = CH32RV_ADC_BASE(0);
+    volatile uint32_t *samptr = channel < 10u ? &CH32RV_ADC_SAMPTR2_AT(base) : &CH32RV_ADC_SAMPTR1_AT(base);
+    const uint32_t shift = (channel < 10u ? channel : channel - 10u) * 3u;
+    const uint32_t saved_smp = *samptr, saved_ctlr2 = CH32RV_ADC_CTLR2_AT(base);
+    *samptr = saved_smp & ~(7u << shift);
+    CH32RV_ADC_RSQR1_AT(base) = 0;
+    CH32RV_ADC_RSQR3_AT(base) = channel;
+    /* EXTSEL 110 (the TKEY trigger), EXTTRIG, REGUSEL */
+    CH32RV_ADC_CTLR2_AT(base) = (saved_ctlr2 & ~(7u << 17)) | (6u << 17) | (1u << 20) | (1u << 25);
+    const uint32_t charge = ch32rv_tkey_charge > 0x7FFu ? 0x7FFu : ch32rv_tkey_charge;
+    CH32RV_REG32(CH32RV_TKEY_BASE + 0x60u) = 1u << (4u + channel);   /* CAP_CFG: SELCS */
+    CH32RV_REG32(CH32RV_TKEY_BASE + 0x5Cu) = 3u << 13;               /* TRANS_CFG: switching 8 clocks */
+    CH32RV_REG32(CH32RV_TKEY_BASE + 0x68u) = charge << 16 | 0x1FFu;  /* CDCC: charge, discharge */
+    CH32RV_REG32(CH32RV_TKEY_BASE + 0x58u) = (1u << 3) | (1u << 2) | 1u;   /* CHSEL, MODE (current source), TKEN */
+    (void)CH32RV_ADC_RDATAR_AT(base);                                /* EOC cleared */
+    CH32RV_REG32(CH32RV_TKEY_BASE + 0x58u) |= 1u << 8;               /* TKACT */
+    uint32_t value = 0;
+    bool done = false;
+    const uint32_t start = micros();
+    while (micros() - start < 1000u) {
+        if (CH32RV_ADC_STATR_AT(base) & CH32RV_ADC_STATR_EOC) {
+            value = CH32RV_ADC_RDATAR_AT(base) & ((1u << CH32RV_ADC_BITS) - 1u);
+            done = true;
+            break;
+        }
+    }
+    CH32RV_REG32(CH32RV_TKEY_BASE + 0x58u) = 0;                       /* off: the ADC selects again */
+    CH32RV_ADC_CTLR2_AT(base) = saved_ctlr2;
+    *samptr = saved_smp;
+    return done ? (uint16_t)(((1u << CH32RV_ADC_BITS) - 1u) - value) : 0;
+#elif defined(CH32RV_TKEY_V) && defined(NUM_ANALOG_INPUTS)
+    uint8_t index = 0;
+    const uint32_t channel = ch32rv_adc_prepare((pin_size_t)pin, &index);
+    if (channel == NOT_AN_ANALOG_PIN || index != 0u || channel > 15u) {
+        return 0;
+    }
+    const uint32_t base = CH32RV_ADC_BASE(0);
+    const uint32_t saved_ctlr1 = CH32RV_ADC_CTLR1_AT(base), saved_rsqr3 = CH32RV_ADC_RSQR3_AT(base);
+    const uint32_t ctlr1 = (saved_ctlr1 & 0x00FFFFFFu) | CH32RV_TKEY_V_CTLR | (1u << 24);
+    CH32RV_ADC_CTLR1_AT(base) = ctlr1 | (1u << 27);       /* on, TKIF cleared */
+    CH32RV_ADC_RSQR3_AT(base) = channel;                  /* starts a period */
+    uint32_t count = 0x8000u;
+    const uint32_t start = micros();
+    while (micros() - start < 3000u) {                    /* one period is 500 us */
+        if (CH32RV_ADC_CTLR1_AT(base) & (1u << 27)) {
+            count = CH32RV_ADC_RDATAR_AT(base) & 0xFFFFu;
+            break;
+        }
+    }
+    CH32RV_ADC_CTLR1_AT(base) = saved_ctlr1 | (1u << 27); /* off: analogRead() again */
+    CH32RV_ADC_CTLR1_AT(base) = saved_ctlr1;
+    CH32RV_ADC_RSQR3_AT(base) = saved_rsqr3;
+    if (count & 0x8000u) {
+        return 0;                                         /* no valid count */
+    }
+    return (uint16_t)(0x3FFFu - (count & 0x3FFFu));
 #elif defined(CH32RV_TOUCH_SLOPE) && defined(NUM_ANALOG_INPUTS)
     uint8_t index = 0;
     const uint32_t channel = ch32rv_adc_prepare((pin_size_t)pin, &index);   /* the pad: an analog input */

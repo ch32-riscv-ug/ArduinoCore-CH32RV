@@ -47,7 +47,7 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 | [PinCapabilities](02.GPIO/PinCapabilities/README.ja.md) | variant が定義する端子の有無と ADC の対応を調べます。 |
 | [PulseIn](02.GPIO/PulseIn/README.ja.md) | トリガーを出力し、入力パルスの High の継続時間を測ります。 |
 | [RgbLed](02.GPIO/RgbLed/README.ja.md) | `rgbLedWrite()` で WS2812 / SK6812 の RGB LED をどの端子でも光らせます。 |
-| [TouchRead](02.GPIO/TouchRead/README.ja.md) | `touchRead()` で TouchKey のパッドを読み、指が触れたら知らせます（V00x・X035・V20x・V30x）。 |
+| [TouchRead](02.GPIO/TouchRead/README.ja.md) | `touchRead()` で TouchKey のパッドを読み、指が触れたら知らせます（V00x・V103・V20x・V205・V30x・L103・X035・H41x）。 |
 
 ### 03.Analog（ADC・PWM）
 

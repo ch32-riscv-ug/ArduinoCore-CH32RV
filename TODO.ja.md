@@ -852,6 +852,11 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
 
 ## CH32H41x の V5F と V3F（2026-11-11 から）
 
+- [ ] **CPU Core = V3F の Serial の出力が乱れる（2026-12-17、h417qeu6-pico、fixture-uart で受信）**: `Serial.println("0123456789ABCDEFGHIJ")`
+  を 200 ms ごとに出すと、V5F の版はきれいだが、V3F の版は行末の CR / LF が消えて別の文字が入れ替わる（例 `0123456789ABCDE0HIJ1`）。
+  `Serial.printf("hello %lu\n", F_CPU)` も `hello hel1000l000o` のように混ざる。touchRead の変更とは関係なく（それを使わない
+  スケッチで出る）、ボーレートのずれか、送信の割り込み・リングの順序かは未調査。V3F の版の HCLK・USART の BRR を読むところから。
+
 - [ ] **WeAct Logic Analyzer V2（2026-12-16 ユーザー: 純正の IAP のまま、各スロットに自由なアプリを書けるように）**:
   メニュー App Start（H41x 汎用、0x08000000 / 0x08006000 / 0x08052000 / 0x0809E000）とボード WEACT_LA_V2（既定スロット 2）を
   入れた。手元の 1 台（ベンチ外、CH32H417WEU6、チップ ID 0x4172053D）で確かめたこと: IAP 経由でスロット 2 に書いた像が起動し
