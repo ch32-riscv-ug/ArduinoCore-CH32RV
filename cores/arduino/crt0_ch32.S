@@ -155,7 +155,19 @@ ch32rv_v3f_mailbox:
     .space    16                       /* function, argument, stack top, running */
     .section  .reset, "ax", @progbits
 #else
-    j       handle_reset
+/* CPU Core = V3F: the sketch is the V3F's alone and the V5F stays asleep. A
+ * V5F that is woken anyway (a debugger's resume of both harts does) starts
+ * here too, and would run the sketch beside the V3F on the same stack: it
+ * reads PFIC_SCTLR bit 16 as 1 (the V3F 0) and waits here, interrupts off. */
+    li      t0, 0xE000ED10
+    lw      t0, 0(t0)
+    srli    t0, t0, 16
+    andi    t0, t0, 1
+    beqz    t0, handle_reset
+    csrci   mstatus, 8
+1:
+    wfi
+    j       1b
 #endif
 
     .section  .vector, "ax", @progbits
