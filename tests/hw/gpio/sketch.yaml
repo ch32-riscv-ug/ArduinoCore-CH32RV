@@ -13,11 +13,11 @@ profiles:
     port_config:
       source: dmseq
   v103r8t6-evt:
-    fqbn: ch32-riscv-ug:ch32rv:CH32V103:part=CH32V103R8T6
+    fqbn: ch32-riscv-ug:ch32rv:CH32V103:part=CH32V103R8T6,wdtautostart=off
     port_config:
       source: dmseq
   v103r8t6-ch549:
-    fqbn: ch32-riscv-ug:ch32rv:CH32V103:part=CH32V103R8T6
+    fqbn: ch32-riscv-ug:ch32rv:CH32V103:part=CH32V103R8T6,wdtautostart=off
     port_config:
       source: dmseq
   v203c8t6:
