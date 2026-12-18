@@ -19,9 +19,10 @@ ADR には、現行実装を拘束する決定と、その決定を変更する�
 | [0010](0010-pin-numbering.ja.md) | pad 名を安定した sparse pin 番号で表す |
 | [0012](0012-usb-stack.ja.md) | USB stack は自作。割り込みは記録だけ、処理は通常の文脈、API は EspUsbDevice / EspUsbHost に合わせる |
 | [0013](0013-bundled-libraries.ja.md) | 同梱 library の範囲と examples の置き場所を限定する |
+| [0015](0015-per-instance-menus.ja.md) | USART・I2C・SPI の番号ごとのメニュー。Auto・Off・端子の組・Software、名前は有効な番号の順に数える |
 | [0016](0016-execution-model.ja.md) | system service は begin で自動、利用者のコードは書いた場所で動く |
 | [0017](0017-option-byte-menus.ja.md) | option bytes のメニュー。先頭は工場出荷の値で何もしない。保護、DATA、起動の経路はメニューにしない |
 | [0018](0018-system-primitives.ja.md) | 実行時の割り込みは Default_Handler から振り分け、DMA はクラス、H41x のヒープは --wrap のロック、PMP は Stack Check の中だけ |
 
-番号 0011 と 0014 は現行 platform が依存しない tool 配布案だったため、文書から除外しました。0015 は下書きで使用中です。
+番号 0011 と 0014 は現行 platform が依存しない tool 配布案だったため、文書から除外しました。
 番号は再利用しません。

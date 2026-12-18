@@ -282,7 +282,7 @@ MENU_HEADER = ("menu.part=Part Number\nmenu.clock=CPU Clock\nmenu.clocksrc=Clock
                + "menu.stack=Stack Size\n"
                + "menu.stackcheck=Stack Check\n")
 
-# Per-instance menus (ADR draft 0015): AUTO binds in begin(), Disable links
+# Per-instance menus (ADR-0015): AUTO binds in begin(), Disable links
 # nothing, FIX fixes one route at build time. The point is to let a small
 # part's board drop what it cannot use, so the menus start on the small series;
 # the core and the Wire / SPI libraries read CH32RV_<KIND>n_MODE and treat a
@@ -3894,7 +3894,7 @@ def route_table(series: str, parts: list, pins: dict, remap: dict, kind: str,
         # A route whose pads move between packages (V203 USART4 value 0: PB0 /
         # PB1 on the small die, PC10 / PC11 on RB) gives one row per pad set:
         # the ANY table is the union, and naming pads the chip at hand does
-        # not have is the sketch's mistake (ADR draft 0015).
+        # not have is the sketch's mistake (ADR-0015).
         mv = remap_mask_value(bits, value)
         for pads in sorted(set(pads_by_part.values())):
             rows.append((value, pads,
