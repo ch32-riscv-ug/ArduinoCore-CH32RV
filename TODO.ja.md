@@ -1711,11 +1711,11 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   SerialUSBEcho と VendorBulkPeer が同じことを示す。M5 と P4 の例は板に固有）:ホストの Audio / Video / Network、複数リスナー、キュー、64 ビット LBA、CCID の追加 API。
   → 2026-11-20: 例を数え直した。EspUsbDevice の 45 本のうち、こちらに無いのは M5 の 3 本・P4 の 2 本（板に固有）、AudioPlayback・CdcConsole・
   VendorEcho・FirmwareHTTP（上の理由）、UsbNetwork（Network の UsbNcmNetwork）だけになった（FirmwareVendor・FirmwareBootMode を足した）。
-  複数リスナーとキュー: 12-18 の案（ユーザーが確認中、まだ作らない）。デバイス側にも CH32RVUsbHost と同じ形のリスナー（add*Listener / removeListener、1 つの
+  複数リスナーとキュー: 12-18 に作ると決定（ほかの判断待ちの確認が全部済んでから作業に入る）。デバイス側にも CH32RVUsbHost と同じ形のリスナー（add*Listener / removeListener、1 つの
   出来事に 4 つまで、足さなければ費用 0）を足す。合わせる相手は自前のホスト側で、EspUsbDevice のキューと専用タスク（RTOS 前提、RAM を使う）は
   入れない。64 ビット LBA は 2 TB を超える媒体が要る。
   → 2026-12-17: CCID の公開関数は EspUsbDevice（b544557）と同じ並びで差は無かった。64 ビット LBA は EspUsbDevice の MSC も 32 bit
-  （begin(uint32_t blockCount, ...)、read10 / write10）なので、合わせる元が無い。残りはデバイス側のリスナー（12-18 の案、ユーザーが確認中）とホストの等時。
+  （begin(uint32_t blockCount, ...)、read10 / write10）なので、合わせる元が無い。残りはデバイス側のリスナー（12-18 に決定、作業はほかの確認の後）とホストの等時。
 - ホストで未対応: アイソクロナス（オーディオ・ビデオ）、
   ハブ越しの低速デバイス（PRE PID の実機確認）、split の CLEAR_TT_BUFFER、第 1 世代 USBHS の split。V103（旧 USBFS）と
   第 1 世代 USBHS（V30x）のホスト、HS のハブの先の FS・LS（split）は 2026-11-17 に実装（ビルドのみ）。第 2 世代 USBHS の
