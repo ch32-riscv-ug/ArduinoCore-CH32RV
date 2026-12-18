@@ -45,7 +45,8 @@ for lib in sorted(root.iterdir()):
         for m in re.finditer(r'^\s*(?:class|struct)\s+(\w+)\s*(?:final\s*)?[:{]',t,re.M):
             if not hidden(t, m.start()): names.add(m.group(1))
         for m in re.finditer(r'^\s*enum\s+class\s+(\w+)',t,re.M): names.add(m.group(1))
-        for m in re.finditer(r'^(?:extern\s+"C"\s+)?(?:static\s+inline\s+|inline\s+)?[\w:<>*&\s]+?\b(ch32rv_\w+)\s*\(',t,re.M): names.add(m.group(1))
+        for m in re.finditer(r'^(?:extern\s+"C"\s+)?(?:static\s+inline\s+|inline\s+)?[\w:<>*&\s]+?\b(ch32rv_\w+)\s*\(',t,re.M):
+            if not re.match(r'\s*(return|if|while|else)\b',m.group(0)): names.add(m.group(1))   # a call, not a declaration
         for m in re.finditer(r'^\s*extern\s+[\w:<>]+\s+(\w+)\s*;',t,re.M): names.add(m.group(1))
     miss=sorted(n for n in names if n not in readme and not in_table(n) and not n.startswith('_') and 'Internal' not in n and 'Detail' not in n)
     # A name the English README writes as code and the Japanese one does not (a plain English word such as

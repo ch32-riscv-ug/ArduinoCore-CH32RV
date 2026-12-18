@@ -177,6 +177,29 @@ default; a shared interface takes the smallest of its classes' values (the
 default for a class that set none). Several HID devices on one high-speed root
 port can run a host out of periodic bandwidth; a longer interval reserves less.
 
+### Headers and the types in the functions
+
+`<CH32RVUsbDevice.h>` includes every class's header (`CH32RVUsbDeviceCdcSerial.h`, `CH32RVUsbDeviceHid.h`,
+`CH32RVUsbDeviceMidi.h`, `CH32RVUsbDeviceVendor.h`, `CH32RVUsbDeviceBulkStream.h`, `CH32RVUsbDeviceMsc.h`,
+`CH32RVUsbDeviceCcid.h`, `CH32RVUsbDeviceNet.h`, `CH32RVUsbDeviceVideo.h`, `CH32RVUsbDeviceAudio.h`,
+`CH32RVUsbDeviceDfu.h`, `CH32RVUsbDeviceDfuRuntime.h`); include it, not those. The types the functions take and
+return are public too:
+
+| Type | Where |
+|---|---|
+| `CH32RVUsbBusEvent` | `onBusEvent()`: `Reset`, `Configured`, `Unconfigured`, `Suspended`, `Resumed` |
+| `CH32RVUsbDeviceControlRequestInfo` | `onAnyControlRequest()` (EspUsbDeviceControlRequestInfo) |
+| `CH32RVUsbDeviceHidClass` | The base of the HID classes (`enableOwnInterface()`, `setHighSpeedInterval()`) |
+| `CH32RVUsbDeviceVendorControlRequest` | Vendor's `onControlRequest()` and `sendControlResponse()` |
+| `CH32RVUsbNetConfig`, `CH32RVUsbNetStats` | Net's `configure()` / `configuration()`, `stats()` |
+| `CH32RVUsbDfuConfig`, `CH32RVUsbDfuStatus` | Dfu's `configure()` / `configuration()`, `status()` and `onError()` (the DFU bStatus codes) |
+| `CH32RVUsbDeviceVideoFormat`, `CH32RVUsbVideoTransport`, `CH32RVUsbDeviceVideoCommit` | Video's `setFormat()` / `format()` (`Mjpeg`, `Yuy2`), the configuration's `transport` (`Isochronous`, `Bulk`), `onCommit()` / `commit()` |
+| `CH32RVUsbAudioConfig`, `CH32RVUsbAudioOverflowPolicy` | Audio's `configure()` / `configuration()`; `playbackOverflowPolicy` (`DropOldest`, `DropNewest`) |
+| `CH32RVUsbAudioPlaybackStream`, `CH32RVUsbAudioCaptureStream` | What `addPlaybackStream()` / `addCaptureStream()` return |
+| `CH32RVUsbAudioFormat`, `CH32RVUsbAudioProtocol`, `CH32RVUsbAudioDirection` | `addFormat()` / `currentFormat()`, `protocol()` (`Uac1`, `Uac2`), the entity ids by direction |
+| `CH32RVUsbAudioEvent`, `CH32RVUsbAudioEventType`, `CH32RVUsbAudioEventTarget` | `pollEvent()`: sample rate, mute, volume and stream state changes, and which stream |
+| `CH32RVUsbAudioStreamStats`, `CH32RVUsbAudioVolumeRange` | A stream's `stats()`, `getVolumeRange()` (1/256 dB) |
+
 ### More receivers of an event: `add*Listener()`
 
 For a library that wants an event without taking the sketch's `on*()` slot,

@@ -144,7 +144,7 @@ void loop() {
 
 | API | What it does |
 |---|---|
-| `begin(image, io0, io1)` | Stops the PIOC, copies the image into its SRAM, hands the pads to it and runs it from word 1. -1: that pad unused. False on a part without a PIOC, an empty or over-4-KiB image, or a pad the PIOC does not reach |
+| `begin(image, io0, io1)` | `image` is a `CH32RVPioc::Image` (`words`, `bytes`); `PIOC_IMAGE_OF(name)` makes one. Stops the PIOC, copies the image into its SRAM, hands the pads to it and runs it from word 1. -1: that pad unused. False on a part without a PIOC, an empty or over-4-KiB image, or a pad the PIOC does not reach |
 | `end()` | Stops it (held in reset, its clock off) and gives the pads back |
 | `setOpenDrain(io, on)` | After `begin()`, IO0's (io 0) or IO1's (1) pad open drain: an output 0 pulls low, a 1 lets go (a bus with a pull-up: 1-Wire, a shared line). `begin()` makes the pads push-pull, and the PIOC's `SFR_PORT_DIR` does not reach a pad routed through the GPIO's AF, so a program lets a line go by writing 1, not by making it an input. False before `begin()` or for a pad not given |
 | `command(v)` | Writes cmd.in; the program waits with `WAITB WB_DATA_MW_SR_1` and reads it with `MOV SFR_CTRL_WR, A` |

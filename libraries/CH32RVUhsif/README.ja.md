@@ -82,6 +82,10 @@ uhsif.start();
 
 ### 状態と遷移
 
+状態は `CH32RVUhsifState`（`inputs[4]`、`goRight`、`left`、`right`）、遷移は `CH32RVUhsifTransition`（`next`、
+`alpha`、`beta`）、入力は `CH32RVUhsifInput`（CTRL0〜15 は `Ctrl0` + n、`DataCountHit`、`ControlMatch`、`DataMatch`、
+`DmaReady`、`One`）です。
+
 - 各クロックで、状態は `goRight` が真なら右の遷移で、偽なら左の遷移で出ます。
 - `goRight` は、状態の 4 つの入力 a〜d の真理値表です（bit (a + 2b + 4c + 8d)）。0 なら、いつも左です。
 - 遷移には、入る先の状態と、そのときの出力（alpha と beta）を書きます。

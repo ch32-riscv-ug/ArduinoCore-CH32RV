@@ -1,5 +1,6 @@
 /* What the hardware and the software SPI share. */
 #include "SPIClass.h"
+#include "internal/ch32rv_spi_peripheral.h"
 
 const CH32RVSPIPeripheralOps *ch32rv_spi_peripheral;
 

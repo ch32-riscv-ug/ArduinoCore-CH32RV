@@ -54,11 +54,15 @@ SD カードに置きます（docs/dev/filesystem.ja.md）。
 | `begin(device, formatIfEmpty = false)` | マウントする。`formatIfEmpty` は、FAT のボリュームが無い媒体をフォーマットする（`format()` が入っている系列で） |
 | `end()` | 外す。開いているファイルは閉じて書き出し、その `File` はどれも使えなくなる |
 | `format()` / `format(device)` | 新しい空のボリューム。大きさで FAT12/16/32、約 4 GB から exFAT。32 MB から MBR の区画を作り、それより小さいと区画なし |
-| `mounted()`、`fatType()`、`totalBytes()`、`usedBytes()`、`freeBytes()` | |
+| `mounted()`、`fatType()`、`totalBytes()`、`usedBytes()`、`freeBytes()` | `fatType()` は `FatType`: `None`（マウントしていない）、`Fat12`、`Fat16`、`Fat32`、`ExFat` |
 
 `FS` と `File` は ESP32 と同じです。パスは絶対パス（`/dir/file.txt`）。モードは `"r"`、`"r+"`、`"w"`、
 `"w+"`、`"a"`、`"a+"` で、`"r"` はディレクトリも開きます。`open(path, mode, true)` は、書くために開く
 ファイルの、無い親ディレクトリを作ります。
+
+`fs::FSImpl` と `fs::FileImpl`（`<FS.h>`）は、`FS` と `File` の下でファイルシステムが実装する基底で、ESP32 と
+同じです。FatFS の実装（`FatFSImpl`）は内部です。`<SDCardInfo.h>` には、SD と SD_MMC の `cardType()` が返す
+`sdcard_type_t`（`CARD_NONE`、`CARD_MMC`、`CARD_SD`、`CARD_SDHC`、`CARD_UNKNOWN`）があります。
 
 ESP32 と違うところと、その理由:
 
@@ -76,7 +80,8 @@ ESP32 と違うところと、その理由:
 
 ## ビルド時の大きさ
 
-スケッチの `build_opt.h` で変えられます（`-DFF_FS_EXFAT=0`）。
+スケッチの `build_opt.h` で変えられます（`-DFF_FS_EXFAT=0`）。`<FSConfig.h>`（`FS_*` の大きさ）と FatFs の
+`<ffconf.h>` がこれを読みます。どちらも自分で include しません。
 
 | | 既定 | |
 |---|---|---|

@@ -95,7 +95,7 @@ struct CH32RVUsbHostConfig {
     CH32RVUsbHostPort port = CH32RV_USB_HOST_PORT_DEFAULT;
 };
 
-#include "CH32RVUsbHostPort.h"
+#include "internal/CH32RVUsbHostPort.h"
 
 #define CH32RV_USB_HOST_MOUSE_LEFT    0x01
 #define CH32RV_USB_HOST_MOUSE_RIGHT   0x02
@@ -623,7 +623,7 @@ public:
 
     /* ---- lifecycle ---- */
     /* Inline: the controller's driver is picked where the port is known, so
-     * only that driver is linked (CH32RVUsbHostPort.h). */
+     * only that driver is linked (internal/CH32RVUsbHostPort.h). */
     bool begin() { return beginOn(ch32rv_usb_host_port_hcd(CH32RV_USB_HOST_PORT_DEFAULT)); }
     bool begin(const CH32RVUsbHostConfig &config) { return beginOn(ch32rv_usb_host_port_hcd(config.port)); }
     void end();

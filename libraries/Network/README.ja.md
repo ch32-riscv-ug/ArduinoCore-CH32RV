@@ -17,6 +17,10 @@ lwIP の上の IPv4 のネットワークです。API は ESP32 の Arduino コ�
 
 ## 使い方
 
+`<Network.h>` が残りを読み込みます（`NetworkManager.h`、`NetworkInterface.h`、`NetworkClient.h`、`NetworkServer.h`、
+`NetworkUdp.h`、`NetworkTime.h`、`NetworkMdns.h`、`NetworkEthernet.h`）。`NetworkUsbNcm.h` と `NetworkUsbHost.h` は、
+そこでの `networkInterface()` の型 `NetworkUsbNcm`・`NetworkUsbHost` が要るスケッチが名前を指して読み込みます。
+
 ```cpp
 #include <Network.h>
 // ETH などのドライバが NetworkInterface を用意する

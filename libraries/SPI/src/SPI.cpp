@@ -1,6 +1,7 @@
 #include "SPI.h"
 #include <string.h>
 #include "internal/ch32rv_spi_claim.h"
+#include "internal/ch32rv_spi_peripheral.h"
 
 #include "Arduino.h"
 #include "internal/ch32rv_gpio.h"

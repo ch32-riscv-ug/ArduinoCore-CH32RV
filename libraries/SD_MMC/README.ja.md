@@ -53,7 +53,7 @@ ESP32 の SD_MMC と同じ名前と形です。
 | `end()`、`cardType()`、`cardSize()`、`numSectors()`、`sectorSize()`、`readRAW()`、`writeRAW()` | SD と同じ |
 | `card()` | `SDIOBlockDevice`: `clockHz()`、`busWidth()`（1 / 4 / 8）、`wide()`、`highSpeed()`、`dma()`、`dmaBlocks()` / `cpuBlocks()`（`begin()` からのブロック数）。`begin()` の前に `setDMA(false)`（すべて CPU で）、`setFlowControl(false)`（ハードのフロー制御を切る） |
 
-`SDIOBlockDevice`（`SD_MMC.h` が読み込む）は単独の `fs::BlockDevice` としても使えます（別の `FatFS`、
+`SDIOBlockDevice`（`<SDIOBlockDevice.h>`。`SD_MMC.h` が読み込む）は単独の `fs::BlockDevice` としても使えます（別の `FatFS`、
 `CH32RVUsbDeviceMscBlockStorage`）。`setPins()` と `configure(oneBit, maxKHz)` の後に `begin()`。`cardType()`、`blocks()`
 （`blockCount()` と同じ）、`end()` もあります。
 

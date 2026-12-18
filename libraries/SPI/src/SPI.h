@@ -178,7 +178,7 @@ private:
     uint8_t slot_index(void) const;
     friend struct CH32RVSPIPeripheralHooks;   /* SPIPeripheral.cpp */
     friend struct CH32RVSPIHwCsHooks;         /* SPIHwCs.cpp */
-    /* Peripheral mode's two halves, called through ch32rv_spi_peripheral (SPIClass.h). */
+    /* Peripheral mode's two halves, called through ch32rv_spi_peripheral (internal/ch32rv_spi_peripheral.h). */
     void peripheral_mode(bool on);
     uint8_t peripheral_transfer(uint8_t data);
     void hwcs_release();

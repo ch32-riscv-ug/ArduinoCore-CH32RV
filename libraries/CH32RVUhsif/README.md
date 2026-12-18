@@ -110,6 +110,10 @@ whatever the width. The bandwidth grows with the width (at 200 MS/s: 200,
 
 ### States and transitions
 
+A state is a `CH32RVUhsifState` (`inputs[4]`, `goRight`, `left`, `right`); a transition a `CH32RVUhsifTransition`
+(`next`, `alpha`, `beta`); an input a `CH32RVUhsifInput` (`Ctrl0` + n for CTRL0-15, `DataCountHit`, `ControlMatch`,
+`DataMatch`, `DmaReady`, `One`).
+
 - Each clock, a state leaves by its right transition when `goRight` is true,
   else by its left one.
 - `goRight` is a truth table over the state's four inputs a-d (bit

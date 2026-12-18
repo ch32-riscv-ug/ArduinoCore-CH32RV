@@ -17,6 +17,10 @@ Before `begin()`, `ETH` takes `setMacAddress(mac)` (by default a locally adminis
 
 ## Usage
 
+`<Network.h>` includes the rest (`NetworkManager.h`, `NetworkInterface.h`, `NetworkClient.h`, `NetworkServer.h`,
+`NetworkUdp.h`, `NetworkTime.h`, `NetworkMdns.h`, `NetworkEthernet.h`). `NetworkUsbNcm.h` and `NetworkUsbHost.h` are
+included by name where a sketch needs `NetworkUsbNcm` or `NetworkUsbHost`, the types of `networkInterface()` there.
+
 ```cpp
 #include <Network.h>
 // a driver such as ETH provides the NetworkInterface

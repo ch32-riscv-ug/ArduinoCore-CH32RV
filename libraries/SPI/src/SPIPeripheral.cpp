@@ -4,6 +4,7 @@
  * below; a sketch that never builds one references neither, and links none of
  * it - the buses only test a pointer and a flag. */
 #include "SPI.h"
+#include "internal/ch32rv_spi_peripheral.h"
 
 namespace arduino {
 
@@ -15,7 +16,6 @@ const CH32RVSPIPeripheralOps CH32RVSPIPeripheralHooks::ops = {
     [](CH32RVSPIClass &bus, bool on) { bus.peripheral_mode(on); },
     [](CH32RVSPIClass &bus, uint8_t data) { return bus.peripheral_transfer(data); },
     [](SoftSPI &bus, bool on) { bus.peripheral_mode(on); },
-    [](SoftSPI &bus, uint8_t data) { return bus.follow(data); },
     [](SoftSPI &bus, const uint8_t *tx, uint8_t *rx, size_t count) { bus.follow_block(tx, rx, count); },
 };
 

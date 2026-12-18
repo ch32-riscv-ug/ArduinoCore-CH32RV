@@ -481,6 +481,28 @@ frames are the interface's: no `onNetworkFrame()` / `networkReadFrame()`. The
 example is the Network library's
 [UsbHostNetwork](../Network/examples/UsbHostNetwork/README.md).
 
+### Types in the functions
+
+The types the functions take and return are public; most are EspUsbHost's with `CH32RVUsbHost` in the name.
+
+| Type | Where |
+|---|---|
+| `CH32RVUsbHostInterfaceInfo`, `CH32RVUsbHostEndpointInfo` | `getInterfaces()`, `getEndpoints()`, `ch32rvUsbHostPrint()` |
+| `CH32RVUsbHostHubInfo` | `getHubInfo()` |
+| `CH32RVUsbHostHIDReportData` | The base of the HID events: the sender's VID / PID and the report as received |
+| `CH32RVUsbHostMouseEvent`, `CH32RVUsbHostConsumerControlEvent`, `CH32RVUsbHostSystemControlEvent`, `CH32RVUsbHostGamepadEvent`, `CH32RVUsbHostHIDVendorInput` | `onMouse()`, `onConsumerControl()`, `onSystemControl()`, `onGamepad()`, `onHIDVendorInput()` |
+| `CH32RVUsbHostHIDInput`, `CH32RVUsbHostHIDReportDescriptor` | `onHIDInput()` (every report, raw), `onHIDReportDescriptor()` |
+| `CH32RVUsbHostKeyboardLayout` | `setKeyboardLayout()` |
+| `CH32RVUsbHostSerialConfig`, `CH32RVUsbHostSerialData`, `CH32RVUsbHostSerialPortInfo` | `setSerialConfig()` / the port's `setConfig()`, `onSerialData()`, `getSerialPortInfo()` |
+| `CH32RVUsbHostMidiMessage`, `CH32RVUsbHostMidiPortInfo` | `onMidiMessage()`, `getMidiPortInfo()` |
+| `CH32RVUsbHostMscInquiry`, `CH32RVUsbHostMscSense`, `CH32RVUsbHostMscBlockDeviceInfo` | `mscInquiry()`, `mscRequestSense()` / `mscLastSense()`, `mscGetBlockDeviceInfo()` |
+| `CH32RVUsbHostMscBlockDevice` | One LUN as an `fs::BlockDevice` (`<CH32RVUsbHostMscFS.h>`); `CH32RVUsbHostMscFS::device()` |
+| `CH32RVUsbHostVendorInterface`, `CH32RVUsbHostVendorData` | `getVendorInterface()`, `onVendorData()` |
+| `CH32RVUsbHostCcidInterface`, `CH32RVUsbHostCcidStatus`, `CH32RVUsbHostCcidSlotEvent`, `CH32RVUsbHostCcidResponse` | `ccidGetInterface()`, `ccidGetStatus()`, `onCcidCardInserted()` / `onCcidCardRemoved()`, `ccidMessage()` (its data stays valid until the next CCID call) |
+| `CH32RVUsbHostAudioStreamInfo`, `CH32RVUsbHostAudioFeatureUnitInfo`, `CH32RVUsbHostAudioVolumeRange` | `getAudioStreams()` and `audioOutputStart()` / `audioInputStart()`, `getAudioFeatureUnits()`, `audioGetVolumeRange()` (1/256 dB) |
+| `CH32RVUsbHostVideoStreamInfo`, `CH32RVUsbHostVideoProbeControl`, `CH32RVUsbHostVideoStats` | `getVideoStreams()` and `videoStart()`, `videoCommitted()`, `videoStats()` |
+| `CH32RVUsbHostNetworkInterfaceInfo`, `CH32RVUsbHostNetworkConfig`, `CH32RVUsbHostNetworkStats` | `getNetworkInterfaces()` / `getNetworkInterface()`, `networkAttachNetif()`, `networkStats()` |
+
 ## Sizes and errors
 
 The counts are fixed: 5 devices (a hub and what is behind it), 2 hubs, 4 HID

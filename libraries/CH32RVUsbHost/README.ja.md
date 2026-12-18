@@ -373,6 +373,28 @@ Network ライブラリ）。既定は DHCP のクライアントで、`NetworkC
 `networkLocalIP()` です。この間フレームはインターフェースのもので、`onNetworkFrame()` / `networkReadFrame()` は使いません。
 例は Network ライブラリの [UsbHostNetwork](../Network/examples/UsbHostNetwork/README.ja.md) です。
 
+### 関数に出る型
+
+関数が受け取り、返す型も公開です。多くは EspUsbHost の型の名前を `CH32RVUsbHost` にしたものです。
+
+| 型 | 出る所 |
+|---|---|
+| `CH32RVUsbHostInterfaceInfo`、`CH32RVUsbHostEndpointInfo` | `getInterfaces()`、`getEndpoints()`、`ch32rvUsbHostPrint()` |
+| `CH32RVUsbHostHubInfo` | `getHubInfo()` |
+| `CH32RVUsbHostHIDReportData` | HID のイベントの基底。送り手の VID / PID と、受け取ったままのレポート |
+| `CH32RVUsbHostMouseEvent`、`CH32RVUsbHostConsumerControlEvent`、`CH32RVUsbHostSystemControlEvent`、`CH32RVUsbHostGamepadEvent`、`CH32RVUsbHostHIDVendorInput` | `onMouse()`、`onConsumerControl()`、`onSystemControl()`、`onGamepad()`、`onHIDVendorInput()` |
+| `CH32RVUsbHostHIDInput`、`CH32RVUsbHostHIDReportDescriptor` | `onHIDInput()`（すべてのレポートをそのまま）、`onHIDReportDescriptor()` |
+| `CH32RVUsbHostKeyboardLayout` | `setKeyboardLayout()` |
+| `CH32RVUsbHostSerialConfig`、`CH32RVUsbHostSerialData`、`CH32RVUsbHostSerialPortInfo` | `setSerialConfig()` / ポートの `setConfig()`、`onSerialData()`、`getSerialPortInfo()` |
+| `CH32RVUsbHostMidiMessage`、`CH32RVUsbHostMidiPortInfo` | `onMidiMessage()`、`getMidiPortInfo()` |
+| `CH32RVUsbHostMscInquiry`、`CH32RVUsbHostMscSense`、`CH32RVUsbHostMscBlockDeviceInfo` | `mscInquiry()`、`mscRequestSense()` / `mscLastSense()`、`mscGetBlockDeviceInfo()` |
+| `CH32RVUsbHostMscBlockDevice` | 1 つの LUN を `fs::BlockDevice` として（`<CH32RVUsbHostMscFS.h>`）。`CH32RVUsbHostMscFS::device()` |
+| `CH32RVUsbHostVendorInterface`、`CH32RVUsbHostVendorData` | `getVendorInterface()`、`onVendorData()` |
+| `CH32RVUsbHostCcidInterface`、`CH32RVUsbHostCcidStatus`、`CH32RVUsbHostCcidSlotEvent`、`CH32RVUsbHostCcidResponse` | `ccidGetInterface()`、`ccidGetStatus()`、`onCcidCardInserted()` / `onCcidCardRemoved()`、`ccidMessage()`（データは次の CCID の呼び出しまで有効） |
+| `CH32RVUsbHostAudioStreamInfo`、`CH32RVUsbHostAudioFeatureUnitInfo`、`CH32RVUsbHostAudioVolumeRange` | `getAudioStreams()` と `audioOutputStart()` / `audioInputStart()`、`getAudioFeatureUnits()`、`audioGetVolumeRange()`（1/256 dB） |
+| `CH32RVUsbHostVideoStreamInfo`、`CH32RVUsbHostVideoProbeControl`、`CH32RVUsbHostVideoStats` | `getVideoStreams()` と `videoStart()`、`videoCommitted()`、`videoStats()` |
+| `CH32RVUsbHostNetworkInterfaceInfo`、`CH32RVUsbHostNetworkConfig`、`CH32RVUsbHostNetworkStats` | `getNetworkInterfaces()` / `getNetworkInterface()`、`networkAttachNetif()`、`networkStats()` |
+
 ## 容量の設定と失敗の確認
 
 持てる数は決まっています: デバイス 5（ハブとその先）、ハブ 2、HID インタフェース 4、USB シリアル 2 ポート、

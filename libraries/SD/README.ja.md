@@ -33,7 +33,7 @@ void loop() { }
 | `card()` | `SDSPIBlockDevice` そのもの |
 
 `SDSPIBlockDevice` は単独の `fs::BlockDevice` としても使えます（別の `FatFS`、または
-`CH32RVUsbDeviceMscBlockStorage` でカードを PC に見せる）。`SD.h` が読み込みます。`configure(ssPin, spi, frequency)` の後に
+`CH32RVUsbDeviceMscBlockStorage` でカードを PC に見せる）。`SD.h` が読み込みます（`<SDSPIBlockDevice.h>`）。`configure(ssPin, spi, frequency)` の後に
 `begin()`（バスはスケッチが始める）。`cardType()`、`blocks()`（`blockCount()` と同じ）、`end()` もあります。
 
 ## ドライバ

@@ -151,7 +151,9 @@
 #include <CH32RVLowPowerTimer.h>
 #include <CH32RVQspi.h>
 #include <CH32RVLtdc.h>
+#if CH32RV_HAS_LTDC
 static CH32RVLtdc ltdc;
+#endif
 #include <CH32RVDfsdm.h>
 static CH32RVDfsdm dfsdms[2] = {CH32RVDfsdm(0), CH32RVDfsdm(1)};
 #include <I2S.h>
@@ -437,7 +439,7 @@ static size_t unhexq(const char *text, uint8_t *out, size_t room)
     size_t n = 0;
     while (text[0] && text[1] && n < room) {
         char pair[3] = {text[0], text[1], 0};
-        out[n++] = (uint8_t)strtoul(pair, nullptr, 16);
+        out[n++] = (uint8_t)bench_ulong(pair, nullptr, 16);
         text += 2;
     }
     return n;
@@ -466,7 +468,7 @@ static void qspiFind(int argc, char **argv)
                 for (size_t i = 0; i < tn; i++) {
                     bool listed = false;
                     for (int k = 1; k < argc; k++) {
-                        listed = listed || atol(argv[k]) == t[i].pad;
+                        listed = listed || bench_long(argv[k], nullptr, 10) == t[i].pad;
                     }
                     if (t[i].role == roles[r] && listed) {
                         got[r] = t[i].pad;
@@ -490,7 +492,7 @@ static void qspiRun(char **argv)
 {
     long v[6];
     for (uint8_t k = 0; k < 6; k++) {
-        v[k] = atol(argv[1 + k]);
+        v[k] = bench_long(argv[1 + k], nullptr, 10);
     }
     const char kind = argv[7][0];
     uint8_t data[16];
@@ -550,7 +552,7 @@ static void ltdcFind(int argc, char **argv)
         for (const QspiPad &p : t) {
             bool listed = false, used = false;
             for (int k = 1; k < argc; k++) {
-                listed = listed || atol(argv[k]) == p.pad;
+                listed = listed || bench_long(argv[k], nullptr, 10) == p.pad;
             }
             for (uint8_t k = 0; k < want; k++) {
                 used = used || got[k] == p.pad;
@@ -587,7 +589,7 @@ static void dfsdmFind(int argc, char **argv)
         for (const QspiPad &p : t) {
             bool listed = false;
             for (int k = 1; k < argc; k++) {
-                listed = listed || atol(argv[k]) == p.pad;
+                listed = listed || bench_long(argv[k], nullptr, 10) == p.pad;
             }
             if (!listed || p.pad == got[0] || p.pad == got[1]) {
                 continue;
@@ -684,18 +686,18 @@ static void ltdcRun(char **argv)
     for (uint8_t k = 0; k < 8; k++) {
         r[k] = g[k] = b[k] = -1;
     }
-    r[atoi(argv[6]) & 7] = atoi(argv[5]);
-    g[atoi(argv[8]) & 7] = atoi(argv[7]);
+    r[(int)bench_long(argv[6], nullptr, 10) & 7] = (int)bench_long(argv[5], nullptr, 10);
+    g[(int)bench_long(argv[8], nullptr, 10) & 7] = (int)bench_long(argv[7], nullptr, 10);
     CH32RVLtdcTiming tm;
     tm.width = 64;
     tm.height = 32;
     tm.hsync = 4; tm.hbp = 8; tm.hfp = 8;
     tm.vsync = 2; tm.vbp = 4; tm.vfp = 4;
     tm.pixelHz = 1;   /* the slowest the divider makes */
-    bool ok = ltdc.setSignalPins(atoi(argv[1]), atoi(argv[2]), atoi(argv[3]), atoi(argv[4])) &&
+    bool ok = ltdc.setSignalPins((int)bench_long(argv[1], nullptr, 10), (int)bench_long(argv[2], nullptr, 10), (int)bench_long(argv[3], nullptr, 10), (int)bench_long(argv[4], nullptr, 10)) &&
               ltdc.setColorPins(r, g, b) && ltdc.begin(tm);
-    const uint32_t rgb = (uint32_t)strtoul(argv[9], nullptr, 16);
-    const int mode = argv[10] ? atoi(argv[10]) : 0;
+    const uint32_t rgb = (uint32_t)bench_ulong(argv[9], nullptr, 16);
+    const int mode = argv[10] ? (int)bench_long(argv[10], nullptr, 10) : 0;
     if (ok) {
         ltdc.setBackground(mode == 1 ? 0u : rgb);
     }
@@ -728,7 +730,7 @@ static void lptFind(int argc, char **argv)
     for (uint8_t t = 1; t <= 2; t++) {
         for (int i = 1; i < argc; i++) {
             CH32RVLowPowerTimer lpt(t);
-            const int pin = atoi(argv[i]);
+            const int pin = (int)bench_long(argv[i], nullptr, 10);
             if (lpt.beginCounter(pin, RISING, true)) {
                 lpt.end();
                 pinMode(pin, INPUT);
@@ -773,11 +775,11 @@ static void reply(char *command)
 #endif
     } else if (!strcmp(argv[0], "dfsdm") && (argc == 8 || argc == 9)) {
 #if CH32RV_HAS_DFSDM
-        CH32RVDfsdm &dfsdm = dfsdms[atoi(argv[1]) & 1];
+        CH32RVDfsdm &dfsdm = dfsdms[(int)bench_long(argv[1], nullptr, 10) & 1];
         dfsdm.end();
-        dfsdm.setFallingEdge(argc == 9 && atoi(argv[8]));
-        const bool ok = dfsdm.begin(atoi(argv[2]), atoi(argv[3]), strtoul(argv[4], nullptr, 10), (uint16_t)atoi(argv[5]),
-                                    (uint8_t)atoi(argv[6]), (uint16_t)atoi(argv[7]));
+        dfsdm.setFallingEdge(argc == 9 && (int)bench_long(argv[8], nullptr, 10));
+        const bool ok = dfsdm.begin((int)bench_long(argv[2], nullptr, 10), (int)bench_long(argv[3], nullptr, 10), bench_ulong(argv[4], nullptr, 10), (uint16_t)(int)bench_long(argv[5], nullptr, 10),
+                                    (uint8_t)(int)bench_long(argv[6], nullptr, 10), (uint16_t)(int)bench_long(argv[7], nullptr, 10));
         CONSOLE.printf("DFSDM %d %lu %lu %ld\r\n", ok ? 1 : 0, (unsigned long)dfsdm.clock(),
                        (unsigned long)dfsdm.sampleRate(), (long)dfsdm.fullScale());
 #else
@@ -785,11 +787,11 @@ static void reply(char *command)
 #endif
 #if CH32RV_HAS_DFSDM
     } else if (!strcmp(argv[0], "dfsdmread") && argc == 3) {
-        dfsdmRead(dfsdms[atoi(argv[1]) & 1], atol(argv[2]) > 0 ? atol(argv[2]) : 1);
+        dfsdmRead(dfsdms[(int)bench_long(argv[1], nullptr, 10) & 1], bench_long(argv[2], nullptr, 10) > 0 ? bench_long(argv[2], nullptr, 10) : 1);
     } else if (!strcmp(argv[0], "dfsdmscd") && argc == 2) {
-        CONSOLE.printf("DFSDMSCD %d\r\n", dfsdms[0].setShortCircuit((uint8_t)atoi(argv[1])) ? 1 : 0);
+        CONSOLE.printf("DFSDMSCD %d\r\n", dfsdms[0].setShortCircuit((uint8_t)(int)bench_long(argv[1], nullptr, 10)) ? 1 : 0);
     } else if (!strcmp(argv[0], "dfsdmwd") && argc == 3) {
-        CONSOLE.printf("DFSDMWD %d\r\n", dfsdms[0].setWatchdog(atol(argv[1]), atol(argv[2])) ? 1 : 0);
+        CONSOLE.printf("DFSDMWD %d\r\n", dfsdms[0].setWatchdog(bench_long(argv[1], nullptr, 10), bench_long(argv[2], nullptr, 10)) ? 1 : 0);
     } else if (!strcmp(argv[0], "dfsdmstat")) {
         const uint8_t wd = dfsdms[0].watchdog();
         const long hi = (long)dfsdms[0].maximum(), lo = (long)dfsdms[0].minimum();
@@ -804,13 +806,13 @@ static void reply(char *command)
                        (unsigned long)CH32RV_REG32(b + 0x50), (unsigned long)CH32RV_REG32(b + 0x54));
 #if CH32RV_HAS_I2S
     } else if (!strcmp(argv[0], "pdm") && argc == 5) {
-        pdm_stereo = atoi(argv[4]) != 0;
-        pdm.setPinsPdmRx(atoi(argv[1]), atoi(argv[2]));
-        const bool ok = pdm.begin(I2S_MODE_PDM_RX, strtoul(argv[3], nullptr, 10), I2S_DATA_BIT_WIDTH_16BIT,
+        pdm_stereo = (int)bench_long(argv[4], nullptr, 10) != 0;
+        pdm.setPinsPdmRx((int)bench_long(argv[1], nullptr, 10), (int)bench_long(argv[2], nullptr, 10));
+        const bool ok = pdm.begin(I2S_MODE_PDM_RX, bench_ulong(argv[3], nullptr, 10), I2S_DATA_BIT_WIDTH_16BIT,
                                   pdm_stereo ? I2S_SLOT_MODE_STEREO : I2S_SLOT_MODE_MONO);
         CONSOLE.printf("PDM %d %lu\r\n", ok ? 1 : 0, (unsigned long)pdm.sampleRate());
     } else if (!strcmp(argv[0], "pdmread") && argc == 2) {
-        pdmRead(atol(argv[1]));
+        pdmRead(bench_long(argv[1], nullptr, 10));
     } else if (!strcmp(argv[0], "pdmoff")) {
         pdm.end();
         CONSOLE.printf("PDMOFF\r\n");
@@ -842,32 +844,32 @@ static void reply(char *command)
         if (!strcmp(argv[0], "lptfind")) {
             lptFind(argc, argv);
         } else if (!strcmp(argv[0], "lptcount") && argc == 5) {
-            CH32RVLowPowerTimer lpt((uint8_t)atoi(argv[1]));
-            const bool ok = lpt.beginCounter(atoi(argv[2]), RISING, atoi(argv[3]) != 0);
+            CH32RVLowPowerTimer lpt((uint8_t)(int)bench_long(argv[1], nullptr, 10));
+            const bool ok = lpt.beginCounter((int)bench_long(argv[2], nullptr, 10), RISING, (int)bench_long(argv[3], nullptr, 10) != 0);
             const uint32_t t0 = micros();
-            delay((uint32_t)atol(argv[4]));
+            delay((uint32_t)bench_long(argv[4], nullptr, 10));
             const uint16_t n = lpt.count();
             const uint32_t us = micros() - t0;
             CONSOLE.printf("LPTCOUNT %d %u %lu\r\n", ok ? 1 : 0, (unsigned)n, (unsigned long)us);
             lpt.end();
-            pinMode(atoi(argv[2]), INPUT);
+            pinMode((int)bench_long(argv[2], nullptr, 10), INPUT);
         } else if (!strcmp(argv[0], "lpttimer") && argc == 6) {
-            CH32RVLowPowerTimer lpt((uint8_t)atoi(argv[1]));
-            bool ok = lpt.begin((CH32RVLowPowerTimerClock)atoi(argv[2]), (uint8_t)atoi(argv[3])) &&
-                      lpt.setPeriod((uint32_t)atol(argv[4]));
+            CH32RVLowPowerTimer lpt((uint8_t)(int)bench_long(argv[1], nullptr, 10));
+            bool ok = lpt.begin((CH32RVLowPowerTimerClock)(int)bench_long(argv[2], nullptr, 10), (uint8_t)(int)bench_long(argv[3], nullptr, 10)) &&
+                      lpt.setPeriod((uint32_t)bench_long(argv[4], nullptr, 10));
             lptPeriods = 0;
             lpt.onPeriod(lptTick);
             ok = ok && lpt.start();
             const uint32_t t0 = micros();
-            delay((uint32_t)atol(argv[5]));
+            delay((uint32_t)bench_long(argv[5], nullptr, 10));
             const uint32_t n = lptPeriods;
             const uint32_t us = micros() - t0;
             CONSOLE.printf("LPTTIMER %d %lu %lu %lu\r\n", ok ? 1 : 0, (unsigned long)lpt.clockHz(), (unsigned long)n,
                            (unsigned long)us);
             lpt.end();
         } else if (!strcmp(argv[0], "lptwake") && argc == 3) {
-            CH32RVLowPowerTimer lpt((uint8_t)atoi(argv[1]));
-            const uint32_t ms = (uint32_t)atol(argv[2]);
+            CH32RVLowPowerTimer lpt((uint8_t)(int)bench_long(argv[1], nullptr, 10));
+            const uint32_t ms = (uint32_t)bench_long(argv[2], nullptr, 10);
             bool ok = lpt.begin(CH32RVLowPowerTimerClock::Lsi, 32);
             ok = ok && lpt.setPeriod((uint32_t)((uint64_t)lpt.clockHz() * ms / 1000u));
             lptPeriods = 0;
@@ -894,7 +896,7 @@ static void reply(char *command)
 #endif
     } else if (!strcmp(argv[0], "uart2") && argc == 4) {
 #if defined(ROUTED)
-        ROUTED.begin((unsigned long)atol(argv[3]), SERIAL_8N1, atoi(argv[1]), atoi(argv[2]));
+        ROUTED.begin((unsigned long)bench_long(argv[3], nullptr, 10), SERIAL_8N1, (int)bench_long(argv[1], nullptr, 10), (int)bench_long(argv[2], nullptr, 10));
         echoing = (bool)ROUTED;
         echoed = 0;
 #endif
@@ -910,7 +912,7 @@ static void reply(char *command)
         echoing = false;
         CONSOLE.printf("STOP %lu\r\n", (unsigned long)echoed);
     } else if (!strcmp(argv[0], "acaps") && argc == 2) {
-        const pin_size_t pin = (pin_size_t)atoi(argv[1]);
+        const pin_size_t pin = (pin_size_t)(int)bench_long(argv[1], nullptr, 10);
 #if defined(NUM_ANALOG_INPUTS)
         const int channel = digitalPinIsValid(pin) && digitalPinHasADC(pin) ? (int)digitalPinToAnalogChannel(pin) : -1;
 #else
@@ -919,29 +921,29 @@ static void reply(char *command)
 #endif
         CONSOLE.printf("ACAPS %d\r\n", channel);
     } else if (!strcmp(argv[0], "adc") && argc == 2) {
-        const pin_size_t pin = (pin_size_t)atoi(argv[1]);
+        const pin_size_t pin = (pin_size_t)(int)bench_long(argv[1], nullptr, 10);
         pinMode(pin, INPUT);
         analogReadResolution(CH32RV_ADC_BITS);
         const int reading = analogRead(pin);
         CONSOLE.printf("ADC %d %d %lu\r\n", reading, (1 << CH32RV_ADC_BITS) - 1,
                            (unsigned long)ch32rv_adc_vdd_millivolts());
     } else if (!strcmp(argv[0], "ares") && argc == 4) {
-        const pin_size_t pin = (pin_size_t)atoi(argv[1]);
+        const pin_size_t pin = (pin_size_t)(int)bench_long(argv[1], nullptr, 10);
         pinMode(pin, INPUT);
-        analogReference((uint8_t)atoi(argv[3]));
-        analogReadResolution(atoi(argv[2]));
+        analogReference((uint8_t)(int)bench_long(argv[3], nullptr, 10));
+        analogReadResolution((int)bench_long(argv[2], nullptr, 10));
         const unsigned long reading = (unsigned long)analogRead(pin);
         analogReadResolution(CH32RV_ADC_BITS);
         CONSOLE.printf("ARES %lu %d\r\n", reading, CH32RV_ADC_BITS);
     } else if (!strcmp(argv[0], "hscaps") && argc == 2) {
 #if PERIPH_HSADC
-        CONSOLE.printf("HSCAPS %d\r\n", CH32RVHsAdc::channelOf((pin_size_t)atoi(argv[1])));
+        CONSOLE.printf("HSCAPS %d\r\n", CH32RVHsAdc::channelOf((pin_size_t)(int)bench_long(argv[1], nullptr, 10)));
 #else
         CONSOLE.printf("HSCAPS -1\r\n");
 #endif
     } else if (!strcmp(argv[0], "hstream") && argc == 4) {
 #if PERIPH_HSADC
-        hstream((uint32_t)atol(argv[1]), (uint32_t)atol(argv[2]), (pin_size_t)atoi(argv[3]));
+        hstream((uint32_t)bench_long(argv[1], nullptr, 10), (uint32_t)bench_long(argv[2], nullptr, 10), (pin_size_t)(int)bench_long(argv[3], nullptr, 10));
 #else
         CONSOLE.printf("HSTREAM 0\r\n");
 #endif
@@ -969,13 +971,13 @@ static void reply(char *command)
         CONSOLE.printf("HAS %d %d %d %d\r\n", atimer_in, aext_in, acont_in, inj_in);
     } else if (!strcmp(argv[0], "atimer") && argc == 4) {
 #if PERIPH_ATIMER
-        atimer((uint32_t)atol(argv[1]), (uint32_t)atol(argv[2]), (pin_size_t)atoi(argv[3]));
+        atimer((uint32_t)bench_long(argv[1], nullptr, 10), (uint32_t)bench_long(argv[2], nullptr, 10), (pin_size_t)(int)bench_long(argv[3], nullptr, 10));
 #else
         CONSOLE.printf("ATIMER 0\r\n");
 #endif
     } else if (!strcmp(argv[0], "tcaps") && argc == 2) {
 #if PERIPH_AEXT
-        const pin_size_t pin = (pin_size_t)atoi(argv[1]);
+        const pin_size_t pin = (pin_size_t)(int)bench_long(argv[1], nullptr, 10);
         const bool valid = digitalPinIsValid(pin);
         CONSOLE.printf("TCAPS %d %d\r\n", valid && CH32RVAdcStream::isExternalTriggerPin(pin) ? 1 : 0,
                            valid && CH32RVAdcStream::isExternalTriggerPin(pin, CHANGE) ? 1 : 0);
@@ -984,7 +986,7 @@ static void reply(char *command)
 #endif
     } else if (!strcmp(argv[0], "aext") && argc >= 4) {
 #if PERIPH_AEXT
-        aext((pin_size_t)atoi(argv[1]), atoi(argv[2]), (pin_size_t)atoi(argv[3]), argc > 4 ? (uint32_t)atol(argv[4]) : 0u);
+        aext((pin_size_t)(int)bench_long(argv[1], nullptr, 10), (int)bench_long(argv[2], nullptr, 10), (pin_size_t)(int)bench_long(argv[3], nullptr, 10), argc > 4 ? (uint32_t)bench_long(argv[4], nullptr, 10) : 0u);
 #else
         CONSOLE.printf("AEXT 0\r\n");
 #endif
@@ -996,7 +998,7 @@ static void reply(char *command)
 #endif
     } else if (!strcmp(argv[0], "aextrate") && argc == 2) {
 #if PERIPH_AEXT
-        aextrate((uint32_t)atol(argv[1]));
+        aextrate((uint32_t)bench_long(argv[1], nullptr, 10));
 #else
         CONSOLE.printf("AEXTRATE 0 0\r\n");
 #endif
@@ -1008,16 +1010,16 @@ static void reply(char *command)
         CONSOLE.printf("AEXTSTOP\r\n");
     } else if (!strcmp(argv[0], "acont") && argc == 5) {
 #if PERIPH_ACONT
-        acont((uint32_t)atol(argv[1]), (uint32_t)atol(argv[2]), (uint32_t)atol(argv[3]), (pin_size_t)atoi(argv[4]));
+        acont((uint32_t)bench_long(argv[1], nullptr, 10), (uint32_t)bench_long(argv[2], nullptr, 10), (uint32_t)bench_long(argv[3], nullptr, 10), (pin_size_t)(int)bench_long(argv[4], nullptr, 10));
 #else
         CONSOLE.printf("ACONT 0\r\n");
 #endif
     } else if (!strcmp(argv[0], "awd") && argc == 3) {
 #if defined(NUM_ANALOG_INPUTS)
         const uint16_t full = (uint16_t)((1u << CH32RV_ADC_BITS) - 1u);
-        const bool high = atoi(argv[2]) != 0;
+        const bool high = (int)bench_long(argv[2], nullptr, 10) != 0;
         const uint16_t lo = high ? (uint16_t)(full - full / 4) : 0, hi = high ? full : (uint16_t)(full / 4);
-        bool ok = stream.begin((pin_size_t)atoi(argv[1]), 50000);
+        bool ok = stream.begin((pin_size_t)(int)bench_long(argv[1], nullptr, 10), 50000);
         ok = ok && stream.startContinuous(stream_buf, ASTREAM_HALF) && stream.setWatchdog(lo, hi);
         delay(50);
         const bool tripped = ok && stream.watchdogTripped();
@@ -1033,7 +1035,7 @@ static void reply(char *command)
 #if PERIPH_INJ
         /* the injected group: one round by software, then rounds at 1 kHz from a timer for 500 ms */
         static CH32RVAdcInjected inj;
-        const pin_size_t pin = (pin_size_t)atoi(argv[1]);
+        const pin_size_t pin = (pin_size_t)(int)bench_long(argv[1], nullptr, 10);
         uint16_t v = 0;
         const bool ok = inj.begin(&pin, 1) && inj.convert(&v);
         const bool timed = ok && inj.startTimer(1000);
@@ -1052,9 +1054,9 @@ static void reply(char *command)
 #if defined(NUM_ANALOG_INPUTS)
         pin_size_t pins[3] = {};
         for (int i = 3; i < argc; i++) {
-            pins[i - 3] = (pin_size_t)atoi(argv[i]);
+            pins[i - 3] = (pin_size_t)(int)bench_long(argv[i], nullptr, 10);
         }
-        astream((uint32_t)atol(argv[1]), (uint32_t)atol(argv[2]), pins, (uint8_t)(argc - 3));
+        astream((uint32_t)bench_long(argv[1], nullptr, 10), (uint32_t)bench_long(argv[2], nullptr, 10), pins, (uint8_t)(argc - 3));
 #else
         CONSOLE.printf("ASTREAM 0\r\n");
 #endif

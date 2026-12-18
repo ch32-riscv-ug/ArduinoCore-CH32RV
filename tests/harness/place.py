@@ -28,7 +28,7 @@ SYSFS = pathlib.Path("/sys/bus/usb/devices")
 BOARD_IDENTIFY = pathlib.Path("/run/board-identify/by-id")
 
 # Which series run the USB device and host cases is coverage.toml's (usb-device, usb-peer-host); these are the parts
-# of a host series without the host half or without USBFS (CH32RVUsbHostPort.h).
+# of a host series without the host half or without USBFS (CH32RVUsbHost/src/internal/CH32RVUsbHostPort.h).
 USB_DEVICE_ONLY_PARTS = ("CH32X035F8U6", "CH32X035F7P6", "CH32X035D8U6", "CH32X033F8P6")
 USB_HOST_NO_PARTS = USB_DEVICE_ONLY_PARTS + ("CH32V203F6P6", "CH32V203G6U6")
 UIAPDUINO_BOARD = "uiapduino:pro-micro-ch32v003-v1.4"

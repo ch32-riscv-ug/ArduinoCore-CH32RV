@@ -51,4 +51,5 @@
 
 - `cores/arduino/internal/` のすべて。レジスタの層（`internal/ch32rv_registers.h`、`internal/ch32rv_gpio.h`、`internal/ch32rv_pins.h`、`internal/ch32rv_route.h`）も、名前を指して include すれば使えますが、コアも同じレジスタを使っています（[CH32RV の README](../../libraries/CH32RV/README.ja.md) の「逃げ道」）。生成物（`clock_init_*`、`irqn_*`、`exti_*`、`vectors_*`）もここにあります。
 - 各ライブラリの `src/internal/`（`CH32RVUsbDeviceInternal.h`、`CH32RVUsbDcd.h`、`NetworkCore.h`、`pd_frames.h`、`usbpd_hw.h` など）。
+- 公開のヘッダーにあっても、そのヘッダーの inline の関数だけが使う補助（`ch32rv_usbpd_profile()`、`ch32rv_usb_host_connected_primary`、`ch32rv_usb_host_disconnected_primary`）。
 - 同梱の第三者のコード（lwIP、Mbed TLS、ArduinoCore-API の写し）の版。

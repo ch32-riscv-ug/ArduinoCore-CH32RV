@@ -27,7 +27,8 @@
   12-19。製品ボードの決まりの例外。6-3 のプローブの記録から usb を外し、nano の .env の記録に足した）。
 - [ ] 2. rp2040:rp2040 6.5.0（Pico のピアの 5 つ。TinyUSB へのパッチ 2〜4 の当て直しと実機。下の「品質の確認」の依存の版の項）と、
   依存の版の確認の残り
-- [ ] 3. 公開 API の一覧の残り: 公開と決めたのに README に名前の無い 76（`python3 tools/docs/api_inventory.py`。下の 1. の項）
+- [x] 3. 公開 API の一覧の残り: 公開と決めたのに README に名前の無い 76（`python3 tools/docs/api_inventory.py`。下の 1. の項）
+  12-19: 0 にした（USB の型は各 README に表、内部の補助は public-api の「内部のもの」、HostPort.h と SPI の周辺モードのフックは src/internal/。道具が `return` の中の呼び出しを宣言と数えていたのを直した）。
 - [ ] 4. 未実装の残りを順に（各項目の詳しいことは未実装の一覧）:
   - [ ] 4.1 DMA の公開 API の残り（周辺への転送、ダブルバッファ）
   - [ ] 4.2 I2C の DMA、SPI の受信だけ（RXONLY）、CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック）
@@ -40,6 +41,7 @@
   - [ ] 4.9 GPHA の割り込み・待たない呼び出し、V407 のベクトル拡張（RVV）
   - [ ] 4.10 機材待ちの実装（PD の DRP・Swap・未実装メッセージ、コンパレータ・OPA の残り、CAN の TTCAN・FD、SAI、I3C、SWPMI、FSMC、DVP、Ethernet の残りなど）
 - [ ] 5. ベンチで残っている不具合（下の「テスト計画」の節: L103 の ADC が 0 V で約 1550、nanoH417 の SD、I2C の線、6-2 の wire など）
+  12-19 の全台試験（--combo all、scratchpad の full-20261219）: V003 の spi / softspi / periph が 16 KB に入っていなかった（v0.34.0 のコアでも同じ）。試験のスケッチの strtol / strtoul / atoi を bench_console.h の bench_ulong / bench_long にし、SoftSPI の周辺モードの transfer() を列の転送に寄せて直した（spi は残り 4 B、periph は 44 B）。V003 signals の PWM の NG 3 件は wireskein 0.1.1 の判定の誤り（[wireskein] の 634788e1 で直っていて未リリース。リリースされたら上げて流し直す）。DHCP の単体試験は 30 回ずつで落ちない。
 - [ ] 6. 正式リリースの前に一度: 常駐ベンチの全台・全試験、CI の例のビルドが警告なし、3 つの OS で IDE 2 から書き込むまで、
   README の入口の読み直し（下の 3.・4. の項。時期はユーザーが決める）
 

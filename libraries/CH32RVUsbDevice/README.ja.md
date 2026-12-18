@@ -143,6 +143,29 @@ HS と SS では、`begin()` の前に `setHighSpeedInterval(b)`（EspUsbDevice 
 0 で既定）になります。まとめたインターフェースでは、各クラスの値（指定の無いクラスは既定）の最小を使います。HS の 1 つの
 ルートポートに HID の機器をいくつもつなぐとホストの周期の帯域が足りなくなることがあり、間隔を長くすると予約が減ります。
 
+### ヘッダーと関数に出る型
+
+`<CH32RVUsbDevice.h>` がすべてのクラスのヘッダー（`CH32RVUsbDeviceCdcSerial.h`、`CH32RVUsbDeviceHid.h`、
+`CH32RVUsbDeviceMidi.h`、`CH32RVUsbDeviceVendor.h`、`CH32RVUsbDeviceBulkStream.h`、`CH32RVUsbDeviceMsc.h`、
+`CH32RVUsbDeviceCcid.h`、`CH32RVUsbDeviceNet.h`、`CH32RVUsbDeviceVideo.h`、`CH32RVUsbDeviceAudio.h`、
+`CH32RVUsbDeviceDfu.h`、`CH32RVUsbDeviceDfuRuntime.h`）を読み込みます。読み込むのはこれ 1 つです。関数が受け取り、
+返す型も公開です。
+
+| 型 | 出る所 |
+|---|---|
+| `CH32RVUsbBusEvent` | `onBusEvent()`: `Reset`、`Configured`、`Unconfigured`、`Suspended`、`Resumed` |
+| `CH32RVUsbDeviceControlRequestInfo` | `onAnyControlRequest()`（EspUsbDeviceControlRequestInfo） |
+| `CH32RVUsbDeviceHidClass` | HID のクラスの基底（`enableOwnInterface()`、`setHighSpeedInterval()`） |
+| `CH32RVUsbDeviceVendorControlRequest` | Vendor の `onControlRequest()` と `sendControlResponse()` |
+| `CH32RVUsbNetConfig`、`CH32RVUsbNetStats` | Net の `configure()` / `configuration()`、`stats()` |
+| `CH32RVUsbDfuConfig`、`CH32RVUsbDfuStatus` | Dfu の `configure()` / `configuration()`、`status()` と `onError()`（DFU の bStatus の値） |
+| `CH32RVUsbDeviceVideoFormat`、`CH32RVUsbVideoTransport`、`CH32RVUsbDeviceVideoCommit` | Video の `setFormat()` / `format()`（`Mjpeg`、`Yuy2`）、設定の `transport`（`Isochronous`、`Bulk`）、`onCommit()` / `commit()` |
+| `CH32RVUsbAudioConfig`、`CH32RVUsbAudioOverflowPolicy` | Audio の `configure()` / `configuration()`、`playbackOverflowPolicy`（`DropOldest`、`DropNewest`） |
+| `CH32RVUsbAudioPlaybackStream`、`CH32RVUsbAudioCaptureStream` | `addPlaybackStream()` / `addCaptureStream()` が返すもの |
+| `CH32RVUsbAudioFormat`、`CH32RVUsbAudioProtocol`、`CH32RVUsbAudioDirection` | `addFormat()` / `currentFormat()`、`protocol()`（`Uac1`、`Uac2`）、向きごとのエンティティの ID |
+| `CH32RVUsbAudioEvent`、`CH32RVUsbAudioEventType`、`CH32RVUsbAudioEventTarget` | `pollEvent()`: サンプルレート・ミュート・音量・ストリームの状態の変化と、どのストリームか |
+| `CH32RVUsbAudioStreamStats`、`CH32RVUsbAudioVolumeRange` | ストリームの `stats()`、`getVolumeRange()`（1/256 dB） |
+
 ### 1 つの出来事を複数で受ける: `add*Listener()`
 
 スケッチの `on*()` の枠を取らずに出来事を受けたいライブラリ向けに、CH32RVUsbHost と同じリスナーがあります（このライブラリの追加。EspUsbDevice には無い）。

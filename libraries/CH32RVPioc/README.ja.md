@@ -136,7 +136,7 @@ void loop() {
 
 | API | 動き |
 |---|---|
-| `begin(image, io0, io1)` | PIOC を止め、イメージを SRAM に写し、端子を PIOC に渡して 1 番地から走らせる。端子は -1 で使わない。PIOC の無い石、空か 4 KiB を超えるイメージ、PIOC の届かない端子では false |
+| `begin(image, io0, io1)` | `image` は `CH32RVPioc::Image`（`words`、`bytes`）で、`PIOC_IMAGE_OF(name)` が作る。PIOC を止め、イメージを SRAM に写し、端子を PIOC に渡して 1 番地から走らせる。端子は -1 で使わない。PIOC の無い石、空か 4 KiB を超えるイメージ、PIOC の届かない端子では false |
 | `end()` | 止めて（リセットのまま、クロックを切る）端子を戻す |
 | `setOpenDrain(io, on)` | `begin()` のあと、IO0（io 0）か IO1（1）の端子を開放ドレインにする。出力の 0 で Low に引き、1 で放す（プルアップのあるバス: 1-Wire、共有の線）。`begin()` は端子をプッシュプルにし、GPIO の AF を通る端子には PIOC の `SFR_PORT_DIR` が届かないので、プログラムは入力にするのではなく 1 を書いて線を放す。`begin()` の前や、渡していない端子では false |
 | `command(v)` | cmd.in に書く。プログラムは `WAITB WB_DATA_MW_SR_1` で待ち、`MOV SFR_CTRL_WR, A` で読む |

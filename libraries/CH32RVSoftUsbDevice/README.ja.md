@@ -170,6 +170,22 @@ void loop()
   リンク）を使います。既定は US です。
 - `ledState()` は host が最後に送った LED（Num・Caps・Scroll・Compose・Kana）です。
 
+## 自前の関数を書く
+
+HID のクラスと `SerialSoftUSB` は、スケッチやライブラリも使える部品（`<CH32RVSoftUsbDevice.h>`）の上にあります。
+CH32RVUsbDevice の自前のクラスの部品と同じ形です。
+
+- `CH32RVSoftUsbDeviceFunction`: どの関数（インターフェース 1 つ）も派生する基底。派生クラスは protected の
+  コンストラクターに型を渡し、オブジェクトを宣言すると `begin()` の前に `SoftUsbDevice` に加わります。
+  `interfaceNumber()` は宣言した順、`endpoint()` は割り込み IN のエンドポイント（`interfaceNumber() + 1`）。
+- `CH32RVSoftUsbFunctionType`: flash に置くクラスの表。記述子（`descriptor`、`descriptorLength`、`endpointOffset`）、
+  HID のレポート記述子か nullptr、ソフトウェア割り込みから呼ばれるフック `setup`・`outData`・`packReply`・`reset`。
+  `setup` は `SoftUsbDevice.reply()`・`replyStream()`・`statusIn()` で答えるか、false を返して STALL にします。
+- `CH32RVSoftUsbPacket`: バスが送る形の割り込み IN のパケット 1 つ。`SoftUsbDevice.sendInterruptIn(ep, packet, data,
+  len)` が中身を作り、`interruptInBusy(ep)` が false になるまで呼んだ側が持っておきます。
+- `CH32RVSoftUsbDeviceHidClass`（`<CH32RVSoftUsbDeviceHid.h>`）: 上の HID のクラスの基底。`protocol()`、`ready()`、
+  `begin()` を持ちます。
+
 ## 大きさ
 
 UIAPDUINO_V003_V14（V003、Clang、-Oz LTO）で、端子 1 本を読む最小のスケッチを組んだときの値です。RAM はグローバル変数で、RAM に置く

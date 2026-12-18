@@ -26,6 +26,7 @@ void loop() {
   - `IsrSafe` (default): this core's interrupts are masked for the few instructions of each operation, so an ISR and `loop()` may both use the object. CH32V003 has no atomic instructions; this is the only way there.
   - `LoopOnly`: no masking. For objects used from `loop()` and what it calls only. Smaller and faster; touching one from an ISR is a bug.
 - **Unused parts cost nothing.** Header-only templates: an object you do not declare is not linked. No heap.
+- **One header.** `<CH32RVSyncKit.h>` includes the parts' headers (`CH32RVSyncKitCommon.h`, `CH32RVSyncKitNotify.h`, `CH32RVSyncKitPool.h`, `CH32RVSyncKitQueue.h`, `CH32RVSyncKitRing.h`, `CH32RVSyncKitTime.h`); including one of them alone also works.
 - **One core only.** CH32H41x's other core keeps running while this one masks its interrupts; these parts are not for passing data between the cores.
 
 ## Parts

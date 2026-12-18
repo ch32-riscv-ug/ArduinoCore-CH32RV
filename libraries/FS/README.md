@@ -57,12 +57,16 @@ image, and put files on an SD card (docs/dev/filesystem.ja.md).
 | `begin(device, formatIfEmpty = false)` | Mount. `formatIfEmpty` formats a medium with no FAT volume (where `format()` is built in) |
 | `end()` | Unmount; open files are closed and flushed, and every `File` of them is dead |
 | `format()` / `format(device)` | A new empty volume: FAT12/16/32 by size, exFAT from about 4 GB; an MBR partition from 32 MB, a single volume below |
-| `mounted()`, `fatType()`, `totalBytes()`, `usedBytes()`, `freeBytes()` | |
+| `mounted()`, `fatType()`, `totalBytes()`, `usedBytes()`, `freeBytes()` | `fatType()` is a `FatType`: `None` (not mounted), `Fat12`, `Fat16`, `Fat32`, `ExFat` |
 
 `FS` and `File` are ESP32's. Paths are absolute (`/dir/file.txt`). Modes are
 `"r"`, `"r+"`, `"w"`, `"w+"`, `"a"`, `"a+"`; `"r"` also opens a directory.
 `open(path, mode, true)` makes the missing parent directories of a file opened
 for writing.
+
+`fs::FSImpl` and `fs::FileImpl` (`<FS.h>`) are the bases a file system implements under `FS` and `File`, as in
+ESP32; FatFS's own (`FatFSImpl`) is internal. `<SDCardInfo.h>` holds `sdcard_type_t` (`CARD_NONE`, `CARD_MMC`,
+`CARD_SD`, `CARD_SDHC`, `CARD_UNKNOWN`), what SD's and SD_MMC's `cardType()` return.
 
 Where it differs from ESP32, and why:
 
@@ -82,7 +86,8 @@ Where it differs from ESP32, and why:
 
 ## Build-time sizes
 
-Set any of these in the sketch's `build_opt.h` (`-DFF_FS_EXFAT=0`).
+Set any of these in the sketch's `build_opt.h` (`-DFF_FS_EXFAT=0`). `<FSConfig.h>` (the `FS_*` sizes) and FatFs's
+`<ffconf.h>` read them; include neither yourself.
 
 | | Default | Notes |
 |---|---|---|

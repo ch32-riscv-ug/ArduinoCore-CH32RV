@@ -111,12 +111,11 @@ protected:
 
 private:
     friend struct CH32RVSPIPeripheralHooks;   /* SPIPeripheral.cpp */
-    /* Peripheral mode's two halves, called through ch32rv_spi_peripheral (SPIClass.h). */
+    /* Peripheral mode's two halves, called through ch32rv_spi_peripheral (internal/ch32rv_spi_peripheral.h). */
     void peripheral_mode(bool on);
-    uint8_t follow(uint8_t data);
-    /* A peripheral's buffer: as follow() a byte at a time, but in CPHA 0 the next byte's first bit goes up right
-     * after the last trailing edge, so a byte's boundary has the slack of any other bit (byte by byte through
-     * transfer() the return and the next call come in between). */
+    /* A peripheral's bytes (transfer() is one of them): in CPHA 0 the next byte's first bit goes up right after the
+     * last trailing edge, so a byte's boundary has the slack of any other bit (byte by byte through transfer() the
+     * return and the next call come in between). */
     void follow_block(const uint8_t *tx, uint8_t *rx, size_t count);
     bool cpol(void) const { return (_mode & 2u) != 0; }
     bool cpha(void) const { return (_mode & 1u) != 0; }

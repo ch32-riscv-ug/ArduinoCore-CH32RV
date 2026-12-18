@@ -27,3 +27,43 @@
 #define CONSOLE SerialDMSeq
 #define CONSOLE_BEGIN(baud) SerialDMSeq.begin(baud)
 #endif
+
+/* The numbers the commands carry: base 0 (decimal, or hex after 0x), 10 or 16, leading spaces skipped, and a leading
+ * '-' for bench_long(). Drop-in for strtoul / strtol: the C library's pair is about 600 bytes, and a CH32V003F4P6 test
+ * sketch did not fit its 16 KB with them. */
+static inline unsigned long bench_ulong(const char *p, char **end, int base)
+{
+    while (*p == ' ') {
+        p++;
+    }
+    if ((base == 0 || base == 16) && p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) {
+        p += 2;
+        base = 16;
+    } else if (base == 0) {
+        base = 10;
+    }
+    unsigned long v = 0;
+    for (;; p++) {
+        const char c = *p;
+        const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10
+                    : c >= 'A' && c <= 'F' ? c - 'A' + 10 : 99;
+        if (d >= base) {
+            break;
+        }
+        v = v * (unsigned long)base + (unsigned long)d;
+    }
+    if (end) {
+        *end = (char *)p;
+    }
+    return v;
+}
+
+static inline long bench_long(const char *p, char **end, int base)
+{
+    while (*p == ' ') {
+        p++;
+    }
+    const bool negative = *p == '-';
+    const unsigned long v = bench_ulong(negative ? p + 1 : p, end, base);
+    return negative ? -(long)v : (long)v;
+}

@@ -120,7 +120,7 @@ static size_t unhex(const char *text, uint8_t *out, size_t room)
     size_t n = 0;
     while (text[0] && text[1] && n < room) {
         const char pair[3] = {text[0], text[1], 0};
-        out[n++] = (uint8_t)strtoul(pair, nullptr, 16);
+        out[n++] = (uint8_t)bench_ulong(pair, nullptr, 16);
         text += 2;
     }
     return n;
@@ -236,7 +236,7 @@ static uint8_t slave_next;
 struct SlaveCommands {
 template <typename Slave> static void queue(Slave &s, char *p)
 {
-    size_t size = strtoul(p, &p, 10);
+    size_t size = bench_ulong(p, &p, 10);
     while (*p == ' ') {
         p++;
     }
@@ -366,7 +366,7 @@ static void i2sFind(char *p)
     size_t count = 0;
     while (count < 32) {
         char *end;
-        const long v = strtol(p, &end, 10);
+        const long v = bench_long(p, &end, 10);
         if (end == p) {
             break;
         }
@@ -403,7 +403,7 @@ static void saiFind(char *p)
     size_t count = 0;
     while (count < 32) {
         char *end;
-        const long v = strtol(p, &end, 10);
+        const long v = bench_long(p, &end, 10);
         if (end == p) {
             break;
         }
@@ -439,11 +439,11 @@ static void saiTdm(char *p)
 {
     i2s.end();
     i2sOn = false;
-    const long sck = strtol(p, &p, 10);
-    const long sd = strtol(p, &p, 10);
-    const long bits = strtol(p, &p, 10);
-    const unsigned long rate = strtoul(p, &p, 10);
-    const unsigned long mask = strtoul(p, &p, 10);
+    const long sck = bench_long(p, &p, 10);
+    const long sd = bench_long(p, &p, 10);
+    const long bits = bench_long(p, &p, 10);
+    const unsigned long rate = bench_ulong(p, &p, 10);
+    const unsigned long mask = bench_ulong(p, &p, 10);
     const size_t bytes = (size_t)bits / 8u * (size_t)__builtin_popcount((unsigned)mask);
     i2sLen = bytes <= sizeof i2sFrames ? bytes : 0;
     for (size_t k = 0; k < i2sLen; k++) {
@@ -466,9 +466,9 @@ static void spdifCommand(char *p)
 {
     i2s.end();
     i2sOn = false;
-    const long sd = strtol(p, &p, 10);
-    const long bits = strtol(p, &p, 10);
-    const unsigned long rate = strtoul(p, &p, 10);
+    const long sd = bench_long(p, &p, 10);
+    const long bits = bench_long(p, &p, 10);
+    const unsigned long rate = bench_ulong(p, &p, 10);
     /* little-endian samples, left then right, the high bytes the ones SPDIF carries */
     static const uint8_t f16[] = {0x3c, 0x5a, 0x1e, 0x0f};
     static const uint8_t f24[] = {0x96, 0x3c, 0x5a, 0x2d, 0x1e, 0x0f};
@@ -491,13 +491,13 @@ static void i2sCommand(char *p)
 {
     i2s.end();
     i2sOn = false;
-    const long ck = strtol(p, &p, 10);
-    const long ws = strtol(p, &p, 10);
-    const long sd = strtol(p, &p, 10);
-    const long bits = strtol(p, &p, 10);
-    const unsigned long rate = strtoul(p, &p, 10);
-    const long format = strtol(p, &p, 10);
-    const long mono = strtol(p, &p, 10);
+    const long ck = bench_long(p, &p, 10);
+    const long ws = bench_long(p, &p, 10);
+    const long sd = bench_long(p, &p, 10);
+    const long bits = bench_long(p, &p, 10);
+    const unsigned long rate = bench_ulong(p, &p, 10);
+    const long format = bench_long(p, &p, 10);
+    const long mono = bench_long(p, &p, 10);
     while (*p == ' ') {
         p++;
     }
@@ -519,12 +519,12 @@ static void i2sReceive(char *p)
 {
     i2s.end();
     i2sOn = false;
-    const long ck = strtol(p, &p, 10);
-    const long ws = strtol(p, &p, 10);
-    const long sd = strtol(p, &p, 10);
-    const long bits = strtol(p, &p, 10);
-    const unsigned long rate = strtoul(p, &p, 10);
-    const unsigned long want = strtoul(p, &p, 10);
+    const long ck = bench_long(p, &p, 10);
+    const long ws = bench_long(p, &p, 10);
+    const long sd = bench_long(p, &p, 10);
+    const long bits = bench_long(p, &p, 10);
+    const unsigned long rate = bench_ulong(p, &p, 10);
+    const unsigned long want = bench_ulong(p, &p, 10);
     i2s.setPins((int)ck, (int)ws, -1, (int)sd);
     i2s.setFormat(CH32RVI2SFormat::Philips);
     const bool ok = i2s.begin(I2S_MODE_STD, (uint32_t)rate, (i2s_data_bit_width_t)bits, I2S_SLOT_MODE_STEREO);
@@ -608,10 +608,10 @@ void loop()
             CONSOLE.println(BENCH_BUILD_ID);
         } else if (strncmp(line, "pins ", 5) == 0) {
             p += 5;
-            const long sck = strtol(p, &p, 10);
-            const long miso = strtol(p, &p, 10);
-            const long mosi = strtol(p, &p, 10);
-            cs = (int)strtol(p, &p, 10);
+            const long sck = bench_long(p, &p, 10);
+            const long miso = bench_long(p, &p, 10);
+            const long mosi = bench_long(p, &p, 10);
+            cs = (int)bench_long(p, &p, 10);
             pinMode(cs, OUTPUT);
             digitalWrite(cs, HIGH);
             softPins[0] = (int)sck;
@@ -621,7 +621,7 @@ void loop()
             CONSOLE.println(soft.begin((int)sck, (int)miso, (int)mosi) ? 1 : 0);
         } else if (strncmp(line, "shift ", 6) == 0) {
             p += 6;
-            const BitOrder order = strtol(p, &p, 10) ? LSBFIRST : MSBFIRST;
+            const BitOrder order = bench_long(p, &p, 10) ? LSBFIRST : MSBFIRST;
             while (*p == ' ') {
                 p++;
             }
@@ -631,7 +631,7 @@ void loop()
                 *count++ = '\0';                  /* unhex() would read on into the count */
             }
             const size_t n = unhex(p, out, sizeof out);
-            size_t k = count ? strtoul(count, nullptr, 10) : 0;
+            size_t k = count ? bench_ulong(count, nullptr, 10) : 0;
             k = k > sizeof in ? sizeof in : k;
             if (softPins[0] < 0) {
                 CONSOLE.println("SHIFT NONE");
@@ -680,7 +680,7 @@ void loop()
         } else if (strncmp(line, "blk ", 4) == 0) {
             const char how = line[4];
             p += 6;
-            const uint32_t hz = strtoul(p, &p, 10);
+            const uint32_t hz = bench_ulong(p, &p, 10);
             while (*p == ' ') {
                 p++;
             }
@@ -700,7 +700,7 @@ void loop()
             /* not on V003: its 16 KB took the CRC, not this as well (400 B over) */
 #if defined(SPI_INTERFACES_COUNT) && !CH32RV_SPI_SOFT_N(CH32RV_SPI_ROW0_N) && !defined(CH32RV_VARIANT_CH32V003)
             p += 3;
-            const uint32_t hz = strtoul(p, &p, 10);
+            const uint32_t hz = bench_ulong(p, &p, 10);
             while (*p == ' ') {
                 p++;
             }
@@ -710,7 +710,7 @@ void loop()
             }
             uint8_t out[16], in[16];
             const size_t n = unhex(p, out, sizeof out);
-            size_t k = count ? strtoul(count, nullptr, 10) : 0;
+            size_t k = count ? bench_ulong(count, nullptr, 10) : 0;
             k = k > sizeof in ? sizeof in : k;
             bool ok = SPI.setThreeWire(true);
             SPI.beginTransaction(SPISettings(hz, MSBFIRST, SPI_MODE0));
@@ -735,7 +735,7 @@ void loop()
         } else if (strncmp(line, "crc ", 4) == 0) {
 #if defined(SPI_INTERFACES_COUNT) && !CH32RV_SPI_SOFT_N(CH32RV_SPI_ROW0_N)
             p += 4;
-            const uint8_t poly = (uint8_t)strtoul(p, &p, 16);
+            const uint8_t poly = (uint8_t)bench_ulong(p, &p, 16);
             while (*p == ' ') {
                 p++;
             }
@@ -766,7 +766,7 @@ void loop()
         } else if (strncmp(line, "hw ", 3) == 0) {
 #if defined(SPI_INTERFACES_COUNT)
             p += 3;
-            cs = (int)strtol(p, &p, 10);
+            cs = (int)bench_long(p, &p, 10);
             pinMode(cs, OUTPUT);
             digitalWrite(cs, HIGH);
             SPI.begin();
@@ -782,10 +782,10 @@ void loop()
 #endif
         } else if (strncmp(line, "slave ", 6) == 0) {
             p += 6;
-            const int scs = (int)strtol(p, &p, 10);
-            const unsigned long mode = strtoul(p, &p, 10);
-            const unsigned long lsb = strtoul(p, &p, 10);
-            const unsigned long fill = strtoul(p, &p, 16);
+            const int scs = (int)bench_long(p, &p, 10);
+            const unsigned long mode = bench_ulong(p, &p, 10);
+            const unsigned long lsb = bench_ulong(p, &p, 10);
+            const unsigned long fill = bench_ulong(p, &p, 16);
             const BitOrder order = lsb ? LSBFIRST : MSBFIRST;
             bool ok = false;
             slave_next = 0;
@@ -878,9 +878,9 @@ void loop()
             CONSOLE.println("I2SEND");
         } else if (strncmp(line, "periph ", 7) == 0) {
             p += 7;
-            const unsigned long mode = strtoul(p, &p, 10);
-            const unsigned long lsb = strtoul(p, &p, 10);
-            const unsigned long n = strtoul(p, &p, 10);
+            const unsigned long mode = bench_ulong(p, &p, 10);
+            const unsigned long lsb = bench_ulong(p, &p, 10);
+            const unsigned long n = bench_ulong(p, &p, 10);
             while (*p == ' ') {
                 p++;
             }
@@ -893,10 +893,10 @@ void loop()
             peripheral((uint8_t)mode, lsb != 0, n, p, block);
         } else if (strncmp(line, "xfer ", 5) == 0) {
             p += 5;
-            const unsigned long mode = strtoul(p, &p, 10);
-            const unsigned long lsb = strtoul(p, &p, 10);
-            const unsigned long hz = strtoul(p, &p, 10);
-            const unsigned long word = strtoul(p, &p, 16);
+            const unsigned long mode = bench_ulong(p, &p, 10);
+            const unsigned long lsb = bench_ulong(p, &p, 10);
+            const unsigned long hz = bench_ulong(p, &p, 10);
+            const unsigned long word = bench_ulong(p, &p, 16);
             while (*p == ' ') {
                 p++;
             }

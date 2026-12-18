@@ -59,4 +59,6 @@ Names and values change between versions.
   `exti_*`, `vectors_*`) are here too.
 - Each library's `src/internal/` (`CH32RVUsbDeviceInternal.h`, `CH32RVUsbDcd.h`, `NetworkCore.h`, `pd_frames.h`,
   `usbpd_hw.h` and others).
+- Helpers in a public header that only that header's inline functions use (`ch32rv_usbpd_profile()`,
+  `ch32rv_usb_host_connected_primary`, `ch32rv_usb_host_disconnected_primary`).
 - The versions of the bundled third-party code (lwIP, Mbed TLS, the copy of ArduinoCore-API).

@@ -31,7 +31,7 @@ Listing and requesting a charger's profiles is
 button [CycleVoltages](examples/CycleVoltages/README.md), and the frame of a
 source's supply control [PowerSource](examples/PowerSource/README.md).
 
-`USBPDSource` is the one object of type `arduino::CH32RVUsbPdSource`, which the library provides (do not make another).
+`USBPDSource` is the one object of type `arduino::CH32RVUsbPdSource`, which the library provides (do not make another); `CH32RVUsbPd.h` includes its header, `<CH32RVUsbPdSource.h>`.
 
 ## What is implemented
 

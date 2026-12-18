@@ -1,6 +1,6 @@
 /* What the host stack (CH32RVUsbHostCore.cpp) asks of a host controller
  * driver, the host-side twin of CH32RVUsbDevice's CH32RVUsbDcd.h. One table
- * per controller; CH32RVUsbHostPort.h picks the series' (only the one a sketch's
+ * per controller; internal/CH32RVUsbHostPort.h picks the series' (only the one a sketch's
  * port names is linked). Not for sketches.
  *
  * A driver keeps any number of endpoints open, each with at most one transfer

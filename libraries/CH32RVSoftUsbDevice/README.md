@@ -177,6 +177,23 @@ All of them: `protocol()` (1 report, 0 boot, which a BIOS chooses), `ready()` (t
   linked when named); US by default.
 - `ledState()` is the LEDs (Num, Caps, Scroll, Compose, Kana) the host last sent.
 
+## Writing your own function
+
+The HID classes and `SerialSoftUSB` are built on parts a sketch or library can use too (`<CH32RVSoftUsbDevice.h>`), as
+CH32RVUsbDevice's own-class parts:
+
+- `CH32RVSoftUsbDeviceFunction`: the base of every function (one interface). A derived class passes its type to the
+  protected constructor; declaring the object adds it to `SoftUsbDevice` before `begin()`. `interfaceNumber()` is the
+  order it was declared in, `endpoint()` its interrupt IN endpoint (`interfaceNumber() + 1`).
+- `CH32RVSoftUsbFunctionType`: the class's table in flash: its descriptors (`descriptor`, `descriptorLength`,
+  `endpointOffset`), a HID report descriptor or nullptr, and the hooks `setup`, `outData`, `packReply` and `reset`,
+  called from the software interrupt. `setup` answers through `SoftUsbDevice.reply()`, `replyStream()` or `statusIn()`,
+  or returns false to STALL.
+- `CH32RVSoftUsbPacket`: one interrupt IN packet as the bus sends it, which `SoftUsbDevice.sendInterruptIn(ep, packet,
+  data, len)` fills and the caller keeps until `interruptInBusy(ep)` is false.
+- `CH32RVSoftUsbDeviceHidClass` (`<CH32RVSoftUsbDeviceHid.h>`): the base of the HID classes above, with `protocol()`,
+  `ready()` and `begin()`.
+
 ## Size
 
 UIAPDUINO_V003_V14 (V003, Clang, -Oz LTO), the least sketch that reads one pin. RAM is the globals, the 816 B of USB

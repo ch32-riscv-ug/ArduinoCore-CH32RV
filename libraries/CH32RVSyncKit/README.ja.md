@@ -26,6 +26,7 @@ void loop() {
   - `IsrSafe`（既定）: 各操作の数命令の間だけこのコアの割り込みを止めます。ISR と `loop()` の両方から使えます。CH32V003 には原子命令が無いので、これが唯一の方法です。
   - `LoopOnly`: 割り込みを止めません。`loop()` と、そこから呼ぶ関数だけで使うとき。小さく速くなります。ISR から触ると壊れます。
 - **使わなければ 0 バイト。** すべてヘッダーだけのテンプレートで、宣言しない部品はリンクされません。heap も使いません。
+- **ヘッダーは 1 つ。** `<CH32RVSyncKit.h>` が部品のヘッダー（`CH32RVSyncKitCommon.h`、`CH32RVSyncKitNotify.h`、`CH32RVSyncKitPool.h`、`CH32RVSyncKitQueue.h`、`CH32RVSyncKitRing.h`、`CH32RVSyncKitTime.h`）を読み込みます。どれか 1 つだけを読み込んでも使えます。
 - **1 つのコアの中だけ。** CH32H41x のもう 1 つのコアは、こちらが割り込みを止めても動き続けます。コア間のやり取りには使いません。
 
 ## 部品
