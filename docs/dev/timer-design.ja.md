@@ -1,5 +1,7 @@
 # Timer resource の契約
 
+[English](timer-design.md)
+
 ## 対象
 
 `analogWrite()`、`tone()`、`Servo`、利用者向けのタイマー API（`timerBegin()` など、`CH32RVHwTimer.h`）と同梱 library
@@ -36,8 +38,8 @@ takeover された owner には `quiesce` callback が呼ばれ、古い lease �
 library は register を操作する前に有効な lease を保持し、終了時に `ch32rv_timer_release()` します。
 
 manager は owner（`CH32RVTimerOwner`）を写さず、ポインタで持ちます。owner のオブジェクトは lease の間ずっと有効でなければならず、
-static なオブジェクトか library のインスタンスのメンバーに置きます（関数の中の変数は不可）。写しをやめたことで、V003 の 2 つの
-timer の状態は 216 B から 112 B になりました。
+static なオブジェクトか library のインスタンスのメンバーに置きます（関数の中の変数は不可）。写さないので、V003 の 2 つの
+timer の状態は 112 B です。
 
 ## 大きさ
 
@@ -50,7 +52,7 @@ RAM 632 B（空のスケッチは 728 B / 520 B）です。capture/compare の�
 振り分けます（`__builtin_constant_p` と variant の `CH32RV_PWM_PIN_TO_*`）。
 
 - 既定の PWM のある定数の端子は `ch32rv_pwm_default()`（wiring_pwm.c）。端子の表も経路の切り替えも入らない。V003 の Fade は
-  2552 B / 220 B（以前 2560 B / 220 B）
+  2552 B / 220 B
 - remap 先・CHxN の端子と、実行時に決まる端子は `analogWrite()`（wiring_pwm_any.c）。表、経路の選択、追い出した端子の停止が入る。
   wiring_pwm.c の弱い関数（`ch32rv_pwm_make_room`、`ch32rv_pwm_slot_of`、`ch32rv_timer_route_set`）をこちらとch32rv_timer_pad.c
   が置き換える

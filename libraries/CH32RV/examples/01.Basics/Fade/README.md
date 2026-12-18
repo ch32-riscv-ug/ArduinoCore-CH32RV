@@ -18,7 +18,7 @@ The LED brightens and dims repeatedly. If it only switches between two states, c
 
 ## Adapting the example
 
-Check PWM routing when changing pins. For interaction with tone or Servo, see [timer sharing](../../../../../docs/dev/timer-design.ja.md) (Japanese).
+Check PWM routing when changing pins. For interaction with tone or Servo, see [timer sharing](../../../../../docs/dev/timer-design.md).
 
 ## Related documentation
 

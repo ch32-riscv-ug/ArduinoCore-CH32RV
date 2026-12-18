@@ -18,7 +18,7 @@ arduino-cli compile --fqbn ch32-riscv-ug:ch32rv:CH32X035:part=CH32X035F8U6 \
   libraries/CH32RVUsbDevice/examples/SerialUSBEcho
 ```
 
-For development checks, confirm CLI resolves this working tree. See [example build rules](../../../docs/dev/examples-build-rules.ja.md) (Japanese) for `sketch.yaml` and memory conditions.
+For development checks, confirm CLI resolves this working tree. See [example build rules](../../../docs/dev/examples-build-rules.md) for `sketch.yaml` and memory conditions.
 
 ## Keep UART diagnostics separate from USB communication
 

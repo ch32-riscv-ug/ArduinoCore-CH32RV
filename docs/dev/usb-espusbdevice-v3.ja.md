@@ -1,5 +1,7 @@
 # EspUsbDevice v3 との API の合わせ方
 
+[English](usb-espusbdevice-v3.md)
+
 CH32RVUsbDevice の利用者 API は、ESP32 の USB デバイスのライブラリ EspUsbDevice v3（TinyUSB を使わない版）に合わせています。
 より正しい方に合わせるのが方針で、このコアの方が正しいところは ESP 側に直してもらいました（3 章）。機能の限界から来るこのコア
 独自の制約は残します（2 章）。イベントの受け手を足す `add*Listener()` は、ESP でなくこのコアの CH32RVUsbHost に合わせています。
@@ -46,7 +48,7 @@ CH32RVUsbDevice の利用者 API は、ESP32 の USB デバイスのライブラ
 
 | 項目 | 振る舞い |
 |---|---|
-| CDC の `write()` と `flush()` | Arduino の Serial と同じく、`write()` は空くまで、`flush()` は送り終えるまで待つ。上限は `setTxTimeoutMs()`（既定 1000 ms、0 は待たない）と `txTimeoutMs()`。借用送信の間は `writeAvailable()` / `availableForWrite()` が 0 で、`write()` も受けない（CDC と Vendor）。DTR が無い間に捨てるのは 2 章の違い |
+| CDC の `write()` と `flush()` | Arduino の Serial と同じく、`write()` は空くまで、`flush()` は送り終えるまで待つ。上限は `setTxTimeoutMs()`（既定 250 ms、0 は待たない）と `txTimeoutMs()`。借用送信の間は `writeAvailable()` / `availableForWrite()` が 0 で、`write()` も受けない（CDC と Vendor）。DTR が無い間に捨てるのは 2 章の違い |
 | Audio の再生のリングがあふれたとき | `playbackOverflowPolicy` の既定 `CH32RVUsbAudioOverflowPolicy::DropOldest` で古い方を捨てる（生の再生に自然）。`DropNewest` で前を残す。捨てる単位はサンプルフレームで、パケット末尾の半端なフレームは捨てる。あふれたパケットごとに `overrunCount` を 1、捨てた・押し出したバイトを `overrunBytes` に数える |
 | Video の `submitFrame()` の戻り値 | 借用転送と同じ Submission の型 |
 | DFU の `onDetach()` | DFU_DETACH の SETUP の時に呼び、false なら要求を STALL で断る（状態も変えず、再起動もしない）。true なら status の後に移る。受け付けたあとは、`end()`、バスのリセット、SET_CONFIGURATION 0 のどれでも取り消さない。期限（wValue、wDetachTimeOut）では移り方を変えない。登録は稼働中でもよい。ESP の `setDetachHandler()`（移り方をアプリが持つ）は ESP 独自なので置かない。ESP は appDETACH の状態を残すので、違いは GETSTATE の値だけ |

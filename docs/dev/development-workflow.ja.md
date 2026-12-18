@@ -1,5 +1,7 @@
 # 開発ワークフロー
 
+[English](development-workflow.md)
+
 テストの保証対象・設備・環境分離は [テスト計画](../../tests/TEST_PLAN.ja.md)、
 実装とテスト定義の範囲は [カバレッジ](test-coverage.ja.md)を正本にします。
 

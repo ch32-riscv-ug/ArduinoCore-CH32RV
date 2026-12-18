@@ -1,5 +1,7 @@
 # Board、series、part、sketch の責務
 
+[English](board-layer-rules.md)
+
 ## Series
 
 Generic board は silicon series を表します。次は series / variant の責務です。

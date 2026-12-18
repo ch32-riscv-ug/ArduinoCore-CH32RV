@@ -1,5 +1,7 @@
 # アーキテクチャ
 
+[English](architecture.md)
+
 ## 依存方向
 
 ```text

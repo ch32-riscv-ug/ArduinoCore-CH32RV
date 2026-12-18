@@ -1,5 +1,7 @@
 # 時間・休止・クロックの仕組み
 
+[English](time-sleep-clock.md)
+
 休止と起床、時計（RTC と BKP）、タイマーの入力、HSE、TouchKey が、機能をまたいで共有する決まりです。
 系列ごとの癖（休止の印、RTC のレジスタの違いなど）は [系列ごとの注意点](../reference/chip-caveats.ja.md)、
 フラッシュの書き込みは [フラッシュへの保存](../guide/flash-store.ja.md)、TIM の貸し借りは

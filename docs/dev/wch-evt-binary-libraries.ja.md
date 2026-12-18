@@ -1,5 +1,7 @@
 # WCH の EVT にある .a（ソースの無いライブラリ）の一覧
 
+[English](wch-evt-binary-libraries.md)
+
 WCH の EVT（~/dev_wch/<系列>/EVT/EXAM）で、機能がバイナリ（.a）だけで配られているものの一覧です。
 手元の全系列の EVT を調べました（同じ中身のファイルは 1 行にまとめています。中身が同じかは md5 で見ました）。
 

@@ -1,8 +1,8 @@
 # IP スタックの設計
 
-Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範囲、作り、測った値です。使い方は [Network の README](../../libraries/Network/README.ja.md) にあります。
+[English](network-stack.md)
 
-候補の比較(lwIP、uIP、FNET、自前の最小版の大きさ)は、コミット becf0f1 の版にあります。
+Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範囲、作り、測った値です。使い方は [Network の README](../../libraries/Network/README.ja.md) にあります。
 
 ## 範囲
 
@@ -57,7 +57,7 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 5. PC の tap での試験(`tests/unit/network`)。
 6. 系列ごとの `lwipopts.h`(V208 でネットワークの分が Flash 約 44 KB、静的な RAM 約 22 KB)。
 7. USB の NCM(デバイス): `CH32RVUsbDeviceNet` に EspUsbDevice と同じ呼び出しがあり、中身は Network ライブラリの `NetworkUsbNcm`。usb-peer-net の test_usb_peer_net_ip で、ARP・ping・UDP を V205・X315・H417。
-8. Ethernet の MAC のドライバ。H417(下の「Ethernet(H417)」)、V307、V407、V208 は実機で通る。V467、V317、V203RB はビルドまで(下の「ほかの系列」)。
+8. Ethernet の MAC のドライバ。H417(下の「Ethernet(H417)」)、V307、V407、V208、V203RB は実機で通る。V467、V317 はビルドまで(下の「ほかの系列」)。
 9. 段 3: mDNS と SNTP(lwIP の apps。PC で試験)。
    - HTTP サーバー、MQTT / HTTP のクライアントは、**自前では作らず、Arduino で広く使われている既存のライブラリを使ってもらいます**。
    - 次のライブラリが、手を入れずに `NetworkClient` / `NetworkClientSecure` / `NetworkServer` の上で動くことを、PC 上で確かめました。
@@ -96,10 +96,18 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 | V407 / V467 | 内蔵 10/100(H417 と同じ) | HSE 25 MHz → ETH の PLL(CTLR の bit 22/23)、MAC のクロックは 0x40021014 の bit 14 | なし(V407 の EVT にない) | コアの HCLK は 20 MHz。MDC は /16。100M で DMA が間に合うかは未確認 |
 | V307 | 内蔵 10BASE-T | HSE → PLL3 をちょうど 60 MHz(PREDIV2 と PLL3MUL を HSE から計算)、EXTEN の bit 2 | T/R と P/N の切り替え、5 秒でリセット、リンクが落ちたら PHY のクロックを 500 ms 止める、リンクのあと CRC エラーで極性を反転 | チップのリビジョン 0x20 の MAC の作り直しは移していない。HTTPS は、軽いスケッチなら Flash / RAM Split の 192 KB + 128 KB で通る(ECDSA 2.58 s、RSA 1.70 s)。試験の eth のスケッチは 224k_96k でも 192k_128k でも RAM が足りず、`connect()` がメモリー不足で失敗する(試験は記録して飛ばす) |
 | V317 | 内蔵 10/100(内部の RMII) | HSE → PLL3 を 100 MHz、RMII の端子(PD8、PE8〜PE15)と AFIO の RMII 選択 | P/N(0x10 の bit 12、0x16 の bit 5)、リンクを早める手順、100M のリンクの確認 | RAM は V307 と同じ |
-| V208 / V203RB | 内蔵 10BASE-T(別の MAC) | HCLK を 1/1 か 1/2 で 60 MHz(CFGR0 の ETHPRE) | T/R と P/N の切り替え、リンクが落ちたら 500 ms、CRC エラーで極性を反転 | **HCLK が 60 / 120 MHz のときだけ動く。CPU Clock で `120MHz` か `60MHz (Ethernet, no USB)` を選ぶ**(120 MHz では APB2 が 1/2)(ほかのクロックで `ETH.begin()` を呼ぶとビルドエラー。60 MHz では USB の 48 MHz が作れない)。受信は割り込みで 4 つのバッファーを回す。チェックサムの機能も、アドレスの絞り込みもない(全部受けて lwIP が捨てる)。TLS は乱数の回路がないので無い。**V208 の実機(OEP 30eda0e31451)**: eth の試験が通る(DHCP、ICMP、UDP / TCP のエコー、TCP 受信 9.3 Mbit/s・送信 8.1 Mbit/s、HTTP 200 KB 455 ms)。Clock Source は HSE(32 MHz、V208 の既定)でも HSI でも通った(10BASE-T の ±100 ppm を満たすのは水晶だけなので既定は HSE)。最初はリンクが上がらなかった: リンクの判定を BSR のどのビットが変わっても呼んでいたため、ネゴシエーションの完了(BSR の bit 5、リンクの約 230 ms 前に立つ)をリンク断と取り、PHY のクロックを 500 ms 止めてやり直し続けていた。EVT と同じく LINKIF(と、取りこぼし用にリンクのビットの変化)だけで判定するように直した。PHY のリセットでリンクを落とすと 2〜3 秒で戻る。32 MiB の受信、16 MiB の送信、TCP のエコー 2000 回、UDP のエコー 5000 個で、誤りも落ちも無し。PHY の内部ループバックも 10/10。`end()` と `begin()` の 6 回の繰り返しで毎回アドレスが戻る(リンク 0.7〜2.6 秒、その約 120 ms 後にアドレス)。そのために `begin()` で PHY をリセットする(`end()` で PHY のクロックを止めてもレジスタが古いリンクを持ったまま)。また `netifStop()` がリンクの状態を残していて、`begin()` し直すとリンクが無くても `linkUp()` が true だった(全系列。`tests/unit/network` の relink で確かめる)。CPU Clock 96 / 144 MHz で `ETH.begin()` を呼ぶとビルドエラー（以前は黙って false になり、LTO がスタックをまるごと捨てていた）。USB はベンチの暫定配線では PC につながっていない。**V203RB の実機(WCH-Link 一体型のボード BC5F4B9807F7、CPU Clock 120 MHz)**: eth の試験が通る(10M 全二重、TCP 受信 9.49 Mbit/s・送信 9.12 Mbit/s、HTTP 200 KB 184 ms) |
+| V208 / V203RB | 内蔵 10BASE-T(別の MAC) | HCLK を 1/1 か 1/2 で 60 MHz(CFGR0 の ETHPRE) | T/R と P/N の切り替え、リンクが落ちたら 500 ms、CRC エラーで極性を反転 | **HCLK が 60 / 120 MHz のときだけ動く。CPU Clock で `120MHz` か `60MHz (Ethernet, no USB)` を選ぶ**(120 MHz では APB2 が 1/2)(ほかのクロックで `ETH.begin()` を呼ぶとビルドエラー。60 MHz では USB の 48 MHz が作れない)。受信は割り込みで 4 つのバッファーを回す。チェックサムの機能も、アドレスの絞り込みもない(全部受けて lwIP が捨てる)。TLS は乱数の回路がないので無い。V208 / V203RB の作りと測った値は表の下 |
 
 - HSE の周波数は `ETH.setHseFrequency()` で変えられます(V307 / V317。既定 8 MHz)。60 / 100 MHz がちょうど作れない値なら、`begin()` は false を返します。
 - 試験(`--case eth`)は、どの系列でもそのまま使えます。V208 / V203RB では HTTPS の段を飛ばし、V307 / V317 で HTTPS のヒープが足りないときは、記録して飛ばします。
+
+**V208 / V203RB:**
+
+- リンクは EVT と同じく LINKIF(と、取りこぼし用にリンクのビットの変化)だけで判定する。BSR のほかのビット(ネゴシエーションの完了の bit 5 はリンクの約 230 ms 前に立つ)をリンク断と取ると、PHY のクロックを止めてやり直し続ける。
+- `begin()` で PHY をリセットする。`end()` で PHY のクロックを止めても、レジスタが古いリンクを持ったままのため。`netifStop()` はリンクの状態も消し、`begin()` し直したときにリンクが無ければ `linkUp()` は false(全系列。`tests/unit/network` の relink で確かめる)。
+- Clock Source の既定は HSE(V208 は 32 MHz)。10BASE-T の ±100 ppm を満たすのは水晶だけのため。HSI でも試験は通る。
+- V208: eth の試験が通る(DHCP、ICMP、UDP / TCP のエコー、TCP 受信 9.3 Mbit/s・送信 8.1 Mbit/s、HTTP 200 KB 455 ms)。PHY のリセットでリンクを落とすと 2〜3 秒で戻る。32 MiB の受信、16 MiB の送信、TCP のエコー 2000 回、UDP のエコー 5000 個で、誤りも落ちも無し。PHY の内部ループバックも 10/10。`end()` と `begin()` の 6 回の繰り返しで毎回アドレスが戻る(リンク 0.7〜2.6 秒、その約 120 ms 後にアドレス)。
+- V203RB(CPU Clock 120 MHz): eth の試験が通る(10M 全二重、TCP 受信 9.49 Mbit/s・送信 9.12 Mbit/s、HTTP 200 KB 184 ms)。
 
 ### 測った値(評価ボード、100M 全二重、LAN の PC と)
 
@@ -124,7 +132,7 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 
 ## TLS(段 5): mbedTLS と BearSSL の比較
 
-TLS は入れると決めました。下の比較をもとに、**Mbed TLS 4.1 を使うと決めました**。保守と TLS 1.3 に進めることを、大きさと速さより重く見ました。実装は `libraries/NetworkClientSecure`(ESP32 と同じ API)です。候補は、ライセンスで使える mbedTLS(Apache-2.0)と BearSSL(MIT)です。
+**Mbed TLS 4.1 を使います。** 下の比較で、保守と TLS 1.3 に進めることを、大きさと速さより重く見ました。実装は `libraries/NetworkClientSecure`(ESP32 と同じ API)です。候補は、ライセンスで使える mbedTLS(Apache-2.0)と BearSSL(MIT)です。
 
 **比べた構成:** TLS 1.2 のクライアント。両方で同じ機能にそろえました。
 - 鍵交換と証明書: ECDHE、ECDSA と RSA の証明書。
@@ -150,7 +158,7 @@ TLS は入れると決めました。下の比較をもとに、**Mbed TLS 4.1 �
 - スタックの最大の深さは、どれも 9〜10.5 KB でした(PC での値)。
 - TLS 1.3 を足すと、mbedTLS 3.6.7 は 126 KB になりました。BearSSL は TLS 1.3 に対応していません。
 - 採用した 4.1.1 では、1.3 を足した分は Flash 約 15 KB でした。ライブラリには 1.3 を入れています(既定は 1.2 と 1.3 の両方を名乗り、サーバーが選ぶ。`setTlsVersions()` で絞れる)。
-  - 測る中で、RSA の証明書のサーバーと 1.3 でつながらない問題が見つかりました。原因は `MBEDTLS_X509_RSASSA_PSS_SUPPORT` の抜けで、これが無いとクライアントが RSA-PSS の署名に対応していると名乗りません。足して直しました(RSA-PSS で署名された証明書も、これで受け入れられます)。
+  - `MBEDTLS_X509_RSASSA_PSS_SUPPORT` を入れています。無いとクライアントが RSA-PSS の署名に対応していると名乗らず、RSA の証明書のサーバーと 1.3 でつながりません(RSA-PSS で署名された証明書も、これで受け入れられます)。
 - mbedTLS 4.1 で使える P-256 の高速な実装(p256-m)は、P-256 以外の曲線をすべて無効にする必要があります。P-384 と X25519 が要るので、使えません。
 
 ### つながるか(PC 上で openssl 3.5 のサーバー、4 種類の証明書)
@@ -186,7 +194,7 @@ TLS は入れると決めました。下の比較をもとに、**Mbed TLS 4.1 �
 ### 保守
 
 - **mbedTLS:** Arm / TrustedFirmware のプロジェクトで、長期サポートの版があります。
-  - 3.6 のサポートは 2027 年 3 月まで、4.1 は 2029 年 3 月までです。採るなら 4.1 です。
+  - 3.6 のサポートは 2027 年 3 月まで、4.1 は 2029 年 3 月までです。採ったのは 4.1 です。
   - セキュリティの修正は、年に数回のリリースで出ています。
   - TLS 1.3 に対応しています。
 - **BearSSL:**

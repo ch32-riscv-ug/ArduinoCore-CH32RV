@@ -28,7 +28,7 @@ common GND (MISO is not used). The constants at the top of the sketch change the
 
 Pick the board and the exact Part Number and check the sketch's pins against the schematic. The log is the hardware
 `Serial` at 115200 baud, 8N1. The generated `sketch.yaml` has the build profiles; a successful build is not a check
-of the wiring or of the hardware. See also the [build rules](../../../../docs/dev/examples-build-rules.ja.md) (Japanese) and the
+of the wiring or of the hardware. See also the [build rules](../../../../docs/dev/examples-build-rules.md) and the
 [upload routes](../../../../docs/guide/upload-routes.md).
 
 ## Related

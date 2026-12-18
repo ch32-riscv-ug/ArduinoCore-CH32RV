@@ -78,7 +78,7 @@ Linux permissions, debug pins released).
 - The core is bare metal and does not bundle an RTOS.
 - Upload and monitor operations use the bundled `ch32rv` tool.
 
-The [ADRs](docs/adr/README.ja.md) (Japanese) record the rationale that is still needed to maintain these decisions.
+The [ADRs](docs/adr/README.md) record the rationale that is still needed to maintain these decisions.
 
 ## Build menus
 
@@ -151,7 +151,7 @@ Board Manager archives use an allowlist. `PLATFORM_ENTRIES` in
 - [Making a sketch small](docs/guide/small-sketch.md): menu settings, output paths and coding, with measured sizes
 - [Memory and sizes](docs/guide/memory.md) (what the chip has, what the build links, the heap and the stack)
 - [Flash-size analysis](docs/guide/flash-size.md)
-- [Architecture decisions](docs/adr/README.ja.md) (Japanese)
+- [Architecture decisions](docs/adr/README.md)
 
 ## License
 

@@ -1,5 +1,7 @@
 # Device data の利用
 
+[English](device-data.md)
+
 ## 正本と固定
 
 デバイス、型番、package、memory、pin、route、割り込み等の正本は

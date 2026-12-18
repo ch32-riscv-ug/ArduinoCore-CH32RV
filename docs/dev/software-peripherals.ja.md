@@ -1,5 +1,7 @@
 # ソフトウェア実装ペリフェラル
 
+[English](software-peripherals.md)
+
 ## 採用基準
 
 hardware peripheral の代わりを GPIO で実装する library は、次を満たす場合だけ同梱します。

@@ -62,24 +62,24 @@ Read these from the top when working on the core.
 
 | Document | What it is the reference for |
 |---|---|
-| [Project scope](dev/project-scope.ja.md) (Japanese) | What is and is not in scope |
-| [Architecture](dev/architecture.ja.md) (Japanese) | Component boundaries and the direction of dependencies |
-| [Responsibilities of board, series, part and sketch](dev/board-layer-rules.ja.md) (Japanese) | What each of series, part, product board and sketch may define |
-| [Using device data](dev/device-data.ja.md) (Japanese) | Pinning `ch32-device-data` and updating the generated files |
-| [Toolchain](dev/toolchain.ja.md) (Japanese) | Pinning the compiler and the C/C++ runtime |
-| [Bringing in third-party source](dev/vendor-policy.ja.md) (Japanese) | Bringing in, locking and licensing third-party source |
-| [Libraries in WCH's EVT shipped only as .a files](dev/wch-evt-binary-libraries.ja.md) (Japanese) | Features the EVT ships only as .a files, and what their licences say |
+| [Project scope](dev/project-scope.md) | What is and is not in scope |
+| [Architecture](dev/architecture.md) | Component boundaries and the direction of dependencies |
+| [Responsibilities of board, series, part and sketch](dev/board-layer-rules.md) | What each of series, part, product board and sketch may define |
+| [Using device data](dev/device-data.md) | Pinning `ch32-device-data` and updating the generated files |
+| [Toolchain](dev/toolchain.md) | Pinning the compiler and the C/C++ runtime |
+| [Bringing in third-party source](dev/vendor-policy.md) | Bringing in, locking and licensing third-party source |
+| [Libraries in WCH's EVT shipped only as .a files](dev/wch-evt-binary-libraries.md) | Features the EVT ships only as .a files, and what their licences say |
 
 **Contracts of the core's parts**
 
 | Document | What it is the reference for |
 |---|---|
-| [Timer resource contract](dev/timer-design.ja.md) (Japanese) | Ownership of SysTick and the TIMs, and the rules for conflicts |
-| [Software peripherals](dev/software-peripherals.ja.md) (Japanese) | Criteria for bundling SoftSPI, SoftWire and the like |
-| [Time, sleep and clocks](dev/time-sleep-clock.ja.md) (Japanese) | The rules for the time ladder, HSE, the time source, sleep and the WDT, RTC and BKP, timer input and TouchKey |
-| [IP stack design](dev/network-stack.ja.md) (Japanese) | Network and NetworkClientSecure: scope, structure, measured values |
-| [File system](dev/filesystem.ja.md) (Japanese) | What the FS library needs, and why it uses FatFs |
-| [Aligning the API with EspUsbDevice v3](dev/usb-espusbdevice-v3.ja.md) (Japanese) | Where CH32RVUsbDevice's API differs from EspUsbDevice's, and why |
+| [Timer resource contract](dev/timer-design.md) | Ownership of SysTick and the TIMs, and the rules for conflicts |
+| [Software peripherals](dev/software-peripherals.md) | Criteria for bundling SoftSPI, SoftWire and the like |
+| [Time, sleep and clocks](dev/time-sleep-clock.md) | The rules for the time ladder, HSE, the time source, sleep and the WDT, RTC and BKP, timer input and TouchKey |
+| [IP stack design](dev/network-stack.md) | Network and NetworkClientSecure: scope, structure, measured values |
+| [File system](dev/filesystem.md) | What the FS library needs, and why it uses FatFs |
+| [Aligning the API with EspUsbDevice v3](dev/usb-espusbdevice-v3.md) | Where CH32RVUsbDevice's API differs from EspUsbDevice's, and why |
 
 **CH32H417**
 
@@ -95,20 +95,20 @@ Read these from the top when working on the core.
 
 | Document | What it is the reference for |
 |---|---|
-| [Size compared with ch32fun](dev/size-vs-ch32fun.ja.md) (Japanese) | The yardstick for ADR-0016's "light enough that nobody leaves for ch32fun" |
-| [How code flash behaves (measured)](dev/flash-raw.ja.md) (Japanese) | Erase and write times per series, and how the flash behaves |
-| [Candidates for parallel input](dev/parallel-capture.ja.md) (Japanese) | Ways to sample many GPIOs at fixed intervals (the basis of CH32RVLogicCapture and CH32RVUhsif) |
+| [Size compared with ch32fun](dev/size-vs-ch32fun.md) | The yardstick for ADR-0016's "light enough that nobody leaves for ch32fun" |
+| [How code flash behaves (measured)](dev/flash-raw.md) | Erase and write times per series, and how the flash behaves |
+| [Candidates for parallel input](dev/parallel-capture.md) | Ways to sample many GPIOs at fixed intervals (the basis of CH32RVLogicCapture and CH32RVUhsif) |
 
 **Procedures and rules**
 
 | Document | What it is the reference for |
 |---|---|
-| [Development workflow](dev/development-workflow.ja.md) (Japanese) | Checks that need no hardware, and the flow of a change |
+| [Development workflow](dev/development-workflow.md) | Checks that need no hardware, and the flow of a change |
 | [Development workflow with OEP](dev/oep-workflow.ja.md) (Japanese) | Division of work between the IDE port, discovery, the probe, the monitor and pytest |
-| [Build rules for examples](dev/examples-build-rules.ja.md) (Japanese) | Generating the bundled examples' profiles |
-| [Link rules for documents](dev/link-rules.ja.md) (Japanese) | How to write links in documents, and the checks |
+| [Build rules for examples](dev/examples-build-rules.md) | Generating the bundled examples' profiles |
+| [Link rules for documents](dev/link-rules.md) | How to write links in documents, and the checks |
 | [Test plan](../tests/TEST_PLAN.md) | What the tests guarantee, equipment, environment separation, division of responsibility |
-| [Implementation and test coverage](dev/test-coverage.ja.md) (Japanese) | Implementation scope, and what existing tests guarantee and miss |
+| [Implementation and test coverage](dev/test-coverage.md) | Implementation scope, and what existing tests guarantee and miss |
 | [Records kept in the probe's memo field](../tests/RECORDS.ja.md) (Japanese) | Rules for the per-port records kept in the OEP probe's memo field |
 
 The generators and the distribution tools are described in [`tools/generate/README.ja.md`](../tools/generate/README.ja.md)

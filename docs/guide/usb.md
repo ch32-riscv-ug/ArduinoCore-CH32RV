@@ -13,7 +13,7 @@ used ([ADR-0012](../adr/0012-usb-stack.md)).
 
 The host is [CH32RVUsbHost](../../libraries/CH32RVUsbHost/README.md) (`#include <CH32RVUsbHost.h>`) (see [Host](#host-ch32rvusbhost)).
 How the API was aligned with ESP32's EspUsbDevice v3 is in
-[Aligning the API with EspUsbDevice v3](../dev/usb-espusbdevice-v3.ja.md) (Japanese).
+[Aligning the API with EspUsbDevice v3](../dev/usb-espusbdevice-v3.md).
 
 ## Start from the examples
 

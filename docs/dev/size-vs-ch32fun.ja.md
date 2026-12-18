@@ -1,5 +1,7 @@
 # ch32fun との大きさの比較
 
+[English](size-vs-ch32fun.md)
+
 「ch32fun へ逃げられない軽さ」（[ADR-0016](../adr/0016-execution-model.ja.md) の理由）の物差しです。
 互換は目標にしません。Arduino から入った人が「重いから ch32fun にしよう」と思わない差に保てているかを見ます。
 

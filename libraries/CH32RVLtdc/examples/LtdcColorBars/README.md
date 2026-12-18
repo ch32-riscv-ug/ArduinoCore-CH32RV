@@ -31,4 +31,4 @@ It prints `LTDC at 10000000 Hz pixel clock` and the panel shows eight vertical b
 
 ## Before you run it
 
-The output is on the hardware `Serial` at 115200 baud, 8N1. The generated `sketch.yaml` has the build profiles. See also the [build rules](../../../../docs/dev/examples-build-rules.ja.md) (Japanese) and the [upload routes](../../../../docs/guide/upload-routes.md).
+The output is on the hardware `Serial` at 115200 baud, 8N1. The generated `sketch.yaml` has the build profiles. See also the [build rules](../../../../docs/dev/examples-build-rules.md) and the [upload routes](../../../../docs/guide/upload-routes.md).

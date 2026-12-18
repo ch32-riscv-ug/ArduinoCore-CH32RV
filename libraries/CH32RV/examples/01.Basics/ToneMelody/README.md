@@ -18,7 +18,7 @@ The scale plays once at startup. Reset to repeat. An active buzzer does not foll
 
 ## Adapting the example
 
-The `delay()` calls schedule the next note. Replace them with time-based state when handling other inputs. Check [timer sharing](../../../../../docs/dev/timer-design.ja.md) (Japanese) when combining PWM or other timer users.
+The `delay()` calls schedule the next note. Replace them with time-based state when handling other inputs. Check [timer sharing](../../../../../docs/dev/timer-design.md) when combining PWM or other timer users.
 
 ## Related documentation
 

@@ -8,7 +8,7 @@ Tools menu settings, output routes and coding style. For the steps to find what 
 
 The numbers are flash / RAM bytes measured with ch32rv-toolchain 23.1.6-1 (the sum of `.text`, `.data` and so on from
 `llvm-size -A`, excluding the interrupt vector that every sketch has (`.vector`, 156 B on V003);
-[the comparison with ch32fun](../dev/size-vs-ch32fun.ja.md) (Japanese) includes it). They vary with the series and with what other
+[the comparison with ch32fun](../dev/size-vs-ch32fun.md) includes it). They vary with the series and with what other
 code is combined, so use them as rough figures.
 
 ## Size when you do nothing

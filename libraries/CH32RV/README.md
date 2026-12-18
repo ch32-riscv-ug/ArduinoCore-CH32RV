@@ -165,7 +165,7 @@ CH32RV.getTimeDomain();                       // moves on whenever unmeasured ti
 - **`deepSleep()`** enters real standby (RAM lost, wakes through a reset) on the RTC families but H41x and X305/X315 (which have no standby) when only the timer or the alarm wakes it and the watchdog is off; `getWakeupCause()` then says `CH32RVWakeupCause::Alarm` when the alarm came first (the backup domain carries that), and the alarm's callback does not run (RAM was lost). Otherwise it sleeps like `lightSleep()` and then restarts. `getWakeupCause()` reads the cause across the restart.
 - **Size.** 0 B unless used. On V003, timer sleep adds about 1.4 KB, and pin wakeups about 0.65 KB more.
 
-The design is in [time, sleep and clocks](../../docs/dev/time-sleep-clock.ja.md) (Japanese).
+The design is in [time, sleep and clocks](../../docs/dev/time-sleep-clock.md).
 
 ### The CPU alone (`idle()`)
 

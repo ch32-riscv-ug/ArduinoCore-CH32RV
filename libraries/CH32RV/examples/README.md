@@ -151,4 +151,4 @@ Each board's folder holds its examples.
 
 Verify examples separately before combining them. Examples that wait in `delay()` and extensive demonstration logging are not intended as the final structure for many concurrent features. Continue with the [sketch composition guide](../../../docs/guide/sketch-guide.md) for time management, ISR data transfer and callback handling.
 
-See the [example guide](../../../docs/guide/examples.md) for all libraries and [build rules](../../../docs/dev/examples-build-rules.ja.md) (Japanese) for profiles.
+See the [example guide](../../../docs/guide/examples.md) for all libraries and [build rules](../../../docs/dev/examples-build-rules.md) for profiles.

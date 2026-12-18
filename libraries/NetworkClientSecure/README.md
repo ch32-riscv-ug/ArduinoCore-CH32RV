@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-TLS over the Network library's `NetworkClient`, with the API of ESP32's Arduino core 3.x `NetworkClientSecure`. It runs Mbed TLS 4.1 (LTS to March 2029); why is in [the IP stack design](../../docs/dev/network-stack.ja.md) (Japanese).
+TLS over the Network library's `NetworkClient`, with the API of ESP32's Arduino core 3.x `NetworkClientSecure`. It runs Mbed TLS 4.1 (LTS to March 2029); why is in [the IP stack design](../../docs/dev/network-stack.md).
 
 ## Targets and status
 

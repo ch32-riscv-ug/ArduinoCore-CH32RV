@@ -6,7 +6,7 @@
 
 ## Decision
 
-USB device (`CH32RVUsbDevice`) and USB host (`CH32RVUsbHost`) both run on this core's own stack. Neither WCH EVT's USB API nor TinyUSB is used. PD is `CH32RVUsbPd` ([Using USB (device, host, PD)](../guide/usb.md)). The API follows EspUsbDevice / EspUsbHost, with matching library and class names ([Aligning the API with EspUsbDevice v3](../dev/usb-espusbdevice-v3.ja.md) (Japanese)).
+USB device (`CH32RVUsbDevice`) and USB host (`CH32RVUsbHost`) both run on this core's own stack. Neither WCH EVT's USB API nor TinyUSB is used. PD is `CH32RVUsbPd` ([Using USB (device, host, PD)](../guide/usb.md)). The API follows EspUsbDevice / EspUsbHost, with matching library and class names ([Aligning the API with EspUsbDevice v3](../dev/usb-espusbdevice-v3.md)).
 
 - **Contexts**: an interrupt only takes in SETUP and records finished transfers. Requests, descriptors and class handling run in the normal context (a system service, [ADR-0016](0016-execution-model.md)), after `loop()` and inside `delay()`. The sketch's callbacks are called from `deliverEvents()`.
 - **Controllers**: abstracted by a driver table, one added per series (`CH32RVUsbDcd.h` for device, `CH32RVUsbHcd.h` for host).

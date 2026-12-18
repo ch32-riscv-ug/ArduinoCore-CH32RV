@@ -20,4 +20,4 @@ The LED blinks fast (every 0.1 s) for 5 seconds, then stays off for 5 seconds, a
 
 ## Before running
 
-The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../docs/dev/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../docs/guide/upload-routes.md).
+The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../docs/dev/examples-build-rules.md) and [upload routes](../../../../docs/guide/upload-routes.md).

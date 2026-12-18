@@ -24,4 +24,4 @@ The load and save part called from `setup()` alone adds about 670 B on V003 and 
 
 Select your board and exact Part Number. UART logging uses hardware `Serial` at 115200 baud, 8N1: connect adapter RX to board TX, adapter TX to board RX, and common GND.
 
-Uploading again keeps what was saved (Tools > Erase All Flash Before Sketch Upload on its default, Disabled); Enabled erases it. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../../docs/dev/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../../docs/guide/upload-routes.md).
+Uploading again keeps what was saved (Tools > Erase All Flash Before Sketch Upload on its default, Disabled); Enabled erases it. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../../docs/dev/examples-build-rules.md) and [upload routes](../../../../../docs/guide/upload-routes.md).

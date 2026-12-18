@@ -1,5 +1,7 @@
 # 第三者ソースの取込方針
 
+[English](vendor-policy.md)
+
 ## 原則
 
 - 通常ビルド中に第三者 source を download しない

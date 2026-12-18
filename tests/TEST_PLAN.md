@@ -7,7 +7,7 @@ The bench's reference environment is native Linux. A plain pytest runs the board
 The hardware contracts have an explicit entry point, run_hardware.py: from the address of the unit under test (CH32RV_PROBE or --probe) and the probe's records it picks the tests that can run, and runs them.
 Explicit runs for the first bring-up live in [a separate diagnostics entry](../tools/diagnostics/core-bringup/README.ja.md) (Japanese),
 and a plain pytest never touches hardware.
-[Coverage](../docs/dev/test-coverage.ja.md) (Japanese) matches implementation against test definitions;
+[Coverage](../docs/dev/test-coverage.md) matches implementation against test definitions;
 the [README](README.ja.md) (Japanese) covers working with the workspace.
 
 ## What is guaranteed

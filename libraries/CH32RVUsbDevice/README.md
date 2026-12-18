@@ -9,7 +9,7 @@ adapter (CDC-NCM), audio (UAC1/UAC2), a camera (UVC) and a DFU runtime
 interface (an upload entry), combined by declaring them. The API follows
 [EspUsbDevice](https://github.com/tanakamasayuki/EspUsbDevice); migration also
 requires checking API differences, pins, RAM, endpoints and bandwidth below. Built on its own device stack, not
-TinyUSB ([ADR-0012](../../docs/adr/0012-usb-stack.ja.md) (Japanese)). The full guide is
+TinyUSB ([ADR-0012](../../docs/adr/0012-usb-stack.md)). The full guide is
 [the USB guide](../../docs/guide/usb.md).
 
 ```cpp
@@ -66,7 +66,7 @@ CDC, and troubleshooting. Every example has English and Japanese instructions.
   has the port open - up to `setTxTimeoutMs()` (250 ms) without progress,
   then the rest is dropped (EspUsbDevice does the same, but sends without a
   host that has the port open too). How this library
-  follows EspUsbDevice v3 is in [the EspUsbDevice v3 alignment](../../docs/dev/usb-espusbdevice-v3.ja.md) (Japanese). It also takes the
+  follows EspUsbDevice v3 is in [the EspUsbDevice v3 alignment](../../docs/dev/usb-espusbdevice-v3.md). It also takes the
   1200 bps touch.
 - **The stack runs from `loop()` and `delay()`**, not an RTOS task;
   `device.task()` runs it explicitly.

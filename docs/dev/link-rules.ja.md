@@ -1,5 +1,7 @@
 # 文書のリンクの規則
 
+[English](link-rules.md)
+
 リポジトリの Markdown の文書（README、docs/、ライブラリと例の README、bootloaders/）のリンクの書き方です。
 [tools/docs/check_links.py](../../tools/docs/check_links.py) が確かめ、単体試験（tests/unit/test_doc_links.py）に入っています。
 

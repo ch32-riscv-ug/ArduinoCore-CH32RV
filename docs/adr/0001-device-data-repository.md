@@ -23,4 +23,4 @@ cycles differ.
 - The adopted commit and the manifest hash are recorded in `vendor/ch32-device-data.lock.toml`
 - Handwritten exceptions are not added; a fix others can use goes upstream and the files are regenerated
 
-Details are in [Using device data](../dev/device-data.ja.md) (Japanese).
+Details are in [Using device data](../dev/device-data.md).

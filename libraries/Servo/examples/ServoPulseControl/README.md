@@ -23,4 +23,4 @@ Open the console at 115200 baud with CR or LF line endings. At start the servo g
 
 ## Before running
 
-Log output is hardware `Serial` at 115200 baud, 8N1: connect adapter RX to board TX, adapter TX to board RX, and common GND. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../docs/dev/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../docs/guide/upload-routes.md).
+Log output is hardware `Serial` at 115200 baud, 8N1: connect adapter RX to board TX, adapter TX to board RX, and common GND. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../docs/dev/examples-build-rules.md) and [upload routes](../../../../docs/guide/upload-routes.md).

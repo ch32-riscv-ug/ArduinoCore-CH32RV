@@ -68,7 +68,7 @@ After [AnalogInputToPwm](../../libraries/CH32RV/examples/01.Basics/AnalogInputTo
 4. Open the monitor or class application and compare the steps with the expected results.
 5. Change one thing at a time. Check failure returns, disconnects and absent-input behavior too.
 
-In Arduino IDE, open File → Examples → library name. For CLI builds, replace the board selection and sketch path in the common guide's command. Profiles describe build conditions, not verified hardware operation; see [example build rules](../dev/examples-build-rules.ja.md) (Japanese).
+In Arduino IDE, open File → Examples → library name. For CLI builds, replace the board selection and sketch path in the common guide's command. Profiles describe build conditions, not verified hardware operation; see [example build rules](../dev/examples-build-rules.md).
 
 ## Before combining examples
 

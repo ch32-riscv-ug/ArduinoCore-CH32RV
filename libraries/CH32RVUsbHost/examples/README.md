@@ -26,7 +26,7 @@ arduino-cli compile --fqbn ch32-riscv-ug:ch32rv:CH32X035:part=CH32X035C8T6 \
 3. Inspect its interfaces with DeviceInfo and choose the matching class example.
 4. Check I/O, unplug and replug behavior with a matching device.
 
-Generated `sketch.yaml` profiles declare build conditions, not host-capable hardware. A series profile can compile on a part without host support. See the [build rules](../../../docs/dev/examples-build-rules.ja.md) (Japanese).
+Generated `sketch.yaml` profiles declare build conditions, not host-capable hardware. A series profile can compile on a part without host support. See the [build rules](../../../docs/dev/examples-build-rules.md).
 
 ## Task processing and selection
 
