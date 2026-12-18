@@ -93,8 +93,8 @@
 - [x] 利用者が使う `CH32RV_*` のマクロを見直した（2026-12-01）: 公開の範囲は docs/reference/public-api.ja.md の表で決まる（internal/ の
   ヘッダーにあっても表のものは公開）と書き直し、案内していた `CH32RV_INTERRUPT` と `CH32RV_EXTI_<名前>` を表に足した。レジスタの
   マクロは CH32RV の README の「逃げ道」（内部）のまま。ヘッダーとライブラリの名前の一覧はまだ。
-- [ ] 配布の名前: packager（`ch32-riscv-ug`）、tool（`ch32rv`、`ch32rv-toolchain`）、index の URL、リポジトリの名前。
-- [ ] 既定値の見直し: Optimize・Floating Point・Stack などのメニューの既定、USB の製品名の既定。
+- [x] 配布の名前: packager（`ch32-riscv-ug`）、tool（`ch32rv`、`ch32rv-toolchain`）、index の URL、リポジトリの名前。12-18 ユーザー: 今のまま。
+- [x] 既定値の見直し: Optimize・Floating Point・Stack などのメニューの既定、USB の製品名の既定。12-18 ユーザー: 今のまま。
   2026-12-02 の下調べ（変える案は無い。残すかはユーザーが決める）: Optimize は `oz`（LTO で flash 9〜24% 減、速さは同じ。X035）、
   Floating Point は `float_printf`（double より 2〜2.5 KB 小さく、%f が出る）、Stack は RAM の 1/16（512 B〜4 KB、H41x 16 KB。
   2 KB で壊れた例あり）、Stack Check は off（確保を超えてヒープの上で動いていたスケッチがリセットするようになるため）、CPU Clock は
@@ -108,7 +108,9 @@
     は SWIO の PD1 だけ、X035F8U6 の USART3 は SWD の PC18/PC19 だけ）。そこでは begin() に端子の指定が要り、無ければログに出る。
 
 ### 2. 方針の判断（ユーザー）
-- [ ] 未実装の機能（docs/reference/unimplemented.ja.md、優先 1 が 47 件）のうち、正式版に入れるものと後の版に回すものを決める。
+- [x] 未実装の機能（docs/reference/unimplemented.ja.md、優先 1 が 47 件）のうち、正式版に入れるものと後の版に回すものを決める。
+  12-18 ユーザー: 今の機材で実装できるものは全部、順に作る（優先 1 は suspend / resume の試験だけが残り、ほかは優先 2）。
+  順番と進み具合は「未実装の実装の順番」の節。
 - [x] 範囲の判断が要る項目（RTOS の port、EVT / SPL 互換、ベンダ IDE 互換、CH32F、無線 SoC、汎用ドライバの同梱、EVT のバイナリの
   ライブラリ相当）: 12-18 ユーザー、今は足さない。要望や必要が出たら個別に見直す。docs/unimplemented の印を「対象外（今は足さない）」に。
 - [x] 下書きの ADR（0015 の per-instance メニュー）: 12-18 ユーザー、確定する（docs/adr/0015-per-instance-menus.ja.md を書いた）。下書きのファイルが無い（番号だけ参照）ので、今の実装
@@ -709,10 +711,25 @@
 一覧と優先の案・試験の種類は [未実装の機能](docs/reference/unimplemented.ja.md)（184 行: 優先 1 が 47、2 が 126、範囲の判断が
 10、除外 1）。確かめる機材が無いものも先に実装し、試験と配線の案を用意して「配線待ち」にする。
 
-- [ ] 優先の案をユーザーと決める。範囲の判断が要るもの（RTOS の port など）は 12-18 に「今は足さない」と決まった（上の節）。
+- [x] 優先の案をユーザーと決める。12-18 ユーザー: 今できるものは全部、順に作る。範囲の判断が要るもの（RTOS の port など）は 12-18 に「今は足さない」と決まった（上の節）。
   RTOS（12-18 に状況を調べた）: 入れない方針のまま（ユーザーも同意）。Zephyr は V003 を含む小さい石にも対応しており、小さい石が外れるわけでは
   ない（llext を使う ArduinoCore-zephyr の形だけが入らない）。Zephyr の上で作り直さない理由は、作り直しの費用と、今の機能が同じ大きさで収まるか
   分からないこと。
+
+### 未実装の実装の順番（12-18）
+
+1 つずつ直列に。新しい公開 API は、試作して数（flash・RAM・時間）と案を出し、合意してから本体に入れる。配線や機材が要るものは実装と試験の案まで作って「配線待ち」。
+- [ ] 1. デバイスの suspend / resume・リモートウェイクアップの試験（優先 1。CH32RVUsbHost の suspend() で眠らせる CH32RV どうしの対向）
+- [ ] 2. DMA の公開 API の残り（周辺への転送、ダブルバッファ）
+- [ ] 3. I2C の DMA、SPI の受信だけ（RXONLY）、CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック）
+- [ ] 4. EXTI のイベントモード、タイマーの DMA バースト（DMACFGR）
+- [ ] 5. ADC: 自動注入・不連続、デュアルの交互、平均（M030・L103）、工場校正値（V20x・V30x）、SLTIM のトリガ（V006）、TIM の捕捉（M030）
+- [ ] 6. コアの部品: V103 の VTF、PMP、M030 のフラッシュの ECC、オプションバイトの読み書き（保護は専用チップで、事前に聞く）
+- [ ] 7. 工場 ISP への入口（H41x、BOOT_MODE の無い系列）、user flash の DFU ブートローダー
+- [ ] 8. H41x のコア: V3F が主のときの V5F の 2 つ目のコア、V3F の停止・再起動、V5F の休止・restart・WDT・フラッシュ
+- [ ] 9. USB: USBSS の U1/U2/U3、V20x の USBD と USBFS の同時、V407 の 2 デバイス、EspUsbDevice との差、ホストの UVC の制御
+- [ ] 10. GPHA の割り込み・待たない呼び出し、V407 のベクトル拡張（RVV）
+- [ ] 11. 機材待ちの実装（PD の DRP・Swap・未実装メッセージ、コンパレータ・OPA の残り、CAN の TTCAN・FD、SAI、I3C、SWPMI、FSMC、DVP、Ethernet の残りなど）
 
 ## テスト計画
 
