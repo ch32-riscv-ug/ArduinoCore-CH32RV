@@ -1,5 +1,7 @@
 # UART なしの core bring-up
 
+[English](README.md)
+
 旧テストを使わない、ネイティブ Linux の明示実行用診断です。通常の pytest/CI から実機を操作しません。
 接続は LinkE の RVSWD のみで、UART は使いません。OEP 経路はこの診断で保証しません。
 
@@ -14,7 +16,7 @@ GPIO、外部割り込み、timer peripheral、ADC、UART、USB の動作は対�
 
 ```sh
 uv run --no-project python tools/index/fetch_tools.py --tool ch32rv
-uv run --no-project python tools/index/fetch_tools.py --tool xpack-riscv-none-elf-gcc
+uv run --no-project python tools/index/fetch_tools.py --tool ch32rv-toolchain
 ```
 
 作業ツリーのコアを隔離した Arduino user/data/downloads で build します。

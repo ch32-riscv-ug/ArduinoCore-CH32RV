@@ -38,7 +38,7 @@ uv run --no-project python tools/generate/generate.py \
 ```
 
 The exact steps for fetching, checking the difference and updating the lock are in
-[`tools/generate/README.ja.md`](../../tools/generate/README.ja.md) (Japanese).
+[Generating the platform from device data](../../tools/generate/README.md).
 
 An update reviews the input revision, the lock and the generated files as one change. Missing data is not made
 permanent as a handwritten exception in this repository; facts others can use are fixed in `ch32-device-data`.

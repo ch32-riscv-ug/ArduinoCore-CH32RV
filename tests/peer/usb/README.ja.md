@@ -1,8 +1,11 @@
-# peer/usb — ESP32-S3 / RP2040 との USB 対向試験
+# peer/usb — ESP32-S3 / P4・RP2040・CH32RV との USB 対向試験
+
+[English](README.md)
 
 スケッチは規約どおり tests/sketch_support に置き、run_hardware.py がケースの作業ディレクトリへ
-`peer_s3/` か `peer_pico/` として並べます（pytest-embedded-arduino-cli の peer の置き方）。どちらを使うかは、
-ベンチの記録（records の usb.to）で決まります。`esp32-s3` なら S3、`rp2040` なら Pico です（下の「RP2040（Pico）を相手にする」）。
+`peer_s3/`・`peer_pico/`・`peer_ch32rv/` として並べます（pytest-embedded-arduino-cli の peer の置き方）。どれを使うかは、
+ベンチの記録（records の usb.to）で決まります。`esp32-s3` なら S3、`rp2040` なら Pico（下の「RP2040（Pico）を相手にする」）、
+`ch32rv` なら別の CH32RV の基板です（下の「別の CH32RV の基板を相手にする」）。
 `esp32-p4` なら P4 が S3 と同じスケッチを、sketch.yaml の p4 の設定（OTG HS の口）で動かし、DUT の USBHS と HS で
 つながります（ホストの case では DUT が `CH32RV_USB_HOST_PORT_HIGH_SPEED` で始めます）。
 
@@ -14,32 +17,29 @@ USB ホスト、EspUsbDevice は TinyUSB を S3 の OTG で動かすもの）な
 |---|---|---|---|---|
 | usb-peer | デバイス | usb_contracts | device/peer_s3（EspUsbHost） | 列挙、CDC（往復・2000 バイト・ボーレート）、キーボード、ベンダー HID、LED、MIDI、再接続、DFU_DETACH → 工場 ISP → 復帰 |
 | usb-peer-classes | デバイス | usb_classes | device/peer_s3 | ベンダーバルクと要求（FIFO の経路と、`onRxData()` + `writeDirect()` の経路、`setInterfaceProtocol()` の subclass）、MSC（INQUIRY・容量・ブロックの読み書き・FAT 上のファイルの読み書き）、CCID（ATR・APDU） |
-| usb-peer-media | デバイス | usb_media（カメラはアイソクロナス） | device/peer_s3 | スピーカー（合計値の一致）、カメラ（パターン）、マイク（連番） |
+| usb-peer-media | デバイス | usb_media（カメラはアイソクロナス） | device/peer_s3、device/peer_ch32rv（`PEER_MEDIA` のビルド） | スピーカー（合計値の一致）、カメラ（パターン）、マイク（連番） |
 | usb-peer-net | デバイス | usb_net | device/peer_s3、device/peer_ch32rv | NCM のフレームの往復 |
 | usb-peer-fs | デバイス | usb_fs（FS ライブラリ、128 ブロックの疎な RAM ディスク） | device/peer_s3 | FatFS がフォーマットして書いたボリュームを S3（ESP-IDF の FAT）が読み、S3 が書いたファイルを DUT が読む。長い名前のディレクトリとファイル、その場の書き換え。2 往復 |
 | usb-peer-host | ホスト | usb_peer_host | host_hid/peer_s3（EspUsbDevice: HID・CDC・MSC） | 列挙と文字列、CDC、キーボード・マウス・コンシューマ、LED、ベンダー HID、MSC |
 | usb-peer-host-classes | ホスト | usb_peer_host | host_classes/peer_s3（EspUsbDevice: MIDI・ベンダー・CCID） | MIDI、ベンダーバルクと要求、CCID |
-| usb-peer-input | デバイス | usb_input（NKRO キーボード・マウス・ゲームパッド・コンシューマ・システム・カスタム HID、CDC 2 ポート） | device/peer_pico、device/peer_s3 | HID の各レポートのバイト列と解放、2 ポートの識別、ポートごとの行の設定・DTR/RTS のイベント、DTR を落とした間は送らないこと |
-| usb-peer-host-input | ホスト | usb_peer_host | host_input/peer_pico のみ（HID 2 つ・CDC 2 ポート） | ゲームパッド、システムコントロール、レポート記述子、HID の生の入力、GET/SET_REPORT と Feature、SET_PROTOCOL、ロック状態とレイアウト、CDC の 2 ポートと行の設定・制御線、相手の抜き差し |
-| usb-peer-host-storage | ホスト | usb_peer_host | host_storage/peer_pico のみ（MSC 2 LUN・MIDI・ベンダー・CCID） | MSC の LUN と準備できない媒体（02/3A/00）、MIDI の CC・PC・ピッチベンド・SysEx の往復、ベンダーの要求 OUT、CCID の状態・Escape・電源オフ・カードの抜き差しの通知 |
+| usb-peer-input | デバイス | usb_input（NKRO キーボード・マウス・ゲームパッド・コンシューマ・システム・カスタム HID、CDC 2 ポート） | device/peer_pico、device/peer_s3、device/peer_ch32rv | HID の各レポートのバイト列と解放、2 ポートの識別、ポートごとの行の設定・DTR/RTS のイベント、DTR を落とした間は送らないこと |
+| usb-peer-host-input | ホスト | usb_peer_host | host_input/peer_pico、host_input/peer_ch32rv（HID 2 つ・CDC 2 ポート。S3 版は無い） | ゲームパッド、システムコントロール、レポート記述子、HID の生の入力、GET/SET_REPORT と Feature、SET_PROTOCOL、ロック状態とレイアウト、CDC の 2 ポートと行の設定・制御線、相手の抜き差し |
+| usb-peer-host-storage | ホスト | usb_peer_host | host_storage/peer_pico、host_storage/peer_ch32rv（MSC 2 LUN・MIDI・ベンダー・CCID。S3 版は無い） | MSC の LUN と準備できない媒体（02/3A/00）、MIDI の CC・PC・ピッチベンド・SysEx の往復、ベンダーの要求 OUT、CCID の状態・Escape・電源オフ・カードの抜き差しの通知 |
 | usb-peer-host-net | ホスト | usb_peer_host（`USB_HOST_NET`） | host_net/peer_s3（S3 / P4）、host_net/peer_ch32rv（Pico は NCM のデバイスが無いので飛ばす） | `networkOpen()`（NTB の大きさ、`SET_INTERFACE`、機器の文字列の MAC）、NETWORK_CONNECTION、生のフレームの往復（1 と 20 の連続） |
 | usb-peer-host-media | ホスト | usb_peer_host（`USB_HOST_AUDIO`） | host_media/peer_s3（S3 / P4）、host_media/peer_ch32rv（Pico は飛ばす） | `getAudioStreams()`、録音（相手の数え上げ）と再生（DUT の数え上げを相手が確かめる）を 1 秒ずつ、Feature Unit のミュートと音量、UVC のカメラ（YUY2・160×120・15 fps）の 2 秒 |
 | usb-peer-host-power | ホスト | usb_peer_host | host_hid/peer_pico、host_hid/peer_s3（P4）、host_hid/peer_ch32rv | ルートポートの suspend（相手が眠り、その前にリモートウェイクアップが有効にされたか）、resume のあとの CDC、相手のリモートウェイクアップでポートが戻り `onRemoteWakeup()` が来ること |
 
-対向の分担（2026-11-10）。Pico は、アイソクロナス以外の全部を両方の役で受け持ちます。S3 は、別のスタックでの確かめと、
-アイソクロナス（usb-peer-media）を受け持ちます。S3 の組の DUT は、ホストを持つ X035（C8T6）に替える予定です（今の F8U6 は
-ホストを持たない）。「peer_pico のみ」のケース（host-input・host-storage）の S3 版は、その後に足します。EspUsbDevice は IN
-エンドポイントが 4 本までなので、Pico の構成（IN が 6 本・5 本）をそのままは作れず、構成を分けることになります。
+対向の分担。Pico は、アイソクロナス以外の全部を両方の役で受け持ちます。S3 は、別のスタックでの確かめと、
+アイソクロナス（usb-peer-media）を受け持ちます。S3 の組の DUT は、ホストを持つ X035C8T6（x035c8t6-s3）です。host-input と
+host-storage の S3 版はまだありません。EspUsbDevice は IN エンドポイントが 4 本までなので、Pico の構成（IN が 6 本・5 本）を
+そのままは作れず、構成を分けることになります。
 
 S3 側の制約に合わせて試験の形を変えたところがあります。詳しくは下の「ESP32-S3 側の挙動」と、各試験の docstring を
 見てください。
 
 ホスト側（usb-peer-host*）は、ホスト機能を持つ DUT が必要です。CH32X035 では R8T6 / C8T6 / G8U6 / G8R6 だけが
 ホストを持ち、ベンチの WeAct 板の F8U6 は持ちません（`begin()` が `Unsupported`）。V20x / V30x の USBFS でも動きます。
-CH32X035C8T6 と ESP32-S3 で usb-peer-host / usb-peer-host-classes の両方が通っています（デバイス側の usb-peer も
-同じ組み合わせで通ります。工場 ISP の VID は 4348 か 1a86 で、試験はどちらも受け付けます。ベンチの F8U6 と、
-2026-11-10 の新しい C8T6（UID 0477abcd6c67bc23）は 1a86、それより前の C8T6 は 4348 でした）。
-CH32X035C8T6 と RP2040（Pico）でも、usb-peer-media 以外の 6 ケースが通っています（2026-11-10）。
+X035 の工場 ISP の VID は個体によって 4348 か 1a86 で、試験はどちらも受け付けます。
 
 ## RP2040（Pico）を相手にする
 
@@ -65,14 +65,13 @@ DUT と同じ OEP プローブに Pico をつなぎ、記録に `usb: {to: rp204
   - `tuh_edpt_xfer()` を有効にする。
   - MSC ホストが転送の失敗で止まらないようにする。失敗した段は失敗の CSW で終え、列挙中は TEST UNIT READY に戻る。
   - Adafruit TinyUSB の版は、arduino-pico が同梱する版に合わせます（libpico.a の中のデバイス側の TinyUSB と同じ中身）。
-    2026-11-25 に 3.8.1 を試すと、3.8.1 で `tu_fifo_count` などがヘッダーの中の関数になったため、libpico.a の usbd.c.o が
-    pico-sdk 側の tusb_fifo.c.o まで引き込み、リンクで「multiple definition」になった。
-    3.8.1 の RP2040 のポートには、上のパッチの 1 つ目の直しが入っている。arduino-pico が同梱の版を上げたら、パッチを見直す。
-  - arduino-pico は 6.3.2 に止めています。6.4.0（2026-11-17）の core の main.cpp は、`USE_TINYUSB` のとき
-    `tud_cdc_write_flush()` を無条件に呼びます。Pico がホストの構成（`usbstack=tinyusb_host`）では、そのデバイス側の関数が無いので
-    libpico.a のデバイス側の TinyUSB が丸ごと引き込まれ、同じ「multiple definition」でリンクできません（Pico がデバイスの
-    構成は 6.4.0 でも通った）。上流では直っている（#3639、2026-11-18 に master へ。2026-12-01 の時点で、6.4.0 より新しいリリースは無い）。
-    次のリリースが出たら上げる。
+    3.8.1 では `tu_fifo_count` などがヘッダーの中の関数になったため、libpico.a の usbd.c.o が pico-sdk 側の tusb_fifo.c.o まで
+    引き込み、リンクで「multiple definition」になります。3.8.1 の RP2040 のポートには、上のパッチの 1 つ目の直しが入っています。
+    arduino-pico が同梱の版を上げたら、パッチを見直します。
+  - arduino-pico は 6.3.2 に止めています。6.4.0 の core の main.cpp は、`USE_TINYUSB` のとき `tud_cdc_write_flush()` を
+    無条件に呼びます。Pico がホストの構成（`usbstack=tinyusb_host`）では、そのデバイス側の関数が無いので libpico.a の
+    デバイス側の TinyUSB が丸ごと引き込まれ、同じ「multiple definition」でリンクできません（Pico がデバイスの構成は 6.4.0 でも
+    通る）。上流の直し（#3639）を含むリリースで上げます。
 
 ### TinyUSB（Pico）側の挙動
 
@@ -103,33 +102,33 @@ DUT の不具合と見分けるために残します。Adafruit TinyUSB を上�
 ## 別の CH32RV の基板を相手にする
 
 DUT の USB の口を別の CH32RV の基板の口につなぎ、記録に `usb: {to: ch32rv, port: <相手のアドレス>, controller: <相手の口>}`
-と書きます（tests/RECORDS.ja.md §4.3）。自作どうしの組で、両側から全部の機能を動かすためのものです（TEST_PLAN の
-「相手の役割」）。2026-11-15 の時点ではまだ配線が無く、ビルドと単体試験（tests/unit/test_usb_peer_ch32rv.py）だけです。
+と書きます（[プローブのメモ欄に置く記録](../../RECORDS.ja.md) §4.3）。自作どうしの組で、両側から全部の機能を動かすための
+ものです（TEST_PLAN の「相手の役割」）。CH32RV どうしの組はベンチに配線していないので、確かめているのはビルドと単体試験
+（tests/unit/test_usb_peer_ch32rv.py）までです。
 
 - **書き込みとコンソール:** 相手も DUT と同じ扱いです。run_hardware が `peer_ch32rv/` に、相手の基板の fqbn と石の
   sketch.yaml（port_config の source は dmseq）と、相手の口を決める build_opt.h（`PEER_USB_HOST_PORT` か
   `PEER_USB_CONTROLLER`）を置き、`TEST_SERIAL_PORT_PEER_CH32RV` に相手のアドレスを渡します。pytest-embedded-arduino-cli は
   相手のポートもプラットフォームのモニター（ch32rv）に通し、書き込みは arduino-cli upload です。oep-client のプラグインに
   足すものはありません。DUT と相手が同じ OEP プローブの別の口のときは、2 つのモニターが 1 つのプローブを使います。
-  これは実機ではまだ確かめていません。
 - **行の頭:** host 役（デバイスの case）は `C `、device 役（ホストの case）は `CD `。コマンドは Pico と同じで、試験は
   同じものを使います（`device_peer.Peer` / `host_peer.IDENTITY` の `ch32rv`）。device 役の VID は CH32RVUsbDevice の既定の
   1209、名前は `CH32RV peer hid` などです。
-- **スケッチ:** device/peer_ch32rv（CH32RVUsbHost）、host_hid・host_classes・host_input・host_storage の peer_ch32rv
-  （CH32RVUsbDevice）。device/peer_ch32rv の FAT は Pico の `peer_fat.h` を run_hardware が横に置きます（FAT を RAM に
+- **スケッチ:** device/peer_ch32rv（CH32RVUsbHost）、host_hid・host_classes・host_input・host_storage・host_net・host_media の
+  peer_ch32rv（CH32RVUsbDevice）。device/peer_ch32rv の FAT は Pico の `peer_fat.h` を run_hardware が横に置きます（FAT を RAM に
   持つのは 4 セクタまで: `PEER_FAT_SECTORS`）。
 - **速さ:** 記録の両側の口が決まっていれば、試験は遅い方の速さ（`usb_link_speed`。SS どうしは 3、bcdUSB 3.20）を期待します。
 
-ライブラリにまだ無いため、流さない・回避しているもの:
+相手の石の大きさで回避しているもの:
 
 | 何が | どこで | 扱い |
 |---|---|---|
-| isochronous（スピーカー・マイク・カメラ） | CH32RVUsbHost | usb-peer-media を飛ばす |
 | RAM（X035 は 20 KB） | 相手の石 | MSC の RAM ディスクは書いたブロックだけを持つ（2 つの LUN で 4 ブロックまで） |
+| flash（usb-peer-media の相手は約 63 KB） | 相手の石 | `PEER_MEDIA` のビルドは、その case でだけ run_hardware が頼む。64 KB の石には入らない |
 
 ## 間のハブ
 
-記録の相手の形に `hub`（`fs` / `hs-stt` / `hs-mtt`、tests/RECORDS.ja.md §4.3）があると、ホストの case は列挙のあと DUT に
+記録の相手の形に `hub`（`fs` / `hs-stt` / `hs-mtt`、[プローブのメモ欄に置く記録](../../RECORDS.ja.md) §4.3）があると、ホストの case は列挙のあと DUT に
 `where <アドレス>` を送り、相手がその速さのハブの先にいるかを確かめます（`host_peer.check_path`）。HS のハブの先の FS の
 相手（Pico）は split トランザクションで届きます（第 2 世代 USBHS のホスト）。`hub` が無いときは、ルートの口に直結であることを
 確かめます。
@@ -137,15 +136,16 @@ DUT の USB の口を別の CH32RV の基板の口につなぎ、記録に `usb:
 ## 配線と設定
 
 - DUT の USB（D+ / D- / GND）を S3 の USB OTG ポートへ。VBUS は使いません（DUT と S3 はそれぞれ給電）。
-- S3 の制御は UART0（ボードの USB シリアル）。ベンチ設定の target に `usb_peer_port`（安定した by-id のパス）を書きます。
+- S3 の制御は UART0（ボードの USB シリアル）。記録の `usb` の `serial` か `mac` で見つけます（RECORDS §4.3）。
 - S3 のコアとライブラリは sketch.yaml で版を固定します（esp32 4.0.0、EspUsbHost 2.11.1、EspUsbDevice 3.4.0）。
   run_hardware.py は Arduino の data / downloads を `~/.cache/ch32rv-core-bench/arduino` に置き、実行のたびに
   ESP32 のツールチェーンを取り直さないようにしています（~/.arduino15 には触れません）。
 
 ## ESP32-S3 側の挙動
 
-対向試験で見つけた、S3 側（ESP32-S3 本体、EspUsbHost 2.10.0、EspUsbDevice 2.6.0）の変わった動きです。DUT の不具合と
-見分けるために残しています。版を上げたときは、直っているかを確かめて、回避を外せるか見直します。
+対向試験で見つけた、S3 側の変わった動きです。DUT の不具合と見分けるために残しています。EspUsbHost と EspUsbDevice の
+項目は、前の版（EspUsbHost 2.10.0、EspUsbDevice 2.6.0）で見つけたもので、今の版で変わったかは項目ごとには確かめていません。
+版を上げたときは、直っているかを確かめて、回避を外せるか見直します。
 
 ### ESP32-S3 本体
 
@@ -157,7 +157,7 @@ DUT の USB の口を別の CH32RV の基板の口につなぎ、記録に `usb:
   BOOT につながっているためで、ポートを開くときの線の状態によっては再起動し、DUT には切断と再接続に見えます。
   手で S3 にコマンドを送るときは、DTR と RTS を落としてから開きます。
 
-### EspUsbHost 2.10.0（S3 がホスト: usb-peer / -classes / -media / -net）
+### EspUsbHost（S3 がホスト: usb-peer / -classes / -media / -net）
 
 - **ホストのチャネルが 8 本しかない。** usb_contracts の CDC・HID・MIDI を開くと、NCM の分が残りません。
   NCM は usb_net として別のケースにしています。
@@ -176,10 +176,7 @@ DUT の USB の口を別の CH32RV の基板の口につなぎ、記録に `usb:
 - **`sendHIDVendorOutput()` はデータの先頭バイトをレポート ID として扱う。** CH32RVUsbHost は ID を別の引数で
   付けるので、データの並びが 1 バイトずれて見えます。
 
-### EspUsbDevice 2.6.0（S3 がデバイス: usb-peer-host / -classes）
-
-2026-11-11 に 3.1.0（TinyUSB を使わない版）へ上げ、S3 と P4 の両方で usb-peer-host / -classes が通っています。
-下は 2.6.0 で見つけたことです。3.1.0 で変わったかは、項目ごとには確かめていません。
+### EspUsbDevice（S3 がデバイス: usb-peer-host / -classes）
 
 
 - **IN エンドポイントが 4 本まで。** HID・CDC・MSC・MIDI・ベンダー・CCID を一度に出せないので、S3 のデバイス
@@ -187,7 +184,7 @@ DUT の USB の口を別の CH32RV の基板の口につなぎ、記録に `usb:
 - **`sendHidReport()`（マウスの `move()` など）は timeoutMs を使わない。** 前のレポートがまだホストに取られて
   いないと、待たずに即 false を返します。「押す → 離す」を続けて送ると 2 つ目が必ず失敗するので、S3 のスケッチでは
   キーボード・マウス・コンシューマのどのレポートも、取られるまで再試行します（最大 500 ms）。キーボードの `write()` は
-  キーの間に 5 ms 待つだけなので、ホストが取りに来るのが遅いと途中で失敗します（実機で一度起きた）。
+  キーの間に 5 ms 待つだけなので、ホストが取りに来るのが遅いと途中で失敗します（実機で起きた）。
 - **RAM ディスクの `attach()` はメディアを「あり」にしない。** `EspUsbDeviceMscRamDisk` /
   `EspUsbDeviceMscFatRamDisk` の `attach()` は読み書きのコールバックを入れるだけで、`mediaPresent(true)` を呼びません
   （`EspUsbDeviceMscFirmwareDisk` は呼びます）。このままだと TEST UNIT READY が失敗し続け、TinyUSB の MSC ホストが

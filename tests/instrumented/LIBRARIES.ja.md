@@ -1,12 +1,14 @@
 # ライブラリの試験
 
+[English](LIBRARIES.md)
+
 同梱ライブラリの機能を実機で確かめる case の説明です。ライブラリの README には使い方と制約だけを書き、試験の中身はここに置きます。
 case は [tests の README](../README.ja.md) の入口から流します。
 
 ## CH32RVComparator
 
 selfapi::test_comparator: 板の触らない端子を除いた最初の + / - を GPIO で駆動し、`read()` と出力端子の割り込み
-（2 回の変化）を見る。内部基準のある H41x は、+ を基準（電源の半分）とも比べる。V205・X035・H417 で確認。
+（2 回の変化）を見る。内部基準のある H41x は、+ を基準（電源の半分）とも比べる。
 
 ## CH32RVDac
 
@@ -16,7 +18,7 @@ selfapi::test_comparator: 板の触らない端子を除いた最初の + / - �
 
 ## CH32RVDfsdm
 
-periph::test_dfsdm: CKOUT（2 MHz、WireSkein で判定）と DATIN。データの列はプローブの PWM で作ります。High 保持で +64^3、Low 保持で -64^3 ちょうど（sinc3、オーバーサンプリング 64）、10 kHz・デューティー 1/4 と 3/4 で平均がその -1/2 と +1/2、サンプルが sampleRate() で来てオーバーランなし。フィルター 1 だけ、1 本の線を 2 つのフィルターで（立ち上がりと立ち下がり）、プローブの 1 MHz を CKIN のクロックにした場合も見ます。H417 で合格（PE9 / PD6 / PD7）。periph::test_dfsdm_detectors: High 保持でウォッチドッグ（±フルスケールの 1/2）の高のビット（広くすれば何も無し）、最大最小とも +full、200 ビットで短絡。Low 保持で低のビット、-full、短絡。10 kHz の方形波では短絡なし（H417）。マイクはつないでいません。H415 / H416 はビルドだけです。
+periph::test_dfsdm: CKOUT（2 MHz、WireSkein で判定）と DATIN。データの列はプローブの PWM で作ります。High 保持で +64^3、Low 保持で -64^3 ちょうど（sinc3、オーバーサンプリング 64）、10 kHz・デューティー 1/4 と 3/4 で平均がその -1/2 と +1/2、サンプルが sampleRate() で来てオーバーランなし。フィルター 1 だけ、1 本の線を 2 つのフィルターで（立ち上がりと立ち下がり）、プローブの 1 MHz を CKIN のクロックにした場合も見ます。periph::test_dfsdm_detectors: High 保持でウォッチドッグ（±フルスケールの 1/2）の高のビット（広くすれば何も無し）、最大最小とも +full、200 ビットで短絡。Low 保持で低のビット、-full、短絡。10 kHz の方形波では短絡なし。マイクはつないでいません。
 
 ## CH32RVEcdc
 
@@ -45,8 +47,7 @@ periph::test_ltdc: HSYNC・VSYNC・DE と R・G の 1 本ずつを取り込み�
 ## CH32RVOpamp
 
 selfapi::test_opamp: 板の触らない端子を除いた最初の + / - / 出力で、+ と - を GPIO で駆動し、開ループの出力を
-analogRead で読む。PGA のある系列は最低の倍率でも同じく。V003（試験用の板では + の端子が全部触らない端子）と
-L103 以外の、V006・V203・V205・V407・X035・H417 で確認。
+analogRead で読む。PGA のある系列は最低の倍率でも同じく。触らない端子を除くと + の端子が残らない板（V003 の試験用の板）では流れない。
 
 ## CH32RVQspi
 
@@ -54,7 +55,7 @@ periph::test_qspi: 1 つ目のフラッシュの SCK・CS・IO0・IO1 の 4 本�
 
 ## I2S
 
-spi::test_i2s: 出力を 3 本のラベル付きの線で取り込み、WireSkein の i2s で判定（16・32 bit の Philips、24 bit の左詰め・右詰め、16 bit モノラル。8 フレームの乱数が続けて出ること、32 kHz の 1 % 以内、スロットの BCLK 数）。spi::test_i2s_input: プローブの PWM を SD に入れ、DUT が読んだスロットの 1・0 の割合と立ち上がりの数を PWM と比べる。V30x・V4x7 はビルドのみ（ベンチの線が I2S の組み合わせにならない）。spi::test_sai: SAI のブロック B の SCK と SD（FS はベンチの線に無い）で、SCK が sampleRate() x 枠のビット数の方形波（16 bit 標準、TDM 4 x 16 と 8 x 32）を WireSkein で判定し、入力はプローブの PWM を test_i2s_input と同じく読む（H417）。SD のビット列を一度解読し、サンプルが順に全部出ていることも確かめた。periph::test_i2s_pdm_rx: `I2S_MODE_PDM_RX` の 16 kHz。プローブの PWM でデータの列を作り、デューティー 1/4・3/4 でモノラルとステレオの両スロットの平均が 32767 の -1/2・+1/2、オーバーランなし、CKOUT は WireSkein で判定（H417）。
+spi::test_i2s: 出力を 3 本のラベル付きの線で取り込み、WireSkein の i2s で判定（16・32 bit の Philips、24 bit の左詰め・右詰め、16 bit モノラル。8 フレームの乱数が続けて出ること、32 kHz の 1 % 以内、スロットの BCLK 数）。spi::test_i2s_input: プローブの PWM を SD に入れ、DUT が読んだスロットの 1・0 の割合と立ち上がりの数を PWM と比べる。ベンチの線が I2S の端子の組にならない台では飛ばす。spi::test_sai: SAI のブロック B の SCK と SD（FS はベンチの線に無い）で、SCK が sampleRate() x 枠のビット数の方形波（16 bit 標準、TDM 4 x 16 と 8 x 32）を WireSkein で判定し、入力はプローブの PWM を test_i2s_input と同じく読む。periph::test_i2s_pdm_rx: `I2S_MODE_PDM_RX` の 16 kHz。プローブの PWM でデータの列を作り、デューティー 1/4・3/4 でモノラルとステレオの両スロットの平均が 32767 の -1/2・+1/2、オーバーランなし、CKOUT は WireSkein で判定。
 
 ## SoftPWM
 

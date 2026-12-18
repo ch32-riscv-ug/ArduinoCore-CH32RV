@@ -37,7 +37,7 @@ uv run --no-project python tools/generate/generate.py \
 ```
 
 正確な取得、差分確認、lock 更新の手順は
-[`tools/generate/README.ja.md`](../../tools/generate/README.ja.md) を参照してください。
+[Device data からの platform 生成](../../tools/generate/README.ja.md) を参照してください。
 
 更新時は、入力 revision、lock、生成物を同じ変更として review します。データ不足をこのリポジトリの
 手書き例外で恒久化せず、再利用可能な事実は `ch32-device-data` 側で修正します。

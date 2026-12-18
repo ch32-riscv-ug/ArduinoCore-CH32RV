@@ -4,7 +4,7 @@
 
 Steps and cautions for running experiments on the CH32H417 evaluation board with its USB3.0-A (SS) plugged into the PC,
 gathered from what was found on hardware. The tools are in
-[tools/diagnostics/h417-bench](../../tools/diagnostics/h417-bench/README.ja.md) (Japanese).
+[tools/diagnostics/h417-bench](../../tools/diagnostics/h417-bench/README.md).
 
 ## Bench setup
 

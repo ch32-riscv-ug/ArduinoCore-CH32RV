@@ -58,7 +58,7 @@ For hubs, composite devices, class coverage and capacity limits, consult the [li
 | Storage reader never ready | Media presence and the library known limitations |
 | Serial losses | Polling frequency, return values and compile-time ring/FIFO sizes |
 
-See the [library API](../README.md) and [peer tests](../../../tests/peer/usb/README.ja.md) (Japanese) for support and verification boundaries.
+See the [library API](../README.md) and [peer tests](../../../tests/peer/usb/README.md) for support and verification boundaries.
 
 ## Examples
 

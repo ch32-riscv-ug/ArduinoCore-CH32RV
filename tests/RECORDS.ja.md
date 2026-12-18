@@ -1,5 +1,7 @@
 # プローブのメモ欄に置く記録
 
+[English](RECORDS.md)
+
 このコアの実機試験が、OEP プローブのメモ欄に口ごとに置く記録の決まりです。名前、中身の形、メンバーごとの形、読み方、書き方をまとめます。
 
 メモ欄の仕組みと、どのホストにも共通の決まりは、oep-spec の [interfaces/oep-if-memo.ja.md](https://github.com/Open-Embedded-Probe/oep-spec/blob/main/interfaces/oep-if-memo.ja.md) にあります（§1〜§3 が規範、§4 が host の使い方）。この文書は、その §4 の上に、このコアの持ち分（`io.github.ch32-riscv-ug.arduino/…`）を決めるものです。ほかのホスト実装が同じ記録を読むときにも、この文書を正とします。
@@ -95,8 +97,8 @@ DUT 側の口がキーで決まっているとき、試験はつながる速さ�
 トランスレーターが 1 つか口ごとか）。ホストの case は、相手がそのハブの先にいること（HS のハブなら FS の相手は split で
 届く）を DUT の `where` で確かめます。書かないときは、相手はルートの口に直結です。`{"to": "host"}` には書けません。
 
-今の CH32RV のライブラリで相手になれない case は、理由を付けて飛ばします（place.py の `CH32RV_PEER_LACKS`）:
-usb-peer-media（CH32RVUsbHost に isochronous が無い）、usb-peer-net（CH32RVUsbHost に CDC-NCM が無い）。
+CH32RV のライブラリで相手になれない case は、理由を付けて飛ばします（place.py の `CH32RV_PEER_LACKS`）。今は空で、
+どの case にも CH32RV の相手のスケッチがあります。
 
 ```json
 {"usb": {"super_speed": {"to": "ch32rv", "port": "oep://30eda0e31108/h417-c", "controller": "super_speed"},
@@ -111,12 +113,11 @@ usb-peer-media（CH32RVUsbHost に isochronous が無い）、usb-peer-net（CH3
 ```
 
 - キーは、コアで口を選ぶときの名前（`CH32RVUsbController` の `FullSpeed` など、`CH32RV_USB_HOST_PORT_FULL_SPEED` など）を
-  小文字にしたものです: `full_speed`（USBFS / OTG_FS）、`high_speed`（USBHS）、`super_speed`（USBSS）、`usbd`（V20x の USBD。
-  デバイスのドライバはまだ無い）、`high_speed_2`（V407 / V467 の 2 つ目の USBHS）。V20x の 2 つの Full Speed は
+  小文字にしたものです: `full_speed`（USBFS / OTG_FS）、`high_speed`（USBHS）、`super_speed`（USBSS）、`usbd`（V20x の USBD）、`high_speed_2`（V407 / V467 の 2 つ目の USBHS）。V20x の 2 つの Full Speed は
   `full_speed` と `usbd` で分けます。
 - キーは「どのコントローラーか」だけを表します。そこで流せる case（デバイスだけか、ホストもか）は、試験が系列のデータと
   実装の状況から決めます（place.py の choose_cases）。X315 の `super_speed` はデバイスだけ、H417 の `super_speed` はハードでは
-  両対応でも今の実装はデバイスだけ、のように、同じキーでも石と実装で範囲が変わります。
+  両対応でも今の実装はデバイスだけ（ホストは下書き）、のように、同じキーでも石と実装で範囲が変わります。
 - usb・usb-classes・usb-media・usb-ss-iso は `{"to": "host"}` の口で、usb-peer の各 case はプローブなどの相手（esp32-s3 / esp32-p4 /
   rp2040 / ch32rv）の口で流れます。run_hardware.py が、その口をスケッチに渡します（デバイスは `USB_TEST_CONTROLLER`、ホストは
   `USB_PEER_HOST_PORT`）。1 つの形は、系列の既定のコントローラー（`Auto`）のままです。
@@ -198,7 +199,7 @@ WCH-Link の口だけの欄です。Link の UART の橋渡しが DUT のどの�
 OEP の口の欄です。spi の試験が SPI の CS に使うラベル付きの線を `{"cs": "<端子>"}` で書きます。
 
 - ハーネスの中で SPI の線（SCK・MOSI・MISO）の隣を通る線を CS にすると、その縁を拾って CS に短い High が入り、プローブの
-  SPI の相手がフレームの終わりと見て数え直します（6-2、2026-11-14: PD7 の隣の PD6）。プローブのチャンネルの番号からは
+  SPI の相手がフレームの終わりと見て数え直します（6-2 の PD7 の隣の PD6 で起きた）。プローブのチャンネルの番号からは
   ハーネスの並びが分からないので、離れている線を記録で決めます。
 - この欄が無い口は、試験が自分で選びます（DUT の端子として離れた線、次にプローブのチャンネルの離れた線）。
 - 書き方: `tests/bench_record.py set <アドレス> --spi-cs pa0`。
@@ -247,21 +248,21 @@ uv run --project tests --locked --extra hardware python tests/bench_record.py pl
 
 ## 7. 例
 
-2026-11-05 のプローブ 30eda0e31108 の口 `x035s3`（2026-11-13 から `x035f8u6-s3`）です。
+プローブ 30eda0e31108 の口 `x035f8u6-s3` の例です。
 
-`oep.probe.memo/port/x035s3`:
+`oep.probe.memo/port/x035f8u6-s3`:
 
 ```json
 {"target":"ch32x035-c016abcd283fbc5c"}
 ```
 
-`io.github.ch32-riscv-ug.arduino/port/x035s3`:
+`io.github.ch32-riscv-ug.arduino/port/x035f8u6-s3`:
 
 ```json
 {"board":"weact:CH32X035-CoreBoard-V1.0","supply":{"from":"usb"},"usb":{"to":"esp32-s3","serial":"58FA041040","mac":"e4b063b49f2c"},"note":"powered from the ESP32-S3's USB host port","updated":"2026-11-05"}
 ```
 
-同じプローブの口 `x035`（2026-11-13 から `x035c8t6-s3`）の、不具合の例です。
+同じプローブの口 `x035c8t6-s3` の、不具合の例です。
 
 ```json
 {"board":"wch:CH32X035C8T-R0","defects":[{"id":"x035-adc-ch-i2c-unavailable","lose":["i2c","adc:3","adc:7","adc:11","adc:15"],"why":"lot digit 5 from the end is 0 (errata); I2C1 drives SDA high, the ADC channels read the previous one; confirmed 2026-11-03"}],"updated":"2026-11-05"}

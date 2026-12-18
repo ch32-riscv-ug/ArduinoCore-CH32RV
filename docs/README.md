@@ -109,10 +109,10 @@ Read these from the top when working on the core.
 | [Link rules for documents](dev/link-rules.md) | How to write links in documents, and the checks |
 | [Test plan](../tests/TEST_PLAN.md) | What the tests guarantee, equipment, environment separation, division of responsibility |
 | [Implementation and test coverage](dev/test-coverage.md) | Implementation scope, and what existing tests guarantee and miss |
-| [Records kept in the probe's memo field](../tests/RECORDS.ja.md) (Japanese) | Rules for the per-port records kept in the OEP probe's memo field |
+| [Records kept in the probe's memo field](../tests/RECORDS.md) | Rules for the per-port records kept in the OEP probe's memo field |
 
-The generators and the distribution tools are described in [`tools/generate/README.ja.md`](../tools/generate/README.ja.md)
-(Japanese) and [`tools/index/README.ja.md`](../tools/index/README.ja.md) (Japanese).
+The generators and the distribution tools are described in [Generating the platform from device data](../tools/generate/README.md)
+and [Generating the Board Manager release](../tools/index/README.md).
 
 ## 5. Decision records
 

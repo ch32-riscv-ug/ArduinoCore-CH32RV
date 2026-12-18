@@ -4,8 +4,8 @@
 
 この TODO は個別の検討事項と予備調査を保持します。
 
-クラス・主要動作モードの追加候補と、現行で対象外の機能の採否検討は
-[追加機能の採否検討](FEATURE_CANDIDATES.ja.md) にまとめます。
+未実装の機能とその順番は [未実装の機能](docs/reference/unimplemented.ja.md)、コアの範囲は
+[プロジェクトの対象](docs/dev/project-scope.ja.md) にあります。
 
 ## 正式リリースの前に（2026-11-27 ユーザーと整理）
 
@@ -200,13 +200,22 @@
   （peripheral-support は 12-17 に済: 生成器の備考から日付と確かめた記録を外し、生成器を文書のリンクの形と V103 の OpenHarmony に合わせた）、
   （対応の表の「確かめた」の列は 12-17 に印にした: UsbHost は「対向試験 ●」、UsbPd は「実機 ●」）、（README の試験の説明は 12-17 に tests/instrumented/LIBRARIES.ja.md へ移した: 12 ライブラリの「試験」「Tests」の節）、コードのコメント（12-17: 公開ヘッダーに日付は無い。同梱の mbedtls の 2 か所だけ。
   internal/ と .c の 201 か所は開発者向けのメモとして残す）。例のコメントと README の日付も外した。残りは docs/ の設計・測定の記録で、下の docs/ の整理と一緒に。
-- [ ] docs/ の整理（2026-12-04 ユーザー）: 必要な情報に内容を組み直し、数を減らしてまとめる。今は 1 つの話題が複数の文書に
+- [x] docs/ の整理（2026-12-04 ユーザー）: 必要な情報に内容を組み直し、数を減らしてまとめる。今は 1 つの話題が複数の文書に
   分かれ、作業の記録に近い文書（設計の検討・測定の記録・計画）と利用者向けの文書が同じ場所に並ぶ。決めること: 利用者向けの
   構成（はじめに・ボード・書き込み・機能ごとの使い方・困ったとき・リファレンス）と、開発者向けの文書の置き場（docs/dev/ など、
   または tests/・TODO へ移す）。英語版も整える（今は日本語だけの文書が多い。対の版を作り、pairdiff で対のずれを見る）。
   （12-17: 利用者向けの 17 本に英語版を作った。困ったとき・書き込み経路・系列ごとの実装範囲・注意点・USB・デバッグ出力・ログ・GDB・UIAPduino・スケッチの組み立て方・メモリ・小さくする・Flash 使用量・printf・フラッシュへの保存・公開 API・docs/README。訳すときに経緯（版の「から」、コミット、日付、TinyUSB・newlib・GCC の頃との比べ）を日本語版からも外した。英語のページのリンクは英語版へ付け替え、check_links は全部 0。残りの日本語だけ: peripheral-support（生成器が日本語だけを出す。英語は生成器に英語の表の文字列が要る）、examples-build-rules、保守者向けの全部（下の整理で置き場を決めてから）。）
   上の 2 つ（リンクの規則、経緯と日付を書かない）と一緒に進める。
   12-18 ユーザー: 開発者向けも全部英語版を作る。その前に構成をゼロベースで見直し、上位の文書から読む順序が分かるように書き直してよい。
+  12-18 済: docs/ を guide/（使いかた、読む順）・reference/（引く表）・dev/（コアの開発）・adr/ に分け、docs/README を上から読む順にした。
+  docs/ の全部・tests/ の全部（README・BENCH・BENCH-WIRING・RECORDS・peer/usb・LIBRARIES・小さい README・測定の記録）・tools の
+  README に英語版。peripheral-support と BENCH-WIRING は生成器が両方の言語を書く（訳の無い行で止まる）。日本語だけに残すのは
+  TODO.ja.md（作業のメモ）だけ。消したもの: peripheral-plan（unimplemented へ）、vs-ch32-hal・unused-peripherals（注意点と
+  parallel-capture へ）、FEATURE_CANDIDATES（10 月の採否の記録。未実装の一覧と project-scope が引き継いだ）。訳しながら直した
+  既存の不具合: 対応表の CAN が未実装・V103 が眠らない、CDC の書き込みの時間切れの既定（250 ms）、V203RB の状態、
+  tests/README の xPack の取得と共通ロックの記述、periph の試験・coverage・BENCH が CAN・I2S・QSPI を未実装としていた、
+  RECORDS・peer/usb が CH32RV の相手に isochronous・NCM が無いとしていた（CH32RV_PEER_LACKS は空）、tools/index の
+  tools_xpack_gcc.json。
 
 ## 要望（2026-11-30 ユーザー）
 
@@ -1574,7 +1583,7 @@ docs/dev/toolchain.ja.md。
   同じ機能が複数の SDK にあるときは代表例だけを記す。これは全系列で利用可能という意味ではない。
 - **A は既存 API で例を組み立てる候補、B は公開 API・ドライバ・ライブラリの採否や拡張も先に検討する候補。**
   SDK に例があるだけで、Arduino の API があるとは扱わない。実装側の検討は
-  [追加機能の採否検討](FEATURE_CANDIDATES.ja.md) と対応付け、着手時にソースと対象ハードウェアで確かめる。
+  [未実装の機能](docs/reference/unimplemented.ja.md) と対応付け、着手時にソースと対象ハードウェアで確かめる。
   サポート状況・測定値・版ごとの制約はこの一覧へ複製せず、各ライブラリの説明へ集約する。
 ### A. 既存 API を使って追加する例
 
@@ -1715,7 +1724,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
 - [ ] ファイルシステム（docs/dev/filesystem.ja.md）の残り: FAT を NOR に載せる摩耗分散の層、
   littlefs の設定（block_cycles、媒体の大きさ）を変えたときの値。
 - [ ] IP（docs/dev/network-stack.ja.md）の残り: V317 の実機。V203RB は WCH-Link 一体型のボード（wchlink://BC5F4B9807F7）で eth が通った（2026-11-13、tests/.env の記録、今の `OEP_PORT_MEMO_<serial>`）。V208 の USB(ベンチの暫定配線では PC につながっていない)。
-  V307 のチップのリビジョン 0x20 の回避策。対象の系列の USB デバイスのドライバで NCM を実機で確かめる。HTTP サーバー、MQTT / HTTP のクライアント（FEATURE_CANDIDATES の NET-03）。
+  V307 のチップのリビジョン 0x20 の回避策。対象の系列の USB デバイスのドライバで NCM を実機で確かめる。HTTP サーバー、MQTT / HTTP のクライアント。
 - [ ] スタックの予約（Stack Size メニュー、既定は RAM の 16 分の 1、2026-11-14）より深く使うコードは、ヒープを黙って上書きする（Stack Check メニューを On にすると、はみ出しでリセットし、次の起動の resetReason() が panic になる）。TLS は、セッションの間 `_sbrk` に sp から 6 KB の余白を求めさせて直した（2026-11-03。V307 の 224k_96k の MAC エラーは、きれいなメモリー不足に変わった。H417 の HTTPS はそのまま通る）。ほかに深いスタックを使うライブラリが出たら、同じ `ch32rv_heap_stack_margin` を使う。
   V307 の eth の試験の HTTPS は、224k_96k でも 192k_128k でもメモリーが足りない（試験のスケッチが大きい）。HttpsGet・MutualTlsClient は
   192k_128k で通る（2026-11-20 に lwIP の送信用のヒープを 20 KB にしてから）。試験のスケッチを収める工夫（`MBEDTLS_SSL_IN_CONTENT_LEN` の縮小と
@@ -1743,7 +1752,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   任意のレポート記述子（`EspUsbDeviceHidCustom`）、CDC 2 ポートは入った。boot キーボードの専用インターフェース
   （`keyboard.enableOwnInterface()`）は EspUsbDevice 3.2.0 で入った（2026-11-11 時点でリリース済み）。
   次は input の P4 用の相手を書く。MSC の複数 LUN は向こうで保留になったので、storage は Pico だけのまま。ESP32-S3 側の癖は tests/peer/usb/README.ja.md。
-- UIAPduino のソフトウェア USB（rv003usb）をアプリモードでも動かす件は FEATURE_CANDIDATES の USB-09。
+- UIAPduino のソフトウェア USB（rv003usb）をアプリモードでも動かす件は、未実装の機能の「ソフト USB の残り」。
 
 ## USB PD ソース（CH32RVUsbPd）の実機確認
 

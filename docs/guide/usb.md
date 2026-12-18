@@ -559,7 +559,7 @@ void loop() {
   answers later. Also, if the device restarts quickly, it may not show up as a disconnect (on hardware: an RP2040 being
   written stayed in place after its restart). Behind a hub, it is retried on changes of the hub port.
 - Details are in the [CH32RVUsbHost README](../../libraries/CH32RVUsbHost/README.md). The peer tests are in
-  [tests/peer/usb](../../tests/peer/usb/README.ja.md) (Japanese) (an ESP32-S3 or RP2040 is the peer; both X035's host and
+  [tests/peer/usb](../../tests/peer/usb/README.md) (an ESP32-S3 or RP2040 is the peer; both X035's host and
   device are checked there).
 
 ## Unchecked configurations and what is missing

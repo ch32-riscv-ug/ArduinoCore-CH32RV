@@ -110,8 +110,8 @@ Board Manager での入れ方、Linux の権限、最初の書き込みは、リ
 | [実装・テストカバレッジ](dev/test-coverage.ja.md) | 実装の範囲と、既存テストの保証・不足 |
 | [プローブのメモ欄に置く記録](../tests/RECORDS.ja.md) | OEP プローブのメモ欄に置く、口ごとの記録の決まり |
 
-生成器と配布ツールの操作は、[`tools/generate/README.ja.md`](../tools/generate/README.ja.md) と
-[`tools/index/README.ja.md`](../tools/index/README.ja.md) にあります。
+生成器と配布ツールの操作は、[Device data からの platform 生成](../tools/generate/README.ja.md) と
+[Board Manager 配布物の生成](../tools/index/README.ja.md) にあります。
 
 ## 5. 判断の記録
 

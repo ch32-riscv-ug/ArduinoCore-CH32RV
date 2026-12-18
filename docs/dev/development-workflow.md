@@ -13,7 +13,7 @@ uv run --project tests --locked pytest -c tests/pyproject.toml
 uv run --no-project python tools/generate/sync_example_profiles.py --check
 ```
 
-Fetching device-data and checking the regeneration follow the [generator steps](../../tools/generate/README.ja.md)
+Fetching device-data and checking the regeneration follow the [generator steps](../../tools/generate/README.md)
 (Japanese). The hashes of vendor sources and their upstream commits are a separate check.
 
 ## Package and version

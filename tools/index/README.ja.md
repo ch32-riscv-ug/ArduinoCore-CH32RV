@@ -1,16 +1,22 @@
 # Board Manager 配布物の生成
 
+[English](README.md)
+
 この directory は platform archive、package index、tool の取得を扱います。
 
 | ファイル | 役割 |
 |---|---|
 | `gen_index.py` | allowlist から platform archive と package index を生成する |
-| `tools_xpack_gcc.json` | compiler の host 別 URL、size、checksum |
+| `tools_ch32rv_toolchain.json` | ツールチェーン（ch32rv-toolchain: clang、lld、LLVM の道具）の host 別 URL、size、checksum |
 | `tools_ch32rv.json` | uploader / discovery / monitor の host 別 URL、size、checksum |
 | `ch32rv_chips.csv` | 同梱 `ch32rv` が受理する chip 名 |
 | `fetch_tools.py` | 固定 tool と device-data を `.tools/` へ取得する |
 | `install_check.py` | 一時 server と空の Arduino data directory で install を検証する |
 | `build_examples.py` | 同梱の例を、各 sketch.yaml のプロファイルで作業ツリーに対してビルドする（毎回 `--clean`。CI はプロファイルごとのジョブ） |
+| `bump_tool.py` | 同梱の道具の新しい版を採る（リリースの asset から tools_<名前>.json を作り直す） |
+| `bump_version.py` | platform の版を、書かれているすべての場所で変える（リリースの workflow の最初の段） |
+| `prepare_release.py` | CHANGELOG.md の `## Unreleased` を `## <版>` に移し、その節を GitHub の Release の本文にする |
+| `pages_index.html` | package index を置く GitHub Pages の入口のページ |
 
 ## Archive の内容
 
@@ -18,7 +24,7 @@
 entry が tree に存在しない場合は省略し、`REQUIRED_ENTRIES` が欠ける場合は失敗します。
 
 作業 tree の `platform.txt` は `compiler.path=` を空にし、PATH または明示指定で開発できます。
-archive 作成時だけ、Board Manager が導入した xPack tool の path に書き換えます。
+archive 作成時だけ、Board Manager が導入した ch32rv-toolchain の path（`{runtime.tools.ch32rv-toolchain.path}/bin/`）に書き換えます。
 
 ## 生成
 

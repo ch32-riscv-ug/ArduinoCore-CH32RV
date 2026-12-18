@@ -46,7 +46,7 @@ The full part-number compile matrix, compiling every example × profile, start-u
 comparison, size baselines, product board compiles and individual contracts for recipes/udev/chip database have no new
 entry point yet. The old jobs are not called. A passing new suite does not count as these being verified. Hardware
 contracts are not collected by normal pytest; tests/run_hardware.py names the target explicitly. The explicitly run
-[core bring-up](../../tools/diagnostics/core-bringup/README.ja.md) (Japanese) covers only V205RCT6/X315MCU6 over LinkE
+[core bring-up](../../tools/diagnostics/core-bringup/README.md) covers only V205RCT6/X315MCU6 over LinkE
 and RVSWD, handling initialisation, constructors, DMSEQ request/response and the progress of the time API. Its results
 are kept as local artifacts and are not extended to whole series, OEP or external peripherals.
 

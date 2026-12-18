@@ -145,7 +145,7 @@ A small group apart from the permanent OEP stands.
 - Plugging and unplugging is replaced by the DUT's `end()` → `begin()` and a port reset on the peer side. Suspend is the peer stopping SOF and waking it.
 - Adding a class: enumeration, one round trip and declaring it together with other classes are enough. Isochronous transfers (audio, video) also measure throughput and drops.
 - Adding a series: dcd, PHY and clock differ per series, so check up to large transfers both ways, plugging, suspend/resume and switching to the bootloader.
-- Device tests against the PC are `tests/instrumented/usb` (`--case usb`, the host side being the PC's `PcUsbHost`); tests against microcontrollers are [tests/peer/usb](peer/usb/README.ja.md) (Japanese) (Pico, ESP32-S3 / P4, a CH32RV host). The write round trip with `ch32rv isp flash --entry auto` is not in the tests.
+- Device tests against the PC are `tests/instrumented/usb` (`--case usb`, the host side being the PC's `PcUsbHost`); tests against microcontrollers are [tests/peer/usb](peer/usb/README.md) (Pico, ESP32-S3 / P4, a CH32RV host). The write round trip with `ch32rv isp flash --entry auto` is not in the tests.
 
 | DUT port | DUTs that have it | Peer |
 |---|---|---|

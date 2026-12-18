@@ -1,5 +1,7 @@
 # Device data からの platform 生成
 
+[English](README.md)
+
 `generate.py` は `ch32-device-data/index/` を入力に、次を生成します。
 
 - `boards.txt`
@@ -9,6 +11,8 @@
 - `vendor/ch32-device-data.lock.toml`
 
 生成物は通常ビルドを offline に保つため commit します。手編集はしません。
+
+`peripheral_matrix.py` は、EVT の tree と device-data のレジスタのブロックからペリフェラル対応表（docs/reference/peripheral-support.ja.md と、`peripheral_matrix_en.py` から英語の peripheral-support.md）を書きます。使い方はスクリプトの先頭にあります。
 
 ## 入力の取得
 
