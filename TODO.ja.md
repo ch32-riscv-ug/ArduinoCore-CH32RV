@@ -701,6 +701,9 @@
 10、除外 1）。確かめる機材が無いものも先に実装し、試験と配線の案を用意して「配線待ち」にする。
 
 - [ ] 優先の案をユーザーと決める。範囲の判断が要るもの（RTOS の port など）は 12-18 に「今は足さない」と決まった（上の節）。
+  RTOS（12-18 に状況を調べた）: 入れない方針のまま（ユーザーも同意）。Zephyr は V003 を含む小さい石にも対応しており、小さい石が外れるわけでは
+  ない（llext を使う ArduinoCore-zephyr の形だけが入らない）。Zephyr の上で作り直さない理由は、作り直しの費用と、今の機能が同じ大きさで収まるか
+  分からないこと。
 
 ## テスト計画
 
@@ -1728,6 +1731,10 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   入れない。64 ビット LBA は 2 TB を超える媒体が要る。
   → 2026-12-17: CCID の公開関数は EspUsbDevice（b544557）と同じ並びで差は無かった。64 ビット LBA は EspUsbDevice の MSC も 32 bit
   （begin(uint32_t blockCount, ...)、read10 / write10）なので、合わせる元が無い。残りはデバイス側のリスナー（12-18 に決定、作業はほかの確認の後）とホストの等時。
+  → 2026-12-18: デバイス側のリスナーを入れた（207424b3・efcb9c7d）。バス・制御要求・CDC の 2 つ・キーボードの 2 つ・ベンダー HID の 2 つ・MIDI。
+  使わなければ 0〜4 B、X035 で最初の 1 つが flash 約 460 B・RAM 約 170 B。x035c8t6-pico と h417qeu6-pico で usb-peer / usb-peer-input /
+  usb-peer-classes / usb（h417）が合格。試験の途中で、まとめた HID で ID を宣言する custom にキーボードの ID 1 が付き、LED が custom に渡る既存の
+  不具合を見つけて直した（宣言した ID を使う、ID の無いものは空き ID、重なりは begin() が ReportIdConflict）。残りはホストの等時だけ。
 - ホストで未対応: アイソクロナス（オーディオ・ビデオ）、
   ハブ越しの低速デバイス（PRE PID の実機確認）、split の CLEAR_TT_BUFFER、第 1 世代 USBHS の split。V103（旧 USBFS）と
   第 1 世代 USBHS（V30x）のホスト、HS のハブの先の FS・LS（split）は 2026-11-17 に実装（ビルドのみ）。第 2 世代 USBHS の
