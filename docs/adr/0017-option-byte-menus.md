@@ -25,7 +25,7 @@ Of the option bytes' USER fields, those that decide how the sketch behaves becom
 | OV_CFG | M030 | **To be decided after study** | Over-voltage handling. The RM's description has not been checked |
 | PORCTR | V103 | **To be decided after study** | The power-on reset time |
 | STANDYRST, STOPRST | 10 families | **Not handled** | Rule 5. `CH32RV.deepSleep()` and `lightSleep()` rely on the factory value, which does not reset on entering sleep |
-| CFGCANM | L103, V205 | **Not implemented** | The CAN library is not implemented ([unimplemented features](../reference/unimplemented.ja.md) (Japanese)). It becomes that library's setting when it exists |
+| CFGCANM | L103, V205 | **Not implemented** | The CAN library is not implemented ([unimplemented features](../reference/unimplemented.md)). It becomes that library's setting when it exists |
 | START_MODE, START_MD | V003, V006, X315 | **Not a menu**. The examples that install a software-USB bootloader (`<board>Bootloader`, SoftUsbBootloader) set it to `boot` after checking the BOOT area (`ch32rv_option_user_set()`) | Rule 4. With `user`, the bootloader runs only at the application's request, and a sketch that does not run USB could not be recovered without a probe |
 | USARTDLEN, USBFSDLEN, USBHSDLEN | H417, X315 | **Not handled (ch32rv)** | Rule 4 |
 | RDPR, WRPR | All families | **Not handled (ch32rv)** | Rule 2 |

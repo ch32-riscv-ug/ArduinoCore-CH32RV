@@ -1,5 +1,7 @@
 # ペリフェラル対応表(family別)
 
+[English](peripheral-support.md)
+
 **生成物**: `tools/generate/peripheral_matrix.py`がEVTの`EXAM/`ディレクトリ一覧から作ります。手で編集しないでください。
 
 ```
@@ -92,7 +94,7 @@ family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無�
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | USB (FS device/host) | 一部実装 | `CH32RVUsbDevice` / `CH32RVUsbHost` |  |  | ◐ | ◐ | ◐ | ◐ |  | ◐ | ◐ | ● |  | ◐ | stackは自前。deviceはX035/X033・H417・V103・V20x(USBFSとUSBD)・V30x・V205・L103/M103・M030(コントローラとドライバの一覧はdocs/guide/usb.ja.md)。L103/M103・V20x/V30xはCPU ClockがUSBの作れる周波数のときだけ(メニューの項目に書いてある)。hostはX035(R8T6/C8T6/G8U6/G8R6、F8U6などはシリコンに無い)とUSBOTG_FSの系列(V20x・V30x・V205・L103/M103・M030・H41x)のUSBFS、V103の旧IP。工場ISPへの切り替えはX033/X035とX305/X315。ほかはBOOT_MODEが無いかH41xのように動かない |
 | USB HS | 一部実装 | `CH32RVUsbDevice`(`CH32RVUsbController::HighSpeed`) |  |  |  |  | ◐ | ◐ | ◐ |  |  |  | ◐ | ◐ | 第1世代USBHS(V305/V307/V317、HSEが要る)と第2世代USBHS(V205・V407/V467・X305/X315・H41x)のdeviceドライバがある。hostも両世代にある(第2世代はHSハブの先のFS・LSをsplitで)。V303はUSBHSが無い。H41xのUSBHSはSWDと端子を共有する |
-| USB SS | 一部実装 | `CH32RVUsbDevice`(`CH32RVUsbController::SuperSpeed`) |  |  |  |  |  |  |  |  |  |  | ◐ | ◐ | H417/H416のUSBSS deviceとX315のdevice。等時の1間隔に複数burst（Mult 1〜2、`superSpeedBurst()`）。hostは未実装 |
+| USB SS | 一部実装 | `CH32RVUsbDevice`(`CH32RVUsbController::SuperSpeed`) |  |  |  |  |  |  |  |  |  |  | ◐ | ◐ | H417/H416のUSBSS deviceとX315のdevice。等時の1間隔に複数burst（Mult 1〜2、`superSpeedBurst()`）。hostは下書き(CH32RVUsbHcdUsbss、試験のcaseはまだ) |
 | USB PD | 一部実装 | `CH32RVUsbPd`(library: `USBPD`、`USBPDSource`) |  |  |  |  | ◐ |  |  | ◐ | ◐ | ◐ | ◐ | ◐ | sinkとsource。X035・L103/M103・V205・X305/X315・H41x・M030(CCの端子と設定はlibraries/CH32RVUsbPd/README.ja.md)。X033はCCの端子が無い。M030はUSBPD0(PA0/PA1)だけ(比較器のビットが別。USBPD1は未対応) |
 | ソフト USB（GPIO、LS device） | 一部実装 | CH32RVSoftUsbDevice(library) | ◐ | ◐ |  |  |  |  |  |  |  |  |  |  | V003・V00x・M007 の 48 MHz、D+ / D- は同じポートの 0〜7 の 2 本（setPins）。HID の feature report のフレームでの双方向のバイト列 |
 
@@ -100,13 +102,13 @@ family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無�
 
 | ペリフェラル | 状態 | Arduino API | V003 | V00x/M007 | V103 | V203/V208 | V205 | V303/305/307/317 | V407/V467 | L103/M103 | M030 | X033/X035 | X305/X315 | H415/H416/H417 | 備考 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CAN | 未実装 | - |  |  |  | ○ | ○ | ○ | ○ | ○ |  |  |  | ○ |  |
-| Ethernet | 一部実装 | `ETH`(Network library) |  |  |  | ◐ |  | ◐ | ◐ |  |  |  |  | ◐ | H417の内蔵MAC+10/100 PHY(`NetworkEthernet.h`)。DHCP〜HTTPS(docs/dev/network-stack.ja.md)。H415/H416はETHが無い。V307・V407・V208・V467・V317・V203RBも使える(V208/V203RBはHCLK 60/120 MHzが要り、CPU Clock `60MHz`を選ぶ。既定の96 MHzでは`begin()`がfalse) |
+| CAN | 実装済 | `CAN`(Arduino_CAN library、ArduinoCore-APIのHardwareCAN) |  |  |  | ● | ● | ● | ● | ● |  |  |  | ● | bxCAN。V20x・V205・V30x・V4x7・L103/M103・H41x。CAN 2.0B、標準と拡張のID、ループバックとサイレント。受信は割り込みを使わない(ハードのFIFO 3とRAM 8)。CAN FD・時間トリガ・CANでの起床は未対応 |
+| Ethernet | 一部実装 | `ETH`(Network library) |  |  |  | ◐ |  | ◐ | ◐ |  |  |  |  | ◐ | H417の内蔵MAC+10/100 PHY(`NetworkEthernet.h`)。DHCP〜HTTPS(docs/dev/network-stack.ja.md)。H415/H416はETHが無い。V307・V407・V208・V467・V317・V203RBも使える(V208/V203RBはHCLK 60/120 MHzが要り、CPU Clock `120MHz`か`60MHz (Ethernet, no USB)`を選ぶ。ほかのクロックで`ETH.begin()`を呼ぶとビルドエラー) |
 | I2S | 実装済 | `I2SClass`(I2S library、ESP_I2Sの形) |  |  |  |  |  | ● | ● |  |  |  |  | ● | I2S2・I2S3。マスターの出力か入力(SPIのI2Sは半二重)、16/24/32 bit、Philips/左詰め/右詰め/PCM、MCK。DMAの2つの半分。H41x・V30x・V4x7。スレーブは未対応 |
 | SDIO | 実装済 | SD_MMC |  |  |  |  |  | ● | ● |  |  |  |  | ● | SD_MMC library。SD(SDSC/SDHC/SDXC)は1/4 bit、high speed(CMD6、50 MHz)、MMC/eMMCは1/4/8 bit(EXT_CSDのBUS_WIDTH、HS_TIMING)。ブロックはDMA(取れないときはCPU)。端子はvariantの表(V4x7のremap、H41xのAF)。H416はdevice-dataにD0の端子が無く使えない |
 | FSMC/FMC | 未実装 | - |  |  |  |  | ○ | ○ | ○ |  |  |  |  | ○ | H417のFMCはSDRAMも扱う |
 | SDMMC | 未実装 | - |  |  |  |  |  |  |  |  |  |  |  | ○ | H417。host(HS200/HS400)とSDIO slave |
-| SAI (音声) | 一部実装 | I2S(library) |  |  |  |  |  |  |  |  |  |  |  | ◐ | 端子がSAIのものならI2Sライブラリが使う。標準とTDM、送受信。SPDIF・AC'97・ブロックの同期は未対応 |
+| SAI (音声) | 一部実装 | I2S(library) |  |  |  |  |  |  |  |  |  |  |  | ◐ | 端子がSAIのものならI2Sライブラリが使う。標準とTDM、送受信、SPDIFの出力。AC'97・ブロックの同期は未対応 |
 | SWPMI | 未実装 | - |  |  |  |  |  |  |  |  |  |  |  | ○ | NFC/UICCのSWP master |
 | UHSIF (高速パラレル) | 一部実装 | CH32RVUhsif(library) |  |  |  |  |  |  |  |  |  |  |  | ◐ | 8/16/32 bitの入力・内部クロックだけ(スレーブのモード、出力、外部クロックは未対応)。レジスタは非公開で、実測から作った(docs/dev/h417-uhsif.ja.md)。CH32RVLogicCaptureのbegin(CH32RVLogicUhsif::Data)が使う |
 | SerDes | 未実装 | - |  |  |  |  |  |  |  |  |  |  |  | ○ | 1.5 Gbpsの差動リンク |
@@ -133,10 +135,10 @@ family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無�
 
 | ペリフェラル | 状態 | Arduino API | V003 | V00x/M007 | V103 | V203/V208 | V205 | V303/305/307/317 | V407/V467 | L103/M103 | M030 | X033/X035 | X305/X315 | H415/H416/H417 | 備考 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| FreeRTOS | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。portはcoreと独立したlibraryとして作る |
-| RT-Thread | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。portはcoreと独立したlibraryとして作る |
-| HarmonyOS | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。portはcoreと独立したlibraryとして作る |
-| TencentOS | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。portはcoreと独立したlibraryとして作る |
+| FreeRTOS | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す) |
+| RT-Thread | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す) |
+| HarmonyOS | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す) |
+| TencentOS | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す) |
 
 ## この表の使いかた
 

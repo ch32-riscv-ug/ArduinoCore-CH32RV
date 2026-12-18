@@ -14,7 +14,7 @@ arduino-cli.
 - Support is shown split into "builds", "uploads" and "checked on hardware"
 
 The state of each series and part is defined by [what each series supports](../reference/support-status.md), and the
-state of each API by the [peripheral support table (by family)](../reference/peripheral-support.ja.md) (Japanese).
+state of each API by the [peripheral support table (by family)](../reference/peripheral-support.md).
 
 ## How the design proceeds
 
@@ -25,7 +25,7 @@ users can learn how to split resources and processing on a small microcontroller
 ## Awaiting a decision on scope (not implemented)
 
 Features are, as a rule, all built. The following stay unimplemented because their scope itself needs a decision
-(priority 3 in [unimplemented features](../reference/unimplemented.ja.md) (Japanese)). Only BLE (features that need a
+(priority 3 in [unimplemented features](../reference/unimplemented.md)). Only BLE (features that need a
 radio stack) has been decided against by the user.
 
 - The Arm-based CH32F

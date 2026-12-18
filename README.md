@@ -143,7 +143,7 @@ Board Manager archives use an allowlist. `PLATFORM_ENTRIES` in
 - [Example sketch guide](docs/guide/examples.md): choose examples by purpose, with wiring, API use and adaptation notes
 - [How a sketch is put together](docs/guide/sketch-guide.md) (interrupts, not waiting, callbacks - the next read after Blink)
 - [Series and hardware support](docs/reference/support-status.md)
-- [Peripheral support](docs/reference/peripheral-support.ja.md) (Japanese)
+- [Peripheral support](docs/reference/peripheral-support.md)
 - [USB Device, Host, PD and example guides](docs/guide/usb.md)
 - [Debug output](docs/guide/debug-output.md)
 - [Debugger setup](docs/guide/debugger.md)

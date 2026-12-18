@@ -16,9 +16,9 @@ designed, see §3 of [Development workflow including OEP](../dev/oep-workflow.md
 | Factory USB ISP (`4348:55e0`), series entered with the BOOT0 pin | USB | Entered by hand | Needed: BOOT0 (BOOT0 / BOOT1 on V103) | Not possible (BOOT0 is a pin) | Implemented (`isp flash`; bootloaders of V103, V20x, V30x, L103; not checked on hardware) | Wired (the `ch32rv-isp://` port) |
 | Factory USB ISP, X033 / X035 | USB | ○ automatic from a running app | Needed the first time: power up with PC17 (USB D+) High | Possible: `CH32RVUsbDevice`'s DFU_DETACH or a 1200 bps touch → set boot mode → software reset | Implemented (checked on X035 hardware) | Wired (the `ch32rv-app://` and `ch32rv-isp://` ports; `--entry auto`) |
 | Factory USB ISP, X305 / X315 | USB | Unchecked | Unchecked | Possible: the same steps as X033 / X035 are in place (not checked on hardware) | Unchecked | Wired (same recipe) |
-| Factory UART ISP | USB-UART adapter | — | — | Through the app on V00x, BOOT pins on others | Not implemented | Not implemented ([list of unimplemented features](../reference/unimplemented.ja.md) (Japanese)) |
+| Factory UART ISP | USB-UART adapter | — | — | Through the app on V00x, BOOT pins on others | Not implemented | Not implemented ([list of unimplemented features](../reference/unimplemented.md)) |
 | DFU (the app's DFU runtime, CH32H41x) | USB only | ○ entered with DFU_DETACH to the running app | Not needed | Possible (the DFU runtime is included by default) | Implemented (`boot dfu flash` / `boot dfu info`) | Wired (CH32H41x's `ch32rv-app://` port, platform.txt's ch32rv_dfu) |
-| Own bootloader (UF2 / UART) | Depends on the board | — | — | — | `boot uf2` / `boot uart` are reserved only | Not implemented ([list of unimplemented features](../reference/unimplemented.ja.md) (Japanese)) |
+| Own bootloader (UF2 / UART) | Depends on the board | — | — | — | `boot uf2` / `boot uart` are reserved only | Not implemented ([list of unimplemented features](../reference/unimplemented.md)) |
 
 Even on the debug-line routes, a connection is not possible if the app has turned SWIO into a GPIO
 (`pinV32_DisconnectDebug()`) or during deep sleep. Recovery then is the LinkE's power-off erase, or `recover --method nrst`

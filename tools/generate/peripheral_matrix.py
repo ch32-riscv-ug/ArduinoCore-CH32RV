@@ -14,7 +14,9 @@ runs by hand rather than a test:
       --evt-root ~/dev_wch --tables ~/dev_wch/ch32-device-data --out docs/reference/peripheral-support.ja.md
 
 Our own status is the curated half - it cannot be derived from anything - and
-lives in STATUS below, so that regenerating never silently drops it.
+lives in STATUS below, so that regenerating never silently drops it. The English
+table (peripheral-support.md, next to --out) takes its text from
+peripheral_matrix_en.py; a row without its English stops the run.
 """
 import argparse
 import pathlib
@@ -257,16 +259,18 @@ STATUS = {
         "V303はUSBHSが無い。H41xのUSBHSはSWDと端子を共有する"),
     "USB SS": ("一部実装", "`CH32RVUsbDevice`(`CH32RVUsbController::SuperSpeed`)",
         "H417/H416のUSBSS deviceとX315のdevice。等時の1間隔に複数burst（Mult 1〜2、"
-        "`superSpeedBurst()`）。hostは未実装"),
+        "`superSpeedBurst()`）。hostは下書き(CH32RVUsbHcdUsbss、試験のcaseはまだ)"),
     "ソフト USB（GPIO、LS device）": ("一部実装", "CH32RVSoftUsbDevice(library)", "V003・V00x・M007 の 48 MHz、D+ / D- は同じポートの 0〜7 の 2 本（setPins）。HID の feature report のフレームでの双方向のバイト列"),
     "USB PD": ("一部実装", "`CH32RVUsbPd`(library: `USBPD`、`USBPDSource`)",
         "sinkとsource。X035・L103/M103・V205・X305/X315・H41x・M030(CCの端子と設定はlibraries/CH32RVUsbPd/README.ja.md)"
         "。X033はCCの端子が無い。M030はUSBPD0(PA0/PA1)だけ(比較器のビットが別。USBPD1は未対応)"),
-    "CAN": ("未実装", "-", ""),
+    "CAN": ("実装済", "`CAN`(Arduino_CAN library、ArduinoCore-APIのHardwareCAN)",
+        "bxCAN。V20x・V205・V30x・V4x7・L103/M103・H41x。CAN 2.0B、標準と拡張のID、ループバックとサイレント。"
+        "受信は割り込みを使わない(ハードのFIFO 3とRAM 8)。CAN FD・時間トリガ・CANでの起床は未対応"),
     "Ethernet": ("一部実装", "`ETH`(Network library)",
         "H417の内蔵MAC+10/100 PHY(`NetworkEthernet.h`)。DHCP〜HTTPS(docs/dev/network-stack.ja.md)"
         "。H415/H416はETHが無い。V307・V407・V208・V467・V317・V203RBも使える(V208/V203RBはHCLK 60/120 MHzが要り、"
-        "CPU Clock `60MHz`を選ぶ。既定の96 MHzでは`begin()`がfalse)"),
+        "CPU Clock `120MHz`か`60MHz (Ethernet, no USB)`を選ぶ。ほかのクロックで`ETH.begin()`を呼ぶとビルドエラー)"),
     "I2S": ("実装済", "`I2SClass`(I2S library、ESP_I2Sの形)", "I2S2・I2S3。マスターの出力か入力(SPIのI2Sは半二重)、16/24/32 bit、Philips/左詰め/右詰め/PCM、MCK。DMAの2つの半分。H41x・V30x・V4x7。スレーブは未対応"),
     "SDIO": ("実装済", "SD_MMC",
         "SD_MMC library。SD(SDSC/SDHC/SDXC)は1/4 bit、high speed(CMD6、50 MHz)、MMC/eMMCは1/4/8 bit(EXT_CSDのBUS_WIDTH、"
@@ -274,7 +278,7 @@ STATUS = {
         "。H416はdevice-dataにD0の端子が無く使えない"),
     "FSMC/FMC": ("未実装", "-", "H417のFMCはSDRAMも扱う"),
     "SDMMC": ("未実装", "-", "H417。host(HS200/HS400)とSDIO slave"),
-    "SAI (音声)": ("一部実装", "I2S(library)", "端子がSAIのものならI2Sライブラリが使う。標準とTDM、送受信。SPDIF・AC'97・ブロックの同期は未対応"),
+    "SAI (音声)": ("一部実装", "I2S(library)", "端子がSAIのものならI2Sライブラリが使う。標準とTDM、送受信、SPDIFの出力。AC'97・ブロックの同期は未対応"),
     "SWPMI": ("未実装", "-", "NFC/UICCのSWP master"),
     "UHSIF (高速パラレル)": ("一部実装", "CH32RVUhsif(library)",
         "8/16/32 bitの入力・内部クロックだけ(スレーブのモード、出力、外部クロックは未対応)。レジスタは非公開で、実測から作った(docs/dev/h417-uhsif.ja.md)。CH32RVLogicCaptureのbegin(CH32RVLogicUhsif::Data)"
@@ -300,10 +304,10 @@ STATUS = {
     "V5F (2つ目のコア)/HSEM/IPC": ("実装済", "CPU Core menu, setup1()/loop1(), CH32RV.startV3F(), CH32RV.hsem*()/ipc*()",
         "H417。スケッチはV5Fで動き、V3Fを2つ目のコアとして使える(例DualCoreV3F・DualCoreMessages)。V3Fは割り込みとV5Fの使わない周辺(Serial1など)を使える。"
         "HSEM・IPCの公開API。V3Fのヒープ、V3Fを外から止める仕組みは未"),
-    "FreeRTOS": ("未実装", "-", "coreはbare metal(ADR-0006)。portはcoreと独立したlibraryとして作る"),
-    "RT-Thread": ("未実装", "-", "coreはbare metal(ADR-0006)。portはcoreと独立したlibraryとして作る"),
-    "HarmonyOS": ("未実装", "-", "coreはbare metal(ADR-0006)。portはcoreと独立したlibraryとして作る"),
-    "TencentOS": ("未実装", "-", "coreはbare metal(ADR-0006)。portはcoreと独立したlibraryとして作る"),
+    "FreeRTOS": ("未実装", "-", "coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す)"),
+    "RT-Thread": ("未実装", "-", "coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す)"),
+    "HarmonyOS": ("未実装", "-", "coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す)"),
+    "TencentOS": ("未実装", "-", "coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す)"),
     "TIM 入力捕捉": ("実装済", "CH32RVTimerInput(library)",
         "`CH32RVPulseCapture`: PWM入力モードで周期とHighの時間(割込みなし、`read()`で最新の1周期)。端子はtimerのCH1/CH2(どの経路でも)"
         "。`CH32RVInputCapture`: エッジごとの時刻(64ビット)をキュー(8個)かcallbackで、どのチャネル・経路でも(CHANGEはペアのチャネルと2つで立ち上がりと立ち下がりを別々に捕捉)"
@@ -336,7 +340,7 @@ STATUS = {
     "PMP (メモリ保護)": ("未実装", "-", ""),
     "FPU": ("実装済", "float/double", "単精度のFPU。`-march`のfでコンパイラが使う"),
     "ICache": ("実装済", "-", "起動時にEVTと同じCORECFGRを書く"),
-    "RAM実行": ("実装済", "CH32RV_RAMFUNC", "関数に付けるとRAMに置く(.highcode、起動時に.dataと一緒に写す)。その大きさ分のRAMを使う。H41xは全部RAMで動き、V5Fでは付けた関数がITCMの先頭に優先して入る"),
+    "RAM実行": ("実装済", "CH32RV_RAMFUNC", "関数に付けるとRAMに置く(.highcode、起動時に.dataと一緒に写す)。その大きさ分のRAMを使う。H41xは全部RAMで動き、V5Fでは付けた関数をITCMの先頭に置き、入りきらないとリンクのエラー(付けていないコードはITCMを保証しない)"),
     "AWU (自動起床)": ("実装済", "CH32RV.enableTimerWakeup",
         "休止からのタイマー起床に使う(V003・V00x・M030はPWRの中、X035は別のブロック)。LSIで動くもの(V00x・M030)は起動後最初の休止で速さを測る。M030は分周が51000固定で約150 ms単位"),
     "LVDS": ("未実装", "-", "V205。用途は未確認(ch32-device-dataに問い合わせ中)"),
@@ -463,15 +467,68 @@ def scan_blocks(tables: pathlib.Path, present: dict) -> None:
                 present.setdefault(row, {})[r["family"]] = True
 
 
-def render(present: dict) -> str:
+def english(name: str, state: str, api: str, note: str) -> tuple:
+    """The English of one row (peripheral_matrix_en.py); a missing translation stops the run."""
+    import peripheral_matrix_en as en
+    def need(table, what):
+        if name not in table:
+            raise SystemExit(f"peripheral_matrix_en.py: no English {what} for {name!r}")
+        return table[name]
+    name_en = need(en.NAME, "name") if not name.isascii() else name
+    api_en = need(en.API, "API") if not api.isascii() else en.API.get(name, api)
+    note_en = need(en.NOTE, "note") if note else ""
+    return name_en, en.STATE[state], api_en, note_en
+
+
+def check_english() -> None:
+    """Every English entry belongs to a row that still exists, so a renamed row cannot leave a stale one behind."""
+    import peripheral_matrix_en as en
+    rows = {n for n, _g in list(PERIPHERALS.values()) + [r for _k, r in SUBFEATURES] + EXTRA_ROWS}
+    stale = sorted((set(en.NAME) | set(en.API) | set(en.NOTE)) - rows)
+    if stale:
+        raise SystemExit(f"peripheral_matrix_en.py: entries for rows that do not exist: {stale}")
+    unused = sorted(n for n in en.NOTE if not STATUS.get(n, ("", "", ""))[2])
+    if unused:
+        raise SystemExit(f"peripheral_matrix_en.py: English notes for rows without a note: {unused}")
+
+
+def render_en(present: dict) -> str:
+    import peripheral_matrix_en as en
+    check_english()
     families = [f for f, _s in EVT_FAMILY]
-    order = {}
+    out = list(en.INTRO)
+    for group, _title in GROUPS:
+        names = row_order().get(group, [])
+        if not names:
+            continue
+        out += [f"## {en.GROUP[group]}", ""]
+        out.append(f"| {en.HEADER[0]} | {en.HEADER[1]} | {en.HEADER[2]} | " +
+                   " | ".join(s for _f, s in EVT_FAMILY) + f" | {en.HEADER[3]} |")
+        out.append("|---|---|---|" + "---|" * len(families) + "---|")
+        for name in names:
+            state, api, note = STATUS.get(name, ("未実装", "-", ""))
+            name_en, state_en, api_en, note_en = english(name, state, api, note)
+            cells = [cell(name, heading, f, present) for f, heading in EVT_FAMILY]
+            out.append(f"| {name_en} | {state_en} | {api_en} | " + " | ".join(cells) + f" | {note_en} |")
+        out.append("")
+    out += en.OUTRO
+    return "\n".join(out)
+
+
+def row_order() -> dict:
+    order: dict = {}
     for name, group in list(PERIPHERALS.values()) + [row for _k, row in SUBFEATURES] + EXTRA_ROWS:
         order.setdefault(group, [])
         if name not in order[group]:
             order[group].append(name)
+    return order
 
-    out = ["# ペリフェラル対応表(family別)", "",
+
+def render(present: dict) -> str:
+    families = [f for f, _s in EVT_FAMILY]
+    order = row_order()
+
+    out = ["# ペリフェラル対応表(family別)", "", "[English](peripheral-support.md)", "",
            "**生成物**: `tools/generate/peripheral_matrix.py`が"
            "EVTの`EXAM/`ディレクトリ一覧から作ります。手で編集しないでください。",
            "",
@@ -488,7 +545,7 @@ def render(present: dict) -> str:
            "",
            "「状態」と各セルはこのcoreの実装状況で、生成ではなく"
            "`peripheral_matrix.py`の`STATUS`と`CELLS`で維持管理しています。"
-           "実機で確かめた範囲は[実装・テストカバレッジ](test-coverage.ja.md)を見てください。",
+           "実機で確かめた範囲は[実装・テストカバレッジ](../dev/test-coverage.ja.md)を見てください。",
            "",
            "| 記号 | 意味 |", "|---|---|",
            "| ● | 使える |",
@@ -536,13 +593,18 @@ def main() -> int:
                     help="directory holding the per-family EVT trees")
     ap.add_argument("--tables", type=pathlib.Path, required=True,
                     help="a ch32-device-data checkout (index/register_blocks.csv)")
-    ap.add_argument("--out", type=pathlib.Path, required=True)
+    ap.add_argument("--out", type=pathlib.Path, required=True,
+                    help="the Japanese table (X.ja.md); the English one is written next to it as X.md")
     args = ap.parse_args()
     present = scan(args.evt_root.expanduser())
     scan_blocks(args.tables.expanduser(), present)
-    text = render(present)
-    args.out.write_text(text, encoding="utf-8")
+    text_en = render_en(present)  # first, so a missing translation writes neither file
+    args.out.write_text(render(present), encoding="utf-8")
     print(f"wrote: {args.out}")
+    out_en = args.out.with_name(args.out.name.replace(".ja.md", ".md"))
+    if out_en != args.out:
+        out_en.write_text(text_en, encoding="utf-8")
+        print(f"wrote: {out_en}")
     return 0
 
 

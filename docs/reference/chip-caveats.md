@@ -70,7 +70,7 @@ bus. The CPU Core menu defaults to V5F; V3F starts and wakes V5F.
 | RCC_RSTSCKR is at 0x28 (0x24 on other series). Reading 0x24 does not give the reset reason | Uses the per-series location (`internal/ch32rv_registers.h`) | When bringing in code from another series than EVT's, fix the location of RSTSCKR |
 | If V5F spins on the same word of the shared SRAM without pause, V3F is locked out of that bank and the whole chip stops | The core's V3F waits with WFI (waiting for an event) (`crt0_ch32.S`) | Do not spin on a flag in the shared SRAM without pause when waiting between the two cores. Use IPC or HSEM |
 | picolibc's malloc has no lock across cores. When the two cores allocated at the same time, the heap was corrupted | In V5F builds, malloc / free and so on are wrapped in an HSEM lock (`ch32rv_heap_lock.c`) | When both cores use dynamic allocation, use the core's malloc (do not bring your own allocator) |
-| The I2C input clock is HCLK itself and cannot be divided. It exceeds the FREQ field's limit (60 MHz) | Caps FREQ at 60 | The I2C speed can come out slower than the standard's limit ([peripheral support table (by family)](peripheral-support.ja.md) (Japanese)) |
+| The I2C input clock is HCLK itself and cannot be divided. It exceeds the FREQ field's limit (60 MHz) | Caps FREQ at 60 | The I2C speed can come out slower than the standard's limit ([peripheral support table (by family)](peripheral-support.md)) |
 | When USART interrupts keep coming with V5F reading the vector table and rodata in the shared SRAM and writing to .bss, V5F hangs. It stays "running" and cannot be stopped even by the debugger (with a stream of short commands and replies, this happens after tens to thousands of them) | The same layout as EVT's V5F: vector table, code and rodata in ITCM; .data, .bss and the stack in DTCM. For large images that overflow ITCM (128 KB), the overflow goes in the shared SRAM | If a large image that uses Serial a lot hangs, set CPU Core to V3F or move the console to DMSeq ([debug output](../guide/debug-output.md)) |
 | The SAI's SPDIF parity is computed over DATAR[23:0] (the 24 sample bits) only. RM 36.3.8 table 36-4 says [26:0], but subframes with exactly one of V, U and C set had wrong parity, and setting both U and C gave correct parity (H417, WireSkein's spdif) | Sets U equal to the channel-status C, keeping the number of ones in V, U and C even (the I2S library's `I2S_MODE_SPDIF_TX`) | When you write V, U and C yourself, keep the number of ones even |
 | On the evaluation board, PB8 / PB9 are shared with SWD. VIO18 is 1.2 V at startup | Handled by the board definition | [Writing to and recovering the CH32H417 evaluation board](../dev/h417-bench.md) |
@@ -145,7 +145,7 @@ bus. The CPU Core menu defaults to V5F; V3F starts and wakes V5F.
 
 ## Related
 
-- [Peripheral support table (by family)](peripheral-support.ja.md) (Japanese): what each peripheral supports, and its limits
+- [Peripheral support table (by family)](peripheral-support.md): what each peripheral supports, and its limits
 - [How to structure a sketch](../guide/sketch-guide.md): how to write interrupts and disable them
 - [Debug output](../guide/debug-output.md): which console to use
 - [How the CH32H417 cores are used](../dev/h417-cores.md): the design of

@@ -1,5 +1,7 @@
 # 未実装の機能
 
+[English](unimplemented.md)
+
 まだ無い機能の一覧です。実装済みの機能の範囲は [系列ごとの実装範囲](support-status.ja.md) と
 [ペリフェラル対応表(family別)](peripheral-support.ja.md) にあります。
 
@@ -61,8 +63,8 @@
 | M030 の OPA（モーター段の電流検出。ほかの系列は CH32RVOpamp で実装済み） | M030 | 2 | 自動 | 自己（+ / - を GPIO で駆動、出力を ADC） | libraries/CH32RVOpamp |
 | コンパレータの残り（CH32RVComparator で端子・read()・ヒステリシス・H41x の内部基準は実装済み）: ブレーキ・起床・TIM 入力・V205 の DAC、M030 | V007、V205、L103、M030、X035、H41x | 2 | 自動 | プローブ | libraries/CH32RVComparator |
 | TouchKey のしきい値・イベント | TouchKey の系列 | 2 | 単発→自動 | 手作業（指）か、プローブで容量を切り替える治具 | — |
-| HSADC の残り | H41x | 2 | 自動 | プローブ（常駐ベンチに線が無い、TODO:148） | — |
-| DFSDM のクロック断の検出・注入変換・並列入力・DMA | H417 | 2 | 自動 | 単発→自動 | PDM マイクか ΣΔ 変調器、またはプローブが PDM を出す | — |
+| HSADC の残り | H41x | 2 | 自動 | プローブ（常駐ベンチに線が無い。TODO） | — |
+| DFSDM のクロック断の検出・注入変換・並列入力・DMA | H417 | 2 | 単発→自動 | PDM マイクか ΣΔ 変調器、またはプローブが PDM を出す | — |
 | M030 の QII・ISP・ISINK・ISOURCE（電流検出・DC-DC 調整） | M030 | 2 | 単発 | モーター基板（M030 は端子を出力にしない約束） | — |
 
 ## シリアルバス（UART・I2C・SPI・CAN・I2S など）
@@ -71,12 +73,12 @@
 |---|---|---|---|---|---|
 | UART のスマートカード | V20x、V205、L103、X035 | 2 | 単発 | スマートカードか、その応答を出す相手 | EVT USART/USART_SmartCard |
 | I2C の DMA | 全系列 | 2（任意。転送はバッファの 32 バイトまでなので、ポーリングと割り込みで足りている） | 自動 | プローブ（i2c-target）。wire::test_wire_pec | libraries/Wire/src/TwoWirePec.cpp |
-| CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック、V407。H417 は プローブのマスターで確認） | 全系列 | 2 | 自動 | プローブ（速いマスター） | — |
+| CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック、V407。H417 はプローブのマスターで確認） | 全系列 | 2 | 自動 | プローブ（速いマスター） | — |
 | SPI の受信だけ（RXONLY） | 全系列 | 2 | 自動 | プローブ | EVT SPI/1Lines_half-duplex |
-| CAN の時間トリガ（TTCAN）・CAN 起床 | 上と同じ（起床は L103） | 2 | 単発 | 同上 | EVT CAN/Time-triggered, CAN/CAN_Wakeup |
+| CAN の時間トリガ（TTCAN）・CAN 起床（CAN 2.0B は Arduino_CAN で実装済み） | V20x、V205、V30x、V4x7、L103/M103、H41x（起床は L103） | 2 | 単発 | トランシーバー、相手 | EVT CAN/Time-triggered, CAN/CAN_Wakeup |
 | CAN FD | L103（C8T6、K8U6） | 2 | 単発 | FD 対応トランシーバー、相手 | — |
 | CFGCANM（CAN のオプションバイト） | L103、V205 | 2 | 自動 | 自己 | — |
-| SAI の AC'97・同期（2 ブロック連動） | H417 | 2 | 一部実装（I2S ライブラリの経路: 端子が SAI のブロック A / B のものなら SAI。標準モード（Philips・MSB・LSB・PCM）と `I2S_MODE_TDM`（2・4・8 スロット）、出力と入力、FIFO の割り込みで運ぶ。クロックは SAI_CK = SYSCLK / 6、MCLK = SAI_CK / MCKDIV（EVT の式。RM の × 2 では 2 倍になった）。spi::test_sai（SCK の周波数を WireSkein、入力はプローブの PWM）が H417 で通る。FS はベンチの線に無く未判定。SPDIF 出力も 入れた（`I2S_MODE_SPDIF_TX`。SD の 1 本、チャネル状態つき。SAI の parity は DATAR[23:0] だけで計算されるので U を C と同じにする。WireSkein の decode で 16 / 24 bit・parity 全部合うことを確かめた。spi::test_spdif は WireSkein の runlog.spdif のリリース待ちで skip）。AC'97・同期（2 ブロック連動）は未実装） | 自動 | プローブ（取り込み） | — |
+| SAI の AC'97・同期（2 ブロック連動。標準・TDM・SPDIF の出力は I2S ライブラリで実装済み） | H417 | 2 | 自動 | プローブ（取り込み） | — |
 | I3C（controller・target、IBI、Hot-Join） | V4x7、H41x | 2 | 自動 | I3C の相手（2 台目の H417 か V407）、プローブで取り込み | ch32-rs/ch32-hal の src/i3c（DMA つき、例 hal_i3c は V467） |
 | SWPMI（SWP master） | H417 | 2 | 自動 | SWP のカードか 2 台目 | — |
 
@@ -84,7 +86,7 @@
 
 | 機能 | 系列 | 優先 | 試験 | 要るもの | 出発点 |
 |---|---|---|---|---|---|
-| ソフトウェア USB デバイス（rv003usb） | V003（V00x） | 2 | 自動 | USB 端子の配線（D+/D- を GPIO に）＋PC | — |
+| ソフト USB の残り（ほかの V00x の板、ハブを通さない口。CH32RVSoftUsbDevice は実装済み） | V003、V00x、M007 | 2 | 自動 | USB 端子の配線（D+/D- を GPIO に）＋PC | rv003usb |
 | 工場 ISP への入口（enterBootloader） | H41x | 2 | 自動 | PC（ch32rv isp） | — |
 | 工場 ISP への入口（BOOT_MODE の無い系列） | V20x、V30x、V103、L103、V205、M030、V4x7 | 2 | 自動 | PC | — |
 | USBSS のバルクストリーム（UAS。デバイスもホストも） | H417/H416、X315 | ハードの限界（実験） | — | デバイスが MaxStreams 2 を名乗ると PC の xHCI はストリームを割り当てるが、ストリーム 1 の転送は OUT・IN とも時間切れで、カーネルは「Transfer event for unknown stream ring」。RM 27 章と EVT のヘッダーに Stream ID の欄が無い。ホストの側にも欄が無い（HCD の下書きで確認） | — |
@@ -107,7 +109,7 @@
 | 機能 | 系列 | 優先 | 試験 | 要るもの | 出発点 |
 |---|---|---|---|---|---|
 | M030 の USBPD1（PA2/PA3） | M030 | 2 | 単発→自動 | PD の相手（2 台目の CH32RV か充電器）。M030 はモーター基板（端子を出力にしない） | — |
-| DRP・Power Role / Data Role / VCONN Swap | PD の全系列 | 2 | 自動 | 2 台の CC どうしの配線（TODO:150） | — |
+| DRP・Power Role / Data Role / VCONN Swap | PD の全系列 | 2 | 自動 | 2 台の CC どうしの配線（TODO） | — |
 | EPR / AVS、Battery / Variable の要求 | PD の全系列 | 2 | 単発→自動 | EPR の充電器（手作業）、2 台 | — |
 | 外付け CH211（I2C の PD） | X035、L103 | 2 | 単発 | CH211 の板 | EVT USBPD/USBPD_CH211 |
 | 実装していない PD メッセージ（Not_Supported / Reject で答えるもの） | PD の全系列 | 2 | 自動 | 2 台 | — |
@@ -147,7 +149,7 @@
 | GPHA の割り込み・ウォーターマーク、待たない呼び出し | H417 | 2 | 自動 | 自己（メモリ間） | libraries/CH32RVGpha |
 | SerDes（1.5 Gbps） | H417 | 2 | 自動 | 2 台目の H417 と差動の線 | — |
 | UHSIF の残り（スレーブのモード、出力、外部クロック、24 bit、制御線の出力） | H41x | 2 | 単発→自動 | 外のマスター（FPGA）か 2 台目、プローブ | — |
-| CH32RVLogicCapture の残り（深いリング、外部クロック、8/32 bit、出力） | 全系列 | 2 | 自動 | プローブ | — |
+| CH32RVLogicCapture の残り（UHSIF の深いリング、外部クロック、8/32 bit、出力） | 全系列 | 2 | 自動 | プローブ | — |
 | LVDS | V205 | 2 | 単発 | 未定（用途の確認から） | — |
 | ベクトル拡張（RVV 1.0、Zve64x） | V407/V467 | 2 | 自動 | 自己 | — |
 | 高耐圧の電源とゲートドライバ | M030（ハーフブリッジ 4 組）、M007（3 相） | 2 | 単発 | モーター基板（壊す恐れ。専用チップで、事前に聞く） | — |

@@ -81,4 +81,4 @@ In Arduino IDE, open File → Examples → library name. For CLI builds, replace
 | Execution context | Distinguish ISR, `loop()`, notification callbacks and response providers |
 | Waiting and retries | Demonstration `delay()` calls and verbose output can hold up other input or transfer work |
 
-The [sketch composition guide](sketch-guide.md) explains elapsed-time checks, ISR handoff, `deliverEvents()` and short work functions. For supported series and implementation limits, use the library README, [USB support table](usb.md#support) and [peripheral guide](../reference/peripheral-support.ja.md) (Japanese), rather than duplicating them in every example.
+The [sketch composition guide](sketch-guide.md) explains elapsed-time checks, ISR handoff, `deliverEvents()` and short work functions. For supported series and implementation limits, use the library README, [USB support table](usb.md#support) and [peripheral guide](../reference/peripheral-support.md), rather than duplicating them in every example.

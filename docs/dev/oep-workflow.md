@@ -55,7 +55,7 @@ terms as they are.
 The list of routes and their status is in [Upload routes](../guide/upload-routes.md). Every route uses one upload tool,
 ch32rv, and the IDE port's protocol (`serial`, `wchlink`, `oep`, `ch32rv-hid`, `ch32rv-app`, `ch32rv-isp`) decides the
 route. Factory UART ISP and a bootloader of our own (UF2 / UART) are not implemented
-([Unimplemented features](../reference/unimplemented.ja.md) (Japanese)). ARM SWD (`oep.wire.swd`, LinkE's DAP mode)
+([Unimplemented features](../reference/unimplemented.md)). ARM SWD (`oep.wire.swd`, LinkE's DAP mode)
 does not come up for this core's targets.
 
 ### 3.2 Upload just by choosing the IDE port

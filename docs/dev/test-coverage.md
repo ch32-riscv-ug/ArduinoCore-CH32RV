@@ -203,7 +203,7 @@ current pass/fail gate.
 
 Ethernet (Network's NetworkEthernet, current: eth) and SD (SD over SPI and SD_MMC over SDIO, current: sd::test_sd_spi and
 test_sd_sdio) have public APIs and tests. Things the silicon has but the core does not are not implemented yet and are
-to be built (planned items in coverage.toml; listed in [Unimplemented features](../reference/unimplemented.ja.md) (Japanese)). The denominator is
+to be built (planned items in coverage.toml; listed in [Unimplemented features](../reference/unimplemented.md)). The denominator is
 the silicon's features (excluding BLE).
 
 ## How the contract matrix is made

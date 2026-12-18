@@ -87,7 +87,7 @@ PE0–PE1, PE7–PE15, PF0–PF5 and PF11–PF14 run from VIO18, made by the chi
 | WeAct CH32V006F8U6 CoreBoard | HID bootloader upload (rv003usb, the image with the LED on PC4). Everything else uses the Generic CH32V006 implementation |
 | WeAct Logic Analyzer V2 | CH32H417WEU6. Keeps WeAct's IAP (24 KB at 0x08000000) and links into the slot chosen with App Start (default slot 2, 0x0809E000). Pin names D0–D15, `PIN_BUTTON` (KEY, PE1), `PIN_RGB_LED` (WS2812, PC2), `PIN_LEVEL_DAC` (PA5). Written through WeAct's IAP (through the IAP's port or the running sketch's port; a 1200 bps auto-reset enters the IAP (1a86:fe17)). Everything else uses the Generic CH32H417 implementation |
 
-For support per peripheral, see the [peripheral support table (by family)](peripheral-support.ja.md) (Japanese).
+For support per peripheral, see the [peripheral support table (by family)](peripheral-support.md).
 
 CH32V407 / V467 RET6, VET6 and WEU6 can also be split two ways with the same menu. It is set by bit 6 of the USER option
 byte (RAM_CODE_MOD, RM p.587); the default is the factory 512 KB + 200 KB.

@@ -49,10 +49,10 @@ Installing with the Board Manager, Linux permissions and the first upload are in
 | Document | Contents |
 |---|---|
 | [What each series supports](reference/support-status.md) | Build, upload and hardware-checked coverage per series |
-| [Peripheral support table (by family)](reference/peripheral-support.ja.md) (Japanese) | What each peripheral supports, and its limits |
+| [Peripheral support table (by family)](reference/peripheral-support.md) | What each peripheral supports, and its limits |
 | [Series caveats](reference/chip-caveats.md) | Behaviour that is not in the errata but trips you up, and what the core does |
 | [Public API](reference/public-api.md) | What is kept across versions (APIs, headers, macros) and what is internal |
-| [Unimplemented features](reference/unimplemented.ja.md) (Japanese) | Features not there yet, with priorities |
+| [Unimplemented features](reference/unimplemented.md) | Features not there yet, with priorities |
 
 ## 4. For developers
 
