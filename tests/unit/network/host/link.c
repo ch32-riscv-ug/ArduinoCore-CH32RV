@@ -87,9 +87,16 @@ void link_poll(void)
     }
 }
 
+void link_stats_text(char *text, size_t size)
+{
+    snprintf(text, size, "LINK up sent=%lu lost=%lu reord=%lu drop=%lu down sent=%lu lost=%lu reord=%lu drop=%lu",
+             up.sent, up.lost, up.reord, up.drop, down.sent, down.lost, down.reord, down.drop);
+}
+
 void link_stats(void)
 {
-    printf("LINK up sent=%lu lost=%lu reord=%lu drop=%lu down sent=%lu lost=%lu reord=%lu drop=%lu\n",
-           up.sent, up.lost, up.reord, up.drop, down.sent, down.lost, down.reord, down.drop);
+    char text[200];
+    link_stats_text(text, sizeof text);
+    printf("%s\n", text);
     fflush(stdout);
 }

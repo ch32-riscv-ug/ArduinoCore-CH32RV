@@ -118,5 +118,7 @@ def test_usb_ncm_espusbdevice_calls(sketch):
 
 @pytest.mark.parametrize("seed", [1, 4])
 def test_lossy_link(sketch, seed):
-    """10 Mbit/s, 1 ms each way, 1 % of frames lost and 1 % reordered, in both directions."""
-    check(drive(sketch, "static", kbps=10000, delay_us=1000, loss_ppm=10000, reorder_ppm=10000, seed=seed), ALL)
+    """10 Mbit/s, 1 ms each way, 1 % of frames lost and 1 % reordered, in both directions. TLS too: its commands are
+    resent when the link loses them."""
+    check(drive(sketch, "static", kbps=10000, delay_us=1000, loss_ppm=10000, reorder_ppm=10000, seed=seed),
+          ALL + TLS_CASES)

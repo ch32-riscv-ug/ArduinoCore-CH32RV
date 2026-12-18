@@ -20,10 +20,12 @@
  *                 the interface's own address) -> "LOOP OK" / "LOOP FAIL"
  *             "T <server>" -> configTime(9 h, 0, server) -> "TIME STARTED"; the SNTP client's
  *                 settimeofday() prints "SETTIME <seconds>" (host/arduino_host.cpp)
- *             "S <host> <port> <how>" NetworkClientSecure to host:port, sends "hello\n", reads one line
+ *             "S <host> <port> <how> <n>" NetworkClientSecure to host:port, sends "hello\n", reads one line
  *                 how: ca (TLS_CA), wrongca (TLS_CA_WRONG), bundle (TLS_BUNDLE), insecure, client
  *                 (TLS_CA plus TLS_CLIENT_CERT / TLS_CLIENT_KEY), ca12 / ca13 (TLS_CA, TLS 1.2 / 1.3 only)
- *                 -> "STLS OK <line> <version>" / "STLS FAIL <error> <flags>"
+ *                 -> "STLS OK <line> <version>" / "STLS FAIL <error> <flags>"; the same line again (n the
+ *                 same: the driver's resend on a lossy link) gets the same reply without connecting again
+ *             "K" -> the emulated link's counts, as link_stats() prints them (host/link.c)
  *   mDNS: ch32test.local, _http._tcp port 80 with TXT path=/x
  *   TLS_* in the environment name files (PEM, or the bundle's binary).
  */
@@ -229,6 +231,13 @@ static void serveCommands()
             reply("CFAIL");
         }
     } else if (line[0] == 'S') {
+        /* "S <host> <port> <how> <n>": the driver resends a command the link lost (or whose reply it lost) with
+         * the same n; the one already done is answered again, not connected twice. */
+        static char lastLine[80], lastText[160];
+        if (lastLine[0] && !strcmp(line, lastLine)) {
+            reply(lastText);
+            return;
+        }
         char host[64] = {0}, how[16] = {0};
         unsigned port = 0;
         sscanf(line + 2, "%63s %u %15s", host, &port, how);
@@ -280,6 +289,12 @@ static void serveCommands()
         } else {
             snprintf(text, sizeof text, "STLS FAIL -0x%04x 0x%x", (unsigned)-tls.lastError(nullptr, 0), (unsigned)tls.verifyFlags());
         }
+        memcpy(lastLine, line, sizeof lastLine);
+        memcpy(lastText, text, sizeof lastText);
+        reply(text);
+    } else if (line[0] == 'K') {
+        char text[200];
+        link_stats_text(text, sizeof text);
         reply(text);
     } else if (line[0] == 'T') {
         configTime(9 * 3600, 0, line + 2);

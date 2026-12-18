@@ -9,6 +9,7 @@ LINK_* in the environment shapes the emulated link (host/link.c). With
 LINK_LOSS_PPM set, datagram tests allow for the loss and commands are
 retried; TCP must still deliver every byte.
 """
+import itertools
 import json
 import os
 import queue
@@ -201,13 +202,23 @@ results["address"] = {"ok": ip_line is not None, "line": ip_line, "seconds": rou
 DUT = ip_line.split()[1] if ip_line else "10.9.0.2"
 
 
+def link_counts():
+    """The emulated link's counts so far (sent, lost to LINK_LOSS_PPM, reordered, dropped at a full queue)."""
+    _, reply = command("K", 5, 3)
+    return reply
+
+
 def ping():
+    before = link_counts() if LOSSY else None
     p = subprocess.run(["ping", "-c", "50", "-i", "0.01", "-W", "1", "-s", "1000", DUT], capture_output=True, text=True)
     received = 0
     for line in p.stdout.splitlines():
         if "received" in line:
             received = int(line.split(",")[1].split()[0])
-    return {"ok": received >= (45 if LOSSY else 50), "received": received, "of": 50}
+    got = {"ok": received >= (45 if LOSSY else 50), "received": received, "of": 50}
+    if before is not None:
+        got["link"] = [before, link_counts()]     # where the missing ones went, if this fails
+    return got
 
 
 def udp_echo():
@@ -406,9 +417,14 @@ def tls_servers():
 TLS12, TLS13 = "0x0303", "0x0304"
 
 
+TLS_COMMANDS = itertools.count(1)
+
+
 def tls(host, port, how, expect):
-    """expect: the TLS version the connection must agree on, or None for a refusal."""
-    _, reply = command(f"S {host} {port} {how}", 180, 1)
+    """expect: the TLS version the connection must agree on, or None for a refusal. On a lossy link the command
+    (or its reply) is resent with the same number, which the sketch answers again without a second connection."""
+    _, reply = command(f"S {host} {port} {how} {next(TLS_COMMANDS)}", 30, 6) if LOSSY else \
+        command(f"S {host} {port} {how} {next(TLS_COMMANDS)}", 180, 1)
     ok = reply == f"STLS OK olleh {expect}" if expect else bool(reply and reply.startswith("STLS FAIL"))
     return {"ok": ok, "reply": reply}
 
