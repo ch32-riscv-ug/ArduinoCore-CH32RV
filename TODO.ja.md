@@ -23,7 +23,8 @@
   （6-3 がホスト）にすると 4 回中 4 回 PASS。nano がホストの向きは最良の設定でも転送 1 回に Recovery 約 1 回で、数秒ごとに
   Inactive に落ちる（この組のこの向きの特性。LinkE・TOUT_MODE・ホストの de-emphasis は無関係）。H417 のホストは LGO_U1/U2/U3 が
   効かず U3 に入れない → usb-peer-power は CH32RV の SuperSpeed の相手では飛ばす（place.py）。デバイス側の suspend の試験は
-  USB 2.0 の口どうしの CH32RV の対向が要る（配線待ち）。ベンチの usb の記録を nano を DUT にする向きへ変えるかはユーザー判断。
+  USB 2.0 の口どうしの CH32RV の対向が要る（配線待ち）。ベンチの usb の記録は nano を DUT、6-3 をホストの向きにした（ユーザー、
+  12-19。製品ボードの決まりの例外。6-3 のプローブの記録から usb を外し、nano の .env の記録に足した）。
 - [ ] 2. rp2040:rp2040 6.5.0（Pico のピアの 5 つ。TinyUSB へのパッチ 2〜4 の当て直しと実機。下の「品質の確認」の依存の版の項）と、
   依存の版の確認の残り
 - [ ] 3. 公開 API の一覧の残り: 公開と決めたのに README に名前の無い 76（`python3 tools/docs/api_inventory.py`。下の 1. の項）

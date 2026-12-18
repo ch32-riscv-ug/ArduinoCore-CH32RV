@@ -137,7 +137,8 @@ def set_records(address, args):
 
 def plan(address):
     work = pathlib.Path(tempfile.mkdtemp())
-    p = place.resolve(address, tool(), None, work, chip=None)
+    record = place.link_records_from_env().get(place.canonical(address))   # a WCH-Link's record is tests/.env's
+    p = place.resolve(address, tool(), None, work, chip=None, record=record)
     keep = {k: v for k, v in p.items() if k not in ("snapshot",)}
     print(json.dumps(keep, indent=2, ensure_ascii=False))
 
