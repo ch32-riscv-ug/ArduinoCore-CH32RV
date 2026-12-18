@@ -1,5 +1,7 @@
 # instrumented
 
-DUT と外部刺激・波形・電圧計測を必要とする契約の配置先です。
-`uart/`、`gpio/`、`power/` に独立UARTの往復、GPIOの両方向、PPPSの復帰契約があります。実配線と接続先はlocal設定に置き、[README](../README.ja.md)の明示入口から実行します。
+[English](README.md)
+
+DUT と外からの刺激・波形の取り込み・電圧の測定が要る契約の置き場です。
+case ごとのディレクトリ（`uart/`、`gpio/`、`spi/`、`wire/`、`signals/`、`system/`、`usb/`、`power/` など）に、プローブで線を動かし、取り込んで WireSkein で判定する試験があります。DUT が自分の端子やレジスタを読み返す試験（`selfcheck/`、`selfbus/`、`selfsys/`、`selfapi/`、`selfexti/`）もここにあります。相手は [README](../README.ja.md) のアドレスと記録で決まり、その入口から実行します。
 同梱ライブラリの case の説明は [ライブラリの試験](LIBRARIES.ja.md) にあります。

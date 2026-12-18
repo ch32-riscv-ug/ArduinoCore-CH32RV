@@ -1,5 +1,5 @@
 """The case names run_hardware.py knows. A target is named by its address alone (harness/place.py); the bench file
-(tests/fixtures/bench.*.toml, CH32_TEST_CONFIG) is gone since 2026-11-05."""
+(tests/fixtures/bench.*.toml, CH32_TEST_CONFIG) is gone."""
 
 CASES = {"runtime", "uart", "uart-dma", "uart-sync", "software-serial", "pioc", "gpio", "hid", "softusb", "softusb-upload", "softusb-hid", "softusb-mouse", "softusb-gamepad", "softusb-consumer", "softusb-system", "softusb-custom", "power", "usb", "usb-classes", "usb-media", "usb-ss-iso", "usb-upload",
          "eth", "eth-libs", "logic", "logicout", "pd", "synckit",

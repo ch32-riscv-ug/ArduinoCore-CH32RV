@@ -17,13 +17,13 @@ count as a behaviour test. The gap column lists candidates for new contracts, no
 Execution coverage records contract × target × environment × observation results in a separate artifact. Hardware
 results are tallied with [tests/coverage.toml](../../tests/coverage.toml) (what is checked and how widely) and
 [tests/coverage.py](../../tests/coverage.py) (matching against `run_hardware.py` results) (usage under "Coverage" in the
-[tests README](../../tests/README.ja.md) (Japanese)). The existence of a test file for a series is not turned into a
+[tests README](../../tests/README.md)). The existence of a test file for a series is not turned into a
 hardware PASS for that series. Release state and meaningless counts of features, tests or percentages are not kept.
 
 ## Checks run in the workspace
 
 Normal pytest and CI run the hardware-free checks in unit/ and platform/. Hardware contracts are tests/run_hardware.py
-cases; the "Hardware contracts" table in the [tests README](../../tests/README.ja.md) (Japanese) is the source of truth
+cases; the "Hardware contracts" table in the [tests README](../../tests/README.md) is the source of truth
 for each case's tests, observations and non-guarantees (not copied here). What passed per series is seen in coverage.py's
 report (results of the latest run).
 

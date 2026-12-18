@@ -1,9 +1,12 @@
 # sketch_support
 
-新しい sketch の共通制御 protocol の配置先です。READY 問合せ、明示開始、安全な終了を扱います。旧 testcmd.h の採用は前提にしません。
-`core_contracts/` のsketchは明示runnerがartifactディレクトリへstageして使用します。Pythonテストの保存先にはinoを置かず、収集時の自動uploadを防ぎます。
+[English](README.md)
 
-どの sketch も（console/ を除く。console の流れそのものが試験の対象なので）、起動すると `STARTUP <getResetReasonName()>` を
+実機の試験のスケッチの置き場です。case ごとのディレクトリに 1 つずつあり、run_hardware.py が実行のときに out のディレクトリへ stage して使います。Python の試験の置き場には .ino を置かないので、試験を集めるだけで書き込みが始まることはありません。
+
+`common/bench_console.h` が試験のスケッチのコンソールです（run_hardware.py がどのスケッチの横にも置く）。既定は SerialDMSeq で、ビルドが `CONSOLE_UART_RX` / `CONSOLE_UART_TX` を名指すとき（プローブの UART の線 `<口>.tx` / `.rx`。USART を使わない case）は、その端子の Serial になり、モニターはプローブの UART を読みます。DMSeq のモニターはデバッグの線を常に読むので、隣の線（V407 の DAC の PA4 など）に雑音が乗るためです。スケッチは READY を出して指示を待ち、指示で始め、安全に終わります。
+
+どのスケッチも（console/ を除く。console の流れそのものが試験の対象なので）、起動すると `STARTUP <getResetReasonName()>` を
 1 行出します。試験の途中で DUT がリセットしたことを、「線に何も出ない」ではなく「DUT が再起動した」として報告するためです。
 run_hardware.py は落ちた case の dut.log を見て、ある試験のログの 2 行目以降に STARTUP があれば、エラーの頭に
 `the DUT restarted (<test>: <理由>)` を付け、result.json の `restarted` にも残します。1 行目の STARTUP は、コンソールが

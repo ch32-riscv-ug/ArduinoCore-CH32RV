@@ -18,7 +18,8 @@ ROLES = {
     # storage (libraries/SD, libraries/SD_MMC): a card wired to the DUT
     "spisd": (("spisd_sck", "spisd_miso", "spisd_mosi", "spisd_cs"), ()),
     "sdio": (("sdio_ck", "sdio_cmd", "sdio_d0"), ("sdio_d1", "sdio_d2", "sdio_d3")),
-    # not implemented yet; the names are fixed now so the wiring can come first
+    # devices with no test through them yet (periph::test_planned: can, rs485), or whose tests find plain lines (i2s and
+    # qspi: i2sfind / qspifind; argb: signals.rgb-led-hardware); the names stay fixed so the wiring can come first
     "can": (("can_tx", "can_rx"), ()),
     "i2s": (("i2s_ck", "i2s_ws"), ("i2s_sdo", "i2s_sdi", "i2s_mck")),
     "argb": (("argb",), ()),

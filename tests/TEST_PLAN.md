@@ -8,7 +8,7 @@ The hardware contracts have an explicit entry point, run_hardware.py: from the a
 Explicit runs for the first bring-up live in [a separate diagnostics entry](../tools/diagnostics/core-bringup/README.ja.md) (Japanese),
 and a plain pytest never touches hardware.
 [Coverage](../docs/dev/test-coverage.md) matches implementation against test definitions;
-the [README](README.ja.md) (Japanese) covers working with the workspace.
+the [README](README.md) covers working with the workspace.
 
 ## What is guaranteed
 
@@ -43,7 +43,7 @@ make thousands of combinations for a single sketch. Not all can run on hardware,
    - Only what is known to interact is tried in combination (USB × clock, timer sharing × PWM / tone / Servo and so on).
 5. **What was checked is recorded**. The peripheral table tells "checked on hardware" from "built only", and a combination not checked is not made to look checked.
 
-The permanent bench ([the bench layout](BENCH.ja.md) (Japanese)) is chosen along 4: per family the part with the most features, and boundary parts where code splits by part.
+The permanent bench ([the bench layout](BENCH.md)) is chosen along 4: per family the part with the most features, and boundary parts where code splits by part.
 
 ## Test stages and roles (2026-11-14)
 

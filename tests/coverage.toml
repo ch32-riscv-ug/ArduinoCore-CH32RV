@@ -730,13 +730,13 @@ id = "power"
 test = "power"
 scope = "once"
 
-# Planned (no driver yet: the test fails once the lines are labelled).
 [[item]]
 id = "can"                  # Arduino_CAN in silent loopback: frames of both identifier kinds and all lengths come back
 test = "selfapi::test_can_loopback"
 scope = "series"
 any_of = ["CAN1", "CAN"]
 
+# Planned: RS485 through a transceiver (rs485_* labels); no test yet, it fails once the lines are labelled. DE itself is uart-rs485.
 [[item]]
 id = "rs485"
 test = "periph::test_planned[rs485]"

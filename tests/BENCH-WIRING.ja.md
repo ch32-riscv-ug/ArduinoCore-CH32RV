@@ -1,5 +1,7 @@
 # OEP の配線の望ましい形（ファミリーごと）
 
+[English](BENCH-WIRING.md)
+
 この文書は `tests/bench_wiring.py` が書きます（手で直さない）。試験がスキップする条件（「ラベルの付いた線が無い」
 など）を、いまプローブに付いているラベルと、ch32-device-data の端子表（タイマー・USART・SPI・I2C・ADC・DAC の
 役割と経路）、variant の既定の端子、型番の触らない端子（水晶・USB・デバッグなど）から突き合わせています。
@@ -11,7 +13,7 @@
   重ねずにまとめた一覧が先頭の「足す線の一覧」です。
 - デバッグ（2 線の系列は SWDIO・SWCLK、V003 は SWIO）・リセット（NRST）・コンソールの線は、役割のラベル
   （`.swdio@<端子>` など）で付いていれば済とします（NRST は端子の書かれていない `.nrst` でも）。2 線の系列でも
-  1 線（`.swio@`）で付いていれば済です（V006・V205・H417 は OEP から 2 線で接続できず 1 線、2026-11-19）。
+  1 線（`.swio@`）で付いていれば済です（V006・V205・H417 は OEP から 2 線で接続できず 1 線）。
 - OPA・コンパレータ・CAN のループバックは DUT の自己試験なので線は要りません（端子が触らない端子でなければ動く）。
 - 1 台の P4 で約 16 本が目安（BENCH.ja.md §5）。足りないときは、上の行（多くの試験が使う条件）から引きます。
 
@@ -50,7 +52,7 @@
 | デバッグ（SWIO） | 書き込み・デバッガ（run_hardware） | 済 |  |
 | リセット（NRST） | 書き込み、periph（リセットの理由） | 済 |  |
 | コンソールの UART（rx は DUT の TX、tx は DUT の RX） | すべての試験の READY と応答 | 済 |  |
-| 製品ボード（uiapduino:pro-micro-ch32v003-v1.4）: 一般の周辺の試験は汎用の台で流す | runtime, hid だけ | 済 |  |
+| 製品ボード（uiapduino:pro-micro-ch32v003-v1.4）: 一般の周辺の試験は汎用の台で流す | runtime, hid, softusb, softusb-upload, softusb-hid, softusb-mouse, softusb-gamepad, softusb-consumer, softusb-system, softusb-custom だけ | 済 |  |
 
 ## CH32V003F4P6（v003f4p6）
 

@@ -5,8 +5,7 @@
  * <port>.tx / .rx, for the cases that leave the USARTs alone), Serial on
  * those pins instead, and the monitor reads the probe's fixture UART: the
  * DMSeq monitor polls the debug wire all the time, and on V407 that put
- * +-80 counts on the DAC's PA4 line beside it (+-4 over the UART,
- * 2026-11-21).
+ * +-80 counts on the DAC's PA4 line beside it (+-4 over the UART).
  *
  *   CONSOLE_BEGIN(115200);
  *   CONSOLE.println("READY");

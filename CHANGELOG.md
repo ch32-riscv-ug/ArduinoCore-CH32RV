@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) Documentation: docs/ is split into guide/ (how to use, in reading order), reference/ (tables to look up), dev/ (working on the core) and adr/, with docs/README.md as the reading order from the top. Every page under docs/ now has an English version, including the design notes, the ADRs, the peripheral table and the list of unimplemented features. The peripheral table said CAN was not implemented (the `CAN` library exists) and that V103 does not sleep (it does).
+- (JA) 文書: docs/ を guide/（使いかた、読む順）・reference/（引く表）・dev/（コアの開発）・adr/ に分け、docs/README.ja.md を上から読む順にした。docs/ の下のすべての文書に英語版ができた（設計のメモ、ADR、ペリフェラル対応表、未実装の機能の一覧も）。ペリフェラル対応表が CAN を未実装（`CAN` ライブラリがある）、V103 を眠らない（眠る）としていたのを直した。
 
 ## 0.36.0
 - (EN) CH32RVUsbDevice: `add*Listener()` / `removeListener()`, more receivers of an event beside its `on*()`, as CH32RVUsbHost has them: `addBusEventListener()` / `addControlRequestListener()` on the device, `addLineStateListener()` / `addLineCodingListener()` on a CDC port, `addOutputReportListener()` / `addProtocolListener()` on the keyboard, `addOutputReportListener()` / `addFeatureReportListener()` on the vendor HID, `addPacketListener()` on MIDI; `USBDevice.removeListener(id)` takes any of them out. Up to 4 of an event kind; `on*()` keeps working. A sketch that adds none grows by 0-4 bytes; the first listener of an event costs about 460 bytes of flash and 170 of RAM on X035.

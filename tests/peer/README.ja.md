@@ -1,4 +1,6 @@
 # peer
 
-DUT と対向機の契約の配置先です。feature/case/peer_reference に対向 sketch を置く設計です。USB host/device はケースごとの role とし、ボードへ固定しません。
-実行コードはありません。[テスト計画](../TEST_PLAN.ja.md)に従って契約単位で実装します。
+[English](README.md)
+
+DUT と対向機の契約の置き場です。USB の host と device はケースごとの役割で、ボードに固定しません。
+今あるのは [usb/](usb/README.ja.md)（ESP32-S3 / P4・RP2040・CH32RV のホストと組む USB の試験）です。対向機のスケッチは tests/sketch_support に置きます。

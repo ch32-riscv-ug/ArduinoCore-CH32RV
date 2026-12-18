@@ -18,8 +18,9 @@ gpio_lines), and the planned features on their role labels (tests/BENCH.ja.md §
   names as the ADC's trigger pad, the probe pulsing it (test_adc_external_trigger).
 - periph.analog-continuous: arduino-esp32's analogContinuous() on such a pad (test_analog_continuous).
 - periph.hsadc: CH32RVHsAdc on an HSADC pad on VDDIO (PF8-PF10), the probe's PWM on it (test_hsadc).
-- periph.can / i2s / rs485 / qspi: not implemented in the core (argb is signals.rgb-led-hardware now). With their lines labelled the test fails,
-  saying so; that is the reminder that the bench is ready for them."""
+- periph.can / rs485: CAN and RS485 through a transceiver (the role labels can_* / rs485_*). The core has both (CAN is tested
+  by selfapi's loopback, RS485's DE by uart.rs485 on plain lines), but no test drives a transceiver yet: with the lines
+  labelled the test fails, saying so; that is the reminder that the bench is ready for it."""
 import json
 import pathlib
 import secrets
@@ -1314,7 +1315,7 @@ def test_i2s_pdm_rx(dut, oep_host, ws_run, record_property):
 
 @pytest.mark.parametrize("feature", ["can", "rs485"])
 def test_planned(dut, oep_host, feature):
-    """Planned features: the names are fixed, the code is not written (FEATURE_CANDIDATES.ja.md)."""
+    """Planned tests: the role names are fixed, the test through a transceiver is not written."""
     case = settings(__file__)
     lines = require(oep_host, case["target"], feature)
-    pytest.fail(f"{feature}: the bench labels {', '.join(sorted(lines))}, but the core has no {feature} driver yet")
+    pytest.fail(f"{feature}: the bench labels {', '.join(sorted(lines))}, but no test drives a {feature} transceiver yet")
