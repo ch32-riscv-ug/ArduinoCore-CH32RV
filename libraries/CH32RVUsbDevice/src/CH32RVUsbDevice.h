@@ -166,6 +166,10 @@ struct CH32RVUsbDeviceControlRequestInfo {
     bool handled = false;
 };
 
+/* add*Listener()'s ids (CH32RVUsbHostListenerId's twin): 0 is none. */
+typedef uint32_t CH32RVUsbDeviceListenerId;
+static constexpr CH32RVUsbDeviceListenerId CH32RV_USB_DEVICE_INVALID_LISTENER_ID = 0;
+
 /* What happened on the bus, as onBusEvent() reports it. */
 enum class CH32RVUsbBusEvent : uint8_t {
     Reset,          /* a bus reset: the configuration is gone */
@@ -510,11 +514,22 @@ public:
      * happened, from deliverEvents(). Eight are kept until then; more are
      * dropped (droppedBusEvents()). */
     void onBusEvent(BusEventCallback callback);
+
+    /* More receivers of one event beside its on*() (the same as CH32RVUsbHost's add*Listener()): each listener
+     * gets every event, after the on*() callback, in the order added; at most CH32RV_USB_DEVICE_MAX_LISTENERS_PER_EVENT
+     * (4) of an event kind across the objects that have it (0 when full or the callback is empty). The classes
+     * have their own (CH32RVUsbDeviceCdcSerial::addLineStateListener() and so on); every id comes back out through
+     * removeListener() here. A sketch that never adds one links none of it; on*() keeps working beside them.
+     * Listeners run where on*() does (deliverEvents()); what they get is valid only during the call. */
+    CH32RVUsbDeviceListenerId addBusEventListener(BusEventCallback callback);
+    CH32RVUsbDeviceListenerId addControlRequestListener(ControlRequestObserver observer);
+    bool removeListener(CH32RVUsbDeviceListenerId listenerId);
     /* Notifications that did not fit before a deliverEvents(), since begin(). */
     uint32_t droppedBusEvents() const;
     uint32_t droppedControlRequests() const;
 
 private:
+    friend struct CH32RVUsbDeviceListeners;
     friend class CH32RVUsbDeviceDfuRuntime;   /* restartWithOnly() */
     /* Leave the bus and come back with `only` as the device's one function -
      * the DFU mode of CH32RVUsbDeviceDfuRuntime, which ends in a reset. The

@@ -131,6 +131,8 @@ void loop() {
 
 HID のクラスは、いくつ宣言しても1つの HID インターフェースにまとまります（EspUsbDevice と同じ）。1つだけなら
 そのまま（キーボードとマウスは BIOS でも使えるブートデバイス）、2つ以上ならレポート ID で区別します。
+そこでの `CH32RVUsbDeviceHidCustom` は、記述子が宣言するレポート ID をそのまま使います（ほかのクラスと同じ ID なら
+`begin()` が失敗）。ID の無い記述子には空いている ID が付き、`sendReport()` は `reportId` が 0 のときその ID で送ります。
 `begin()` の前に `enableOwnInterface()`（EspUsbDevice と同じ名前）を呼んだクラスは、自分だけの HID インターフェースに
 なります。レポート記述子はそのまま（レポート ID なし）で、エンドポイントも別です（キーボードやマウスなら、まとめた
 インターフェースの横のブートデバイス）。HID のインターフェースは 4 つまでです。自分のインターフェースは、それより前に
@@ -140,6 +142,29 @@ HID の割り込みのエンドポイントの間隔は、どの速さでも既�
 HS と SS では、`begin()` の前に `setHighSpeedInterval(b)`（EspUsbDevice と同じ名前）を呼ぶと、2^(b-1) × 125 µs（b は 1〜16、
 0 で既定）になります。まとめたインターフェースでは、各クラスの値（指定の無いクラスは既定）の最小を使います。HS の 1 つの
 ルートポートに HID の機器をいくつもつなぐとホストの周期の帯域が足りなくなることがあり、間隔を長くすると予約が減ります。
+
+### 1 つの出来事を複数で受ける: `add*Listener()`
+
+スケッチの `on*()` の枠を取らずに出来事を受けたいライブラリ向けに、CH32RVUsbHost と同じリスナーがあります（このライブラリの追加。EspUsbDevice には無い）。
+
+```cpp
+CH32RVUsbDeviceListenerId id = SerialUSB.addLineStateListener([this](const CH32RVUsbDeviceCdcLineState &s) { take(s); });
+// ...
+USBDevice.removeListener(id);
+```
+
+| 関数 | 出来事 |
+|---|---|
+| `CH32RVUsbDevice::addBusEventListener()` / `addControlRequestListener()` | `onBusEvent()` / `onAnyControlRequest()` の出来事 |
+| `CH32RVUsbDeviceCdcSerial::addLineStateListener()` / `addLineCodingListener()` | そのポートの `onLineState()` / `onLineCoding()` の出来事 |
+| `CH32RVUsbDeviceHidKeyboard::addOutputReportListener()` / `addProtocolListener()` | `onOutputReport()` / `onProtocol()` の出来事 |
+| `CH32RVUsbDeviceHidVendor::addOutputReportListener()` / `addFeatureReportListener()` | `onOutputReport()` / `onFeatureReport()` の出来事 |
+| `CH32RVUsbDeviceMidi::addPacketListener()` | `onPacket()` の出来事 |
+| `CH32RVUsbDevice::removeListener(id)` | どのオブジェクトのものでも 1 つ外す（使っていない id なら false） |
+
+- 各リスナーは、`on*()` のコールバックの後に、足した順で全部の出来事を、`on*()` と同じく `deliverEvents()` から受けます。出来事はその呼び出しの間だけ有効です。1 種類の出来事に、そのクラスの全オブジェクトを合わせて `CH32RV_USB_DEVICE_MAX_LISTENERS_PER_EVENT`（4）まで。満杯か空のコールバックなら 0 を返します。`on*()` はそのまま使え、後から登録し直しても効きます。
+- MIDI のリスナーは `CH32RVUsbMidiRxMode::Callback` の `onPacket()` として数え、ベンダー HID のリスナーは `on*()` と同じくレポートを `deliverEvents()` まで持たせます。
+- 費用: 足さないスケッチでは 0〜4 バイトです（配る処理には手を入れていない）。ある出来事に最初の 1 つを足すとその表が入り、X035 で flash 約 460 バイト・RAM 約 170 バイト。別の出来事の表と `removeListener()` を足すと、さらに約 480 バイト・160 バイト。
 
 ## 自前のクラスを書く
 

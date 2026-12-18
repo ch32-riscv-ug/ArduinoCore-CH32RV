@@ -97,6 +97,28 @@ static size_t hid_item_length(const uint8_t *item, size_t available)
 #define HID_ITEM_REPORT_ID  0x84
 
 /* A descriptor that declares a Report ID item of its own. */
+/* The descriptor's first Report ID after `after` (0: from the start), 0 when none: the IDs a descriptor
+ * declares, one by one. */
+static uint8_t next_report_id(const uint8_t *desc, uint16_t length, uint8_t after = 0)
+{
+    size_t at = 0;
+    bool past = after == 0;
+    while (at < length) {
+        const size_t n = hid_item_length(desc + at, length - at);
+        if (n == 0) {
+            return 0;
+        }
+        if ((desc[at] & 0xfc) == HID_ITEM_REPORT_ID && n >= 2) {
+            if (past && desc[at + 1]) {
+                return desc[at + 1];
+            }
+            past = past || desc[at + 1] == after;
+        }
+        at += n;
+    }
+    return 0;
+}
+
 static bool declares_report_id(const uint8_t *desc, uint16_t length)
 {
     size_t at = 0;
@@ -109,6 +131,16 @@ static bool declares_report_id(const uint8_t *desc, uint16_t length)
             return true;
         }
         at += n;
+    }
+    return false;
+}
+
+static bool has_report_id(const uint8_t *desc, uint16_t length, uint8_t id)
+{
+    for (uint8_t d = next_report_id(desc, length); d; d = next_report_id(desc, length, d)) {
+        if (d == id) {
+            return true;
+        }
     }
     return false;
 }
@@ -219,6 +251,11 @@ public:
     bool merge(CH32RVUsbDescriptorWriter &w)
     {
         for (uint8_t i = 0; i < count; i++) {
+            if (at(i)->hidIdsClash()) {
+                return false;                       /* two classes under one ID cannot be told apart */
+            }
+        }
+        for (uint8_t i = 0; i < count; i++) {
             w.u8(0xa4);                             /* Push */
             const uint8_t *src = at(i)->hidReportDescriptor();
             const uint16_t length = at(i)->hidReportDescriptorLength();
@@ -258,6 +295,29 @@ public:
         return id ? id : CH32RV_USB_DEVICE_HID_REPORT_ID_KEYBOARD;
     }
 
+    /* The report ID is this class's: its one ID, or any its descriptor declares (CH32RVUsbDeviceHidCustom). */
+    bool owns(uint8_t i, uint8_t id) const { return id && (idOf(i) == id || at(i)->hidDeclaresReportId(id)); }
+
+    /* An ID for a CH32RVUsbDeviceHidCustom whose descriptor declares none: the n-th that no class declares,
+     * n counting such customs ahead of it. */
+    uint8_t freeId(const CH32RVUsbDeviceHidClass *c) const
+    {
+        uint8_t before = 0;
+        for (uint8_t j = 0; j < count && at(j) != c; j++) {
+            before += at(j)->hidNeedsReportId() ? 1 : 0;
+        }
+        for (uint16_t id = 1; id < 256; id++) {
+            bool taken = false;
+            for (uint8_t j = 0; j < count && !taken; j++) {
+                taken = at(j)->hidDeclaresReportId((uint8_t)id);
+            }
+            if (!taken && before-- == 0) {
+                return (uint8_t)id;
+            }
+        }
+        return 0;
+    }
+
     /* An output (or feature) report from the host, on the OUT endpoint
      * (report_id 0: the ID, if any, is still the first byte) or by
      * SET_REPORT (the ID from wValue, already taken off the data). */
@@ -274,7 +334,7 @@ public:
                 size--;
             }
             for (uint8_t i = 0; i < count; i++) {
-                if (idOf(i) == report_id) {
+                if (owns(i, report_id)) {
                     target = at(i);
                 }
             }
@@ -300,7 +360,7 @@ public:
             return first;
         }
         for (uint8_t i = 0; i < count; i++) {
-            if (idOf(i) == report_id) {
+            if (owns(i, report_id)) {
                 return at(i);
             }
         }
@@ -502,7 +562,7 @@ public:
             const uint8_t id = (uint8_t)s.wValue;
             CH32RVUsbDeviceHidClass *target = composite() ? nullptr : first;
             for (uint8_t i = 0; composite() && i < count; i++) {
-                if (idOf(i) == id) {
+                if (owns(i, id)) {
                     target = at(i);
                 }
             }
@@ -1147,10 +1207,40 @@ CH32RVUsbDeviceHidCustom::CH32RVUsbDeviceHidCustom(CH32RVUsbDevice &device, cons
 {
 }
 
+uint8_t CH32RVUsbDeviceHidCustom::hidReportId() const
+{
+    const uint8_t own = next_report_id(_desc, _descLength);
+    const CH32RVUsbDeviceHidInterface *itf = hidInterface();
+    return own ? own : itf && itf->composite() ? itf->freeId(this) : 0;
+}
+
+bool CH32RVUsbDeviceHidCustom::hidDeclaresReportId(uint8_t id) const
+{
+    return has_report_id(_desc, _descLength, id);
+}
+
+bool CH32RVUsbDeviceHidCustom::hidNeedsReportId() const
+{
+    return !next_report_id(_desc, _descLength);
+}
+
+bool CH32RVUsbDeviceHidCustom::hidIdsClash() const
+{
+    const CH32RVUsbDeviceHidInterface *itf = hidInterface();
+    for (uint8_t id = next_report_id(_desc, _descLength); id && itf; id = next_report_id(_desc, _descLength, id)) {
+        for (uint8_t j = 0; j < itf->count; j++) {
+            if (itf->at(j) != this && itf->owns(j, id)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool CH32RVUsbDeviceHidCustom::sendReport(const void *data, size_t length, uint8_t reportId,
                                           uint32_t timeoutMs)
 {
-    return sendHidReport(reportId, data, length, timeoutMs);
+    return sendHidReport(reportId ? reportId : classReportId(), data, length, timeoutMs);
 }
 
 /* ---------------------------------------------------------- vendor */
@@ -1466,4 +1556,38 @@ bool CH32RVUsbDeviceHidSystemControl::click(uint8_t usage, uint32_t holdMs)
     }
     delay(holdMs);
     return release();
+}
+
+/* Set once a listener of the event is added (CH32RVUsbDeviceListeners.cpp). */
+bool (*ch32rv_usbd_kbd_output_primary)(CH32RVUsbDeviceHidKeyboard *, const CH32RVUsbDeviceHidKeyboard::OutputReportCallback &);
+bool (*ch32rv_usbd_kbd_protocol_primary)(CH32RVUsbDeviceHidKeyboard *, const CH32RVUsbDeviceHidKeyboard::ProtocolCallback &);
+bool (*ch32rv_usbd_vendor_output_primary)(CH32RVUsbDeviceHidVendor *, const CH32RVUsbDeviceHidVendor::ReportCallback &);
+bool (*ch32rv_usbd_vendor_feature_primary)(CH32RVUsbDeviceHidVendor *, const CH32RVUsbDeviceHidVendor::ReportCallback &);
+
+void CH32RVUsbDeviceHidKeyboard::onOutputReport(OutputReportCallback callback)
+{
+    if (!ch32rv_usbd_kbd_output_primary || !ch32rv_usbd_kbd_output_primary(this, callback)) {
+        _outputCallback = callback;
+    }
+}
+
+void CH32RVUsbDeviceHidKeyboard::onProtocol(ProtocolCallback callback)
+{
+    if (!ch32rv_usbd_kbd_protocol_primary || !ch32rv_usbd_kbd_protocol_primary(this, callback)) {
+        _protocolCallback = callback;
+    }
+}
+
+void CH32RVUsbDeviceHidVendor::onOutputReport(ReportCallback callback)
+{
+    if (!ch32rv_usbd_vendor_output_primary || !ch32rv_usbd_vendor_output_primary(this, callback)) {
+        _outputCallback = callback;
+    }
+}
+
+void CH32RVUsbDeviceHidVendor::onFeatureReport(ReportCallback callback)
+{
+    if (!ch32rv_usbd_vendor_feature_primary || !ch32rv_usbd_vendor_feature_primary(this, callback)) {
+        _featureCallback = callback;
+    }
 }

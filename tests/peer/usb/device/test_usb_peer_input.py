@@ -3,7 +3,9 @@ leaves out - an NKRO keyboard, a mouse, a gamepad, consumer control, system cont
 merged into one HID interface - and two CDC ports; the RP2040 (device/peer_pico, TinyUSB's host) reads
 them. Each report is checked byte for byte as the host received it (report ID first), each followed by its
 release; the CDC ports are told apart by their echo, and each port's line coding and control lines reach
-that port's onLineCoding() / onLineState() alone."""
+that port's onLineCoding() / onLineState() alone. The listeners added beside those on*() get the same events
+and a removed one no more; a control request listener and a bus event listener see the requests and the
+configuration."""
 import pathlib
 import sys
 
@@ -20,6 +22,10 @@ def lines(dut):
     m = dut_cmd(dut, "lines", rb"LINES" + rb" (\d+)" * 12)
     values = [int(v) for v in m.groups()]
     return values[:6], values[6:]
+
+
+def listeners(dut):
+    return [int(v) for v in dut_cmd(dut, "listeners", rb"LISTENERS" + rb" (\d+)" * 6).groups()]
 
 
 def test_usb_peer_input(dut, peers):
@@ -44,6 +50,12 @@ def test_usb_peer_input(dut, peers):
     report("nkro", rb"01" + rb"00" + rb"f03f" + rb"00" * 26, rb"01" + rb"00" * 29)
     assert dut_cmd(dut, "custom deadbeef", rb"CUSTOM (\d)").group(1) == b"1"
     peer.expect(rb"HIDIN \d+ 07deadbeef", timeout=5)
+    # A custom descriptor without an ID is given the first ID no class has: 6.
+    assert dut_cmd(dut, "plain beef", rb"PLAIN (\d)").group(1) == b"1"
+    peer.expect(rb"HIDIN \d+ 06beef", timeout=5)
+    # The keyboard's output report (ID 1) reaches the keyboard, beside a custom report that declares its own ID.
+    assert command(peer, "leds 5", rb"LEDS (\d)").group(1) == b"1"
+    assert dut_cmd(dut, "leds", rb"LEDS (\d+) (\d+)").groups() == (b"1", b"5")
 
     # Two CDC ports: port A echoes, port B adds one.
     assert command(peer, "cdcports", rb"CDCPORTS (\d)").group(1) == b"2"
@@ -70,6 +82,16 @@ def test_usb_peer_input(dut, peers):
     # Each port's callbacks ran (a host may send the control lines again with a line coding: EspUsbHost does,
     # TinyUSB does not); that nothing reached the other port is what the values above show.
     assert all(x - y >= 1 for x, y in zip(after, before)), (before, after)
+    # Each port's listeners got what its on*() got, from the start; the device's listeners saw the two
+    # SET_LINE_CODING and the configuration.
+    got = listeners(dut)
+    assert got[:4] == after and got[4] >= 2 and got[5] >= 1, (after, got)
+    # A removed listener gets no more (and is not there to remove twice); its on*() still runs.
+    assert dut_cmd(dut, "unlisten", rb"UNLISTEN (\d) (\d)").groups() == (b"1", b"0")
+    assert command(peer, f"cdcctl {a} 1 1", rb"CDCCTL (\d)").group(1) == b"1"
+    events = [int(v) for v in dut_cmd(dut, "events", rb"EVENTS (\d+) (\d+) (\d+) (\d+)").groups()]
+    assert events[1] > after[1] and listeners(dut)[1] == got[1], (after, got, events)
+    assert command(peer, f"cdcctl {a} 0 1", rb"CDCCTL (\d)").group(1) == b"1"
     # A port writes only while the host holds DTR (connected()): port A, DTR off, sends nothing back; port B
     # still answers, and A again once DTR is back.
     assert command(peer, f"cdcn {a} 41", rb"CDCN \d (\w*)").group(1) == b""

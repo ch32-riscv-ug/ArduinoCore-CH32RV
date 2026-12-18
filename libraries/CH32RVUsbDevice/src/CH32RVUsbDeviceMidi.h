@@ -52,7 +52,9 @@ public:
     const CH32RVUsbMidiConfig &configuration() const { return _config; }
     /* rxMode Callback: each event, from deliverEvents(); the packet is valid
      * during the call. */
-    void onPacket(PacketCallback cb) { _onPacket = cb; deliverWith(deliverThis); }
+    void onPacket(PacketCallback cb);
+    /* More receivers beside onPacket() (CH32RVUsbDevice::removeListener() takes them out). */
+    CH32RVUsbDeviceListenerId addPacketListener(PacketCallback cb);
     uint8_t inCableCount() const { return _config.inCables; }
     uint8_t outCableCount() const { return _config.outCables; }
     /* Bytes the configuration descriptor takes (a 16-cable one is 572). */
@@ -102,6 +104,7 @@ protected:
     static size_t deliverThis(CH32RVUsbDeviceFunction &f) { return static_cast<CH32RVUsbDeviceMidi &>(f).usbDeliver(); }
 
 private:
+    friend struct CH32RVUsbDeviceListeners;
     friend struct CH32RVUsbDeviceMidiDescriptor;   /* its descriptor, CH32RVUsbDeviceMidi.cpp */
     /* The endpoint pair, set while the descriptors are laid out. */
     uint8_t _ep = 0;

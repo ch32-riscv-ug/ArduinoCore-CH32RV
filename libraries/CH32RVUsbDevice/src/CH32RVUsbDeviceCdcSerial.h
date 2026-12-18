@@ -72,8 +72,11 @@ public:
     /* When the host changes DTR/RTS or the line coding: run from
      * deliverEvents(), with the state at that time. Several changes before a
      * delivery arrive as one. */
-    void onLineState(LineStateCallback cb) { _onLineState = cb; deliverWith(deliverThis); }
-    void onLineCoding(LineCodingCallback cb) { _onLineCoding = cb; deliverWith(deliverThis); }
+    void onLineState(LineStateCallback cb);
+    void onLineCoding(LineCodingCallback cb);
+    /* More receivers of the same events beside on*() (CH32RVUsbDevice::removeListener() takes them out). */
+    CH32RVUsbDeviceListenerId addLineStateListener(LineStateCallback cb);
+    CH32RVUsbDeviceListenerId addLineCodingListener(LineCodingCallback cb);
 
 
 protected:
@@ -82,6 +85,7 @@ protected:
     size_t usbDeliver() override;
 
 private:
+    friend struct CH32RVUsbDeviceListeners;
     friend struct CH32RVUsbDeviceCdcSerialDescriptor;   /* its descriptor, CH32RVUsbDeviceCdcSerial.cpp */
     /* For the USB stack's callbacks. */
     void handleLineCoding(uint32_t baud, uint8_t stopBits, uint8_t parity, uint8_t dataBits);

@@ -159,7 +159,10 @@ at build time either: descriptors are produced as the host reads them.
 
 All HID classes of a device share one HID interface, as in EspUsbDevice: one
 class alone stays as it is (a keyboard or mouse alone is a boot device), two or
-more are told apart by report ID. A class given `enableOwnInterface()` before
+more are told apart by report ID. A `CH32RVUsbDeviceHidCustom` there keeps the
+report IDs its descriptor declares (the same ID as another class's makes
+`begin()` fail), and one without IDs is given an unused one, which
+`sendReport()` uses when its `reportId` is 0. A class given `enableOwnInterface()` before
 `begin()` (EspUsbDevice's name) has a HID interface of its own instead: its own
 report descriptor without a report ID and its own endpoints (a keyboard or
 mouse there is a boot device beside the merged ones). Up to 4 HID interfaces;
@@ -173,6 +176,40 @@ before `begin()` (EspUsbDevice's name): 2^(b-1) x 125 us for b 1-16, 0 for the
 default; a shared interface takes the smallest of its classes' values (the
 default for a class that set none). Several HID devices on one high-speed root
 port can run a host out of periodic bandwidth; a longer interval reserves less.
+
+### More receivers of an event: `add*Listener()`
+
+For a library that wants an event without taking the sketch's `on*()` slot,
+listeners as CH32RVUsbHost has them (this library's addition: EspUsbDevice has
+none):
+
+```cpp
+CH32RVUsbDeviceListenerId id = SerialUSB.addLineStateListener([this](const CH32RVUsbDeviceCdcLineState &s) { take(s); });
+// ...
+USBDevice.removeListener(id);
+```
+
+| Function | Event |
+|---|---|
+| `CH32RVUsbDevice::addBusEventListener()` / `addControlRequestListener()` | `onBusEvent()` / `onAnyControlRequest()`'s |
+| `CH32RVUsbDeviceCdcSerial::addLineStateListener()` / `addLineCodingListener()` | `onLineState()` / `onLineCoding()`'s, that port's |
+| `CH32RVUsbDeviceHidKeyboard::addOutputReportListener()` / `addProtocolListener()` | `onOutputReport()` / `onProtocol()`'s |
+| `CH32RVUsbDeviceHidVendor::addOutputReportListener()` / `addFeatureReportListener()` | `onOutputReport()` / `onFeatureReport()`'s |
+| `CH32RVUsbDeviceMidi::addPacketListener()` | `onPacket()`'s |
+| `CH32RVUsbDevice::removeListener(id)` | Takes one out, of any object (false for an id not in use) |
+
+- Each listener gets every event after the `on*()` callback, in the order
+  added, from `deliverEvents()` as `on*()` does; the event is valid only during
+  the call. At most `CH32RV_USB_DEVICE_MAX_LISTENERS_PER_EVENT` (4) of an event
+  kind, counted over all objects of the class: 0 when full or the callback is
+  empty. `on*()` keeps working, also set again afterwards.
+- A MIDI packet listener counts as `onPacket()` for `CH32RVUsbMidiRxMode::Callback`,
+  and a vendor HID listener makes the class hold reports for `deliverEvents()`
+  as its `on*()` does.
+- Cost: 4 bytes or none in a sketch that never adds one (the
+  delivery code is not touched). The first listener of an event adds its table:
+  about 460 bytes of flash and 170 of RAM on X035 (another event's table, with
+  `removeListener()`, about 480 and 160 more).
 
 ## Writing a class of your own
 

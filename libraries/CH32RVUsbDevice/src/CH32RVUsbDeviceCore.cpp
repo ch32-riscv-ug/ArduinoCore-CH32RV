@@ -1404,8 +1404,20 @@ const uint8_t *CH32RVUsbDevice::hidReportDescriptor(uint8_t instance)
 
 uint16_t (*ch32rv_usb_hid_report)(uint8_t instance, CH32RVUsbDescriptorWriter *w);
 
+/* Set once a bus event listener is added (CH32RVUsbDeviceListeners.cpp). */
+bool (*ch32rv_usbd_bus_primary)(CH32RVUsbDevice *, const CH32RVUsbDevice::BusEventCallback &);
+
+/* The bus event slot as it is, for the listeners' file. */
+CH32RVUsbDevice::BusEventCallback ch32rv_usbd_bus_callback()
+{
+    return Core::bus_event;
+}
+
 void CH32RVUsbDevice::onBusEvent(BusEventCallback callback)
 {
+    if (ch32rv_usbd_bus_primary && ch32rv_usbd_bus_primary(this, callback)) {
+        return;
+    }
     Core::bus_event = callback;
     Core::bus_record = Core::bus;
     Core::bus_deliver = Core::deliver_bus;

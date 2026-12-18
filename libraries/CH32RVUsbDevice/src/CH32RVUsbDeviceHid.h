@@ -65,6 +65,7 @@ protected:
      * class (unless its descriptor declares one), hidReportId() when merged. */
     uint8_t classReportId() const;
     bool sendHidReport(uint8_t reportId, const void *data, size_t length, uint32_t timeoutMs);
+    CH32RVUsbDeviceHidInterface *hidInterface() const { return _hidItf; }
 
     CH32RVUsbDevice &_device;
     bool _attached = false;
@@ -86,6 +87,11 @@ private:
         (void)reportId, (void)reportType, (void)data, (void)length;
     }
     virtual void onHidSetProtocol(uint8_t protocol) { (void)protocol; }
+    /* Report IDs on a shared interface: the ID is this class's (beside hidReportId(): what a descriptor of
+     * its own declares), it needs one given (its descriptor declares none), it takes an ID another class has. */
+    virtual bool hidDeclaresReportId(uint8_t id) const { return id == hidReportId(); }
+    virtual bool hidNeedsReportId() const { return false; }
+    virtual bool hidIdsClash() const { return false; }
     /* GET_REPORT: the class's current report of `reportType` (1 input, 3
      * feature) without the report ID, into `out`; its length, 0 to stall. */
     virtual uint16_t hidGetReport(uint8_t reportType, uint8_t *out, uint16_t capacity) const
@@ -133,11 +139,14 @@ public:
     void setLayout(const CH32RVUsbDeviceKeyboardLayout &layout) { _layout = &layout; }
     const CH32RVUsbDeviceKeyboardLayout &layout() const;
     /* From deliverEvents(), with the LEDs then. */
-    void onOutputReport(OutputReportCallback callback) { _outputCallback = callback; }
+    void onOutputReport(OutputReportCallback callback);
+    /* More receivers beside onOutputReport() / onProtocol() (CH32RVUsbDevice::removeListener()). */
+    CH32RVUsbDeviceListenerId addOutputReportListener(OutputReportCallback callback);
+    CH32RVUsbDeviceListenerId addProtocolListener(ProtocolCallback callback);
     /* Lock LEDs as the host last set them; cleared on bus reset / unplug. */
     CH32RVUsbDeviceHidKeyboardOutputReport ledState() const;
     /* From deliverEvents(), with the protocol then. */
-    void onProtocol(ProtocolCallback callback) { _protocolCallback = callback; }
+    void onProtocol(ProtocolCallback callback);
     /* 1 report protocol, 0 boot protocol (a BIOS). */
     uint8_t protocol() const { return _protocol; }
 
@@ -173,6 +182,7 @@ private:
     bool _nkro = false;
     volatile uint8_t _leds = 0;
     bool _ledsPending = false, _protocolPending = false;
+    friend struct CH32RVUsbDeviceListeners;
     OutputReportCallback _outputCallback = nullptr;
     ProtocolCallback _protocolCallback = nullptr;
 };
@@ -204,8 +214,11 @@ private:
 };
 
 /* ---------------------------------------------------------- custom */
-/* Your own report descriptor. When it is merged with other classes, give its
- * reports IDs of their own and send with them. */
+/* Your own report descriptor. Merged with other classes, its reports keep the
+ * IDs the descriptor declares (none the other classes use: the same ID twice
+ * makes begin() fail); a descriptor without IDs is given one no other class
+ * takes. sendReport() with reportId 0 sends under that (or the first declared)
+ * ID when merged. */
 class CH32RVUsbDeviceHidCustom : public CH32RVUsbDeviceHidClass {
 public:
     CH32RVUsbDeviceHidCustom(CH32RVUsbDevice &device, const uint8_t *reportDescriptor,
@@ -216,8 +229,13 @@ public:
     const uint8_t *hidReportDescriptor() const override { return _desc; }
     uint16_t hidReportDescriptorLength() const override { return _descLength; }
     uint16_t hidInEndpointSize() const override { return _inputReportSize; }
+    /* Merged: the first ID its descriptor declares, else one no other class takes. */
+    uint8_t hidReportId() const override;
 
 private:
+    bool hidDeclaresReportId(uint8_t id) const override;
+    bool hidNeedsReportId() const override;
+    bool hidIdsClash() const override;
     const uint8_t *_desc;
     uint16_t _descLength;
     uint16_t _inputReportSize;
@@ -252,8 +270,11 @@ public:
      * endpoint the next waits in the host; by SET_REPORT (a feature report,
      * or an output report on a composite interface) it is dropped
      * (droppedReports()). The data is valid during the call. */
-    void onOutputReport(ReportCallback callback) { _outputCallback = callback; }
-    void onFeatureReport(ReportCallback callback) { _featureCallback = callback; }
+    void onOutputReport(ReportCallback callback);
+    void onFeatureReport(ReportCallback callback);
+    /* More receivers beside onOutputReport() / onFeatureReport() (CH32RVUsbDevice::removeListener()). */
+    CH32RVUsbDeviceListenerId addOutputReportListener(ReportCallback callback);
+    CH32RVUsbDeviceListenerId addFeatureReportListener(ReportCallback callback);
     uint32_t droppedReports() const { return _dropped; }
     uint16_t reportSize() const { return _reportSize; }
     static uint16_t maxReportSize();
@@ -276,6 +297,7 @@ private:
     uint8_t _usage = 0x01;
     uint8_t _desc[32] = {};
     uint8_t _descLength = 0;
+    friend struct CH32RVUsbDeviceListeners;
     ReportCallback _outputCallback = nullptr;
     ReportCallback _featureCallback = nullptr;
     /* The report waiting for hidDeliver(); _heldLength -1: none. */

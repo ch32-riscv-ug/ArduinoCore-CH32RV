@@ -233,3 +233,24 @@ size_t CH32RVUsbDeviceCdcSerial::usbDeliver()
     }
     return ran + CH32RVUsbDeviceBulkStream::usbDeliver();
 }
+
+/* Set by the listeners' file (CH32RVUsbDeviceListeners.cpp) once a listener of this event is added: on*() then
+ * hands its callback over as the first receiver, and the slot keeps the fan-out. */
+bool (*ch32rv_usbd_line_state_primary)(CH32RVUsbDeviceCdcSerial *, const CH32RVUsbDeviceCdcSerial::LineStateCallback &);
+bool (*ch32rv_usbd_line_coding_primary)(CH32RVUsbDeviceCdcSerial *, const CH32RVUsbDeviceCdcSerial::LineCodingCallback &);
+
+void CH32RVUsbDeviceCdcSerial::onLineState(LineStateCallback cb)
+{
+    if (!ch32rv_usbd_line_state_primary || !ch32rv_usbd_line_state_primary(this, cb)) {
+        _onLineState = cb;
+    }
+    deliverWith(deliverThis);
+}
+
+void CH32RVUsbDeviceCdcSerial::onLineCoding(LineCodingCallback cb)
+{
+    if (!ch32rv_usbd_line_coding_primary || !ch32rv_usbd_line_coding_primary(this, cb)) {
+        _onLineCoding = cb;
+    }
+    deliverWith(deliverThis);
+}

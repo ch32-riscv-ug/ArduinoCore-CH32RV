@@ -6,6 +6,8 @@
  *
  *   ready <nonce>   READY <nonce> <build id> <USB started 0/1> <last error>
  *   keys            the keyboard types "ab"   -> KEYS 1 / KEYS 0
+ *   leds            LEDS <keyboard output reports by onOutputReport()> <by its listener> <the last LEDs>
+ *                   <vendor output reports by the vendor's listener>
  *   replug          end() then begin(): the host sees an unplug and a plug
  *   mounts          MOUNTS <times the host configured the device>
  *   net             NET <frames received> <MAC as 12 hex digits>
@@ -59,6 +61,11 @@ static void cdc_rx(const uint8_t *data, size_t length)
     cdcEchoBusy = (bool)SerialUSB.writeDirect(cdcEcho, length);
 }
 
+/* The keyboard's onOutputReport() is set after its listener (on*() then replaces only its own); the vendor's
+ * listener sits beside its onOutputReport(). */
+static uint32_t keyboardOutputs[2], vendorListened;
+static uint8_t lastLeds;
+
 static void reply(const char *command)
 {
     if (strncmp(command, "ready ", 6) == 0) {
@@ -73,6 +80,9 @@ static void reply(const char *command)
     } else if (strcmp(command, "keys") == 0) {
         CONSOLE.print("KEYS ");
         CONSOLE.println(keyboard.write("ab", 0) ? 1 : 0);
+    } else if (strcmp(command, "leds") == 0) {
+        CONSOLE.printf("LEDS %lu %lu %u %lu\r\n", (unsigned long)keyboardOutputs[0], (unsigned long)keyboardOutputs[1],
+                       lastLeds, (unsigned long)vendorListened);
     } else if (strcmp(command, "replug") == 0) {
         USBDevice.end();
         delay(1000);                 /* longer than a hub's status poll */
@@ -136,6 +146,12 @@ void setup()
         memcpy(vendorData, report.data, vendorLength);
         vendorData[0]++;
         vendorPending = true;
+    });
+    vendor.addOutputReportListener([](const CH32RVUsbDeviceHidReport &) { vendorListened++; });
+    keyboard.addOutputReportListener([](const CH32RVUsbDeviceHidKeyboardOutputReport &) { keyboardOutputs[1]++; });
+    keyboard.onOutputReport([](const CH32RVUsbDeviceHidKeyboardOutputReport &r) {
+        lastLeds = r.leds;
+        keyboardOutputs[0]++;
     });
     net.onFrame([](const uint8_t *, size_t) { netFrames++; });
     config.product = "CH32RV usb-contract " BENCH_BUILD_ID;

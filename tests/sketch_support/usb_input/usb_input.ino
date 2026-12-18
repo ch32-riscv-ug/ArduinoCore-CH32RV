@@ -1,7 +1,7 @@
 /* USB device input contracts (tests/peer/usb/device/test_usb_peer_input.py):
  * the HID classes usb_contracts leaves out, merged into one HID interface -
  * an NKRO keyboard, a mouse, a gamepad, consumer control, system control and
- * a custom report (ID 7) - and two CDC ports. The peer host reads them; the
+ * a custom report (ID 7), a custom one without an ID - and two CDC ports. The peer host reads them; the
  * debug-probe console (DMSEQ) carries the commands:
  *
  *   ready <nonce>             READY <nonce> <build id> <USB started 0/1> <last error>
@@ -11,9 +11,16 @@
  *   system <usage>            SYSTEM <ok>     (0x81 power off, 0x82 standby, 0x83 wake host; then released)
  *   nkro                      NKRO <ok>       (ten keys held at once, A..J, then released)
  *   custom <hex>              CUSTOM <ok>     (report ID 7, 4 bytes)
+ *   plain <hex>               PLAIN <ok>      (2 bytes, a descriptor without an ID: sent under the one given)
  *   lines                     LINES <A baud> <A bits> <A parity> <A stop> <A dtr> <A rts> <B ...>
  *                             (what each port's onLineCoding() / onLineState() last told)
  *   events                    EVENTS <A coding> <A state> <B coding> <B state>  (callbacks run)
+ *   listeners                 LISTENERS <A coding> <A state> <B coding> <B state> <SET_LINE_CODING requests>
+ *                             <configured>   (what the add*Listener() beside those on*() counted, then what a
+ *                             control request listener and a bus event listener saw)
+ *   unlisten                  UNLISTEN <removed> <removed again>   (port A's line state listener)
+ *   leds                      LEDS <keyboard output reports> <the last LEDs>   (report ID 1: the keyboard's, not
+ *                             the custom report's, whose descriptor declares ID 7)
  *
  * Over USB, without a command: port A echoes every byte, port B every byte
  * plus one. */
@@ -48,6 +55,12 @@ static const uint8_t customDescriptor[] = {
     0xC0,              /* End Collection */
 };
 CH32RVUsbDeviceHidCustom custom(USBDevice, customDescriptor, sizeof customDescriptor, 8);
+/* Vendor page 0xFF11 without a report ID: merged, it is given the first ID no class has (6 here). */
+static const uint8_t plainDescriptor[] = {
+    0x06, 0x11, 0xFF, 0x09, 0x01, 0xA1, 0x01, 0x09, 0x02, 0x15, 0x00, 0x26, 0xFF, 0x00,
+    0x75, 0x08, 0x95, 0x02, 0x81, 0x02, 0xC0,
+};
+CH32RVUsbDeviceHidCustom plain(USBDevice, plainDescriptor, sizeof plainDescriptor, 8);
 CH32RVUsbDeviceCdcSerial portB(USBDevice, "Port B");
 
 struct Line {
@@ -56,6 +69,11 @@ struct Line {
     uint32_t codingEvents, stateEvents;
 };
 static Line lineA, lineB;
+/* The listeners beside the on*() above, and two of the device's own: each counts what it got. */
+static uint32_t listenA[2], listenB[2], lineCodingRequests, configured;
+static CH32RVUsbDeviceListenerId stateListenerA;
+static uint32_t keyboardOutputs;
+static uint8_t lastLeds;
 
 static CH32RVUsbDeviceConfig config;
 static char line[80];
@@ -113,6 +131,12 @@ static void reply(char *command)
             d[i] = (uint8_t)(hexval(arg[2 * i]) << 4 | hexval(arg[2 * i + 1]));
         }
         CONSOLE.printf("CUSTOM %d\r\n", custom.sendReport(d, sizeof d, 7, 500) ? 1 : 0);
+    } else if (strcmp(command, "plain") == 0) {
+        uint8_t d[2] = {};
+        for (size_t i = 0; i < sizeof d && arg[2 * i] && arg[2 * i + 1]; i++) {
+            d[i] = (uint8_t)(hexval(arg[2 * i]) << 4 | hexval(arg[2 * i + 1]));
+        }
+        CONSOLE.printf("PLAIN %d\r\n", plain.sendReport(d, sizeof d, 0, 500) ? 1 : 0);
     } else if (strcmp(command, "lines") == 0) {
         CONSOLE.print("LINES");
         printLine(lineA);
@@ -122,6 +146,15 @@ static void reply(char *command)
         CONSOLE.printf("EVENTS %lu %lu %lu %lu\r\n", (unsigned long)lineA.codingEvents,
                            (unsigned long)lineA.stateEvents, (unsigned long)lineB.codingEvents,
                            (unsigned long)lineB.stateEvents);
+    } else if (strcmp(command, "listeners") == 0) {
+        CONSOLE.printf("LISTENERS %lu %lu %lu %lu %lu %lu\r\n", (unsigned long)listenA[0], (unsigned long)listenA[1],
+                       (unsigned long)listenB[0], (unsigned long)listenB[1], (unsigned long)lineCodingRequests,
+                       (unsigned long)configured);
+    } else if (strcmp(command, "leds") == 0) {
+        CONSOLE.printf("LEDS %lu %u\r\n", (unsigned long)keyboardOutputs, lastLeds);
+    } else if (strcmp(command, "unlisten") == 0) {
+        const bool removed = USBDevice.removeListener(stateListenerA);
+        CONSOLE.printf("UNLISTEN %d %d\r\n", removed ? 1 : 0, USBDevice.removeListener(stateListenerA) ? 1 : 0);
     } else {
         CONSOLE.println("ERROR COMMAND");
     }
@@ -133,10 +166,25 @@ void setup()
     CONSOLE.print("STARTUP ");  // a restart in the middle of a test shows (run_hardware.py)
     CONSOLE.println(CH32RV.getResetReasonName());
     keyboard.enableNkro();
+    keyboard.onOutputReport([](const CH32RVUsbDeviceHidKeyboardOutputReport &r) {
+        lastLeds = r.leds;
+        keyboardOutputs++;
+    });
     SerialUSB.onLineCoding([](const CH32RVUsbDeviceCdcLineCoding &c) { lineA.coding = c; lineA.codingEvents++; });
     SerialUSB.onLineState([](const CH32RVUsbDeviceCdcLineState &s) { lineA.state = s; lineA.stateEvents++; });
     portB.onLineCoding([](const CH32RVUsbDeviceCdcLineCoding &c) { lineB.coding = c; lineB.codingEvents++; });
     portB.onLineState([](const CH32RVUsbDeviceCdcLineState &s) { lineB.state = s; lineB.stateEvents++; });
+    /* Listeners added after on*(): that callback stays the first receiver. */
+    SerialUSB.addLineCodingListener([](const CH32RVUsbDeviceCdcLineCoding &) { listenA[0]++; });
+    stateListenerA = SerialUSB.addLineStateListener([](const CH32RVUsbDeviceCdcLineState &) { listenA[1]++; });
+    portB.addLineCodingListener([](const CH32RVUsbDeviceCdcLineCoding &) { listenB[0]++; });
+    portB.addLineStateListener([](const CH32RVUsbDeviceCdcLineState &) { listenB[1]++; });
+    USBDevice.addControlRequestListener([](const CH32RVUsbDeviceControlRequestInfo &r) {
+        if (r.stage == CH32RV_USB_DEVICE_CONTROL_STAGE_ACK && r.bmRequestType == 0x21 && r.bRequest == 0x20) lineCodingRequests++;   /* SET_LINE_CODING */
+    });
+    USBDevice.addBusEventListener([](CH32RVUsbBusEvent e) {
+        if (e == CH32RVUsbBusEvent::Configured) configured++;
+    });
     config.product = "CH32RV usb-input " BENCH_BUILD_ID;
     config.selfPowered = true;       /* the bench powers the DUT; VBUS is not used */
 #ifdef USB_TEST_CONTROLLER

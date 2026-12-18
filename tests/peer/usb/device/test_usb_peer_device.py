@@ -63,6 +63,12 @@ def test_usb_peer_device(dut, peers, record_property):
         peer.expect(b"KEY " + kind + b" %d %d" % (code, ascii_), timeout=5)
     dut.expect_exact("KEYS 1", timeout=5)
     assert command(peer, "leds 3", rb"LEDS (\d)").group(1) == b"1"
+    # The keyboard's onOutputReport() and its listener got the LEDs alike; the vendor's listener got the output
+    # report above beside its onOutputReport().
+    dut.write("leds")
+    m = dut.expect(rb"LEDS (\d+) (\d+) (\d+) (\d+)\r?\n", timeout=5)
+    on, listened, leds, vendor = (int(v) for v in m.groups())
+    assert on >= 1 and listened == on and leds == 3 and vendor >= 1, m.group(0)
 
     # SET_IDLE 100 ms (report ID 0: every report): the vendor HID's last input
     # report comes again about ten times a second; idle 0 stops it.

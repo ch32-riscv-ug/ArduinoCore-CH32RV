@@ -405,3 +405,14 @@ bool CH32RVUsbDeviceMidi::pitchBend(uint8_t channel, uint16_t value, uint8_t cab
     return send(CH32RV_USB_DEVICE_MIDI_CIN_PITCH_BEND_CHANGE, channel, (uint8_t)(value & 0x7f),
                 (uint8_t)((value >> 7) & 0x7f), cable);
 }
+
+/* Set once a listener of this event is added (CH32RVUsbDeviceListeners.cpp). */
+bool (*ch32rv_usbd_midi_packet_primary)(CH32RVUsbDeviceMidi *, const CH32RVUsbDeviceMidi::PacketCallback &);
+
+void CH32RVUsbDeviceMidi::onPacket(PacketCallback cb)
+{
+    if (!ch32rv_usbd_midi_packet_primary || !ch32rv_usbd_midi_packet_primary(this, cb)) {
+        _onPacket = cb;
+    }
+    deliverWith(deliverThis);
+}

@@ -44,8 +44,20 @@ ch32rv_delivery_t delivery = CH32RV_DELIVERY_INIT(deliver);
 
 }  // namespace
 
+/* Set once a control request listener is added (CH32RVUsbDeviceListeners.cpp). */
+bool (*ch32rv_usbd_observe_primary)(CH32RVUsbDevice *, const CH32RVUsbDevice::ControlRequestObserver &);
+
+/* The observer slot as it is, for the listeners' file. */
+CH32RVUsbDevice::ControlRequestObserver ch32rv_usbd_observe_callback()
+{
+    return user;
+}
+
 void CH32RVUsbDevice::onAnyControlRequest(ControlRequestObserver observer)
 {
+    if (ch32rv_usbd_observe_primary && ch32rv_usbd_observe_primary(this, observer)) {
+        return;
+    }
     user = observer;
     if (observer) {
         ch32rv_usb_observe = record;
