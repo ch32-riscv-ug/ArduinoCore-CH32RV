@@ -590,7 +590,7 @@ def resolve(address, tool, env, logs, *, chip=None, record=None, usb_port=None):
         topology, vid, pid, serial = usb_device(parsed["serial"])
         place.update(name="link-" + parsed["serial"].lower(), lines={}, pads={}, record=dict(record or {}), port_record={},
                      snapshot=None, port=tty_of(topology))
-        recorded_part = None
+        recorded_part = place["record"].get("part")     # OEP_PORT_MEMO_<serial>'s, as an OEP port record's part
     place.update(usb_topology=topology, usb_vid=vid, usb_pid=pid, usb_serial=serial,
                  power_hub=topology.rsplit(".", 1)[0], power_ports=[int(topology.rsplit(".", 1)[1])])
     problems = records.check_core(place["record"])
@@ -606,7 +606,7 @@ def resolve(address, tool, env, logs, *, chip=None, record=None, usb_port=None):
         if not wanted:
             raise PlaceError(f"{address}: the chip ID leaves {', '.join(names) or info.get('family')}: "
                              + ("write the part in the port record (tests/bench_record.py --part)" if parsed["kind"] == "oep"
-                                else "set CH32RV_CHIP in tests/.env (a WCH-Link keeps no record of its own)"))
+                                else f"write it in tests/.env's OEP_PORT_MEMO_{parsed['serial']} as \"part\""))
         if names and wanted not in names:
             raise PlaceError(f"{address}: the part {wanted} is not one of the chip's {', '.join(names)}")
         info = chip_info(tool, address, wanted, logs / "info-part.log", env)
@@ -689,7 +689,7 @@ def resolve(address, tool, env, logs, *, chip=None, record=None, usb_port=None):
 def peer_place(address, tool, env, logs, *, environ=None):
     """A CH32RV peer board from its address (usb {to: ch32rv, port}), as resolve() finds a DUT, but only what the
     peer's sketch needs: its part (ch32rv target info; the port record's part when the chip ID leaves several - a
-    WCH-Link has none, so such a chip cannot be a peer there), the board its record names, and the fqbn with its record's options. Its own record's
+    WCH-Link's in its OEP_PORT_MEMO_<serial>), the board its record names, and the fqbn with its record's options. Its own record's
     usb is not followed (it names the DUT back)."""
     parsed = parse(address)
     if parsed["kind"] == "oep":
@@ -699,7 +699,7 @@ def peer_place(address, tool, env, logs, *, environ=None):
     else:
         port_record, warnings = {}, []
         record = link_records_from_env(environ).get(canonical(address), {})
-        recorded_part = None
+        recorded_part = record.get("part")
     problems = records.check_core(record)
     if problems:
         raise PlaceError(f"{address} (the CH32RV peer): its core record has errors: " + "; ".join(problems))
@@ -774,7 +774,8 @@ def link_records_from_env(environ=None):
             raise PlaceError(f"{key} is not JSON ({error}); in tests/.env, put it in single quotes")
         if not isinstance(record, dict):
             raise PlaceError(f"{key} is not a JSON object")
-        problems = records.check_core(record)
+        # A WCH-Link has no port record either: its part (when the chip ID leaves several) is a member here.
+        problems = records.check_core(record) + records.check_port({k: v for k, v in record.items() if k == "part"})
         if problems:
             raise PlaceError(f"{key}: " + "; ".join(problems))
         out[canonical(f"wchlink://{serial}")] = record

@@ -103,6 +103,16 @@ def test_an_ambiguous_chip_takes_the_recorded_part_only_if_it_is_a_candidate(mon
     assert p["chip"] == "CH32V103C8T6" and calls == [None, "CH32V103C8T6"]
     with pytest.raises(place.PlaceError, match="not one of"):
         fake_resolve(monkeypatch, tmp_path / "c", info=v103, port_record={"part": "CH32V103R6T6"})
+    # A WCH-Link has no port record: the part is in its tests/.env record (OEP_PORT_MEMO_<serial>).
+    link = "wchlink://434A124C5596"
+    with pytest.raises(place.PlaceError, match="OEP_PORT_MEMO_434A124C5596 as \"part\""):
+        fake_resolve(monkeypatch, tmp_path / "d", info=v103, address=link)
+    p, calls = fake_resolve(monkeypatch, tmp_path / "e", info=v103, address=link, memo={"part": "CH32V103R8T6"})
+    assert p["chip"] == "CH32V103R8T6" and calls == [None, "CH32V103R8T6"]
+    got = place.link_records_from_env({"OEP_PORT_MEMO_434A124C5596": '{"part": "CH32V103R8T6"}'})
+    assert got == {"wchlink://434A124C5596": {"part": "CH32V103R8T6"}}
+    with pytest.raises(place.PlaceError, match="part: the part number"):
+        place.link_records_from_env({"OEP_PORT_MEMO_434A124C5596": '{"part": "v103"}'})
 
 
 def test_a_peer_only_board_runs_the_peer_cases_alone():
