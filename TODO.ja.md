@@ -202,6 +202,7 @@
   または tests/・TODO へ移す）。英語版も整える（今は日本語だけの文書が多い。対の版を作り、pairdiff で対のずれを見る）。
   （12-17: 利用者向けの 17 本に英語版を作った。困ったとき・書き込み経路・系列ごとの実装範囲・注意点・USB・デバッグ出力・ログ・GDB・UIAPduino・スケッチの組み立て方・メモリ・小さくする・Flash 使用量・printf・フラッシュへの保存・公開 API・docs/README。訳すときに経緯（版の「から」、コミット、日付、TinyUSB・newlib・GCC の頃との比べ）を日本語版からも外した。英語のページのリンクは英語版へ付け替え、check_links は全部 0。残りの日本語だけ: peripheral-support（生成器が日本語だけを出す。英語は生成器に英語の表の文字列が要る）、examples-build-rules、保守者向けの全部（下の整理で置き場を決めてから）。）
   上の 2 つ（リンクの規則、経緯と日付を書かない）と一緒に進める。
+  12-18 ユーザー: 開発者向けも全部英語版を作る。その前に構成をゼロベースで見直し、上位の文書から読む順序が分かるように書き直してよい。
 
 ## 要望（2026-11-30 ユーザー）
 
@@ -936,7 +937,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
     転送の全体を割り込みの中でつなぐようにした（CH32RVUsbDevice、maxTransfer()）。[oep] の 61e43c6 をこのコアで作ると 6 秒の
     欠落が 0（3 回、同じ形の試作で 8 回）、前のコアでは 47〜66 か所。Python の側は 512 MiB でも split_waiting_max が上限に張り付く（親の処理の限界、[oep] が対応）。
     [oep] が OepH41xLogic をこのコアに合わせる。
-  - [ ] 純正のホストのソフト（U3LogicAnalyzer 0.2.1）の不具合 2 つを WeAct に知らせるか（ユーザーの判断）: CLI がヘッダーの
+  - [x] 純正のホストのソフト（U3LogicAnalyzer 0.2.1）の不具合 2 つは WeAct に知らせない（12-18 ユーザー）: CLI がヘッダーの
     処理中に届いた先頭の約 30 ms を捨てる、遅い速さで 256 KB×32 本の転送が 500 ms で時間切れになり途中のデータごと捨てる。
 - [ ] **H417 / H416 の USBSS のホスト（フルスペック、2026-11-14 ユーザー）**: ハードはホストにも対応（RM 27 章「USB3.0 SuperSpeed
   Host/Device Controller」、EVT の USBSS/HOST に 3 つの例: セクタの読み書き、ハブ越し、ハブ越しの USB メモリ）。CH32RVUsbHost に
@@ -1281,7 +1282,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   usb-classes の実機試験 PASS（NLP あり）。CoreMark（400 MHz）: 今 1,335 回/秒、NLP を切ると 1,030（−23 %）、圧縮命令なしで NLP あり
   1,273（−4.7 %）。コードは約 3 割増え（usb-classes 46,736 → 59,992 バイト、CoreMark 6,628 → 8,804）。穴を残さないには、ch32rv-toolchain に
   圧縮命令なしの V5F 用ランタイム（multilib）、boards.txt で V5F の選択だけ -march から c を外す（V3F はそのまま）、.S も同じ -march。
-  H415 / H416 の V5F も同じ。WCH にはユーザーが知らせる（再現キットは work/v5f-nlp-repro、EVT + 普通の GCC）。
+  H415 / H416 の V5F も同じ。WCH にはユーザーがメールで知らせた（12-18、再現キットは work/v5f-nlp-repro、EVT + 普通の GCC）。返事が来るかは分からない。
   12-17: ツール → V5F Branch Erratum（`v5ferratum`）を入れた。既定 `noc`、`nlpoff`（corecfgr 0x123733E0）、`none`（何もしない）。
   12-18: ch32rv-toolchain 23.1.8-1 の rv32imaf/ilp32f で、noc は V5F の -march から C と XW を外す形にした（crt0 のベクタ表の
   `.option rvc` も push / pop に）。usb-classes と CoreMark の ELF で 16 ビット命令 0。h417qeu6-pico: usb-classes は noc / nlpoff が
