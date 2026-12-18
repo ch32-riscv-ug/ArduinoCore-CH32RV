@@ -26,4 +26,4 @@ V3F の関数は割り込みを有効にして動き、V5F が使わないペリ
 
 - [スケッチ](DualCoreV3F.ino)
 - [基本サンプルの使い方と一覧](../../../README.ja.md)
-- [CH32H417 のコアの組み方](../../../../../../docs/dev/h417-cores-design.ja.md)
+- [CH32H417 のコアの組み方](../../../../../../docs/dev/h417-cores.ja.md)

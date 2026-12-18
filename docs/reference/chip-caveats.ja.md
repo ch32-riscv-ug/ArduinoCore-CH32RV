@@ -20,6 +20,7 @@
 | EVT の `TIM_ICPolarity_BothEdge`（CCxP と CCxNP を両方立てる）では、捕捉が両エッジにならない。CCxP が勝って立ち下がりだけになる（V003・X035・V205・V203 の TIM1 / TIM2、H417 の TIM1）。両エッジになるのは、チャネル 1 を TRC から取り、SMCFGR の TS を TI1F_ED にしたとき（測った全部。CTLR1 の CAPLVL で、CHxCVR の bit 16 にエッジの前のレベルが入る。RM に CAPLVL の無い V203 でも入った）と、H417 の AUX の CAP_ED（CH2〜4、CCxS = 11。bit 16 は入らない） | `CH32RVInputCapture` の CHANGE は、チャネルの対（1-2、3-4）の片方で立ち上がり、もう片方で立ち下がりを捕捉する（全系列で動く。SMCFGR を使わないので、タイマーのほかのリースとぶつからない） | 両エッジを 1 チャネルで取るときは、TRC + TI1F_ED（チャネル 1 だけ。タイマー全体の SMCFGR を使う）か、H417 の AUX を使う |
 | V103 を除く系列は、割り込みに入るときにハードウェアがレジスタを退避する（HPE） | 割り込みの処理は `CH32RV_INTERRUPT`（WCH-Interrupt-fast）で作る（`internal/ch32rv_interrupt.h`） | 自分で割り込みの処理を書くときは、`CH32RV_INTERRUPT` を付けるか、`attachInterrupt()` などのコアの入口を使う。ふつうの `interrupt` 属性でも動くが、退避が二重になって遅い |
 | 休止（standby）から起きたときのリセットの印が、系列で違う。V307 は SBF、V203 は WUF だけ、V103 は何も残さない | `CH32RV.getResetReason()` が `CH32RVResetReason::DeepSleep` に読み替える（`ch32rv_power.c`） | RCC_RSTSCKR を自分で読んで起きた理由を決めない。`getResetReason()` を使う |
+| WFI で眠っている間、V003・V203・X035 では DMA が進まない（V006・L103 は進み、WFI は DMA の完了の割り込みで終わる） | `delay()` も CH32RVDma の `wait()` も WFI を使わない。`lightSleep()` は HCLK ごと止める（DMA も止まる） | DMA の終わりを WFI で待たない。待つなら完了のフラグを読む |
 | リセットの印（RCC_RSTSCKR）は、RMVF を書くまで消えない。いちばん古いリセットのまま残る | `getResetReason()` は最初の呼び出しで読み、印を消す | UIAPduino のブートローダーは、NRST の印が残っているときだけ留まる。setup() で `getResetReason()` を呼ぶスケッチは、その印を消す（[UIAPduino Pro Micro CH32V003 V1.4 の HID 書き込み](../guide/uiapduino-hid-upload.ja.md)） |
 | タイマーの相補出力で、CCxE と CCxNE を両方 0 にすると、OSSR = 1 でも出力は無効になり、端子は浮く（V205） | `CH32RVSixStep` の止めた相は、強制非アクティブにして CCxE だけを立て、CHxN も OSSR で Low に駆動する | 相を止めるときに両方の有効の bit を落とさない。強制非アクティブで止める |
 
@@ -141,4 +142,4 @@
 - [ペリフェラル対応表(family別)](peripheral-support.ja.md)：ペリフェラルごとの実装範囲と制約
 - [スケッチの組み立て方](../guide/sketch-guide.ja.md)：割り込み・割り込み禁止の書き方
 - [デバッグ出力](../guide/debug-output.ja.md)：コンソールの使い分け
-- [CH32H417 の 3 つのコア（V5F・V3F・PIOC）をどう組むか（調査）](../dev/h417-cores-design.ja.md)：H41x の 2 つのコアの設計
+- [CH32H417 のコアの組み方](../dev/h417-cores.ja.md)：H41x の 2 つのコアの設計

@@ -1,10 +1,38 @@
-# ファイルシステム(要件と比較)
+# ファイルシステム
 
-2026-10-21 に着手、2026-11-04 に追加で測った。候補を同じ物差しで測ってから選ぶ。
-ESP32 は FAT / SPIFFS / LittleFS を並べて選べる形なので、1 つに絞ることも前提にしない。
-**採用案は最後の「採用案(2026-11-04)」。** 内蔵 Flash は対象から外す(ユーザーの判断、2026-11-04)。
+FS ライブラリ（`libraries/FS`）が FatFs だけを使う理由と、候補を測った結果です。使い方は
+[FS の README](../../libraries/FS/README.ja.md) にあります。
 
-## 使い道
+## 1. 決まっていること
+
+- **ファイルシステムは FatFs だけ。** SD（SPI、SDIO）、USB のホストの MSC、RAM ディスク、USB の MSC デバイスで PC と共有する媒体に
+  使う。SdFat と大きさ・速さは同じで、相互運用（FAT12、区画なし）と段の細かさ（読み出しのみ、exFAT、コードページ）で上回る。
+  SdFat の電源断への強さは、`"w"` を close で切り詰めることで同じにした。
+- **外付けの SPI NOR Flash にはファイルシステムを載せない。** NOR は、フォントや画像を決まった番地に置く生のイメージとして使うのが
+  普通で、ファイルが要るなら SD を使う。少しの設定を電源断に強く残すなら I2C の EEPROM（バイト単位で書けて消去が要らない）。
+  - そのため littlefs も入れない。測った結果（4 章）は、内蔵 Flash を扱うことになったときのために残す。
+  - FAT を NOR に載せる形（ESP32 の FFat、EVT の MSC U-Disk）も入れない。書く量が 10〜20 倍、小さい書き換え 1 回の消去が
+    0.4〜1.4 秒、電源断で触っていないファイルまで失う。
+- **SPIFFS も入れない。** 電源断のあと書けなくなり、上流の更新も止まっている。
+- **内蔵 Flash は対象にしない。** 設定の保存は [フラッシュへの保存](../guide/flash-store.ja.md)（`ch32rv_flash.h`）。
+- **API は ESP32 の `FS` / `File` の形**（`FS`、`File`、`SD`）で、エンジンを後から足せるようにしておく。ESP の名前を付けた別名
+  ヘッダーは置かない。
+
+作り:
+
+- `FS.h`（ESP32 の `FS` / `File`）、`FSBlockDevice.h`（`fs::BlockDevice`、`fs::RamBlockDevice`）、`FatFS.h`（FatFs のボリューム）。
+  FatFs は `src/fatfs/` に取り込み（`tools/vendor/vendor_fatfs.py`、作者の patch 1・2 を当てる）、設定は `src/ffconf.h` と
+  `src/FSConfig.h`。
+- ブロックデバイス: SD の SPI は `libraries/SD`（`SDSPIBlockDevice`。CRC 付き、複数ブロックの転送）、SDIO は `libraries/SD_MMC`
+  （`SDIOBlockDevice`。V30x / V4x7 / H41x、1 / 4 ビット、CPU が FIFO を動かしハードウェアのフロー制御）、USB のホストの MSC は
+  `CH32RVUsbHostMscBlockDevice`、PC と共有する USB の MSC デバイスは `CH32RVUsbDeviceMscBlockStorage`。eMMC（H41x の SDMMC）の
+  ブロックデバイスは無い。
+- 小さい系列（V002〜V007、M007、X033、X035、M030）は exFAT・タイムスタンプ・フォーマットなし、ボリューム 1 つ、FF_FS_TINY。
+  V003 は長い名前もなし（作業用のバッファ 512 B が 2 KB の RAM に入らない）、開けるファイル 2 つ。既定の構成と大きさは FS の README。
+- 試験は tests/unit/fs（ホスト、Linux の mkfs と fsck、模擬の SD カード）と、tests/peer/usb の usb-peer-fs（DUT の FatFS と ESP32-S3 の
+  ESP-IDF の FAT が、USB の MSC で 1 つのボリュームを受け渡す）。
+
+## 2. 使い道と要件
 
 | 使い道 | 媒体 | PC と同じ形式が要るか | 主に効く性質 |
 |---|---|---|---|
@@ -14,7 +42,7 @@ ESP32 は FAT / SPIFFS / LittleFS を並べて選べる形なので、1 つに�
 | USB MSC ホスト(`mscMount()`、USB メモリ) | USB メモリ | 要る | FAT32、exFAT |
 | UF2 での更新 | — | — | FS は要らない(仮想の FAT を見せるだけ) |
 
-## 必須と「できるか見るだけ」
+### 必須と「できるか見るだけ」
 
 - 必須
   - FAT の読み書き(SD、MSC ホスト)。ディレクトリ、長いファイル名(英数字)。
@@ -27,7 +55,9 @@ ESP32 は FAT / SPIFFS / LittleFS を並べて選べる形なので、1 つに�
   - 日本語のファイル名(FatFs のコードページ 932 は表が大きい)。
   - X035 クラス(Flash 62 KB)に FAT を載せること。
 
-## 候補
+## 3. 候補と物差し
+
+### 候補
 
 ライセンスで使えないもの(GPL・LGPL・商用)は最初から外した。
 
@@ -39,7 +69,7 @@ ESP32 は FAT / SPIFFS / LittleFS を並べて選べる形なので、1 つに�
 | littlefs | 2.11.3 | BSD-3 | 独自(Flash 向け、電源断に強い) | C |
 | SPIFFS | 0.3.7(上流の更新は少ない) | MIT | 独自(Flash 向け、ディレクトリなし) | C |
 
-## 物差し
+### 物差し
 
 全候補を同じ処理(同じブロックデバイス、同じ手順)で測る。
 
@@ -48,7 +78,6 @@ ESP32 は FAT / SPIFFS / LittleFS を並べて選べる形なので、1 つに�
    - 16 KB の書き込みと読み出し。
    - 小さいファイル 20 個の作成。
    - 32 バイトの記録を 1000 回、毎回 sync して追記する。
-   - SD での実測（nanoCH32H417、下の「SD での実測」）。
 3. **電源断**: PC の上で、ブロックデバイスへの書き込みを n 回目で止め、再びマウントする。手順の中のすべての n で調べる。
    - マウントできるか。
    - sync 済みのデータが残っているか。
@@ -60,9 +89,9 @@ ESP32 は FAT / SPIFFS / LittleFS を並べて選べる形なので、1 つに�
    - FAT を NOR に載せる場合は、摩耗分散の層(FTL)が別に要る。この費用も数える。
 5. **機能**: ディレクトリ、長いファイル名、タイムスタンプ、同時に開けるファイルの数、空き容量の取得、フォーマット。
 
-## 測った結果(2026-10-21)
+## 4. 測った結果
 
-計測の仕組み(模擬の媒体、共通の作業、PC の電源断試験、チップのスケッチ)は、まだ作業用の場所にある。候補のソースは上流の版をそのまま使った。
+候補のソースは上流の版をそのまま使った。
 
 作業の中身(全候補で同じ):
 - 設定ファイル 300 B を作り、10 回書き換える。
@@ -141,7 +170,7 @@ ESP32 は FAT / SPIFFS / LittleFS を並べて選べる形なので、1 つに�
 - littlefs の CPU 時間の多くは、ログの追記と小さいファイルの作成にかかった。媒体が小さい(40 KB)ほど、メタデータの詰め直しが増える。PC 上の 256 KB では、読む回数は 3 割ほど少なかった。
 - 本物の NOR では、消去が 1 回 約 45 ms(W25Q の代表値)なので、消去の回数が効く。littlefs 92 回で約 4 秒、SPIFFS 48 回で約 2 秒。
 - SPIFFS は既定の設定のままだと、V307 で境界のずれた 2 バイトのストアで止まった(mcause 6、`spiffs_object_append`)。`SPIFFS_ALIGNED_OBJECT_INDEX_TABLES 1` で直った。
-- SD での実測（2026-11-14、nanoCH32H417 の SD スロット、V5F、480 MB の FAT32 の SDSC、tests/instrumented/sd の 2 回）:
+- SD での実測（nanoCH32H417 の SD スロット、V5F、480 MB の FAT32 の SDSC、tests/instrumented/sd の 2 回）:
   64 KB のファイルの書き込みと読み出しにかかった時間（FatFs を通して、open から close まで）。
 
   | 経路 | クロック | 書き込み 64 KB | 読み出し 64 KB |
@@ -151,20 +180,6 @@ ESP32 は FAT / SPIFFS / LittleFS を並べて選べる形なので、1 つに�
 
   読み出しの SDIO は 4 線 20 MHz（10 MB/s）の 3 分の 1 で、残りはカードの読み出しの待ちと CMD の往復。SoftSPI は端子を
   CPU が動かすので、指定のクロックより遅い。
-
-### ここから言えること
-
-- FAT(SD、USB メモリ、MSC)は、FatFs と SdFat で大きさ・速さ・電源断の性質がほぼ同じ。違いは次の点。
-  - API: SdFat は Arduino 向けの C++ で、`File` に近い。FatFs は C で、口を自分で作る。
-  - X035 でのビルド: SdFat は `SS` が要る。
-  - 段の細かさ: FatFs は読み出しのみ(+2.7 KB)から段階的に削れる。
-  - 日本語のファイル名: FatFs はコードページ 932 で +68.5 KB。
-- Flash 向けでは、電源断に強いのは littlefs だけだった。代わりに、CPU 時間、消去の回数、小さいファイルの容量、摩耗の偏りで SPIFFS に負ける。SPIFFS は電源断で書けなくなり、check を入れるとデータを失う。
-- X035(Flash 62 KB)には、FAT(読み書き、長いファイル名)で +9.5 KB、読み出しだけなら +2.7 KB で入る。
-
-## 追加の測定(2026-11-04)
-
-計測の仕組みは 2026-10-21 のものを広げた(作業用の場所、上流のソースはそのまま)。
 
 ### FAT を NOR に載せる(ESP32 の FFat と同じ形)
 
@@ -242,49 +257,12 @@ RAM はスケッチの 300 B のバッファを含む(媒体の RAM は除いた
 - V003(16 KB / 2 KB)は、層を通した読み出しのみ(+5 KB)なら SPI の SD のドライバと一緒に入る。読み書きは
   +12 KB で、SPI と SD のドライバを足す場所が無い。
 
-## 採用案(2026-11-04)
+### 比べて言えること
 
-- **ファイルシステムは FatFs だけ。** SD(SPI、SDIO)、H417 の eMMC、USB のホストの MSC、RAM ディスク、
-  USB の MSC デバイスで PC と共有する媒体。SdFat と大きさ・速さは同じで、相互運用(FAT12、区画なし)、
-  段の細かさ(読み出しのみ、exFAT、コードページ)で上回る。SdFat の電源断への強さは、`"w"` を close で
-  切り詰めることで同じにできた。
-- **外付けの SPI NOR Flash にはファイルシステムを載せない**(ユーザーの判断)。NOR は、フォントや画像を決まった
-  番地に置く生のイメージとして使うのが普通で、ファイルが要るなら SD を使えばよい。要るのは読み書きと消去の
-  ドライバで、ファイルシステムとは別に考える。少しの設定を電源断に強く残すなら I2C の EEPROM(バイト単位で
-  書けて消去が要らない)。
-  - そのため littlefs も入れない。測った結果(上)は、内蔵 Flash を扱うことになったときのために残す。
-  - FAT を NOR に載せる形(ESP32 の FFat、EVT の MSC U-Disk)も入れない。書く量が 10〜20 倍、小さい書き換え
-    1 回の消去が 0.4〜1.4 秒、電源断で触っていないファイルまで失う。
-- **SPIFFS も入れない。** 電源断のあと書けなくなり、上流の更新も止まっている。
-- API は ESP32 の `FS` / `File` の形で、エンジンをあとから足せるようにしておく。名前は ESP32 に合わせる
-  (`FS`、`File`、`SD`)。ESP の名前を付けた別名ヘッダーは置かない。
-- 小さい系列(X035、V003)の段(読み出しのみ、exFAT の有無、開けるファイルの数)は、メニューにするかを
-  数を見て決める。V003 は読み出しのみ。
-
-### まだ測っていないもの(機材が要る)
-
-- SD カード(SPI)の速さと相性(SDHC の FAT32、SDXC の exFAT)、SDIO(V30x / V40x / H41x)、H417 の eMMC(SDMMC)。
-- USB のホストの MSC で市販の USB メモリ。
-- PC で書いたファイルを読む向き(USB の MSC デバイスで PC にマウントさせる)。
-
-## 決めたこと
-
-- 同梱する(2026-11-04、ADR-0013 の補足)。
-- ライブラリは `libraries/FS`(2026-11-04 に入れた)。`FS.h`(ESP32 の `FS` / `File`)、`FSBlockDevice.h`
-  (`fs::BlockDevice`、`fs::RamBlockDevice`)、`FatFS.h`(FatFs のボリューム)。FatFs は `src/fatfs/` に取り込み
-  (`tools/vendor/vendor_fatfs.py`、作者の patch 1・2 を当てる)、設定は `src/ffconf.h` と `src/FSConfig.h`。
-  USB の MSC デバイスで PC と共有する口は `CH32RVUsbDeviceMscBlockStorage`(CH32RVUsbDevice、ヘッダーだけ)。
-  - 既定の構成と大きさは libraries/FS/README.ja.md。小さい系列(V002〜V007、M007、X033、X035、M030)は exFAT・
-    タイムスタンプ・フォーマットなし、ボリューム 1 つ、FF_FS_TINY。V003 は長い名前もなし(作業用のバッファ
-    512 B が 2 KB の RAM に入らない)、開けるファイル 2 つ。
-  - 試験は tests/unit/fs(ホスト、Linux の mkfs と fsck)と、tests/peer/usb の usb-peer-fs(X035 と ESP32-S3。
-    DUT の FatFS と S3 の ESP-IDF の FAT が、USB の MSC で 1 つのボリュームを受け渡す。2026-11-04 に通った)。
-  - SD(SPI)は `libraries/SD`(`SD`、`SDSPIBlockDevice`。CRC 付き、複数ブロックの転送)、SD(SDIO)は
-    `libraries/SD_MMC`(`SD_MMC`、`SDIOBlockDevice`。V30x / V4x7 / H41x、1 / 4 ビット、CPU が FIFO を動かし
-    ハードウェアのフロー制御)。2026-11-04 に入れた。SPI は tests/unit/fs の模擬カードで確かめ、SDIO はビルドだけ。
-    実機の確認は後日(SPI のカードは V20x の CH32V203C-R1 などのスロット、SDIO は CH32V307V-R2 の評価ボードか互換機)。
-  - eMMC(H41x の SDMMC)と USB ホストの MSC のブロックデバイスはまだ無い。
-
-## まだ決めないこと
-
-- 内蔵 Flash に置く場合の領域と書き込みの層。TODO の「永続化」で決める(未決定)。
+- FAT(SD、USB メモリ、MSC)は、FatFs と SdFat で大きさ・速さ・電源断の性質がほぼ同じ。違いは次の点。
+  - API: SdFat は Arduino 向けの C++ で、`File` に近い。FatFs は C で、口を自分で作る。
+  - X035 でのビルド: SdFat は `SS` が要る。
+  - 段の細かさ: FatFs は読み出しのみ(+2.7 KB)から段階的に削れる。
+  - 日本語のファイル名: FatFs はコードページ 932 で +68.5 KB。
+- Flash 向けでは、電源断に強いのは littlefs だけだった。代わりに、CPU 時間、消去の回数、小さいファイルの容量、摩耗の偏りで SPIFFS に負ける。SPIFFS は電源断で書けなくなり、check を入れるとデータを失う。
+- X035(Flash 62 KB)には、FAT(読み書き、長いファイル名)で +9.5 KB、読み出しだけなら +2.7 KB で入る。

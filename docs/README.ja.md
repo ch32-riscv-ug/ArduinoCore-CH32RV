@@ -77,14 +77,14 @@ Board Manager での入れ方、Linux の権限、最初の書き込みは、リ
 | [ソフトウェア実装ペリフェラル](dev/software-peripherals.ja.md) | SoftSPI / SoftWire などを同梱する基準 |
 | [時間・休止・クロックの仕組み](dev/time-sleep-clock.ja.md) | 時間の段、HSE、時刻源、休止と WDT、RTC と BKP、タイマーの入力、TouchKey の決まり |
 | [IP スタックの設計](dev/network-stack.ja.md) | Network と NetworkClientSecure の範囲、作り、測った値 |
-| [ファイルシステム(要件と比較)](dev/filesystem.ja.md) | FS ライブラリの要件と、FatFs を選んだ理由 |
+| [ファイルシステム](dev/filesystem.ja.md) | FS ライブラリの要件と、FatFs を選んだ理由 |
 | [EspUsbDevice v3 との API の合わせ方](dev/usb-espusbdevice-v3.ja.md) | CH32RVUsbDevice と EspUsbDevice の API の違いと、その理由 |
 
 **CH32H417**
 
 | 文書 | 正本とする内容 |
 |---|---|
-| [CH32H417 の 3 つのコア（V5F・V3F・PIOC）をどう組むか（調査）](dev/h417-cores-design.ja.md) | V5F・V3F・PIOC の使い分け |
+| [CH32H417 のコアの組み方](dev/h417-cores.ja.md) | V5F・V3F・PIOC の使い分け |
 | [CH32H417 のデュアルコア(実測)](dev/h417-multicore.ja.md) | 2 つのコアの速さ、取り合い、鍵の費用 |
 | [CH32H417 の GPIO 連続取り込み(SRAM のバンクと DMA の限界)](dev/h417-capture.ja.md) | CH32RVLogicCapture とバッファの置き場の根拠 |
 | [CH32H417 の UHSIF の解析](dev/h417-uhsif.ja.md) | UHSIF の作りと、CH32RVUhsif の根拠 |
@@ -95,8 +95,8 @@ Board Manager での入れ方、Linux の権限、最初の書き込みは、リ
 | 文書 | 正本とする内容 |
 |---|---|
 | [ch32fun との大きさの比較](dev/size-vs-ch32fun.ja.md) | ADR-0016 の「ch32fun へ逃げられない軽さ」の物差し |
-| [コードフラッシュの raw アクセス(実験の記録)](dev/flash-raw.ja.md) | 系列ごとの消去・書き込みの時間と、フラッシュの振る舞い |
-| [コアが使っていない周辺機能(調査の記録)](dev/unused-peripherals.ja.md) | コアがまだ使っていない周辺の性質 |
+| [コードフラッシュの振る舞い（測った値）](dev/flash-raw.ja.md) | 系列ごとの消去・書き込みの時間と、フラッシュの振る舞い |
+| [パラレル入力の候補](dev/parallel-capture.ja.md) | 多くの GPIO を決まった間隔で取り込む方式の比較（CH32RVLogicCapture・CH32RVUhsif の根拠） |
 
 **手順と規則**
 

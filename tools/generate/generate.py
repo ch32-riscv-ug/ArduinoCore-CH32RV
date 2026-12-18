@@ -168,7 +168,7 @@ FAMILY = {
     #
     # Both cores have B (RM 4: I, C, M, A, B, F); Zba/Zbb/Zbs made bit work
     # 4.5-4.7 times faster on either and slowed nothing (bench, 2026-11-11,
-    # docs/dev/h417-cores-design.ja.md). Xw, the V5F's own extension, is not known
+    # docs/dev/h417-cores.ja.md). Xw, the V5F's own extension, is not known
     # to this toolchain.
     "CH32H417": dict(march="rv32imafc_zicsr_zba_zbb_zbs", mabi="ilp32f", f_cpu="100000000L",
                      defines="-DCH32RV_MSTATUS_INIT=0x6088 -DCH32RV_INTSYSCR_INIT=0x07 "
@@ -216,7 +216,7 @@ LOADCODE_TCM = {
 # Series it does not cover are still built - they guard the core against
 # ISA/CSR regressions - and are listed like any other board (no "[compile
 # only]" in the name since 2026-10-01: the boards are on order, and which
-# series are verified lives in docs/support-status, not in board names).
+# series are verified lives in docs/reference/support-status, not in board names).
 SERIES_CONFIG = {
     "CH32V003": dict(family="CH32V003", vectors="v003"),
     "CH32V002": dict(family="CH32V006", vectors="v00x"),
@@ -721,7 +721,7 @@ def iwdg_menu(board: str) -> list[str]:
 # waits (crt0_ch32.S, CH32RV_RUN_V5F), and the code goes to the V5F's ITCM
 # (cores/arduino/v5f/sections_loadcode.ld, found first through the extra -L).
 # The V3F (100 MHz) entry is the layout the core had before
-# (docs/dev/h417-cores-design.ja.md).
+# (docs/dev/h417-cores.ja.md).
 #
 # F_CPU is the clock of the core that runs the sketch (the V5F's is SYSCLK /
 # HPRE); CH32RV_HCLK_HZ is what the peripherals, SysTick and the timers count,

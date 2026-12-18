@@ -46,7 +46,7 @@ update interrupt（`ch32rv_timer_attach_update_interrupt()`、振り分け、TIM
 RAM 632 B（空のスケッチは 728 B / 520 B）です。capture/compare の割込み（`ch32rv_timer_cc.c`）、端子の表（`ch32rv_timer_pad.c`）、
 利用者向けのタイマー（`ch32rv_hw_timer.c`）もそれぞれ使うスケッチだけがリンクします。
 
-使わない機能は大きさに入れません（2026-11-17）。`analogWrite()` は Arduino.h の関数形マクロが、コンパイル時に決まる端子を
+使わない機能は大きさに入れません。`analogWrite()` は Arduino.h の関数形マクロが、コンパイル時に決まる端子を
 振り分けます（`__builtin_constant_p` と variant の `CH32RV_PWM_PIN_TO_*`）。
 
 - 既定の PWM のある定数の端子は `ch32rv_pwm_default()`（wiring_pwm.c）。端子の表も経路の切り替えも入らない。V003 の Fade は
@@ -55,7 +55,7 @@ RAM 632 B（空のスケッチは 728 B / 520 B）です。capture/compare の�
   wiring_pwm.c の弱い関数（`ch32rv_pwm_make_room`、`ch32rv_pwm_slot_of`、`ch32rv_timer_route_set`）をこちらとch32rv_timer_pad.c
   が置き換える
 - `pulseIn()` はどの端子でも software のループのまま。timer の捕捉は CH32RVTimerInput の `timerPulseIn()` を選んで呼んだ
-  スケッチだけに入る（V003 で約 2 KB、timer の管理一式。ユーザー 2026-11-17）
+  スケッチだけに入る（V003 で約 2 KB、timer の管理一式）
 
 `&analogWrite` は関数のままです。
 

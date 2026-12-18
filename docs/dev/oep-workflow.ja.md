@@ -93,8 +93,7 @@ platform.txt の `pluggable_discovery.ch32rv.pattern` で登録する（1 つで
 OEP の probe は、プロジェクトの USB ID **1209:4F45**（oep-spec の registry の `usb`）で見分ける（oep-spec transports §3）。その device の中の口は interface の
 種類で決まる（CDC はシリアルの口、vendor class の bulk は vendor bulk、vendor 定義の HID は HID）。interface や device の文字列
 （iProduct）は表示のためのもので、見分けには使わない。利用者が `oep://<unit_id>` で名指ししたときは、USB の serial number が同じ
-device を開いて describe の unit_id で確かめる。以前の仮の ID（303a:0002）と名前（iProduct が `OEP` で始まる）での判定は、
-2026-10-06 の一斉切り替えで互換を残さずにやめた。
+device を開いて describe の unit_id で確かめる。以前の仮の ID（303a:0002）と名前（iProduct が `OEP` で始まる）での判定はしない。
 
 `oep://<probe>/<port>` の `<port>` は口の名前（ラベル `S.N` の `S`。どの段も `a-z 0-9 - .`）。address は
 sketch.yaml や pytest の `--port` に書かれるので、読めることを優先した。ラベルを変えると address も変わる。3 段目の target
@@ -200,13 +199,13 @@ baud は数字が渡るだけで問題にならない。
 
 - この platform の protocol serial の pluggable monitor は **ch32rv**（`pluggable_monitor.pattern.serial`）。LinkE の CDC でも OEP の
   probe の serial port でも、`wchlink://` / `oep://` でも、monitor のプロセスは ch32rv。DESCRIBE の `source`（auto 既定 / uart /
-  sdi / dmdata / dmseq / rtt）は、ch32rv の既定（auto）のまま。板の既定（`monitor_port.<protocol>.source`）は渡さない（2026-11-26 にツールメニューの Monitor Source を外した）。IDE 2 の
-  Serial Monitor の窓は monitor の設定のうちボーレートしか出さない（2026-11-24、Windows の IDE で確認）。
+  sdi / dmdata / dmseq / rtt）は、ch32rv の既定（auto）のまま。板の既定（`monitor_port.<protocol>.source`）は渡さない。IDE 2 の
+  Serial Monitor の窓は monitor の設定のうちボーレートしか出さない（Windows の IDE で確認）。
 - ch32rv の monitor は、OEP の probe（と LinkE の debug の口を使う source）では**ブローカーの client** として console のストリームを
   受け、pluggable monitor の TCP へ流す（§7.2）。
 - 設定の優先順は `--config` > profile の `port_config` > 板の既定（boards.txt `monitor_port.serial.<id>`）。`-m <profile>` のときは
   top-level の `default_port_config` は届かない。monitor が宣言しないキーを profile に書くと arduino-cli が exit 7 で止まる。
-- 板の既定に `monitor_port.<protocol>.chip` は持たせない（2026-11-25 に外した）。ch32rv の monitor は chip をつないだ後の照合にしか使わず、読み方はつないだ chip の ID から決める。IDE 2 はモニターの設定をボード・口・プロトコルごとに保存してメニューより優先するので、Part Number の型番を渡すと、別の型番に変えたときに照合で OPEN が失敗する。OEP で口のラベルが 1 線か 2 線かを決めない場合だけ chip が線の選び方に効くが、ベンチの口はラベルで決まっている。
+- 板の既定に `monitor_port.<protocol>.chip` は持たせない。ch32rv の monitor は chip をつないだ後の照合にしか使わず、読み方はつないだ chip の ID から決める。IDE 2 はモニターの設定をボード・口・プロトコルごとに保存してメニューより優先するので、Part Number の型番を渡すと、別の型番に変えたときに照合で OPEN が失敗する。OEP で口のラベルが 1 線か 2 線かを決めない場合だけ chip が線の選び方に効くが、ベンチの口はラベルで決まっている。
 
 ### 6.2 ch32rv の monitor に要る作り
 
@@ -287,7 +286,7 @@ ch32rv と ch32rv-toolchain を指す（`tools/index/fetch_tools.py` が取る�
   確認済み（§10）。
 - ESP32 系の probe の port を開いたときの reset の振る舞いの、Windows / macOS での確認（§10 の最後）。
 
-## 10. 確かめた事実（決まりの根拠。2026-09-24〜29 の実測）
+## 10. 確かめた事実（決まりの根拠）
 
 - Linux の tty は `TIOCEXCL` で 2 つ目の open が `EBUSY` になる。`arduino-cli monitor` が開いている間も `EBUSY`。root は素通り。
 - classic ESP32 の UART bridge は、DTR と RTS を両方 on で開くと再起動せず、両方 off にして開くと再起動した。`arduino-cli monitor`
@@ -319,6 +318,6 @@ ch32rv と ch32rv-toolchain を指す（`tools/index/fetch_tools.py` が取る�
 - factory ISP: BOOT ピンの家系と、ソフトからしか入れない家系（V003 / V00x、X035 / X315）。M030 は無い。UART は `57 AB` の framing、
   115200（wch-protocols）。
 - ESP32 系の probe の port は、DTR を立てたまま(pyserial の既定)なら開いても閉じても reset しない(P4 の USB-Serial/JTAG、
-  CH340 越しの classic ESP32 と P4、CH343 越しの S3。2026-09-24)。DTR=0 で開くと reset するのは、pyserial が DTR を先に、
+  CH340 越しの classic ESP32 と P4、CH343 越しの S3)。DTR=0 で開くと reset するのは、pyserial が DTR を先に、
   RTS を後に書くので、途中で RTS=1 / DTR=0 = EN low を通るため。esp-idf-monitor は RTS を先に落とすので reset しない。
   RP2350(arduino-pico、USB は picosdk)はどの組み合わせでも reset せず、DTR=0 では CDC の出力が止まるだけ。Windows / macOS は未測定。

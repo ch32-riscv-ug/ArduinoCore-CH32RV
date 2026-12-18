@@ -37,7 +37,7 @@ _requirements = _load_tool("tools/generate/sketch_requirements.py", "sketch_requ
 series_capabilities = _requirements.series_capabilities
 
 
-DOC = REPO / "docs" / "peripheral-support.ja.md"
+DOC = REPO / "docs" / "reference" / "peripheral-support.ja.md"
 
 # The bridge between two vocabularies, and the only thing written down here.
 # Deliberately partial: a row earns an entry only when it is a clock-gated

@@ -12,10 +12,10 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 | CH32V307 / V317 | 対象 | MAC 内蔵(10M の PHY 内蔵、100M / 1G は PHY 外付け) |
 | CH32V407 / V467 | 対象 | MAC + PHY 内蔵 |
 | CH32H415〜H417 | 対象 | GMAC + 10/100 の PHY 内蔵 |
-| CH32X035 ほか、MAC の無い系列 | 対象(USB の NCM だけ。2026-11-23) | `NetworkUsbNcm` に小さい設定(`NETWORK_LWIP_TINY`)。64 KB / 20 KB の石に入る |
+| CH32X035 ほか、MAC の無い系列 | 対象(USB の NCM だけ) | `NetworkUsbNcm` に小さい設定(`NETWORK_LWIP_TINY`)。64 KB / 20 KB の石に入る |
 
 - 対象は、Ethernet の MAC を持つ系列です。同じ系列では、USB の NCM(PC からの設定画面など)も同じスタックに載せます。
-- MAC の無い系列（X035 ほか）は、USB の NCM の上で IP が使えます（2026-11-23）。lwIP は小さい設定（`NETWORK_LWIP_TINY`: TCP の MSS 536、受信の pbuf 592 バイト × 4、送信のヒープ 1.6 KB、TCP 3 本・待ち受け 2、UDP 4）で、例の UsbNcmNetwork（DHCP サーバーと HTTP）が X035 で Flash 約 58 KB / 62 KB、RAM 約 14.6 KB / 20 KB。アプリに残る量は小さくなります。usb-peer-net の test_usb_peer_net_ip（Pico のピアから ARP・ping・UDP の折り返し）が V205・X315・H417 で通り、X035 でも一度通しました（試験のスケッチの送受信のブロック 8 KB と並べると、20 KB の石には入らないので常の試験からは外す）。
+- MAC の無い系列（X035 ほか）は、USB の NCM の上で IP が使えます。lwIP は小さい設定（`NETWORK_LWIP_TINY`: TCP の MSS 536、受信の pbuf 592 バイト × 4、送信のヒープ 1.6 KB、TCP 3 本・待ち受け 2、UDP 4）で、例の UsbNcmNetwork（DHCP サーバーと HTTP）が X035 で Flash 約 58 KB / 62 KB、RAM 約 14.6 KB / 20 KB。アプリに残る量は小さくなります。usb-peer-net の test_usb_peer_net_ip（Pico のピアから ARP・ping・UDP の折り返し）が V205・X315・H417 で通り、X035 でも一度通しました（試験のスケッチの送受信のブロック 8 KB と並べると、20 KB の石には入らないので常の試験からは外す）。
 
 ## 目標の段
 
@@ -56,7 +56,7 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 4. DHCP サーバー(自前。TinyUSB の dhserver は使わない)。
 5. PC の tap での試験(`tests/unit/network`)。
 6. 系列ごとの `lwipopts.h`(V208 でネットワークの分が Flash 約 44 KB、静的な RAM 約 22 KB)。
-7. USB の NCM(デバイス): `CH32RVUsbDeviceNet` に EspUsbDevice と同じ呼び出しがあり、中身は Network ライブラリの `NetworkUsbNcm`。usb-peer-net の test_usb_peer_net_ip で、ARP・ping・UDP を V205・X315・H417（2026-11-23）。
+7. USB の NCM(デバイス): `CH32RVUsbDeviceNet` に EspUsbDevice と同じ呼び出しがあり、中身は Network ライブラリの `NetworkUsbNcm`。usb-peer-net の test_usb_peer_net_ip で、ARP・ping・UDP を V205・X315・H417。
 8. Ethernet の MAC のドライバ。H417(下の「Ethernet(H417)」)、V307、V407、V208 は実機で通る。V467、V317、V203RB はビルドまで(下の「ほかの系列」)。
 9. 段 3: mDNS と SNTP(lwIP の apps。PC で試験)。
    - HTTP サーバー、MQTT / HTTP のクライアントは、**自前では作らず、Arduino で広く使われている既存のライブラリを使ってもらいます**。
@@ -71,7 +71,7 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 
      - 相手は、Python で書いた最小限の MQTT のブローカーと、HTTP(S) のサーバーです。
      - 試験は作業用の場所で行い、リポジトリには入れていません。外部のライブラリに依存させないためです。
-     - 実機（2026-11-18）: case `eth-libs`（tests/instrumented/eth/test_eth_libs.py）が、PubSubClient・ArduinoMqttClient の購読と配信の往復、ArduinoHttpClient の GET（200 KiB）と POST、aWOT の GET と POST を、V407 と V208 の Ethernet で確かめる。ライブラリの版は run_hardware.py の `CASE_LIBRARIES` で固定し、試験のときだけ入れる（リポジトリは依存しない）。TLS の組み合わせは PC の試験のまま。
+     - 実機: case `eth-libs`（tests/instrumented/eth/test_eth_libs.py）が、PubSubClient・ArduinoMqttClient の購読と配信の往復、ArduinoHttpClient の GET（200 KiB）と POST、aWOT の GET と POST を、V407 と V208 の Ethernet で確かめる。ライブラリの版は run_hardware.py の `CASE_LIBRARIES` で固定し、試験のときだけ入れる（リポジトリは依存しない）。TLS の組み合わせは PC の試験のまま。
    - TLS でつなぐときは、IP アドレスではなくホスト名で接続します。証明書の名前と照らし合わせるためで、ESP32 と同じです。
    - `NetworkClient::read()` と `peek()` は、データが無いときにスタックを 1 回回します。`Stream` の待ち付きの読み出し(`readStringUntil()` など。aWOT が使う)は、これが無いと時間切れまで受信できません。
 
@@ -96,12 +96,12 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 | V407 / V467 | 内蔵 10/100(H417 と同じ) | HSE 25 MHz → ETH の PLL(CTLR の bit 22/23)、MAC のクロックは 0x40021014 の bit 14 | なし(V407 の EVT にない) | コアの HCLK は 20 MHz。MDC は /16。100M で DMA が間に合うかは未確認 |
 | V307 | 内蔵 10BASE-T | HSE → PLL3 をちょうど 60 MHz(PREDIV2 と PLL3MUL を HSE から計算)、EXTEN の bit 2 | T/R と P/N の切り替え、5 秒でリセット、リンクが落ちたら PHY のクロックを 500 ms 止める、リンクのあと CRC エラーで極性を反転 | チップのリビジョン 0x20 の MAC の作り直しは移していない。HTTPS は、軽いスケッチなら Flash / RAM Split の 192 KB + 128 KB で通る(ECDSA 2.58 s、RSA 1.70 s)。試験の eth のスケッチは 224k_96k でも 192k_128k でも RAM が足りず、`connect()` がメモリー不足で失敗する(試験は記録して飛ばす) |
 | V317 | 内蔵 10/100(内部の RMII) | HSE → PLL3 を 100 MHz、RMII の端子(PD8、PE8〜PE15)と AFIO の RMII 選択 | P/N(0x10 の bit 12、0x16 の bit 5)、リンクを早める手順、100M のリンクの確認 | RAM は V307 と同じ |
-| V208 / V203RB | 内蔵 10BASE-T(別の MAC) | HCLK を 1/1 か 1/2 で 60 MHz(CFGR0 の ETHPRE) | T/R と P/N の切り替え、リンクが落ちたら 500 ms、CRC エラーで極性を反転 | **HCLK が 60 / 120 MHz のときだけ動く。CPU Clock で `120MHz` か `60MHz (Ethernet, no USB)` を選ぶ**(120 MHz では APB2 が 1/2)(ほかのクロックで `ETH.begin()` を呼ぶとビルドエラー。60 MHz では USB の 48 MHz が作れない)。受信は割り込みで 4 つのバッファーを回す。チェックサムの機能も、アドレスの絞り込みもない(全部受けて lwIP が捨てる)。TLS は乱数の回路がないので無い。**V208 の実機(2026-11-03、OEP 30eda0e31451)**: eth の試験が通る(DHCP、ICMP、UDP / TCP のエコー、TCP 受信 9.3 Mbit/s・送信 8.1 Mbit/s、HTTP 200 KB 455 ms)。Clock Source は HSE(32 MHz、V208 の既定)でも HSI でも通った(10BASE-T の ±100 ppm を満たすのは水晶だけなので既定は HSE)。最初はリンクが上がらなかった: リンクの判定を BSR のどのビットが変わっても呼んでいたため、ネゴシエーションの完了(BSR の bit 5、リンクの約 230 ms 前に立つ)をリンク断と取り、PHY のクロックを 500 ms 止めてやり直し続けていた。EVT と同じく LINKIF(と、取りこぼし用にリンクのビットの変化)だけで判定するように直した。PHY のリセットでリンクを落とすと 2〜3 秒で戻る。32 MiB の受信、16 MiB の送信、TCP のエコー 2000 回、UDP のエコー 5000 個で、誤りも落ちも無し。PHY の内部ループバックも 10/10。`end()` と `begin()` の 6 回の繰り返しで毎回アドレスが戻る(リンク 0.7〜2.6 秒、その約 120 ms 後にアドレス)。そのために `begin()` で PHY をリセットする(`end()` で PHY のクロックを止めてもレジスタが古いリンクを持ったまま)。また `netifStop()` がリンクの状態を残していて、`begin()` し直すとリンクが無くても `linkUp()` が true だった(全系列。`tests/unit/network` の relink で確かめる)。CPU Clock 96 / 144 MHz で `ETH.begin()` を呼ぶとビルドエラー（以前は黙って false になり、LTO がスタックをまるごと捨てていた）。USB はベンチの暫定配線では PC につながっていない。**V203RB の実機(2026-11-13、WCH-Link 一体型のボード BC5F4B9807F7、CPU Clock 120 MHz)**: eth の試験が通る(10M 全二重、TCP 受信 9.49 Mbit/s・送信 9.12 Mbit/s、HTTP 200 KB 184 ms) |
+| V208 / V203RB | 内蔵 10BASE-T(別の MAC) | HCLK を 1/1 か 1/2 で 60 MHz(CFGR0 の ETHPRE) | T/R と P/N の切り替え、リンクが落ちたら 500 ms、CRC エラーで極性を反転 | **HCLK が 60 / 120 MHz のときだけ動く。CPU Clock で `120MHz` か `60MHz (Ethernet, no USB)` を選ぶ**(120 MHz では APB2 が 1/2)(ほかのクロックで `ETH.begin()` を呼ぶとビルドエラー。60 MHz では USB の 48 MHz が作れない)。受信は割り込みで 4 つのバッファーを回す。チェックサムの機能も、アドレスの絞り込みもない(全部受けて lwIP が捨てる)。TLS は乱数の回路がないので無い。**V208 の実機(OEP 30eda0e31451)**: eth の試験が通る(DHCP、ICMP、UDP / TCP のエコー、TCP 受信 9.3 Mbit/s・送信 8.1 Mbit/s、HTTP 200 KB 455 ms)。Clock Source は HSE(32 MHz、V208 の既定)でも HSI でも通った(10BASE-T の ±100 ppm を満たすのは水晶だけなので既定は HSE)。最初はリンクが上がらなかった: リンクの判定を BSR のどのビットが変わっても呼んでいたため、ネゴシエーションの完了(BSR の bit 5、リンクの約 230 ms 前に立つ)をリンク断と取り、PHY のクロックを 500 ms 止めてやり直し続けていた。EVT と同じく LINKIF(と、取りこぼし用にリンクのビットの変化)だけで判定するように直した。PHY のリセットでリンクを落とすと 2〜3 秒で戻る。32 MiB の受信、16 MiB の送信、TCP のエコー 2000 回、UDP のエコー 5000 個で、誤りも落ちも無し。PHY の内部ループバックも 10/10。`end()` と `begin()` の 6 回の繰り返しで毎回アドレスが戻る(リンク 0.7〜2.6 秒、その約 120 ms 後にアドレス)。そのために `begin()` で PHY をリセットする(`end()` で PHY のクロックを止めてもレジスタが古いリンクを持ったまま)。また `netifStop()` がリンクの状態を残していて、`begin()` し直すとリンクが無くても `linkUp()` が true だった(全系列。`tests/unit/network` の relink で確かめる)。CPU Clock 96 / 144 MHz で `ETH.begin()` を呼ぶとビルドエラー（以前は黙って false になり、LTO がスタックをまるごと捨てていた）。USB はベンチの暫定配線では PC につながっていない。**V203RB の実機(WCH-Link 一体型のボード BC5F4B9807F7、CPU Clock 120 MHz)**: eth の試験が通る(10M 全二重、TCP 受信 9.49 Mbit/s・送信 9.12 Mbit/s、HTTP 200 KB 184 ms) |
 
 - HSE の周波数は `ETH.setHseFrequency()` で変えられます(V307 / V317。既定 8 MHz)。60 / 100 MHz がちょうど作れない値なら、`begin()` は false を返します。
 - 試験(`--case eth`)は、どの系列でもそのまま使えます。V208 / V203RB では HTTPS の段を飛ばし、V307 / V317 で HTTPS のヒープが足りないときは、記録して飛ばします。
 
-### 測った値(2026-10-22、評価ボード、100M 全二重、LAN の PC と)
+### 測った値(評価ボード、100M 全二重、LAN の PC と)
 
 | 項目 | 値 |
 |---|---|
@@ -122,9 +122,9 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 
 `tests/run_hardware.py --case eth`(`tests/instrumented/eth/test_eth_contract.py`、スケッチは `tests/sketch_support/eth/eth.ino`)。DHCP、ping、UDP と TCP のエコー、両方向 4 MB の中身、HTTP の GET の CRC、HTTPS(試験ごとに作る CA で ECDSA と RSA を検証、検証なし、別の CA では断られること)を確かめます。速さは junit の property に残し、判定は中身と 5 Mbit/s の下限だけです。
 
-## TLS(段 5): mbedTLS と BearSSL の比較(2026-10-21 の測定)
+## TLS(段 5): mbedTLS と BearSSL の比較
 
-TLS は入れると決めました。下の比較をもとに、**Mbed TLS 4.1 を使うと決めました**(2026-10-21)。保守と TLS 1.3 に進めることを、大きさと速さより重く見ました。実装は `libraries/NetworkClientSecure`(ESP32 と同じ API)です。候補は、ライセンスで使える mbedTLS(Apache-2.0)と BearSSL(MIT)です。
+TLS は入れると決めました。下の比較をもとに、**Mbed TLS 4.1 を使うと決めました**。保守と TLS 1.3 に進めることを、大きさと速さより重く見ました。実装は `libraries/NetworkClientSecure`(ESP32 と同じ API)です。候補は、ライセンスで使える mbedTLS(Apache-2.0)と BearSSL(MIT)です。
 
 **比べた構成:** TLS 1.2 のクライアント。両方で同じ機能にそろえました。
 - 鍵交換と証明書: ECDHE、ECDSA と RSA の証明書。

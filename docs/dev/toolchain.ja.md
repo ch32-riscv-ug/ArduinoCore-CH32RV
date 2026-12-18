@@ -42,7 +42,7 @@ picolibc が program に任せるもの（`stdin` / `stdout` / `stderr`、`sbrk`
 
 浮動小数から整数への変換で値が範囲の外にあるとき（C では未定義の動作）、FPU の無い系列では compiler-rt の結果になり、
 最大値や最小値に丸めません。FPU のある系列（V30x、X315、H41x の float）では命令が丸めます。小さい方を選び、
-コアでは揃えません（2026-11-12）。
+コアでは揃えません。
 
 ホストは Linux（x86_64、arm64）、macOS（Apple Silicon）、64 bit の Windows です。32 bit の Windows
 （xPack の GCC にはあった）と Intel の Mac は扱いません。
@@ -50,7 +50,7 @@ picolibc が program に任せるもの（`stdin` / `stdout` / `stderr`、`sbrk`
 詳細な理由は [ADR-0002](../adr/0002-toolchain-distribution.ja.md) と
 [ADR-0004](../adr/0004-runtime-and-cxx.ja.md) を参照してください。
 
-### 選んだときに測ったこと（2026-11-11〜12）
+### 選んだときに測ったこと
 
 - `-Oz` と LTO を既定にしたのは大きさから: CH32V003 で、GCC の `-Os` より 3〜22 % 小さい。`-Os` は速さを多く残す
   （CH32L103 8 MHz の割り込みの道が `-Oz` の 55 µs に対して 40 µs、flash は 8 % 増える）。LTO は X035 で同じ速さのまま

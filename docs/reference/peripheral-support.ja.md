@@ -113,7 +113,7 @@ family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無�
 | QSPI | 実装済 | CH32RVQspi(library) |  |  |  |  | ● |  |  |  |  |  |  | ● | 段ごとに1・2・4線、2つ目のフラッシュ、mode 0/3。メモリマップはH41xのQSPI1だけ |
 | PSRAM | 未実装 | - |  |  |  |  |  |  | ○ |  |  |  |  |  |  |
 | I3C | 未実装 | - |  |  |  |  |  |  | ○ |  |  |  |  | ○ |  |
-| DVP (カメラ) | 未実装 | - |  |  |  |  |  | ○ | ○ |  |  |  |  | ○ | パラレル入力(8〜12 bit、外部PCLK)の候補。docs/dev/unused-peripherals.ja.md |
+| DVP (カメラ) | 未実装 | - |  |  |  |  |  | ○ | ○ |  |  |  |  | ○ | パラレル入力(8〜12 bit、外部PCLK)の候補。docs/dev/parallel-capture.ja.md |
 | LTDC (LCD) | 一部実装 | CH32RVLtdc(library) |  |  |  |  |  |  | ◐ |  |  |  |  | ● | 2レイヤー・背景色・8形式。V4x7はレイヤー1枚・Ethernet のPLL |
 | GPHA (2D DMA) | 一部実装 | CH32RVGpha |  |  |  |  |  |  |  |  |  |  |  | ● | fill・copy（形式の変換）・blend・CLUT |
 | ARGB (LEDドライバ) | 実装済 | `rgbLedWrite` / `ch32rv_rgb_led_write` |  |  |  |  |  |  | ● |  |  |  | ● |  | ARGBの端子(V4x7はPA15、X3x5はPA15・PD3・PD4)では同じ関数がブロックとDMAで送り、割り込みを止めない。ほかの端子と系列はソフト(arduino-esp32の名前、どの端子でも、全系列) |

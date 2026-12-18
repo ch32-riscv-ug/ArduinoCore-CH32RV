@@ -34,4 +34,4 @@ CH32H417 の 2 つのコアがやり取りします。V5F が V3F に数を送�
 - [スケッチ](DualCoreMessages.ino)
 - [基本サンプルの使い方と一覧](../../../README.ja.md)
 - [DualCoreV3F](../DualCoreV3F/README.ja.md)
-- [CH32H417 のコアの組み方](../../../../../../docs/dev/h417-cores-design.ja.md)
+- [CH32H417 のコアの組み方](../../../../../../docs/dev/h417-cores.ja.md)
