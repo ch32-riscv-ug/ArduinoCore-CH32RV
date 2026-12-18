@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32H415 / H416 / H417 with CPU Core = V5F: `CH32RV_RAMFUNC` code goes into the ITCM ahead of everything else, and code marked with it that the ITCM cannot take fails the link. It used to be placed after the rest of the code, so it was the first to spill into the slower shared SRAM when the ITCM filled up. Unmarked code may still spill.
+- (JA) CH32H415 / H416 / H417 の CPU Core = V5F: `CH32RV_RAMFUNC` を付けたコードをほかより先に ITCM に置き、ITCM に入りきらないとリンクのエラーにした。前はほかのコードの後ろに置いていたので、ITCM が埋まると真っ先に遅い共有 SRAM へ回っていた。付けていないコードは今も共有 SRAM に回ることがある。
 - (EN) ch32rv-toolchain 23.1.8-1 (LLVM 23.1.8, no RISC-V, lld or compiler-rt change; adds the rv32imaf/ilp32f runtimes without compressed instructions that V5F Branch Erratum's `noc` selects). Builds of the other series are unchanged byte for byte (V203 / X035 / V307 ButtonKeyboard). ch32rv 0.63.0 (Intel Macs dropped; nothing else changes).
 - (JA) ch32rv-toolchain 23.1.8-1（LLVM 23.1.8。RISC-V・lld・compiler-rt の変更なし。V5F Branch Erratum の `noc` が選ぶ、圧縮命令なしの rv32imaf/ilp32f のランタイムが入った）。ほかの系列のビルドはバイト単位で同じ（V203 / X035 / V307 の ButtonKeyboard）。ch32rv 0.63.0（Intel の Mac を外しただけで、ほかは変わらない）。
 - (EN) Intel Macs (x86_64-apple-darwin) are no longer supported: ch32rv and ch32rv-toolchain no longer build for them, and the package index offers the tools for Apple Silicon Macs only. A release already installed keeps working.

@@ -6,8 +6,9 @@
  * nothing the V5F runs on in the shared SRAM. Whatever does not fit the ITCM
  * (128 KB) goes into the shared SRAM image after it (ld
  * --enable-non-contiguous-regions takes each input section to the first
- * place it fits) - the vectors and constructor tables come first so that
- * they never do.
+ * place it fits) - the vectors, the constructor tables and CH32RV_RAMFUNC's
+ * .highcode come first so that they never do (.highcode that would is a
+ * link error).
  *
  * Why: with the V5F reading its vectors / rodata or writing .bss in the
  * shared SRAM, a stream of USART interrupts and replies left it running but
@@ -69,9 +70,9 @@ SECTIONS
         PROVIDE_HIDDEN(__fini_array_start = .);
         KEEP(*(.fini_array* .dtors*))
         PROVIDE_HIDDEN(__fini_array_end = .);
-        *(.text*)
-        *(.highcode)
+        *(.highcode)                   /* CH32RV_RAMFUNC: first, and never spilled (the ASSERT below) */
         *(.highcode.*)
+        *(.text*)
         *(.gnu.linkonce.t.*)
         *(.rodata*)
         *(.gnu.linkonce.r.*)
@@ -84,10 +85,12 @@ SECTIONS
     .image :
     {
         PROVIDE(_image_vma = .);
+        _ch32rv_highcode_spill_start = .;
+        *(.highcode)                   /* only to fail the ASSERT below by name, never left here */
+        *(.highcode.*)
+        _ch32rv_highcode_spill_end = .;
         *(.text*)                      /* what ITCM could not take */
         *(.rodata*)
-        *(.highcode)
-        *(.highcode.*)
         *(.gnu.linkonce.t.*)
         *(.gnu.linkonce.r.*)
         *(.srodata*)
@@ -176,4 +179,8 @@ ASSERT(_ch32rv_image_end <= _ch32rv_store_start,
        "the sketch and its CH32RV_FLASH_STORE do not fit in this part's flash: choose a part with more flash, or keep less")
 ASSERT(_start == ORIGIN(FLASH), "_start must be at the reset address")
 ASSERT(_image_vma == ORIGIN(RAM), "the vector table must start the RAM image")
+/* CH32RV_RAMFUNC promises the ITCM on the V5F: code marked with it that the ITCM cannot take is an error, not a
+ * slower copy in the shared SRAM. Unmarked code has no such promise and spills quietly. */
+ASSERT(_ch32rv_highcode_spill_end == _ch32rv_highcode_spill_start,
+       "CH32RV_RAMFUNC code does not fit the V5F's ITCM (128 KB): mark less, or make it smaller")
 ASSERT(_ebss <= _susrstack, "DTCM: .data, .bss and the stack do not fit")

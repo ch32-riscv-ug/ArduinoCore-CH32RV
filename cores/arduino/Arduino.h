@@ -150,7 +150,9 @@ const char *digitalPinToName(pin_size_t pin);
  * its size in RAM. No flash wait states, and it keeps running while the flash
  * is erased or programmed - but a call out of it into flash code (the runtime library, an
  * interrupt handler) stops there as usual. On CH32H41x everything already runs
- * from RAM. */
+ * from RAM; on the V5F it promises the ITCM: marked code goes there first, and
+ * marked code the ITCM cannot take fails the link (unmarked code may spill into
+ * the slower shared SRAM). */
 #define CH32RV_RAMFUNC __attribute__((section(".highcode"), noinline))
 
 /* CH32RV_DMA_MEM: a DMA buffer kept out of CH32H41x's V5F DTCM. */

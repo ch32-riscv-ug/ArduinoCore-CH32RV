@@ -127,7 +127,7 @@ B を足して遅くなったものは無く、コードは 552 バイト小さ�
   コードをリンクの順に ITCM へ詰め、入らない分を共有 SRAM に置きます（lld の `--enable-non-contiguous-regions`）。いちばん大きな
   例の MutualTlsClient（TLS とネットワーク）で ITCM 115 KB・共有 SRAM 36 KB、UsbNcmNetwork は 67 KB で全部 ITCM。ITCM を
   超えたとき速さの要るコードを ITCM に残すには、その関数に `CH32RV_RAMFUNC` を付けます（どの系列でも「RAM で動かす」印で、
-  V5F では ITCM で優先される）。
+  V5F では ITCM を保証する。付けた関数が ITCM に入りきらないとリンクのエラー。付けていないコードは保証しない）。
 - データの置き場所（2026-11-22 に変えた）: V5F のビルドは、EVT の V5F のリンカー（EXAM/SRC/Ld/V5F/Link_v5f.ld）と同じく、
   .data・.bss・スタックを DTCM に置きます（先頭 1 KB は HPE が積む場所なので空ける）。共有 SRAM には、ベクタ表・読むだけの
   データ・コンストラクタの表のイメージ、`CH32RV_DMA_MEM` を付けたバッファ、ヒープ（残り全部）を置きます。前の形（.bss が共有

@@ -1287,14 +1287,12 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   `.option rvc` も push / pop に）。usb-classes と CoreMark の ELF で 16 ビット命令 0。h417qeu6-pico: usb-classes は noc / nlpoff が
   PASS、none が FAIL、usb は 3 つとも PASS。CoreMark 1,272.0 / 1,052.8 / 1,335.3 回/秒。残り: WCH の返事（ユーザーが報告）。
   返事で NLP の条件（ハッシュの式など）が分かれば、既定を見直す。
-- [ ] **H41x の V5F で、ITCM に置くコードを明示できるようにする（12-18 ユーザー）**: 今は v5f/sections_loadcode.ld が全部を
-  ITCM（128 KB）に置き、入らない分は --enable-non-contiguous-regions でリンクの順に共有 SRAM へ黙って回る（速さを見ない。
-  共有 SRAM は I-cache に収まらないと 2.5 倍遅い）。V5F Branch Erratum の noc でコードが約 3 割増え、境目が近い（LA V2 Meter
-  42.6 KB、usb-classes 約 60 KB）。方針: 基本は今のまま全部 ITCM。コアの速さが要る所（割り込みの入口と処理、USB の転送、
-  UHSIF・DMA）にはコアが印を付けて先に置く。利用者は印のマクロで明示できる（使わなくてよい。ほかの系列では何もしない）。
-  共有 SRAM に回ったコードがあればビルドで警告（量と主な関数）。比べる先: arduino-esp32 の IRAM_ATTR、arduino-pico の
-  __not_in_flash_func / __time_critical_func。試作: 128 KB を超えるスケッチで印の有無による割り込みの応答と UHSIF の速さを
-  測り、マクロの名前・コアのどこに付けるかを結果と一緒に提案する。
+- [x] **H41x の V5F で、ITCM に置くコードを明示できるようにする（12-18 ユーザー）**: 明示の印は前からある `CH32RV_RAMFUNC`
+  （.highcode）。v5f/sections_loadcode.ld は最初の版から .text* を先に置いていて、ITCM が溢れると印付きが真っ先に共有 SRAM へ
+  回っていた（文書の「先頭に優先」と逆）。12-18: .highcode を ITCM の先頭にし、入りきらなければリンクのエラー（ユーザー: 印を付けた
+  ものだけ保証してはみ出したらエラー、ほかは保証しない・警告も要らない）。MutualTlsClient に印付きの関数を足して ITCM 0x200a025c
+  （直す前は共有 SRAM）、160 KB の印付きはエラー。参考: MutualTlsClient の共有 SRAM に回るコードは noc で 90 KB（圧縮命令ありで 35 KB）。
+  コアの割り込み処理などに印を付けるかは別（CH32RV_RAMFUNC はほかの系列で RAM を食うので、付けるなら V5F だけで効く形）。
 - [ ] UHSIF 200 MS/s を PC へ流す余裕を広げる。V5F の試作では 120 秒で崩れ 11 か所、ITCM に置いた既定の形では 30 秒で
   91 か所（USB は 407 MB/s まで、必要 400 MB/s）。USB の割り込みと送り出しの処理の置き場所、リングの深さ、ITCM に入れる順番。
   12-17 に LA V2 で測り直した生の bulk IN は 400〜404 MB/s（64 / 128 KB の転送を完了の割り込みから続けて出す形、UHSIF を
