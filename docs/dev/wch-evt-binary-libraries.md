@@ -49,6 +49,6 @@ sentence at the top:
 
 - **UHSIF:** H417 needs this for faster capture (WeAct's LogicAnalyzerV2 wires its 16 inputs to UHSIF's PORT16-31 and
   captures 200 MHz × 16 ch). The registers are not public, but the block turned out to be built like the FX3's GPIF II,
-  and capture works without the library (CH32RVUhsif, [Analysis of the CH32H417 UHSIF](h417-uhsif.ja.md) (Japanese)).
+  and capture works without the library (CH32RVUhsif, [Analysis of the CH32H417 UHSIF](h417-uhsif.md)).
 - **Touch keys:** Before writing our own, check whether each series' TKEY registers are in the RM.
 - **BLE (V208):** There is no documentation for the radio part, so writing our own looks hard.

@@ -1,5 +1,7 @@
 # CH32H417 のコアの組み方
 
+[English](h417-cores.md)
+
 CH32H41x の 3 つのコア（V5F・V3F・PIOC）を、このコアがどう使うかと、その根拠です。使い方は
 [CH32RV の README](../../libraries/CH32RV/README.ja.md) の「H41x の 2 つのコア」と、例 DualCoreV3F・DualCoreMessages にあります。
 2 つのコアを一緒に動かしたときの速さと取り合いの数は [CH32H417 のデュアルコア(実測)](h417-multicore.ja.md) にあります。

@@ -54,7 +54,7 @@ same as on other platforms, but speed, what survives a power cut and so on diffe
 |---|---|---|
 | Attaching to a running chip corrupts one register. V103 (Link CH549) overwrote s1 with the chip ID, and V205 (LinkE fw 2.22) overwrote s0 with 0xE000D004. On H417's V3F, a0 became 0 about once in two. The next read or write raises an alignment exception or an access fault | ch32rv restarts the chip after attaching to avoid it | Measurements that attach to a running sketch and read values many times must assume the corruption. Read only once per reset. If you see an unexplained crash only right after attaching, suspect this first |
 | Attaching reconfigures the chip's clock. On H417 the HSE was cut and the USB SS link had to re-establish | ch32rv's discovery does not attach to the chip behind a LinkE | In tests that look at the clock or USB state, start after attaching. If you use USB SS, connect the terminal before starting SS |
-| On H417, writing with a LinkE while UHSIF is running fails with "read-back mismatch". Stopping the CPU does not stop the DMA, which overwrites the write loader | — | Stop UHSIF in the sketch before writing ([Analysis of the CH32H417 UHSIF](../dev/h417-uhsif.ja.md) (Japanese)) |
+| On H417, writing with a LinkE while UHSIF is running fails with "read-back mismatch". Stopping the CPU does not stop the DMA, which overwrites the write loader | — | Stop UHSIF in the sketch before writing ([Analysis of the CH32H417 UHSIF](../dev/h417-uhsif.md)) |
 
 ## CH32H41x (H417 / H416 / H415)
 
@@ -73,7 +73,7 @@ bus. The CPU Core menu defaults to V5F; V3F starts and wakes V5F.
 | The I2C input clock is HCLK itself and cannot be divided. It exceeds the FREQ field's limit (60 MHz) | Caps FREQ at 60 | The I2C speed can come out slower than the standard's limit ([peripheral support table (by family)](peripheral-support.ja.md) (Japanese)) |
 | When USART interrupts keep coming with V5F reading the vector table and rodata in the shared SRAM and writing to .bss, V5F hangs. It stays "running" and cannot be stopped even by the debugger (with a stream of short commands and replies, this happens after tens to thousands of them) | The same layout as EVT's V5F: vector table, code and rodata in ITCM; .data, .bss and the stack in DTCM. For large images that overflow ITCM (128 KB), the overflow goes in the shared SRAM | If a large image that uses Serial a lot hangs, set CPU Core to V3F or move the console to DMSeq ([debug output](../guide/debug-output.md)) |
 | The SAI's SPDIF parity is computed over DATAR[23:0] (the 24 sample bits) only. RM 36.3.8 table 36-4 says [26:0], but subframes with exactly one of V, U and C set had wrong parity, and setting both U and C gave correct parity (H417, WireSkein's spdif) | Sets U equal to the channel-status C, keeping the number of ones in V, U and C even (the I2S library's `I2S_MODE_SPDIF_TX`) | When you write V, U and C yourself, keep the number of ones even |
-| On the evaluation board, PB8 / PB9 are shared with SWD. VIO18 is 1.2 V at startup | Handled by the board definition | [Writing to and recovering the CH32H417 evaluation board](../dev/h417-bench.ja.md) (Japanese) |
+| On the evaluation board, PB8 / PB9 are shared with SWD. VIO18 is 1.2 V at startup | Handled by the board definition | [Writing to and recovering the CH32H417 evaluation board](../dev/h417-bench.md) |
 | Right after waking from stop, the RTC counter reads stale until RSF is set (the RM's "special read-write"). With the stale value, the alarm interrupt judged the sketch's alarm "still early", rewrote it to a value already past the sleep, and it never rang | Rereads the RTC inside the alarm interrupt before comparing (`ch32rv_rtc_resync()`) | When reading the RTC right after waking, clear RSF and wait for it to be set |
 
 ## CH32X035 / X033
@@ -148,5 +148,5 @@ bus. The CPU Core menu defaults to V5F; V3F starts and wakes V5F.
 - [Peripheral support table (by family)](peripheral-support.ja.md) (Japanese): what each peripheral supports, and its limits
 - [How to structure a sketch](../guide/sketch-guide.md): how to write interrupts and disable them
 - [Debug output](../guide/debug-output.md): which console to use
-- [How the CH32H417 cores are used](../dev/h417-cores.ja.md) (Japanese): the design of
+- [How the CH32H417 cores are used](../dev/h417-cores.md): the design of
   the two H41x cores

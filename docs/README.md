@@ -85,11 +85,11 @@ Read these from the top when working on the core.
 
 | Document | What it is the reference for |
 |---|---|
-| [How the CH32H417 cores are used](dev/h417-cores.ja.md) (Japanese) | What the V5F, the V3F and the PIOC are each used for |
-| [CH32H417 dual core (measured)](dev/h417-multicore.ja.md) (Japanese) | Speed, contention and lock cost of the two cores |
-| [CH32H417 continuous GPIO capture (SRAM banks and DMA limits)](dev/h417-capture.ja.md) (Japanese) | The basis of CH32RVLogicCapture and of where its buffers go |
-| [Analysis of the CH32H417 UHSIF](dev/h417-uhsif.ja.md) (Japanese) | How the UHSIF works, and the basis of CH32RVUhsif |
-| [Writing to and recovering the CH32H417 evaluation board](dev/h417-bench.ja.md) (Japanese) | Writing and recovering with SS plugged in, and what not to do |
+| [How the CH32H417 cores are used](dev/h417-cores.md) | What the V5F, the V3F and the PIOC are each used for |
+| [CH32H417 dual core (measured)](dev/h417-multicore.md) | Speed, contention and lock cost of the two cores |
+| [CH32H417 continuous GPIO capture (SRAM banks and DMA limits)](dev/h417-capture.md) | The basis of CH32RVLogicCapture and of where its buffers go |
+| [Analysis of the CH32H417 UHSIF](dev/h417-uhsif.md) | How the UHSIF works, and the basis of CH32RVUhsif |
+| [Writing to and recovering the CH32H417 evaluation board](dev/h417-bench.md) | Writing and recovering with SS plugged in, and what not to do |
 
 **Measured values**
 
@@ -104,7 +104,7 @@ Read these from the top when working on the core.
 | Document | What it is the reference for |
 |---|---|
 | [Development workflow](dev/development-workflow.md) | Checks that need no hardware, and the flow of a change |
-| [Development workflow with OEP](dev/oep-workflow.ja.md) (Japanese) | Division of work between the IDE port, discovery, the probe, the monitor and pytest |
+| [Development workflow with OEP](dev/oep-workflow.md) | Division of work between the IDE port, discovery, the probe, the monitor and pytest |
 | [Build rules for examples](dev/examples-build-rules.md) | Generating the bundled examples' profiles |
 | [Link rules for documents](dev/link-rules.md) | How to write links in documents, and the checks |
 | [Test plan](../tests/TEST_PLAN.md) | What the tests guarantee, equipment, environment separation, division of responsibility |

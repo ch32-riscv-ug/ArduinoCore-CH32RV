@@ -12,12 +12,12 @@ marked "estimated" are calculated from figures in the documents, not measured. S
 
 | Candidate | Width | External clock | Internal clock | Continuous | Limit (documented / estimated) | Weak points |
 |---|---|---|---|---|---|---|
-| UHSIF | 8/16/24/32 bit | Up to 125 MHz as slave | SYSCLK divided as master (e.g. 100 MHz) | 4 lines × 8 buffers in rotation | Nominal 500 MB/s | The registers are not public (the EVT has the closed library `libUHSIF.a`). With registers worked out by measurement, 16 bits with the internal clock capture into SRAM without gaps up to 400 MHz (CH32RVUhsif, [Analysis of the CH32H417 UHSIF](h417-uhsif.ja.md) (Japanese)). Every pin is on VIO18 |
+| UHSIF | 8/16/24/32 bit | Up to 125 MHz as slave | SYSCLK divided as master (e.g. 100 MHz) | 4 lines × 8 buffers in rotation | Nominal 500 MB/s | The registers are not public (the EVT has the closed library `libUHSIF.a`). With registers worked out by measurement, 16 bits with the internal clock capture into SRAM without gaps up to 400 MHz (CH32RVUhsif, [Analysis of the CH32H417 UHSIF](h417-uhsif.md)). Every pin is on VIO18 |
 | DVP | 8/10/12 bit | PCLK 150 MHz (DS) / 96 MHz (RM body; they disagree) | If a TIM PWM is wired to PCLK | A dedicated DMA alternates BUF0/BUF1 | Estimated 50 MS/s or more at 12 bits | HSYNC/VSYNC handling and the seams between lines are not documented. The FIFO is 4 B |
 | FMC reads | 8/16/32 bit | Only stalling with NWAIT | Asynchronous read cycles | DMA memory-to-memory only (cannot loop) | Estimated 20-33 MS/s at 16 bits | Jittery intervals. May need external circuitry |
 | QSPI dual-flash reads | 8 bit (16 bit with two) | Not possible (SCK is an output) | SCK = HCLK/(N+1), up to 75 MHz (DS) | Reads on with unlimited length | Estimated 50 MS/s at 8 bits | When the FIFO is full SCK stops, leaving a hole in the time axis (undetectable) |
 | TIM + DMA reading GPIO (CH32RVLogicCapture) | 16 bit | ETR, CHx capture events | TIM6 | Can continue | Measured 12.5 MS/s with one, 20 MS/s with two | — |
-| Reading with the V5F | 16/32 bit | — | Core clock | Can continue | Measured 20 / 25 MS/s ([CH32H417 dual core (measured)](h417-multicore.ja.md) (Japanese)) | Jitters when pushed by USB's DMA |
+| Reading with the V5F | 16/32 bit | — | Core clock | Can continue | Measured 20 / 25 MS/s ([CH32H417 dual core (measured)](h417-multicore.md)) | Jitters when pushed by USB's DMA |
 | SPI ×4 slave receive | 1 bit each | Up to 75 MHz (DS) | Wire a TIM output to SCK | DMA circular / double buffer | Estimated 4.7M half-words/s each | Word boundaries of the four do not line up |
 
 Not usable for parallel input: SDMMC/SDIO (assumes the SD framing), ETH (assumes frames), DFSDM (its parallel input comes
@@ -41,8 +41,8 @@ from CPU or DMA writes), PIOC (two pins).
   behaviour of the form without HSYNC (JPEG mode) are not described.
 - How fast the dedicated DMAs (DVP, UHSIF, SerDes, SDMMC) write to SRAM, and how they contend for banks, are not described.
   USB versus DMA contention was measured on H417
-  ([Continuous GPIO capture on CH32H417 (SRAM banks and DMA limits)](h417-capture.ja.md) (Japanese),
-  [CH32H417 dual core (measured)](h417-multicore.ja.md) (Japanese)).
+  ([Continuous GPIO capture on CH32H417 (SRAM banks and DMA limits)](h417-capture.md),
+  [CH32H417 dual core (measured)](h417-multicore.md)).
 - Outside H417, the clocks a DMA needs for one GPIO read have not been measured. The MS/s figures above are estimates using
   H417's 8 HCLK.
 - Many of H417's fast pins are on VIO18. PE7-15, used by CH32RVLogicCapture, overlap the UHSIF, FMC, QSPI and SDIO pins.

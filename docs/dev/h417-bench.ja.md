@@ -1,5 +1,7 @@
 # CH32H417 評価ボードでの書き込みと復旧
 
+[English](h417-bench.md)
+
 CH32H417 の評価ボードで、USB3.0-A(SS)を PC に挿したまま実験を回すための手順と注意です。実機で分かったことをまとめています。
 道具は [tools/diagnostics/h417-bench](../../tools/diagnostics/h417-bench/README.ja.md) にあります。
 
@@ -77,7 +79,7 @@ CH32H417 の評価ボードで、USB3.0-A(SS)を PC に挿したまま実験を�
 
 ## やってはいけないこと
 
-- **`ch32rv recover` を H417 に使わない。** ch32rv 0.22.0 からは、H417 では ch32rv 自身が断ります。
+- **`ch32rv recover` を H417 に使わない。** H417 では ch32rv 自身が断ります。
   - 中身は LinkE の独自の消去(命令 0x0d 0x08 / 0x0f)ですが、H417 には手順が合っていません。
   - コードのフラッシュに消え残りが出たうえ、オプションバイトが USER = 0x3F、DATA と WRP が消去済み(0xe339)に書き換わりました。
   - オプションバイトは `target option reset` で工場出荷の値に戻せます(SS を抜いた状態で)。

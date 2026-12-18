@@ -1,5 +1,7 @@
 # OEP を含む開発ワークフロー
 
+[English](oep-workflow.md)
+
 IDE port、discovery、probe の serial port、monitor、pytest の道具の分担と、リポジトリをまたぐ決まりを置く。経路ごとの状態と
 系列ごとの入り方は [書き込み経路](../guide/upload-routes.ja.md) が正本で、個々の仕様は各リポジトリの文書が正。口（port）は probe に
 保存したピンのラベル `S.N` の `S`、アドレスは `oep://<probe>[/<port>[/<target>]]`（oep-spec host guide §5.3）、素の端末への
@@ -93,7 +95,7 @@ platform.txt の `pluggable_discovery.ch32rv.pattern` で登録する（1 つで
 OEP の probe は、プロジェクトの USB ID **1209:4F45**（oep-spec の registry の `usb`）で見分ける（oep-spec transports §3）。その device の中の口は interface の
 種類で決まる（CDC はシリアルの口、vendor class の bulk は vendor bulk、vendor 定義の HID は HID）。interface や device の文字列
 （iProduct）は表示のためのもので、見分けには使わない。利用者が `oep://<unit_id>` で名指ししたときは、USB の serial number が同じ
-device を開いて describe の unit_id で確かめる。以前の仮の ID（303a:0002）と名前（iProduct が `OEP` で始まる）での判定はしない。
+device を開いて describe の unit_id で確かめる。
 
 `oep://<probe>/<port>` の `<port>` は口の名前（ラベル `S.N` の `S`。どの段も `a-z 0-9 - .`）。address は
 sketch.yaml や pytest の `--port` に書かれるので、読めることを優先した。ラベルを変えると address も変わる。3 段目の target
@@ -264,7 +266,7 @@ pytest の側:
 1. upload / monitor: pytest-embedded-arduino-cli → arduino-cli → ch32rv（client）。
 2. fixture: oep-client の pytest プラグインが `oep_host` を作る。ブローカーは OEP の標準（oep-spec の host ガイド §7.1 / §7.2:
    `oep.probe.share`、利用者ごとの `oep/brokers/<unit_id>.json`）で見つけ、ch32rv の monitor がプローブを持つときは、そのブローカーが
-   出るのを ini の `oep_broker_wait` 秒まで待つ。ch32rv 0.31.0 から、ch32rv のブローカーもこの標準に替わった（古い ch32rv とは相乗りできない）。
+   出るのを ini の `oep_broker_wait` 秒まで待つ。ch32rv のブローカーもこの標準を使う。
    その probe の serial port をプラグインの peers として開かせてはいけない（pyserial が握る）。
 
 仕様の変更は無い（probe から見える transport とセッションは 1 つのまま）。
