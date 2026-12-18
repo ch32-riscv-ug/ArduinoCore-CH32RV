@@ -1,6 +1,6 @@
 # FatFs vendored snapshot lock
 # Regenerate/verify: tools/vendor/vendor_fatfs.py
-# See docs/filesystem.ja.md
+# See docs/dev/filesystem.ja.md
 
 [[source]]
 id = "fatfs"

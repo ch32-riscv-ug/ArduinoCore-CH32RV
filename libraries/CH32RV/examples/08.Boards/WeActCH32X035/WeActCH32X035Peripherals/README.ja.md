@@ -18,7 +18,7 @@ WeAct CH32X035 Core Board の端子名を明示して、USB・PD・UART 2 本・
 - **USB を動かさないスケッチを書いた後:** 次の書き込みは、また最初の手順（DOWNLOAD キー）になります。自動で書き続けるには、
   スケッチで `CH32RVUsbDevice` の USB（`SerialUSB.begin()` など）を動かしておきます。
 
-詳しくは [WeActCH32X035](../../WeActCH32X035/WeActCH32X035Basic/README.ja.md) と [書き込み経路](../../../../../../docs/upload-routes.ja.md) を見てください。
+詳しくは [WeActCH32X035](../../WeActCH32X035/WeActCH32X035Basic/README.ja.md) と [書き込み経路](../../../../../../docs/guide/upload-routes.ja.md) を見てください。
 
 ## 操作と期待する結果
 
@@ -50,11 +50,11 @@ UART と SPI は端子を渡して初期化します。USB の通信状態と PD
 
 任意のI2Cは一組だけ有効にします。SDA PC18 / SCL PC19はデバッグ端子の利用と、SDA PC17 / SCL PC16はUSBデータと排他です。PC18 / PC19を使うときは、`Wire.begin()`の前に`CH32RV.releaseDebugPins()`を呼びます（呼ばないと`Wire.begin()`がfalseを返します。呼んだ後は次のリセットまでWCH-LinkやOEPのprobeから接続できないので、書き込みはUSBでします）。競合する機能を外してから、`<Wire.h>`、選んだ端子の組、`Wire.begin()`のコメントをそろえて解除します。すべてのUSART経路がパッケージに出ているわけではなく、`Serial`をUSART1と決めつけません。
 
-DOWNLOADキーは基板の工場書き込み入口に関わります。通常のアプリ用ボタンとして扱わず、[書き込み経路](../../../../../../docs/upload-routes.ja.md)に従います。
+DOWNLOADキーは基板の工場書き込み入口に関わります。通常のアプリ用ボタンとして扱わず、[書き込み経路](../../../../../../docs/guide/upload-routes.ja.md)に従います。
 
 ## 関連資料
 
 - [スケッチ](WeActCH32X035Peripherals.ino)
 - [基本サンプルの準備と一覧](../../../README.ja.md)
-- [サンプルの案内](../../../../../../docs/examples.ja.md)
-- [スケッチの組み立て方](../../../../../../docs/sketch-guide.ja.md)
+- [サンプルの案内](../../../../../../docs/guide/examples.ja.md)
+- [スケッチの組み立て方](../../../../../../docs/guide/sketch-guide.ja.md)

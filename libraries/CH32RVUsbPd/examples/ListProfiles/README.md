@@ -37,6 +37,6 @@ Listing and requesting happen once during startup. For later connection/replacem
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbPd API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [ListProfiles.ino](ListProfiles.ino)

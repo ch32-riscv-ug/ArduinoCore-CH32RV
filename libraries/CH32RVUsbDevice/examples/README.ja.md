@@ -8,7 +8,7 @@
 
 ## 準備と最初の確認
 
-1. [USB の対応表](../../../docs/usb.ja.md#対応状況) で、正確な型番・controller・必要なクロックを確認します。
+1. [USB の対応表](../../../docs/guide/usb.ja.md#対応状況) で、正確な型番・controller・必要なクロックを確認します。
    系列向けのビルド成功だけでは、そのパッケージの端子や実機動作は確認できません。
 2. ボードの回路図で MCU の USB データ端子につながるコネクタを確認し、データ通信できるケーブルで PC へ接続します。
    USB-UART ブリッジにつながるコネクタと区別します。
@@ -24,7 +24,7 @@ arduino-cli compile --fqbn ch32-riscv-ug:ch32rv:CH32X035:part=CH32X035F8U6 \
 ```
 
 開発中の core を調べる場合は、CLI が参照する platform がこの作業ツリーであることも確認します。
-`sketch.yaml` の扱いと容量条件は [examples のビルド規則](../../../docs/examples-build-rules.ja.md) を参照してください。
+`sketch.yaml` の扱いと容量条件は [examples のビルド規則](../../../docs/dev/examples-build-rules.ja.md) を参照してください。
 
 ## UART ログと USB 通信を分ける
 
@@ -98,7 +98,7 @@ USB の内部処理は `loop()` の後と `delay()` 中に進みます。スケ�
 通知が来るまでの保存は無制限ではありません。クラスによって相手を待たせたり、通知がまとまったり、
 記録を取りこぼしたりします。`onRx()` の引数をメッセージ境界と考えず、実際に読み出せた長さを扱います。
 callback の受信ポインタをあとで使う場合は自分の配列へコピーします。
-[SerialEvents](SerialEvents/README.ja.md) と [スケッチの組み立て方](../../../docs/sketch-guide.ja.md) で流れを確認できます。
+[SerialEvents](SerialEvents/README.ja.md) と [スケッチの組み立て方](../../../docs/guide/sketch-guide.ja.md) で流れを確認できます。
 
 ## 改造するときに確認すること
 
@@ -125,7 +125,7 @@ callback の受信ポインタをあとで使う場合は自分の配列へコ�
 | 高負荷時だけ欠落する | 処理の戻り値、長い callback、読み出し頻度、送受信量 |
 
 再書き込みの入口と実際の更新方式は系列によって異なります。
-[USB 書き込み手順](../../../docs/usb.ja.md#書き込み) と [書き込み経路](../../../docs/upload-routes.ja.md) を参照してください。
+[USB 書き込み手順](../../../docs/guide/usb.ja.md#書き込み) と [書き込み経路](../../../docs/guide/upload-routes.ja.md) を参照してください。
 通常の CDC 試験では、意図せず更新へ移らないよう1200 bps touchにも注意します。
 
 ## サンプル一覧

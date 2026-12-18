@@ -8,7 +8,7 @@
  * and, when enterBootloader() can reach the factory USB bootloader,
  * CH32RV_USB_FACTORY_ISP_ENTRY with port_set_boot_mode().
  *
- * The drivers per controller are listed in docs/usb.ja.md. */
+ * The drivers per controller are listed in docs/guide/usb.ja.md. */
 #pragma once
 
 #include "internal/ch32rv_registers.h"

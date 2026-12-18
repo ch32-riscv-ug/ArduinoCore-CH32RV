@@ -5,7 +5,7 @@
  *
  * The register map, the GPIO helpers and the route tables are the core's own
  * (ch32rv_registers.h and the rest): not part of what a release keeps, and
- * no longer pulled in here (docs/public-api.ja.md says what is).
+ * no longer pulled in here (docs/reference/public-api.ja.md says what is).
  *
  * This library also carries the examples for the built-in APIs (Blink,
  * AnalogRead, Fade, tone, interrupts, Serial), because a platform can only

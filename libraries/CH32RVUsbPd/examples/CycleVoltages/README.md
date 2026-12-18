@@ -36,6 +36,6 @@ Requests wait for negotiation and must not run in an ISR. Confirm a fixed PDO wa
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbPd API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [CycleVoltages.ino](CycleVoltages.ino)

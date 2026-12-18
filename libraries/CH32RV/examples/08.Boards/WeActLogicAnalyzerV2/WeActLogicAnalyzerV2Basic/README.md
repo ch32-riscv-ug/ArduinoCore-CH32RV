@@ -61,5 +61,5 @@ The IO level this sketch saved comes first; without one, the level WeAct's USB-s
 - [The sketch](WeActLogicAnalyzerV2Basic.ino)
 - [WeActLogicAnalyzerV2Meter](../WeActLogicAnalyzerV2Meter/README.md)
 - [WeActLogicAnalyzerV2SerialBridge](../WeActLogicAnalyzerV2SerialBridge/README.md)
-- [Flash and memory, App Start](../../../../../../docs/memory.md)
+- [Flash and memory, App Start](../../../../../../docs/guide/memory.md)
 - [Basic examples: setup and list](../../../README.md)

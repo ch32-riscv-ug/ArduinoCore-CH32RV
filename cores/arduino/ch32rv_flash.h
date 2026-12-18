@@ -2,7 +2,7 @@
  * on the series that let a program write it, the BOOT area.
  *
  * Advanced use. For data that must last, an SD card or an I2C EEPROM is the
- * recommended place (docs/flash-store.ja.md). The code flash wears out (10K
+ * recommended place (docs/guide/flash-store.ja.md). The code flash wears out (10K
  * erases on some series); re-uploading a sketch may erase what was kept
  * (depends on the route and the tool version); it is erased and written a
  * whole unit (CH32RV_FLASH_UNIT_SIZE: 64 B to 8 KiB by series) at a time;
@@ -313,7 +313,7 @@ bool ch32rv_flash_image_plausible(uint32_t head, uint32_t length);
 /* The UF2 family ID of this series (github.com/microsoft/uf2,
  * utils/uf2families.json): the registered ones where WCH has one -
  * CH32V2xx / CH32V3xx 0x699B62EC, CH32V407 / V467 0x7B8C32A7 - and, for the
- * series the registry does not list, IDs this core chose (docs/usb.ja.md,
+ * series the registry does not list, IDs this core chose (docs/guide/usb.ja.md,
  * "UF2"). One registered ID covers V203 to V317: it keeps a V4x7 or X035
  * image out, not a V203 image off a V307. */
 #if defined(CH32RV_SERIES_CH32V203) || defined(CH32RV_SERIES_CH32V208) || defined(CH32RV_SERIES_CH32V205) || \

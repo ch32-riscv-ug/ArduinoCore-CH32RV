@@ -43,7 +43,7 @@ void loop() {
 - 使える端子は、チップが持つどの経路でも、タイマーのチャネルの端子です。既定の端子、remap でタイマーが移る先の端子、V205・X305/X315・H41x では端子ごとの AF です（variant の `CH32RV_TIMER_PADS`、[CH32RVTimer.h](../../cores/arduino/CH32RVTimer.h) の `ch32rv_timer_pad_find()`）。`CH32RVPulseCapture` と `CH32RVEncoder` はチャネル 1 か 2 です（スレーブのリセットとエンコーダモードがこの 2 つにつながっているため）。`CH32RVInputCapture` はどのチャネルでも使えます。いくつかのタイマーに届く端子は、空いている最初のタイマーを使います。
 - それ以外の端子では、`begin()` / `attach*()` が false を返します。エンコーダの A と B は、同じタイマーの同じ経路のチャネル 1 と 2 でなければなりません。
 - AFIO の欄がタイマーごとに 1 つの系列では、別の経路の端子をつなぐと、そのタイマーの端子が全部移ります。
-- タイマーは丸ごと借ります（[Timer resource の契約](../../docs/timer-design.ja.md)）。`analogWrite()`、`tone()`、Servo が先に使っていれば、false を返します。
+- タイマーは丸ごと借ります（[Timer resource の契約](../../docs/dev/timer-design.ja.md)）。`analogWrite()`、`tone()`、Servo が先に使っていれば、false を返します。
 - あとから `analogWrite()` などが同じタイマーを取ると、こちらは止まります。`read()` は false、`getCount()` は最後の値、`isAttached()` は false になります。
 - タイマーの 1 カウントは、タイマーのクロック（`ch32rv_timer_clock_hz()`）を各クラスが選ぶプリスケーラで割ったものです。ストップとスタンバイの間はタイマーも止まり、その間のエッジは数えません。
 

@@ -41,6 +41,6 @@ PC の静的 IP と `MY_IP` は同じサブネット内の別アドレスにし�
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbDevice の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [UsbNetworkPing.ino](UsbNetworkPing.ino)

@@ -1,5 +1,5 @@
 /* CH32RVUsbHost - the chip's own USB as a host, on this library's own stack
- * (CH32RVUsbHost.cpp, a controller driver per CH32RVUsbHcd.h; docs/usb.ja.md).
+ * (CH32RVUsbHost.cpp, a controller driver per CH32RVUsbHcd.h; docs/guide/usb.ja.md).
  *
  *     #include <CH32RVUsbHost.h>
  *

@@ -9,7 +9,7 @@
 - `part` menu（Part Number）の先頭に `ANY`、続いて exact part number を置く
 - `ANY` は同じ series の最小 flash / RAM を宣言する
 - board ID は part menu で変えず、part と series はそれぞれ `CH32RV_PART_*`、`CH32RV_SERIES_*` で渡す
-- 実機確認状況を board 名へ埋め込まず、`docs/support-status.ja.md` で管理する
+- 実機確認状況を board 名へ埋め込まず、`docs/reference/support-status.ja.md` で管理する
 - `boards.txt` と generic variant は device-data から生成する
 
 ## 理由

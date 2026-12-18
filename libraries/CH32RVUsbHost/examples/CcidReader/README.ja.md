@@ -39,6 +39,6 @@ SELECT MF に応じるかはカードによります。Device の [SmartCardRead
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbHost の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [CcidReader.ino](CcidReader.ino)

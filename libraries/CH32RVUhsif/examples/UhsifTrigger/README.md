@@ -37,4 +37,4 @@ first sample 44, high 500 samples, period 2000 samples (100.0 kHz at 200000000 H
 
 - [Sketch](UhsifTrigger.ino)
 - [Library API](../../README.md)
-- [The UHSIF analysis](../../../../docs/h417-uhsif.ja.md) (Japanese)
+- [The UHSIF analysis](../../../../docs/dev/h417-uhsif.ja.md) (Japanese)

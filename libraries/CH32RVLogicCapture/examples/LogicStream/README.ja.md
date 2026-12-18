@@ -30,4 +30,4 @@ GPIO ポートを連続取得し、完成した半バッファを USB Vendor の
 
 - [スケッチ](LogicStream.ino)
 - [ライブラリの API](../../README.ja.md)
-- [サンプル案内](../../../../docs/examples.ja.md)
+- [サンプル案内](../../../../docs/guide/examples.ja.md)

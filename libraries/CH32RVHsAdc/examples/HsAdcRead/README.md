@@ -24,4 +24,4 @@ Input limits follow the pin supply. Voltage conversion depends on its reference,
 
 - [Sketch](HsAdcRead.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

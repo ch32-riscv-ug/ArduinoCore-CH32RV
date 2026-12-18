@@ -4,8 +4,8 @@
 # ///
 """libraries/NetworkClientSecure/src holds a pinned Mbed TLS release, in part.
 
-docs/network-stack.ja.md picks Mbed TLS 4.1 (the LTS to March 2029) for TLS.
-As with every vendored source (docs/vendor-policy.ja.md), each file is hashed
+docs/dev/network-stack.ja.md picks Mbed TLS 4.1 (the LTS to March 2029) for TLS.
+As with every vendored source (docs/dev/vendor-policy.ja.md), each file is hashed
 against the release, so a local edit cannot hide among upstream code.
 
   uv run tools/vendor/vendor_mbedtls.py --update      # fetch and re-vendor
@@ -106,7 +106,7 @@ def write_lock(files: dict) -> None:
     lines = [
         "# Mbed TLS vendored snapshot lock",
         "# Regenerate/verify: tools/vendor/vendor_mbedtls.py",
-        "# See docs/network-stack.ja.md",
+        "# See docs/dev/network-stack.ja.md",
         "",
         "[[source]]",
         'id = "mbedtls"',

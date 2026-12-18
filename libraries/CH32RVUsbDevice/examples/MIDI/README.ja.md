@@ -37,6 +37,6 @@ USB 通信の問題と音源の設定を切り分けられます。PC からの 
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbDevice の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [MIDI.ino](MIDI.ino)

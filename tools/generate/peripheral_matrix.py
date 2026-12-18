@@ -11,7 +11,7 @@ repository), and they are not present in CI, so this is a tool a maintainer
 runs by hand rather than a test:
 
   uv run --no-project python tools/generate/peripheral_matrix.py \
-      --evt-root ~/dev_wch --tables ~/dev_wch/ch32-device-data --out docs/peripheral-support.ja.md
+      --evt-root ~/dev_wch --tables ~/dev_wch/ch32-device-data --out docs/reference/peripheral-support.ja.md
 
 Our own status is the curated half - it cannot be derived from anything - and
 lives in STATUS below, so that regenerating never silently drops it.
@@ -170,11 +170,11 @@ EVT_FAMILY = [
 #
 #   実装済     公開APIと実装がある
 #   一部実装   備考に記載した範囲だけ実装がある
-#   未実装     siliconに機能はあるがcoreの公開API/実装がない(作る。docs/unimplemented.ja.md)
+#   未実装     siliconに機能はあるがcoreの公開API/実装がない(作る。docs/reference/unimplemented.ja.md)
 #   除外       作らないと決めたもの(ユーザーの判断。今はBLEだけ)
 # Everything is to be built: only the user excludes a feature, never "not provided".
 # The notes say what works and its limits now. What was checked on the bench, and when, is not written here (the user,
-# 2026-12-04): it is in docs/test-coverage.ja.md, CHANGELOG, TODO and the commits.
+# 2026-12-04): it is in docs/dev/test-coverage.ja.md, CHANGELOG, TODO and the commits.
 STATUS = {
     "GPIO": ("実装済", "pinMode/digitalWrite/digitalRead", ""),
     "EXTI (外部割込み)": ("実装済", "attachInterrupt / `CH32RV.attachExtiLine`",
@@ -188,14 +188,14 @@ STATUS = {
     "SysTick": ("実装済", "millis/micros/delay", ""),
     "RCC (クロック)": ("一部実装", "F_CPU", "HSI(とHSI由来PLL)。ビルド時にCPU Clockのメニューで選ぶ(項目名に使えるものを書く。取得は`getCpuFrequencyMhz()`/`getApbFrequency()`、実行中に変えるAPIは無い)。既定はV103 72 MHz、V20x/V30x 144 MHz、X033/X035・V00x/M007 48 MHz、L103/M103 96 MHz、M030 72 MHz・V205 160 MHz(EVTの既定)。X315は240 MHz(20 MHzも選べる。HSIからUSBHS PLL、EVTの手順の順に書く)。既定は、動く中で一番速く、USBのある系列ではUSBも使えるもの。V20x/V30xの120/144 MHzでは、ADCが14 MHzを超えないようAPB2を1/2にする(USART1・SPI1・ADCのクロックが半分になる。APB2のタイマーはHCLKのまま。internal/ch32rv_bus_clock.h)。このときだけ、その計算で100〜130 B増える。V208/V203RBのEthernetは120か60 MHz。X305はX315と同じ項目(240 MHzが既定)。H415/H416/H417の項目はV5FとV3F(HCLK)の組で、EVTの400/100 MHz(SetSYSCLK_400M)だけ。どちらが`F_CPU`かはCPU Coreで決まる。EVTの480 MHzの設定(USBHSのPLLをSYSCLKにする、V5F 480 MHzはコアの電圧を上げる)・295 MHz・600 MHz(HSEだけ)は出さない。HSEは下のClock Sourceメニュー"),
     "PWR (低消費電力)": ("一部実装", "CH32RV.lightSleep / deepSleep",
-        "V103以外の11 familyで眠る(V103は未対応)。V003・V00x・M030・X033/X035はAWU、V20x・V205・V30x・V4x7・L103/M103・X305/X315・H41xはRTCのアラームで起こす。"
+        "全12 familyで眠る。V003・V00x・M030・X033/X035はAWU、V103・V20x・V205・V30x・V4x7・L103/M103・X305/X315・H41xはRTCのアラームで起こす。"
         "RAMを残す深い休止(V00x・M030・X035のスタンバイ、RTCの系列のストップ。H41x・X305/X315はスタンバイが無い)、タイマー・端子(EXTI)・RTCのアラーム(`enableAlarmWakeup()"
         "`)で起床、millis()は測った分を足す(RTCの系列は端子での起床も測れる)、IWDGは休止中は止まって見える(延ばして間で餌)、deepSleep()はスタンバイのあるRTCの系列でタイマーかアラームだけ・WDTなしなら本物のスタンバイ、"
         "ほかは休止のあと再起動。M030のAWUは約150 ms単位で、端数は普通のWFIで待つ"
-        "。設計と実測はdocs/peripheral-a-design.ja.md 5.1"),
+        "。設計はdocs/dev/time-sleep-clock.ja.md"),
     "FLASH (自己書き換え)": ("実装済", "ch32rv_flash.h",
         "全系列で同じ。CH32RV_FLASH_STORE(T, name)(末尾に型で確保)・CH32RV_FLASH_STORE_DUAL(2組に交互)とCH32RV_FLASH_READ/WRITE、1単位の関数(消す・読む・書く)。上級者向け。推奨は外部のSD・EEPROM。EEPROM.hは無い。例はFlashSettings・FlashSettingsTwoBanks。"
-        "H415/H416/H417は自分のイメージも書き換えられる(DFU runtimeが使う)。docs/flash-store.ja.md"),
+        "H415/H416/H417は自分のイメージも書き換えられる(DFU runtimeが使う)。docs/guide/flash-store.ja.md"),
     "USART": ("実装済", "Serial", "全インスタンス(V205/V30x/V407/V467のUSART6〜10も、Serial9まで)。V205・X305/X315は端子ごとのAF番号を書く。RS485の方向制御は`setMode(UART_MODE_RS485_HALF_DUPLEX)`(DEはRTSに名指した任意の端子をコアがTCの割込みで動かす。DEを持つUSARTは無い)。受信エラーの通知は`onReceiveError()`(ノイズもUART_NOISE_ERRORで)。GPIOのUARTはSoftwareSerial(library、全系列)。IrDAは`setMode(UART_MODE_IRDA)`。マルチプロセッサ(ミュートモード)は`setAddress()`・`writeAddress()`・`mute()`。同期モードはSPIのコントローラーとして`UsartSPI`(SPIライブラリ。V00x・M007には無い)。LINは`setMode(UART_MODE_LIN)`と`sendBreak()`(13ビットのブレーク。受けたブレークは`onReceiveError()`のUART_BREAK_ERROR)。スマートカードは未実装"),
     "USART フロー制御 (RTS/CTS)": ("実装済", "setPins(rx, tx, cts, rts), setHwFlowCtrlMode()",
         "ESP32の形。端子はvariantの`CH32RV_SERIALn_CTS_ROUTES`/`_RTS_ROUTES`(device-dataのpinout、TX/RXのrouteのもの)。RTSは受信バッファがthresholdに達したらデータレジスタに次の1バイトを残してRTSを上げる(コアが割込みでバッファへ移すため、"
@@ -248,7 +248,7 @@ STATUS = {
     "HSADC (高速ADC)": ("一部実装", "CH32RVHsAdc(library)", "H415/H416/H417。DMAで連続取り込み、USBで流す(HsAdcStream)"),
     "DFSDM (ΣΔフィルタ)": ("一部実装", "CH32RVDfsdm(library)", "PDMマイク、ΣΔ変調器の入力。sincフィルタ・2フィルタ・CKOUT/CKIN。ウォッチドッグ・検出・注入変換・DMAは未対応"),
     "USB (FS device/host)": ("一部実装", "`CH32RVUsbDevice` / `CH32RVUsbHost`",
-        "stackは自前。deviceはX035/X033・H417・V103・V20x(USBFSとUSBD)・V30x・V205・L103/M103・M030(コントローラとドライバの一覧はdocs/usb.ja.md)"
+        "stackは自前。deviceはX035/X033・H417・V103・V20x(USBFSとUSBD)・V30x・V205・L103/M103・M030(コントローラとドライバの一覧はdocs/guide/usb.ja.md)"
         "。L103/M103・V20x/V30xはCPU ClockがUSBの作れる周波数のときだけ(メニューの項目に書いてある)。hostはX035(R8T6/C8T6/G8U6/G8R6、F8U6などはシリコンに無い)"
         "とUSBOTG_FSの系列(V20x・V30x・V205・L103/M103・M030・H41x)のUSBFS、V103の旧IP。"
         "工場ISPへの切り替えはX033/X035とX305/X315。ほかはBOOT_MODEが無いかH41xのように動かない"),
@@ -264,7 +264,7 @@ STATUS = {
         "。X033はCCの端子が無い。M030はUSBPD0(PA0/PA1)だけ(比較器のビットが別。USBPD1は未対応)"),
     "CAN": ("未実装", "-", ""),
     "Ethernet": ("一部実装", "`ETH`(Network library)",
-        "H417の内蔵MAC+10/100 PHY(`NetworkEthernet.h`)。DHCP〜HTTPS(docs/network-stack.ja.md)"
+        "H417の内蔵MAC+10/100 PHY(`NetworkEthernet.h`)。DHCP〜HTTPS(docs/dev/network-stack.ja.md)"
         "。H415/H416はETHが無い。V307・V407・V208・V467・V317・V203RBも使える(V208/V203RBはHCLK 60/120 MHzが要り、"
         "CPU Clock `60MHz`を選ぶ。既定の96 MHzでは`begin()`がfalse)"),
     "I2S": ("実装済", "`I2SClass`(I2S library、ESP_I2Sの形)", "I2S2・I2S3。マスターの出力か入力(SPIのI2Sは半二重)、16/24/32 bit、Philips/左詰め/右詰め/PCM、MCK。DMAの2つの半分。H41x・V30x・V4x7。スレーブは未対応"),
@@ -277,13 +277,13 @@ STATUS = {
     "SAI (音声)": ("一部実装", "I2S(library)", "端子がSAIのものならI2Sライブラリが使う。標準とTDM、送受信。SPDIF・AC'97・ブロックの同期は未対応"),
     "SWPMI": ("未実装", "-", "NFC/UICCのSWP master"),
     "UHSIF (高速パラレル)": ("一部実装", "CH32RVUhsif(library)",
-        "8/16/32 bitの入力・内部クロックだけ(スレーブのモード、出力、外部クロックは未対応)。レジスタは非公開で、実測から作った(docs/h417-uhsif.ja.md)。CH32RVLogicCaptureのbegin(CH32RVLogicUhsif::Data)"
+        "8/16/32 bitの入力・内部クロックだけ(スレーブのモード、出力、外部クロックは未対応)。レジスタは非公開で、実測から作った(docs/dev/h417-uhsif.ja.md)。CH32RVLogicCaptureのbegin(CH32RVLogicUhsif::Data)"
         "が使う"),
     "SerDes": ("未実装", "-", "1.5 Gbpsの差動リンク"),
     "QSPI": ("実装済", "CH32RVQspi(library)", "段ごとに1・2・4線、2つ目のフラッシュ、mode 0/3。メモリマップはH41xのQSPI1だけ"),
     "PSRAM": ("未実装", "-", ""),
     "I3C": ("未実装", "-", ""),
-    "DVP (カメラ)": ("未実装", "-", "パラレル入力(8〜12 bit、外部PCLK)の候補。docs/unused-peripherals.ja.md"),
+    "DVP (カメラ)": ("未実装", "-", "パラレル入力(8〜12 bit、外部PCLK)の候補。docs/dev/unused-peripherals.ja.md"),
     "LTDC (LCD)": ("一部実装", "CH32RVLtdc(library)", "2レイヤー・背景色・8形式。V4x7はレイヤー1枚・Ethernet のPLL"),
     "GPHA (2D DMA)": ("一部実装", "CH32RVGpha", "fill・copy（形式の変換）・blend・CLUT"),
     "ARGB (LEDドライバ)": ("実装済", "`rgbLedWrite` / `ch32rv_rgb_led_write`",
@@ -477,7 +477,7 @@ def render(present: dict) -> str:
            "",
            "```",
            "uv run --no-project python tools/generate/peripheral_matrix.py \\",
-           "    --evt-root ~/dev_wch --tables ~/dev_wch/ch32-device-data --out docs/peripheral-support.ja.md",
+           "    --evt-root ~/dev_wch --tables ~/dev_wch/ch32-device-data --out docs/reference/peripheral-support.ja.md",
            "```", "",
            "列はfamily(EVTの単位)ごとで、セルは**このcoreがそのfamilyで使えるか**です。"
            "siliconにあるかどうかは、EVTに**そのペリフェラルの例があるか**(例の中の"

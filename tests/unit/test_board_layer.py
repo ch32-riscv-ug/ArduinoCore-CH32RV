@@ -1,6 +1,6 @@
 """The board layer rule holds in the tree, not just in the document.
 
-docs/board-layer-rules.ja.md draws one line: a variant may define a name only
+docs/dev/board-layer-rules.ja.md draws one line: a variant may define a name only
 when its value follows from silicon (series x SKU). A name that is a claim
 about how a *board* is wired belongs to a product board, and a Generic board -
 which is a silicon series, not a PCB - must not invent one.
@@ -63,7 +63,7 @@ def test_no_variant_defines_led_builtin(header):
                          header.read_text(encoding="utf-8"), re.M)
     assert not defined, (
         f"{header.relative_to(REPO)} defines LED_BUILTIN; see "
-        f"docs/board-layer-rules.ja.md")
+        f"docs/dev/board-layer-rules.ja.md")
 
 
 def _reachable_headers(variant: pathlib.Path) -> set:
@@ -105,7 +105,7 @@ def test_the_register_map_stays_out_of_the_sketch(header):
     assert "ch32rv_registers.h" not in reachable, (
         f"the register map reaches a sketch through Arduino.h on "
         f"{header.parent.name}; a sketch includes it by name "
-        f"(docs/board-layer-rules.ja.md)")
+        f"(docs/dev/board-layer-rules.ja.md)")
 
 
 @pytest.mark.parametrize("ino", EXAMPLES, ids=lambda p: p.stem)
@@ -168,7 +168,7 @@ def test_ethernet_part_profiles():
 
 def test_ch32rv_h_brings_in_the_object_and_not_the_register_layer():
     """CH32RV.h is the CH32RV object's header. The register map, the GPIO helpers, the pin encoding and the
-    route tables are the core's own and are included by name (docs/public-api.ja.md)."""
+    route tables are the core's own and are included by name (docs/reference/public-api.ja.md)."""
     text = _strip_comments((REPO / "libraries/CH32RV/src/CH32RV.h").read_text(encoding="utf-8"))
     includes = re.findall(r'#\s*include\s*[<"]([^>"]+)[>"]', text)
     assert includes == ["Arduino.h", "CH32RVSystem.h"], includes

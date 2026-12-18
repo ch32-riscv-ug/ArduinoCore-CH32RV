@@ -13,7 +13,7 @@
  *        counts the bytes the UART received: it grows by more than the
  *        command when replies come back.
  * Not part of the core: copy this file next to an experiment sketch
- * (docs/h417-bench.ja.md). */
+ * (docs/dev/h417-bench.ja.md). */
 #pragma once
 
 #include <CH32RVUsbDevice.h>

@@ -13,7 +13,7 @@ USB（HID のブートローダー）を選んで書き込みます。
 
 - **出荷時のブートローダーでは毎回手で入れます:** port に `ch32rv-bootloader://WAIT_FOR_BOOT` を選んで「書き込み」を押し、
   待ちに入ってから、RESET を押したまま USB をつなぎ、つないだらすぐ離します。ブートローダー（`1209:b803`）が出たところへ
-  書きます（[UIAPduino の HID の書き込み](../../../../../../docs/uiapduino-hid-upload.ja.md)）。出荷時のブートローダーは RESET の
+  書きます（[UIAPduino の HID の書き込み](../../../../../../docs/guide/uiapduino-hid-upload.ja.md)）。出荷時のブートローダーは RESET の
   端子でのリセットでしか留まらないので、IDE から RESET なしで入れることはできません。
 - **自動で書く（RESET なし）には、ブートローダーの更新が要ります:** 同じフォルダーの [UIAPduinoProMicroBootloader](../UIAPduinoProMicroBootloader/README.ja.md)
   を 1 回書き込み（このときは上の手順）、ブートローダーをこのコアのもの（softreboot）に入れ替えます（デバッグプローブで書き込んでも入ります）。そのうえで、動いているスケッチが
@@ -35,7 +35,7 @@ USB はスケッチが自分で動かさない限り何もしません。`Serial
 
 - **UART:** USB-UART の変換器を TX = 15（PD5）・RX = 16（PD6）・GND につなぎ、`Serial.begin(115200)` で使います。
 - **デバッグの線:** WCH-LinkE を SWIO（11 = PD1）・GND につなぐと、`SerialSDI` や `SerialDMSeq` で、UART の配線なしに
-  読めます（[デバッグ出力](../../../../../../docs/debug-output.ja.md)）。
+  読めます（[デバッグ出力](../../../../../../docs/guide/debug-output.ja.md)）。
 
 ## 基板の端子
 
@@ -59,5 +59,5 @@ LED に重なります。SPI の CS は、空いている GPIO（たとえば 5 
 - [スケッチ](UIAPduinoProMicroBasic.ino)
 - [UIAPduinoProMicroBootloader](../UIAPduinoProMicroBootloader/README.ja.md)（ブートローダーを基板だけで入れ替える）
 - [基本サンプルの準備と一覧](../../../README.ja.md)
-- [サンプルの案内](../../../../../../docs/examples.ja.md)
-- [スケッチの組み立て方](../../../../../../docs/sketch-guide.ja.md)
+- [サンプルの案内](../../../../../../docs/guide/examples.ja.md)
+- [スケッチの組み立て方](../../../../../../docs/guide/sketch-guide.ja.md)

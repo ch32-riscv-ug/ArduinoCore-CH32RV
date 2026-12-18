@@ -4,8 +4,8 @@
 # ///
 """libraries/FS/src/fatfs holds FatFs R0.16 with its author's patches.
 
-docs/filesystem.ja.md adopts FatFs as the file system of the FS library. As
-with any vendored source (docs/vendor-policy.ja.md), every file is hashed so
+docs/dev/filesystem.ja.md adopts FatFs as the file system of the FS library. As
+with any vendored source (docs/dev/vendor-policy.ja.md), every file is hashed so
 a local edit cannot hide among upstream code.
 
   uv run tools/vendor/vendor_fatfs.py --update      # fetch and re-vendor
@@ -133,7 +133,7 @@ def write_lock(files: dict) -> None:
     lines = [
         "# FatFs vendored snapshot lock",
         "# Regenerate/verify: tools/vendor/vendor_fatfs.py",
-        "# See docs/filesystem.ja.md",
+        "# See docs/dev/filesystem.ja.md",
         "",
         "[[source]]",
         'id = "fatfs"',

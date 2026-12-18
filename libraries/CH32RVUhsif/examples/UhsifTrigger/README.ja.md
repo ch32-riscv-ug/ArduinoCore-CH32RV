@@ -37,4 +37,4 @@ first sample 44, high 500 samples, period 2000 samples (100.0 kHz at 200000000 H
 
 - [スケッチ](UhsifTrigger.ino)
 - [ライブラリの API](../../README.ja.md)
-- [UHSIF の解析](../../../../docs/h417-uhsif.ja.md)
+- [UHSIF の解析](../../../../docs/dev/h417-uhsif.ja.md)

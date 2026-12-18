@@ -18,11 +18,11 @@ LED が明るくなり、暗くなる動作を繰り返します。明暗が二�
 
 ## 改造するときの注意
 
-端子変更時は PWM の経路も確認します。同じタイマーを使う tone・Servo 等との関係は [タイマー設計](../../../../../docs/timer-design.ja.md) を参照してください。
+端子変更時は PWM の経路も確認します。同じタイマーを使う tone・Servo 等との関係は [タイマー設計](../../../../../docs/dev/timer-design.ja.md) を参照してください。
 
 ## 関連資料
 
 - [スケッチ](Fade.ino)
 - [基本サンプルの準備と一覧](../../README.ja.md)
-- [サンプルの案内](../../../../../docs/examples.ja.md)
-- [スケッチの組み立て方](../../../../../docs/sketch-guide.ja.md)
+- [サンプルの案内](../../../../../docs/guide/examples.ja.md)
+- [スケッチの組み立て方](../../../../../docs/guide/sketch-guide.ja.md)

@@ -132,7 +132,7 @@ CH32RV.getTimeDomain();                       // 測れない時間を飛ばす�
 - **`deepSleep()`** は、RTC の系列（スタンバイの無い H41x・X305/X315 を除く）でタイマーかアラームだけで起こし WDT が無効なら本物のスタンバイ（RAM は消え、リセットから戻る）。アラームが先に来たときは `getWakeupCause()` が `CH32RVWakeupCause::Alarm` を返し（バックアップ領域で渡す）、コールバックは呼ばれません（RAM が消えたため）。それ以外は `lightSleep()` と同じ休止のあとで再起動します。起床の理由は再起動をまたいで `getWakeupCause()` で読めます。
 - 使わなければ0 B。タイマーの休止で約1.4 KB、端子での起床を足すと約0.65 KB増えます（V003）。
 
-設計と実測は [A の機能の全体設計](../../docs/peripheral-a-design.ja.md) の 4.3 と 5.1 にあります。
+設計は [時間・休止・クロックの仕組み](../../docs/dev/time-sleep-clock.ja.md) にあります。
 
 ### CPU だけの休止（`idle()`）
 
@@ -350,7 +350,7 @@ uint32_t m; CH32RV.ipcReceive(m);   // コールバック無しで取る
 - pinはpad名(`PC0`・`PA1`)かvariantの名前(`A0`・`SDA`・`SCK`…)で書きます。
   数値は書きません。exampleが選んだpadは**exampleの都合であって変更前提**です
   — Generic boardはsiliconのseriesであって基板ではないので`LED_BUILTIN`を
-  定義せず、coreが勝手に決めることもしません(`docs/board-layer-rules.ja.md`)
+  定義せず、coreが勝手に決めることもしません(`docs/dev/board-layer-rules.ja.md`)
 - 冒頭コメントに**何を示すか**と**必要な配線**を書いています
 - CI で、いちばん広い板といちばん狭い板の両方でビルドしています
 
@@ -389,7 +389,7 @@ PA0が64、PB0が96、その間のほとんどの番号はpadに対応しませ�
 
 製品ボードごとに、その板が出しているペリフェラルを全部初期化して使う雛形です。板のpinをすべて名前付きで書いて
 あり、要らないものを消して使い始めます。同時に使えないものはコメントで外してあり、何と引き換えになるかを書いて
-います。その板（fqbn）だけでビルドします（`board:` 宣言、`docs/examples-build-rules.ja.md`）。
+います。その板（fqbn）だけでビルドします（`board:` 宣言、`docs/dev/examples-build-rules.ja.md`）。
 
 | example | 板 | 初期化するもの |
 |---|---|---|
@@ -415,7 +415,7 @@ route表(`internal/ch32rv_route.h`)は、名前を指して読み込みます。
 
 1. **この層は、版をまたいで保たれません。** 名前はベンダSDKのものではなく
    このコア独自のもので、版が変わると変わることがあります。
-   版をまたいで保つものは[公開するAPI](../../docs/public-api.ja.md)にあります。
+   版をまたいで保つものは[公開するAPI](../../docs/reference/public-api.ja.md)にあります。
 2. **coreも同じレジスタを使っています。** `Serial`や`Wire`が開いている状態で
    `AFIO_PCFR1`を直接書くと`begin()`や`setRoute()`と衝突します。
    症状は「次に開いたときにpinが動く」です。

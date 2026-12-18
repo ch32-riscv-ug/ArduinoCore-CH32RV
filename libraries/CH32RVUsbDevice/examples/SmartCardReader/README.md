@@ -40,6 +40,6 @@ For additional APDUs, validate header and Lc against available bytes and keep re
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [SmartCardReader.ino](SmartCardReader.ino)

@@ -37,8 +37,8 @@
  *    timer wakes it and the watchdog is off; otherwise it sleeps as
  *    lightSleep() does and restarts (V00x and X035 have no standby that
  *    wakes through a reset).
- *  - Nothing sleeps by itself: only these calls do (docs/peripheral-a-design
- *    .ja.md 4.3). Serial sends what it holds before the clock stops.
+ *  - Nothing sleeps by itself: only these calls do (docs/dev/time-sleep-clock.ja.md
+ *    5). Serial sends what it holds before the clock stops.
  *  - idle(ms): the CPU alone waits (WFI, the core's sleep mode) for ms
  *    milliseconds, the peripherals, their DMA and interrupts running on -
  *    Serial receives, timers and PWM run, USB stays connected - as

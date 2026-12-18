@@ -7,7 +7,7 @@
 実機契約はrun_hardware.pyの明示入口で、試験の相手のアドレス（CH32RV_PROBE か --probe）とプローブの記録から、流せる試験を選んで実行します。
 初期 bring-up の明示実行は [独立した診断入口](../tools/diagnostics/core-bringup/README.ja.md) に置き、
 通常の pytest に実機操作を持ち込みません。
-[カバレッジ](../docs/test-coverage.ja.md)は実装とテスト定義の照合、
+[カバレッジ](../docs/dev/test-coverage.ja.md)は実装とテスト定義の照合、
 [README](README.ja.md)は workspace の操作を扱います。
 
 ## 保証対象
@@ -290,7 +290,7 @@ HSE 付きの板の USBHS の口、P4 をもう 1 台か付け替え。HS の sp
 | 1 | 全系列 × コントローラーのビルド | 自動（CI） |
 | 3 | 上の軸の契約を、自作どうしと独立の相手で。case は「どのコントローラー × どの相手 × どのつなぎ方」を記録から決め、junit に controller・peer・hub を残して coverage の欄を分ける | 自動（常駐ベンチ） |
 | 4 | 新しいドライバの立ち上げ（SS ホストの段 1〜8 など）。両側のコンソールで手で | 単発 → 通れば 3 へ |
-| 5 | 速さ（MB/s）、長時間、抜き差し 100 回、PC の OS ごとの違い | 単発（日付と条件を docs/usb.ja.md に） |
+| 5 | 速さ（MB/s）、長時間、抜き差し 100 回、PC の OS ごとの違い | 単発（日付と条件を docs/guide/usb.ja.md に） |
 
 ## プローブとの責務分担
 

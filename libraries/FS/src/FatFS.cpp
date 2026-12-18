@@ -4,7 +4,7 @@
  * volumes. "w" does not cut the old file at open: it writes over it and
  * cuts the tail at flush() or close(). A small file rewritten in place (a
  * configuration under a sector) is then the old one or the new one after a
- * power cut, never empty (docs/filesystem.ja.md: 40 of 404 cuts lost the
+ * power cut, never empty (docs/dev/filesystem.ja.md: 40 of 404 cuts lost the
  * file the other way, none this way). What a File reports while the cut is
  * pending - size(), what read() reaches - is the new file's. */
 #include "FatFS.h"

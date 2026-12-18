@@ -1,5 +1,5 @@
 /* CH32RVUhsif.h. The registers are FX3's GPIF II and PIB at other addresses
- * (docs/h417-uhsif.ja.md): 76 configuration registers at 0x40038000 (the
+ * (docs/dev/h417-uhsif.ja.md): 76 configuration registers at 0x40038000 (the
  * block repeats every 0x200), transition functions at +0x180, the left and
  * right waveform memories at 0x4003A000 / 0x4003B000 (16 bytes a state),
  * and socket n at 0x40039000 + 0x40 n. What the fields do was measured on

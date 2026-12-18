@@ -15,7 +15,7 @@
 
 `float` の値は、double / float の計算と printf の `%f` の有無の 4 通り（`float_printf`、`float`、`double`、`double_printf`）と、picolibc の
 `double_libc_printf`、`double_libc_scanf`、`double_printf_scanf`、`float_printf_scanf`、`double_libc_printf_scanf` です。`parseFloat` の計算（double / 整数 / float）は別のメニュー
-`parsefloat`（`auto`、`int`、`float`、`double`）で選び、どの組み合わせも選べます（[printf と浮動小数](../printf-float.ja.md)）。
+`parsefloat`（`auto`、`int`、`float`、`double`）で選び、どの組み合わせも選べます（[printf と浮動小数](../guide/printf-float.ja.md)）。
 
 既定は `float_printf`（float の計算、printf の `%f` あり）と parseFloat の `auto`（float の計算では整数）です。小数を使うスケッチに
 soft-double を入れず、`%f` の追加は数百 B で済みます。FPU のない系列では、小数の表示の float の計算を、ビットに対する

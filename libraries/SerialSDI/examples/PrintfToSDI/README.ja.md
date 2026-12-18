@@ -24,4 +24,4 @@ SDI 用のデバッグ接続を用意します。最初と切り戻し後の UAR
 
 - [スケッチ](PrintfToSDI.ino)
 - [ライブラリの API](../../README.ja.md)
-- [サンプル案内](../../../../docs/examples.ja.md)
+- [サンプル案内](../../../../docs/guide/examples.ja.md)

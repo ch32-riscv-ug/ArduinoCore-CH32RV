@@ -1,6 +1,6 @@
 /* CH32RVUsbDevice - the chip's own USB as a device, on this library's own
  * device stack (CH32RVUsbDeviceCore.cpp, a controller driver per
- * CH32RVUsbDcd.h; ADR-0012, docs/usb.ja.md).
+ * CH32RVUsbDcd.h; ADR-0012, docs/guide/usb.ja.md).
  *
  * One device object, and the functions it offers declared against it:
  *
@@ -43,7 +43,7 @@ class CH32RVUsbDevice;
 /* Which USB controller the device runs on (EspUsbController). Auto is the
  * series' usual one; the others name a controller on series that have more
  * than one (V30x: FS and HS, V20x: USBD and USBFS - not supported yet, see
- * docs/usb.ja.md). */
+ * docs/guide/usb.ja.md). */
 enum class CH32RVUsbController : uint8_t {
     Auto = 0,
     FullSpeed,     /* USBFS / OTG_FS */

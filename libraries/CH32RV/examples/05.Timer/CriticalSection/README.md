@@ -24,5 +24,5 @@ This pair does not manage nesting. For reusable code, see [SyncKit CriticalSecti
 
 - [Sketch](CriticalSection.ino)
 - [Basic example setup and index](../../README.md)
-- [Example guide](../../../../../docs/examples.md)
-- [Sketch composition guide](../../../../../docs/sketch-guide.md)
+- [Example guide](../../../../../docs/guide/examples.md)
+- [Sketch composition guide](../../../../../docs/guide/sketch-guide.md)

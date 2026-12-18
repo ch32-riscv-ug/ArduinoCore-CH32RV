@@ -1,6 +1,6 @@
 /* The CH32H41x UHSIF (universal high-speed interface): a clocked state machine
  * on a 16-bit parallel data bus, feeding RAM through socket DMA. Register for
- * register it is Cypress FX3's GPIF II and PIB (docs/h417-uhsif.ja.md); WCH
+ * register it is Cypress FX3's GPIF II and PIB (docs/dev/h417-uhsif.ja.md); WCH
  * publishes no registers, only a binary library, so this one is our own,
  * built from measurements on CH32H417.
  *
@@ -10,7 +10,7 @@
  * pattern or edge trigger, keep only the changes), up to four threads each
  * writing a ring of buffers, and an interrupt raised by the state machine.
  * Not covered: driving the bus (output), an external clock, the control
- * lines as outputs, a 24-bit bus (docs/h417-uhsif.ja.md has what else the
+ * lines as outputs, a 24-bit bus (docs/dev/h417-uhsif.ja.md has what else the
  * block does and does not have).
  *
  *     CH32RVUhsif uhsif;

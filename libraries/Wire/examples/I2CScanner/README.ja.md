@@ -30,4 +30,4 @@ X035 の PC18 / PC19 のように、デバッグの端子を I2C に使うとき
 
 - [スケッチ](I2CScanner.ino)
 - [ライブラリの API](../../README.ja.md)
-- [サンプル案内](../../../../docs/examples.ja.md)
+- [サンプル案内](../../../../docs/guide/examples.ja.md)

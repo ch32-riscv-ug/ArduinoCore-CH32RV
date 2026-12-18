@@ -32,4 +32,4 @@ UHSIF の状態機械を書いて、16 本のデータ線を毎クロック（6.
 
 - [スケッチ](UhsifStates.ino)
 - [ライブラリの API](../../README.ja.md)
-- [サンプル案内](../../../../docs/examples.ja.md)
+- [サンプル案内](../../../../docs/guide/examples.ja.md)

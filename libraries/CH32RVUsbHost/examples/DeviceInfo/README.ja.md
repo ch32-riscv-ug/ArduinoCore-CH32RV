@@ -39,6 +39,6 @@ VID/PID は機器全体の識別、interface class/subclass/protocol は各機�
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbHost の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [DeviceInfo.ino](DeviceInfo.ino)

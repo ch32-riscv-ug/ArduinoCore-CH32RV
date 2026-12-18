@@ -34,6 +34,6 @@ An Input-only descriptor does not provide Output reception. Add Output/Feature d
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [CustomHID.ino](CustomHID.ino)

@@ -59,5 +59,5 @@ IO 電圧は、このスケッチが残したものを優先します。まだ�
 - [スケッチ](WeActLogicAnalyzerV2Basic.ino)
 - [WeActLogicAnalyzerV2Meter](../WeActLogicAnalyzerV2Meter/README.ja.md)
 - [WeActLogicAnalyzerV2SerialBridge](../WeActLogicAnalyzerV2SerialBridge/README.ja.md)
-- [フラッシュとメモリ（App Start）](../../../../../../docs/memory.ja.md)
+- [フラッシュとメモリ（App Start）](../../../../../../docs/guide/memory.ja.md)
 - [基本サンプルの準備と一覧](../../../README.ja.md)

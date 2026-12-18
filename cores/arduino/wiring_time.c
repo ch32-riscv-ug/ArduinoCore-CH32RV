@@ -666,7 +666,7 @@ unsigned long micros(void)
  * cache, a loop reading the millisecond counter back to back holds that SRAM
  * bank and starves the V3F working there (bench, 2026-11-11: a V3F counting
  * in the same bank got 12.7 thousand counts a second instead of 10 million;
- * docs/h417-cores-design.ja.md). nops touch no memory. Nothing elsewhere. */
+ * docs/dev/h417-cores-design.ja.md). nops touch no memory. Nothing elsewhere. */
 #ifdef CH32RV_RUN_V5F
 static inline void ch32rv_spin_pause(void)
 {

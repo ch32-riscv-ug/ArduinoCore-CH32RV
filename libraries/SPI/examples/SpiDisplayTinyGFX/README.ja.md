@@ -41,8 +41,8 @@ TinyGFX はコアに同梱していません。ライブラリマネージャで
 ## 実行前の準備
 
 ボードと正確な Part Number を選び、スケッチの端子を回路図と照合します。生成された `sketch.yaml` にビルド profile があります。
-ビルド成功は配線や実機動作の確認とは別です。[ビルド規則](../../../../docs/examples-build-rules.ja.md)と
-[書き込み経路](../../../../docs/upload-routes.ja.md)も参照してください。
+ビルド成功は配線や実機動作の確認とは別です。[ビルド規則](../../../../docs/dev/examples-build-rules.ja.md)と
+[書き込み経路](../../../../docs/guide/upload-routes.ja.md)も参照してください。
 
 ## 関連資料
 

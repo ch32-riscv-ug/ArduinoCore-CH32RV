@@ -40,6 +40,6 @@ CDC は通知用とデータ用の endpoint 番号を使い、二つなら計4�
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbDevice の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [SerialMulti.ino](SerialMulti.ino)

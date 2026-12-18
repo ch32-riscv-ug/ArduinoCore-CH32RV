@@ -38,6 +38,6 @@ PC のテキストエディタと UART モニタ。接続後は約3秒ごとに�
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbDevice の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [Keyboard.ino](Keyboard.ino)

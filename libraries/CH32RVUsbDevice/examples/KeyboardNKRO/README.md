@@ -37,6 +37,6 @@ Repeated `pressUsage()` calls send intermediate states. Build a report and send 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [KeyboardNKRO.ino](KeyboardNKRO.ino)

@@ -26,7 +26,7 @@ every one of those can be made with the peripherals as well ("Other ways" below)
 - No SPI, USART or timer pad free for the job, or theirs taken - and the PIOC's own pad free (X035: IO0 on PC18 or
   PC7, IO1 on PC19).
 - An open-drain single wire (1-Wire and the like) on X033 / X035, whose USART has no open drain: its single-wire
-  half duplex stays push-pull (docs/peripheral-support.ja.md, "USART 1線半二重"). The PIOC's pads can be open
+  half duplex stays push-pull (docs/reference/peripheral-support.ja.md, "USART 1線半二重"). The PIOC's pads can be open
   drain (`setOpenDrain()`; the PiocOneWire example).
 - A long frame that must not break while the main core is busy with interrupts: SPI + DMA in halves (below) breaks
   the frame when an interrupt comes too late; the PIOC sends from its own SRAM.

@@ -24,4 +24,4 @@ Burst timing follows DMA rather than a periodic timer and varies with bus conten
 
 - [Sketch](LogicBurst.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

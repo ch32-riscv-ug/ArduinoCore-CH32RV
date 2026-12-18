@@ -22,7 +22,7 @@ the Part Number CH32X035F8U6.
 - **After a sketch that does not drive the USB:** the next upload takes the first-time steps again (the DOWNLOAD key).
   To keep uploading automatically, have the sketch keep a `CH32RVUsbDevice` USB device up (`SerialUSB.begin()` or the like).
 
-See [upload routes](../../../../../../docs/upload-routes.md).
+See [upload routes](../../../../../../docs/guide/upload-routes.md).
 
 ## Steps and expected results
 
@@ -50,4 +50,4 @@ I2C exists only on the USB data pins or the debug pins. UART, SPI, ADC, PWM, PD 
 - [Sketch](WeActCH32X035Basic.ino)
 - [Basic example setup and index](../../../README.md)
 - [USB serial examples (CH32RVUsbDevice)](../../../../../CH32RVUsbDevice/examples/README.md)
-- [Example guide](../../../../../../docs/examples.md)
+- [Example guide](../../../../../../docs/guide/examples.md)

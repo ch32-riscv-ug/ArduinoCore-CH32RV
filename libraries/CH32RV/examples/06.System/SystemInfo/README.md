@@ -15,10 +15,10 @@ Reset the board with the terminal open to see the report. Send `i` to read the h
 - `getFreeHeap()` is all the free heap; `getMaxAllocHeap()` is the largest block one `malloc()` can get now, smaller when the free heap is split into pieces. `getFreeStack()` is the stack left below where the sketch is running.
 - When `CH32RV_HAS_UNIQUE_ID` is defined (every series today), the sketch prints `getUniqueId()` as high/low hexadecimal halves without zero padding; it is neither a MAC address nor a secret.
 
-Runtime values belong to this build and chip; do not treat the sample output as a specification for another board. [Memory and sizes](../../../../../docs/memory.md) explains each value.
+Runtime values belong to this build and chip; do not treat the sample output as a specification for another board. [Memory and sizes](../../../../../docs/guide/memory.md) explains each value.
 
 ## Before running
 
 Select your board and exact Part Number, then check the sketch's pins against its schematic. UART logging uses hardware `Serial` at 115200 baud, 8N1: connect adapter RX to board TX, adapter TX to board RX, and common GND. Use compatible I/O voltages. The board's USB connector does not automatically carry this UART.
 
-The generated `sketch.yaml` supplies build profiles. A successful build does not verify wiring or hardware behavior. See [build rules](../../../../../docs/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../../docs/upload-routes.md).
+The generated `sketch.yaml` supplies build profiles. A successful build does not verify wiring or hardware behavior. See [build rules](../../../../../docs/dev/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../../docs/guide/upload-routes.md).

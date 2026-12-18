@@ -34,6 +34,6 @@ The sample updates remembered CC/button state before sending, so a failed value 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [MIDIController.ino](MIDIController.ino)

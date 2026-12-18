@@ -3,7 +3,7 @@
  * configTime() / getLocalTime() (SNTP) and MDNS (an mDNS responder).
  * A link driver provides the NetworkInterface: ETH (the CH32H417's Ethernet,
  * NetworkEthernet.h) or USB NCM.
- * docs/network-stack.ja.md */
+ * docs/dev/network-stack.ja.md */
 #pragma once
 #include "NetworkManager.h"
 #include "NetworkInterface.h"

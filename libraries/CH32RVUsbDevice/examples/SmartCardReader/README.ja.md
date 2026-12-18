@@ -43,6 +43,6 @@ APDU を追加するときは、header の長さと Lc に対して必要なデ�
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbDevice の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [SmartCardReader.ino](SmartCardReader.ino)

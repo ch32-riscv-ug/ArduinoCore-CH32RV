@@ -4,7 +4,7 @@
 
 いくつかの設定を内蔵のフラッシュに保存し、リセットのあとに読み戻します。1 単位を上書きする、いちばん小さい形です。追加部品は不要です。
 
-**上級者向けの例です。** 長く残したいデータは、SD カードや I2C の EEPROM に置くのが推奨です。内蔵のフラッシュの制約は[フラッシュへの保存](../../../../../docs/flash-store.ja.md)にまとめています。
+**上級者向けの例です。** 長く残したいデータは、SD カードや I2C の EEPROM に置くのが推奨です。内蔵のフラッシュの制約は[フラッシュへの保存](../../../../../docs/guide/flash-store.ja.md)にまとめています。
 
 ## 操作とAPI
 
@@ -20,10 +20,10 @@
 
 ## 費用
 
-`setup()` から読み書きする部分だけで、V003 で約 +340 B、X035 で約 +500 B です。RAM は、どの系列でもスタックに置く `Saved`（1 つ 8 B）の分だけです。系列ごとの値は[フラッシュへの保存](../../../../../docs/flash-store.ja.md)にあります。
+`setup()` から読み書きする部分だけで、V003 で約 +340 B、X035 で約 +500 B です。RAM は、どの系列でもスタックに置く `Saved`（1 つ 8 B）の分だけです。系列ごとの値は[フラッシュへの保存](../../../../../docs/guide/flash-store.ja.md)にあります。
 
 ## 実行前の準備
 
 ボードと正確な Part Number を選びます。ログはハードウェア `Serial` の 115200 baud・8N1 です。アダプタ RX をボード TX、アダプタ TX をボード RX へ接続し、GND を共通にします。
 
-書き込み直しても、保存した中身は残ります（ツール → Erase All Flash Before Sketch Upload が既定の Disabled のとき）。Enabled を選ぶと消えます。生成された `sketch.yaml` にビルド profile があります。[ビルド規則](../../../../../docs/examples-build-rules.ja.md)と[書き込み経路](../../../../../docs/upload-routes.ja.md)も参照してください。
+書き込み直しても、保存した中身は残ります（ツール → Erase All Flash Before Sketch Upload が既定の Disabled のとき）。Enabled を選ぶと消えます。生成された `sketch.yaml` にビルド profile があります。[ビルド規則](../../../../../docs/dev/examples-build-rules.ja.md)と[書き込み経路](../../../../../docs/guide/upload-routes.ja.md)も参照してください。

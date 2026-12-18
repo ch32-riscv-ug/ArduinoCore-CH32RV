@@ -10,7 +10,7 @@
  * HSEM_FastTake() compares it with this core's LOCK | CID. Both mean taken here; the one left over - the read of a
  * channel this core holds already, which returns LOCK | this CID in both readings - is ruled out by the callers
  * (the core's lock never nests, ch32rv_hsem.c keeps the channels it holds). The bench measured the RM's (the
- * read 0, docs/h417-multicore.ja.md, 2026-10-22).
+ * read 0, docs/dev/h417-multicore.ja.md, 2026-10-22).
  *
  * The cores' lock: with the sketch on the V5F (CPU Core = V5F) the V3F may run the sketch's code as well
  * (setup1() / loop1(), CH32RV.startV3F()), and a few registers every driver writes by read-modify-write are

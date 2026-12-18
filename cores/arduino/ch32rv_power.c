@@ -1,5 +1,5 @@
 /* Deep sleep that keeps RAM (ch32rv_power.h). Measured 2026-10-28 on V003,
- * X035 and V307: docs/peripheral-a-design.ja.md 5.1. */
+ * X035 and V307: docs/dev/time-sleep-clock.ja.md. */
 #include "Arduino.h"
 #include <stdbool.h>
 #include "internal/ch32rv_power.h"

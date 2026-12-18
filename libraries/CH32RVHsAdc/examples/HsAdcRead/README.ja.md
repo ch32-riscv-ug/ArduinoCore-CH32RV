@@ -24,4 +24,4 @@ UART で `HSADC at ... samples/s` と PC0 の測定値を確認します。初�
 
 - [スケッチ](HsAdcRead.ino)
 - [ライブラリの API](../../README.ja.md)
-- [サンプル案内](../../../../docs/examples.ja.md)
+- [サンプル案内](../../../../docs/guide/examples.ja.md)

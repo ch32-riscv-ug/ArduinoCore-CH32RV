@@ -37,6 +37,6 @@ UART 入力を受け付ける形にすると、未接続時の読み捨てを避
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbHost の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [VendorBulk.ino](VendorBulk.ino)

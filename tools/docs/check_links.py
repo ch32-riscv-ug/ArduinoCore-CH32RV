@@ -1,4 +1,4 @@
-"""Check the repository's Markdown links (docs/link-rules.ja.md).
+"""Check the repository's Markdown links (docs/dev/link-rules.ja.md).
 
     python tools/docs/check_links.py            # every problem, then a count per kind
     python tools/docs/check_links.py --summary  # the counts only

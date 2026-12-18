@@ -5,7 +5,7 @@ Reads the normalized CSV tables (parts.csv) and writes, per configured family:
   - boards.txt            (board entry + menu.part entry per part number)
   - variants/<VARIANT>/<ld>  (one MEMORY script per unique flash/sram combination)
 
-Design rules (see docs/board-layer-rules.ja.md):
+Design rules (see docs/dev/board-layer-rules.ja.md):
   - one board per mirror family, menu.part lists every part number
   - deterministic ordering: canonical series order, then part number
   - generated files carry a DO-NOT-EDIT header; the source repo pin (commit,
@@ -168,7 +168,7 @@ FAMILY = {
     #
     # Both cores have B (RM 4: I, C, M, A, B, F); Zba/Zbb/Zbs made bit work
     # 4.5-4.7 times faster on either and slowed nothing (bench, 2026-11-11,
-    # docs/h417-cores-design.ja.md). Xw, the V5F's own extension, is not known
+    # docs/dev/h417-cores-design.ja.md). Xw, the V5F's own extension, is not known
     # to this toolchain.
     "CH32H417": dict(march="rv32imafc_zicsr_zba_zbb_zbs", mabi="ilp32f", f_cpu="100000000L",
                      defines="-DCH32RV_MSTATUS_INIT=0x6088 -DCH32RV_INTSYSCR_INIT=0x07 "
@@ -417,7 +417,7 @@ _LIBCS = "-DCH32RV_SCANF_LIBC=1"
 # that uses neither floats nor printf pays nothing under any entry; only
 # printf without floats pays for %f (+1.0 KB on V003, +0.9 KB on X035 and
 # V307), and printf is a luxury on a 16 KB part anyway
-# (docs/printf-float.ja.md). The rest go smallest first by what each links:
+# (docs/guide/printf-float.ja.md). The rest go smallest first by what each links:
 # soft-float before soft-double, printf's %f after what it adds to, picolibc
 # last.
 RTLIB_MENU = (
@@ -685,7 +685,7 @@ def stackcheck_menu(board: str) -> list[str]:
 
 # No Monitor Source menu (removed 2026-11-26, the user): which path ch32rv's
 # monitor reads is its own `source` setting, default `auto` (every path the
-# sketch uses, merged; docs/debug-output.ja.md). A board menu could only set
+# sketch uses, merged; docs/guide/debug-output.ja.md). A board menu could only set
 # the default, and IDE 2 keeps a port's monitor settings once opened and
 # prefers them over the board's (arduino-ide#2988), so a menu change did
 # nothing there; arduino-cli picks the source with --config source=... and
@@ -721,7 +721,7 @@ def iwdg_menu(board: str) -> list[str]:
 # waits (crt0_ch32.S, CH32RV_RUN_V5F), and the code goes to the V5F's ITCM
 # (cores/arduino/v5f/sections_loadcode.ld, found first through the extra -L).
 # The V3F (100 MHz) entry is the layout the core had before
-# (docs/h417-cores-design.ja.md).
+# (docs/dev/h417-cores-design.ja.md).
 #
 # F_CPU is the clock of the core that runs the sketch (the V5F's is SYSCLK /
 # HPRE); CH32RV_HCLK_HZ is what the peripherals, SysTick and the timers count,
@@ -827,7 +827,7 @@ def app_start_menu(board: str, flash: int) -> list[str]:
 
 # Optimisation (platform.txt build.optimize_flags): the level and LTO. -Oz
 # with LTO by default: on CH32V003 3-22% smaller than GCC's -Os was
-# (docs/toolchain.ja.md). -Os keeps more speed: an interrupt path on
+# (docs/dev/toolchain.ja.md). -Os keeps more speed: an interrupt path on
 # CH32L103 at 8 MHz took 40 us against -Oz's 55 (2026-11-12), for 8% more
 # flash. -O2 and -O3 put speed first and take more flash than either.
 # LTO measured on CH32X035 2026-10-21: 9-24% less flash at the same
@@ -835,7 +835,7 @@ def app_start_menu(board: str, flash: int) -> list[str]:
 # STM32duino's for the same choice.
 # The labels say where each stands against the default in size and speed,
 # as measured on 2026-11-24 with ch32rv-toolchain 23.1.6 (V003, X035, V203;
-# docs/small-sketch.ja.md): -msave-restore 1-2.5 % smaller from about 5 KB of
+# docs/guide/small-sketch.ja.md): -msave-restore 1-2.5 % smaller from about 5 KB of
 # code (ButtonKeyboard -2.3 / -2.5 %), slightly larger below 3 KB; -Os 12-17 %
 # larger; no LTO 1.4-2.5 times the size.
 # With LTO, the virtual functions nothing calls are dropped as well
@@ -4875,7 +4875,7 @@ def gen_pins(series: str, rows: list, pads: dict, adc: dict, uarts: dict,
         out.append(" *")
         out.append(" * Selecting a part number narrows this to that package;")
         out.append(" * the ANY menu entry falls through to the union over the")
-        out.append(" * whole series. See docs/board-layer-rules.ja.md. */")
+        out.append(" * whole series. See docs/dev/board-layer-rules.ja.md. */")
         for port in PORTS:
             if port not in present:
                 out.append(f"#define CH32RV_PORT_MASK_{port} 0x00000000u"
@@ -6046,13 +6046,13 @@ def gen_pins(series: str, rows: list, pads: dict, adc: dict, uarts: dict,
     #
     #   --build-property build.extra_flags=-DLED_BUILTIN=PC13
     #
-    # See docs/board-layer-rules.ja.md for the layer rule this follows.
+    # See docs/dev/board-layer-rules.ja.md for the layer rule this follows.
     out.append("/* No LED_BUILTIN: a Generic board is a silicon series, not a")
     out.append(" * board, so it does not know where an LED is. Define it yourself -")
     out.append(" * a product-board variant does it before including this header,")
     out.append(" * a sketch can do it on the command line:")
     out.append(" *   --build-property build.extra_flags=-DLED_BUILTIN=PC13")
-    out.append(" * See docs/board-layer-rules.ja.md. */")
+    out.append(" * See docs/dev/board-layer-rules.ja.md. */")
     return "\n".join(out) + "\n"
 
 

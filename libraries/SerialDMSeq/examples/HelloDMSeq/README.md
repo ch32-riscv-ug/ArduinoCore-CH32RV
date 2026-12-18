@@ -24,4 +24,4 @@ Use a DMSeq-capable host, without SDI or DMDATA on the shared registers. See the
 
 - [Sketch](HelloDMSeq.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

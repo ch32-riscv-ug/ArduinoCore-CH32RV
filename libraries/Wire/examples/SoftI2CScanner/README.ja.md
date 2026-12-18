@@ -24,4 +24,4 @@
 
 - [スケッチ](SoftI2CScanner.ino)
 - [ライブラリの API](../../README.ja.md)
-- [サンプル案内](../../../../docs/examples.ja.md)
+- [サンプル案内](../../../../docs/guide/examples.ja.md)

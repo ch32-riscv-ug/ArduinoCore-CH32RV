@@ -20,4 +20,4 @@ LED が 5 秒間速く（0.1 秒ごとに）点滅し、5 秒間消え、これ�
 
 ## 実行前の準備
 
-生成された `sketch.yaml` にビルド profile があります。[ビルド規則](../../../../docs/examples-build-rules.ja.md)と[書き込み経路](../../../../docs/upload-routes.ja.md)も参照してください。
+生成された `sketch.yaml` にビルド profile があります。[ビルド規則](../../../../docs/dev/examples-build-rules.ja.md)と[書き込み経路](../../../../docs/guide/upload-routes.ja.md)も参照してください。

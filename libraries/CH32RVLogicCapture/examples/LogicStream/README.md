@@ -30,4 +30,4 @@ The stream is raw 16-bit little-endian port snapshots without an application hea
 
 - [Sketch](LogicStream.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

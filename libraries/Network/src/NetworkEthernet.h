@@ -19,7 +19,7 @@
  * The PHY's clock comes from the crystal (HSE): 25 MHz on H417 and V407 (their
  * Ethernet PLL takes nothing else), 8 MHz by default on V307 / V317, whose
  * PLL3 is set from setHseFrequency() - an exact 60 / 100 MHz must exist.
- * docs/network-stack.ja.md */
+ * docs/dev/network-stack.ja.md */
 #pragma once
 #include "NetworkInterface.h"
 

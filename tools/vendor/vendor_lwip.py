@@ -4,8 +4,8 @@
 # ///
 """libraries/Network/src holds a pinned lwIP release, in part.
 
-docs/network-stack.ja.md adopts lwIP (NO_SYS, raw API) as the IP stack of the
-Network library. As with any vendored source (docs/vendor-policy.ja.md), every
+docs/dev/network-stack.ja.md adopts lwIP (NO_SYS, raw API) as the IP stack of the
+Network library. As with any vendored source (docs/dev/vendor-policy.ja.md), every
 file is hashed against the release so a local edit cannot hide among upstream
 code, and every deliberate difference has to be listed as a patch.
 
@@ -115,7 +115,7 @@ def write_lock(files: dict) -> None:
     lines = [
         "# lwIP vendored snapshot lock",
         "# Regenerate/verify: tools/vendor/vendor_lwip.py",
-        "# See docs/network-stack.ja.md",
+        "# See docs/dev/network-stack.ja.md",
         "",
         "[[source]]",
         'id = "lwip"',

@@ -24,4 +24,4 @@ Poll input regularly because receive and transmit share registers. Do not mix SD
 
 - [Sketch](HelloDMDATA.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

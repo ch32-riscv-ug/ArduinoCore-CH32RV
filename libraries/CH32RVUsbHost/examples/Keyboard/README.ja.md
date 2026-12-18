@@ -37,6 +37,6 @@ Caps/Num の状態変数はスケッチ全体で一組です。複数キーボ�
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbHost の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [Keyboard.ino](Keyboard.ino)

@@ -23,7 +23,7 @@ The image can be as large as "flash minus this sketch": V203's ANY (32 KB) is to
 - Put `CH32RVUsbDeviceDfu` in the image you send too, or the next update needs the factory ISP or a probe.
 - Losing power during the switch (the copy over the sketch) leaves a part-written sketch; the factory bootloader or a
   probe repairs it.
-- How it works and what it checks: [the USB guide's firmware update section](../../../../docs/usb.md#firmware-update-dfu-download-uf2-drive).
+- How it works and what it checks: [the USB guide's firmware update section](../../../../docs/guide/usb.md#firmware-update-dfu-download-uf2-drive).
 
 ## API usage and adaptation
 

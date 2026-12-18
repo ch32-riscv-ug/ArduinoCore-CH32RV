@@ -6,7 +6,7 @@
  * Every DMA reaches both (measured: DMA1 copies, ECDC, GPHA, the
  * HSADC and the USBSS IN stream), but a DMA write into the TCMs is slower - a
  * timer-paced DMA1 capture lost about half its samples there at 12.5 MS/s,
- * none in the shared SRAM (docs/h417-capture.ja.md) - and it takes the DTCM's
+ * none in the shared SRAM (docs/dev/h417-capture.ja.md) - and it takes the DTCM's
  * port from the V5F's own loads and stores. Mark buffers that stream at
  * high rates:
  *

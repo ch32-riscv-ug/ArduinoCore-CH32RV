@@ -35,6 +35,6 @@ The PC owns the filesystem. Mounting it simultaneously from the MCU risks confli
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [MSCSdCard.ino](MSCSdCard.ino)

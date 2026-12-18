@@ -49,7 +49,7 @@ modes.
   when the buffer shares a 128 KB SRAM bank with the USB's transfers (151 ppm
   at 9.09 MS/s with the buffer in one bank). `begin()` clamps to F_CPU / 11
   for now; the buffer placement and a two-channel 20 MS/s mode are being
-  worked out (measurements: docs/h417-capture.ja.md, in Japanese).
+  worked out (measurements: docs/dev/h417-capture.ja.md, in Japanese).
 
 **Burst**
 - The interval is the DMA's speed, not a timer's. When the CPU or another DMA

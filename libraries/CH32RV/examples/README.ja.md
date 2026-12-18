@@ -154,8 +154,8 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 | [WeActLogicAnalyzerV2SerialBridge](08.Boards/WeActLogicAnalyzerV2/WeActLogicAnalyzerV2SerialBridge/README.ja.md) | D13 / D14 で USB シリアル変換器です。IO 電圧を 1.2〜3.3 V から選べます。 |
 
 一つずつ動作を確認してから組み合わせます。`delay()` で待つ例や、見せるためにログを多く出す例は、
-多数の機能を同時に動かす最終形ではありません。[スケッチの組み立て方](../../../docs/sketch-guide.ja.md) で
+多数の機能を同時に動かす最終形ではありません。[スケッチの組み立て方](../../../docs/guide/sketch-guide.ja.md) で
 時刻管理・割り込みからの受け渡し・callback の扱いへ進んでください。
 
-全ライブラリの入口は [サンプル案内](../../../docs/examples.ja.md)、ビルド設定は
-[examples のビルド規則](../../../docs/examples-build-rules.ja.md) を参照してください。
+全ライブラリの入口は [サンプル案内](../../../docs/guide/examples.ja.md)、ビルド設定は
+[examples のビルド規則](../../../docs/dev/examples-build-rules.ja.md) を参照してください。

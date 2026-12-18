@@ -45,7 +45,7 @@ uv run --no-project python tools/generate/sync_example_profiles.py
 uv run --no-project python tools/generate/sync_example_profiles.py --check
 ```
 
-要件の宣言と対象選択は [examples のビルド規則](../../docs/examples-build-rules.ja.md)を参照してください。
+要件の宣言と対象選択は [examples のビルド規則](../../docs/dev/examples-build-rules.ja.md)を参照してください。
 
 - 既存の board ID、pin 値、既定 route、memory size が意図せず変わっていないか
 - 新しい series / part が適切な ISA、ABI、vector variant、clock 設定を使うか

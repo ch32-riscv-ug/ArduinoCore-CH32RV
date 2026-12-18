@@ -4,7 +4,7 @@
 
 Keep a few settings in the internal flash and read them back after a reset. Two erase units are written in turn, so a power cut while saving leaves the settings saved before. No extra component is needed.
 
-**An example for advanced use.** For data that must last, an SD card or an I2C EEPROM is the recommended place. The limits of the internal flash are listed in [storing in flash](../../../../../docs/flash-store.md).
+**An example for advanced use.** For data that must last, an SD card or an I2C EEPROM is the recommended place. The limits of the internal flash are listed in [storing in flash](../../../../../docs/guide/flash-store.md).
 
 ## Operation and API
 
@@ -18,10 +18,10 @@ The operation is the same as [FlashSettings](../FlashSettings/README.md): send a
 
 ## Cost
 
-The load and save part called from `setup()` alone adds about 670 B on V003 and 840 B on X035. RAM grows only by the stack: the `Saved` copies (8 B each) and, while saving, a page (64 to 256 B), on every series. It reserves twice the flash of FlashSettings (8 KB on series that erase by 4 KB, 16 KB on H415/H417). Per-series values are in [storing in flash](../../../../../docs/flash-store.md).
+The load and save part called from `setup()` alone adds about 670 B on V003 and 840 B on X035. RAM grows only by the stack: the `Saved` copies (8 B each) and, while saving, a page (64 to 256 B), on every series. It reserves twice the flash of FlashSettings (8 KB on series that erase by 4 KB, 16 KB on H415/H417). Per-series values are in [storing in flash](../../../../../docs/guide/flash-store.md).
 
 ## Before running
 
 Select your board and exact Part Number. UART logging uses hardware `Serial` at 115200 baud, 8N1: connect adapter RX to board TX, adapter TX to board RX, and common GND.
 
-Uploading again keeps what was saved (Tools > Erase All Flash Before Sketch Upload on its default, Disabled); Enabled erases it. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../../docs/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../../docs/upload-routes.md).
+Uploading again keeps what was saved (Tools > Erase All Flash Before Sketch Upload on its default, Disabled); Enabled erases it. The generated `sketch.yaml` supplies build profiles. See [build rules](../../../../../docs/dev/examples-build-rules.ja.md) (Japanese) and [upload routes](../../../../../docs/guide/upload-routes.md).

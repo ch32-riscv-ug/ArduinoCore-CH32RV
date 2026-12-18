@@ -24,4 +24,4 @@ Note SCK–MISO–MOSI argument order. For a real peripheral, choose its mode/cl
 
 - [Sketch](SPILoopback.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

@@ -24,4 +24,4 @@ burst はタイマーで等間隔を作る方式とは異なり、バスの競�
 
 - [スケッチ](LogicBurst.ino)
 - [ライブラリの API](../../README.ja.md)
-- [サンプル案内](../../../../docs/examples.ja.md)
+- [サンプル案内](../../../../docs/guide/examples.ja.md)

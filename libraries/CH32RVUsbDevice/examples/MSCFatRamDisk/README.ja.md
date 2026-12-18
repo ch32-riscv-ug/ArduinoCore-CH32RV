@@ -40,6 +40,6 @@ callback が来ないこともあるため、単に USB ケーブルを抜く操
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbDevice の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [MSCFatRamDisk.ino](MSCFatRamDisk.ino)

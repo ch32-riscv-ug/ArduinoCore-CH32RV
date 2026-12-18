@@ -30,4 +30,4 @@ The stream contains raw 16-bit little-endian sample values, with no application 
 
 - [Sketch](HsAdcStream.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

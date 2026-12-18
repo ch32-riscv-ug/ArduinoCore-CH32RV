@@ -149,6 +149,6 @@ Each board's folder holds its examples.
 | [WeActLogicAnalyzerV2Meter](08.Boards/WeActLogicAnalyzerV2/WeActLogicAnalyzerV2Meter/README.md) | A 16-channel frequency and duty meter on D0-D15 (UHSIF at 6.25 MS/s and 200 MS/s). |
 | [WeActLogicAnalyzerV2SerialBridge](08.Boards/WeActLogicAnalyzerV2/WeActLogicAnalyzerV2SerialBridge/README.md) | A USB-serial adapter on D13 / D14 at an IO level from 1.2 to 3.3 V. |
 
-Verify examples separately before combining them. Examples that wait in `delay()` and extensive demonstration logging are not intended as the final structure for many concurrent features. Continue with the [sketch composition guide](../../../docs/sketch-guide.md) for time management, ISR data transfer and callback handling.
+Verify examples separately before combining them. Examples that wait in `delay()` and extensive demonstration logging are not intended as the final structure for many concurrent features. Continue with the [sketch composition guide](../../../docs/guide/sketch-guide.md) for time management, ISR data transfer and callback handling.
 
-See the [example guide](../../../docs/examples.md) for all libraries and [build rules](../../../docs/examples-build-rules.ja.md) (Japanese) for profiles.
+See the [example guide](../../../docs/guide/examples.md) for all libraries and [build rules](../../../docs/dev/examples-build-rules.ja.md) (Japanese) for profiles.

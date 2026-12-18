@@ -67,7 +67,7 @@ Names follow [ESP32SyncKit](https://github.com/tanakamasayuki/ESP32SyncKit), so 
 
 ## Examples
 
-See [CH32RVSyncKit examples](examples/README.md). How the pieces fit into a whole sketch: [the guide to putting a sketch together](../../docs/sketch-guide.md).
+See [CH32RVSyncKit examples](examples/README.md). How the pieces fit into a whole sketch: [the guide to putting a sketch together](../../docs/guide/sketch-guide.md).
 
 ## License
 

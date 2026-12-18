@@ -20,4 +20,4 @@ ADC の内部チャネルを読みます。内部の基準電圧、それから�
 
 ボードと正確な Part Number を選びます。出力はハードウェア `Serial` の 115200 baud・8N1 です。アダプタ RX をボード TX、アダプタ TX をボード RX へ接続し、GND を共通にします。基板の USB 端子だけでこの UART が見えるとは限りません。
 
-生成された `sketch.yaml` にビルド profile があります。[ビルド規則](../../../../../docs/examples-build-rules.ja.md)と[書き込み経路](../../../../../docs/upload-routes.ja.md)も参照してください。
+生成された `sketch.yaml` にビルド profile があります。[ビルド規則](../../../../../docs/dev/examples-build-rules.ja.md)と[書き込み経路](../../../../../docs/guide/upload-routes.ja.md)も参照してください。

@@ -24,4 +24,4 @@ This redirects stdio; `Serial.print()` still uses UART. Distinguish libraries us
 
 - [Sketch](PrintfToSDI.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

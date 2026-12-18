@@ -18,10 +18,10 @@ Check `servo.attach(pin)` against `INVALID_SERVO`. `write(angle)` commands a pos
 
 ## Adapting the example
 
-Delays allow time for movement. Check actual travel/current requirements and [timer sharing](../../../../docs/timer-design.ja.md) (Japanese) with PWM and other users.
+Delays allow time for movement. Check actual travel/current requirements and [timer sharing](../../../../docs/dev/timer-design.ja.md) (Japanese) with PWM and other users.
 
 ## Related documentation
 
 - [Sketch](Sweep.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

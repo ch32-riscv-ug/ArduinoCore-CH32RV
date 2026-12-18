@@ -2,7 +2,7 @@
 """Names declared in each library's src/*.h (classes, structs, enum classes, ch32rv_*() functions, extern
 objects) that its README.md does not mention, and src/*.h headers the README does not name.
 
-docs/public-api.ja.md makes a library's public API what its README names (and its own table); this lists the rest
+docs/reference/public-api.ja.md makes a library's public API what its README names (and its own table); this lists the rest
 for review. Not counted: names the table names, a class's private / protected members, a detail namespace's.
   python3 tools/docs/api_inventory.py               (from the repository root)
   python3 tools/docs/api_inventory.py --signatures  (also: which of those appear in a function's declaration - a type a
@@ -11,7 +11,7 @@ for review. Not counted: names the table names, a class's private / protected me
 import re,pathlib,sys
 root=pathlib.Path('libraries')
 SIGS='--signatures' in sys.argv
-TABLE=pathlib.Path('docs/public-api.ja.md').read_text()
+TABLE=pathlib.Path('docs/reference/public-api.ja.md').read_text()
 PREFIXES=re.findall(r'`(\w+_)\*',TABLE)      # ch32rv_hsem_*() and the like
 
 def in_table(n):

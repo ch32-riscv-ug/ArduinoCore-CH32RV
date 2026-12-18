@@ -24,4 +24,4 @@ Clear the checked flag with `clearWireTimeoutFlag()`. Software cannot replace re
 
 - [Sketch](SoftI2CScanner.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

@@ -19,7 +19,7 @@
  * latest result in its registers; the sketch reads it when it wants to.
  * Nothing calls the sketch back, and reading does not move anything along: a
  * read() or getCount() that is never made loses nothing but the values in
- * between (docs/peripheral-a-design.ja.md 5.4, the time ladder in 3).
+ * between (docs/dev/time-sleep-clock.ja.md).
  * CH32RVInputCapture keeps every edge: its interrupt queues them, or hands
  * each to a callback.
  *

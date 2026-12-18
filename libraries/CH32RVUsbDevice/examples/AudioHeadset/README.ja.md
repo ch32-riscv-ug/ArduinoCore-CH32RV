@@ -39,6 +39,6 @@ UAC1 Playback と Capture を同時に公開し、PC から再生された PCM �
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbDevice の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [AudioHeadset.ino](AudioHeadset.ino)

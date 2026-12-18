@@ -36,6 +36,6 @@ Use distinct PC and `MY_IP` addresses in the same subnet; change both if they co
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [UsbNetworkPing.ino](UsbNetworkPing.ino)

@@ -18,10 +18,10 @@ Arduino IDE のシリアルモニター（Monitor Source は既定の Auto、por
 
 ## 改造するときの注意
 
-ホスト側も SDI を読み出す設定が必要です。プローブ・系列ごとの利用条件は [デバッグ出力ガイド](../../../../docs/debug-output.ja.md) を確認します。同じデバッグレジスタを使う SerialDMDATA / SerialDMSeq と同時に使いません。
+ホスト側も SDI を読み出す設定が必要です。プローブ・系列ごとの利用条件は [デバッグ出力ガイド](../../../../docs/guide/debug-output.ja.md) を確認します。同じデバッグレジスタを使う SerialDMDATA / SerialDMSeq と同時に使いません。
 
 ## 関連資料
 
 - [スケッチ](HelloSDI.ino)
 - [ライブラリの API](../../README.ja.md)
-- [サンプル案内](../../../../docs/examples.ja.md)
+- [サンプル案内](../../../../docs/guide/examples.ja.md)

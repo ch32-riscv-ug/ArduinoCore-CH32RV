@@ -35,6 +35,6 @@ The periodic log records a transmission attempt, not the success of every send. 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [MIDI.ino](MIDI.ino)

@@ -66,7 +66,7 @@
 #if !defined(CH32RV_SERIES_CH32V307) && !defined(CH32RV_SERIES_CH32V317) && !defined(CH32RV_SERIES_CH32V407) && \
     !defined(CH32RV_SERIES_CH32V467) && !defined(CH32RV_SERIES_CH32H415) && !defined(CH32RV_SERIES_CH32H416) && \
     !defined(CH32RV_SERIES_CH32H417) && !defined(NETWORK_HOST_TEST)
-#error "NetworkClientSecure is for CH32V307/V317, V407/V467 and H415-H417 (flash, RAM and a hardware RNG): docs/network-stack.ja.md"
+#error "NetworkClientSecure is for CH32V307/V317, V407/V467 and H415-H417 (flash, RAM and a hardware RNG): docs/dev/network-stack.ja.md"
 #endif
 
 #if defined(CH32RV_SERIES_CH32V407) || defined(CH32RV_SERIES_CH32V467) || defined(CH32RV_SERIES_CH32H415) || \

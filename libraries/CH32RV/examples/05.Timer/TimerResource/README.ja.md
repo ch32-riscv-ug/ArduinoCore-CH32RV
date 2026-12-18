@@ -18,11 +18,11 @@ UART モニタを用意します。GPIO の配線は不要です。
 
 ## 改造するときの注意
 
-割り込みは回数を記録するだけです。`onQuiesce()` は同期的に呼ばれ、タイマー管理 API を再帰的に呼びません。普通の周期作業は [Timing](../../01.Basics/Timing/README.ja.md) を使い、低水準の契約は [タイマー設計](../../../../../docs/timer-design.ja.md) を参照します。
+割り込みは回数を記録するだけです。`onQuiesce()` は同期的に呼ばれ、タイマー管理 API を再帰的に呼びません。普通の周期作業は [Timing](../../01.Basics/Timing/README.ja.md) を使い、低水準の契約は [タイマー設計](../../../../../docs/dev/timer-design.ja.md) を参照します。
 
 ## 関連資料
 
 - [スケッチ](TimerResource.ino)
 - [基本サンプルの準備と一覧](../../README.ja.md)
-- [サンプルの案内](../../../../../docs/examples.ja.md)
-- [スケッチの組み立て方](../../../../../docs/sketch-guide.ja.md)
+- [サンプルの案内](../../../../../docs/guide/examples.ja.md)
+- [スケッチの組み立て方](../../../../../docs/guide/sketch-guide.ja.md)

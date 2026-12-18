@@ -1,6 +1,6 @@
 # lwIP vendored snapshot lock
 # Regenerate/verify: tools/vendor/vendor_lwip.py
-# See docs/network-stack.ja.md
+# See docs/dev/network-stack.ja.md
 
 [[source]]
 id = "lwip"

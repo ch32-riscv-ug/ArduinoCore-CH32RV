@@ -78,6 +78,6 @@ Do not pass a local array and return while it is in use. Plan FIFO/direct-transf
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [USBVendor.ino](USBVendor.ino)

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-起動条件で動く短い仕事の例です。どれも `loop()` の `runOnce()` だけが仕事を動かします。[BasicWork](BasicWork/README.ja.md) から始め、[ButtonBlinkConsole](ButtonBlinkConsole/README.ja.md) で仕上げます。考え方は [スケッチの組み立て方](../../../docs/sketch-guide.ja.md) で順に説明しています。
+起動条件で動く短い仕事の例です。どれも `loop()` の `runOnce()` だけが仕事を動かします。[BasicWork](BasicWork/README.ja.md) から始め、[ButtonBlinkConsole](ButtonBlinkConsole/README.ja.md) で仕上げます。考え方は [スケッチの組み立て方](../../../docs/guide/sketch-guide.ja.md) で順に説明しています。
 
 ## ボードと接続
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Patch a function of a CH32H41x sketch that crashed in RAM into "return 0",
 # then start the image again from ch32rv_loadcode_ram (after the flash copy),
-# so the patch survives and .bss is cleared again. See docs/h417-bench.ja.md.
+# so the patch survives and .bss is cleared again. See docs/dev/h417-bench.ja.md.
 #
 # usage: ram_restart.sh <sketch.elf> <function symbol, as nm -C prints it>
 # Needs the CPU halted in M mode (in a trap handler, not in loop()).

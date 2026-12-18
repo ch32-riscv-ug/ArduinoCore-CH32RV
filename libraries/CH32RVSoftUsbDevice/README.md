@@ -4,7 +4,7 @@
 
 A low-speed USB device done in software on CH32V003 and the CH32V00x family (V002 / V004 / V005 / V006 / V007, M007)
 with the USB lines on GPIO. It carries a serial port (`SerialSoftUSB`) and HID classes (keyboard, mouse, gamepad, media keys, system control, your own report descriptor), all HIDs
-that need no driver. The serial speaks [HID Serial](../../docs/hid-serial.md); the bundled ch32rv's
+that need no driver. The serial speaks [HID Serial](../../docs/guide/hid-serial.md); the bundled ch32rv's
 `monitor --source hid` reads it.
 
 ```cpp
@@ -109,7 +109,7 @@ ways:
 
 | The sketch | The request | Cost on V003 |
 |---|---|---|
-| Runs SerialSoftUSB | The frame CMD `B` ([HID Serial](../../docs/hid-serial.md)), always there | 228 bytes of flash |
+| Runs SerialSoftUSB | The frame CMD `B` ([HID Serial](../../docs/guide/hid-serial.md)), always there | 228 bytes of flash |
 | Declares `CH32RVSoftUsbDeviceDfuRuntime` | DFU_DETACH to its DFU runtime interface | 936 bytes of flash, 20 bytes of RAM |
 
 The board restarts once the request's status stage is acknowledged (or at the host's next request, if that
@@ -265,5 +265,5 @@ The echo's stack goes about 310 B deep with the host sending.
 
 ## The convention (frames)
 
-The host talks [HID Serial](../../docs/hid-serial.md) (frames in a 64-byte feature report, usage page 0xFF32, usage
+The host talks [HID Serial](../../docs/guide/hid-serial.md) (frames in a 64-byte feature report, usage page 0xFF32, usage
 0x52). It does not depend on how a device implements USB, so it has its own document.

@@ -90,7 +90,7 @@
     `CH32RVCan`、`CH32RVUsbPdSource`、Network の `NetworkEthernet` / `Manager` / `Mdns`）。README はオブジェクト名（`USBPDSource`、
     `ETH`、`MDNS` …）や `usb.networkInterface()` の型として書いている。CH32RV の `ch32rv_hsem_take()` などは public-api の表の
     `ch32rv_hsem_*()` に入る。中身の書き漏れは見つからなかった。
-- [x] 利用者が使う `CH32RV_*` のマクロを見直した（2026-12-01）: 公開の範囲は docs/public-api.ja.md の表で決まる（internal/ の
+- [x] 利用者が使う `CH32RV_*` のマクロを見直した（2026-12-01）: 公開の範囲は docs/reference/public-api.ja.md の表で決まる（internal/ の
   ヘッダーにあっても表のものは公開）と書き直し、案内していた `CH32RV_INTERRUPT` と `CH32RV_EXTI_<名前>` を表に足した。レジスタの
   マクロは CH32RV の README の「逃げ道」（内部）のまま。ヘッダーとライブラリの名前の一覧はまだ。
 - [ ] 配布の名前: packager（`ch32-riscv-ug`）、tool（`ch32rv`、`ch32rv-toolchain`）、index の URL、リポジトリの名前。
@@ -108,7 +108,7 @@
     は SWIO の PD1 だけ、X035F8U6 の USART3 は SWD の PC18/PC19 だけ）。そこでは begin() に端子の指定が要り、無ければログに出る。
 
 ### 2. 方針の判断（ユーザー）
-- [ ] 未実装の機能（docs/unimplemented.ja.md、優先 1 が 47 件）のうち、正式版に入れるものと後の版に回すものを決める。
+- [ ] 未実装の機能（docs/reference/unimplemented.ja.md、優先 1 が 47 件）のうち、正式版に入れるものと後の版に回すものを決める。
 - [x] 範囲の判断が要る項目（RTOS の port、EVT / SPL 互換、ベンダ IDE 互換、CH32F、無線 SoC、汎用ドライバの同梱、EVT のバイナリの
   ライブラリ相当）: 12-18 ユーザー、今は足さない。要望や必要が出たら個別に見直す。docs/unimplemented の印を「対象外（今は足さない）」に。
 - [x] 下書きの ADR（0015 の per-instance メニュー）: 12-18 ユーザー、確定する（docs/adr/0015-per-instance-menus.ja.md を書いた）。下書きのファイルが無い（番号だけ参照）ので、今の実装
@@ -169,7 +169,7 @@
   2026-12-02: インストールの次に「最初の書き込み」の節が無かったので足した（ボード・プローブと線・Blink・モニター・困ったときへ）。
   Generic のボードは LED_BUILTIN が無く Blink がそのままでは止まるので、`#define LED_BUILTIN PA1`（全 27 の variant にある端子。
   V003 と X035 でビルドを確かめた）を書いた。ほかの人の目での読み直しは残す。
-- [x] 困ったときの節を作る（2026-12-02、docs/troubleshooting.ja.md。README と docs の一覧から）: 読み出し保護（Remove Read Protection Before Sketch Upload）、BOOT キーと WAIT_FOR_BOOT、BOOT の間は
+- [x] 困ったときの節を作る（2026-12-02、docs/guide/troubleshooting.ja.md。README と docs の一覧から）: 読み出し保護（Remove Read Protection Before Sketch Upload）、BOOT キーと WAIT_FOR_BOOT、BOOT の間は
   ch32rv-app の口が無いこと、Linux の権限（udev）、デバッグの端子を手放したあとの戻し方、出荷時に保護された板（PPVision CH32X035）。
 - [x] 英訳の対のずれを確かめる（`python3 tools/docs/pairdiff.py .`）。2026-12-02: 21 の対で差が出たが、全部がコードの中の訳した
   言葉（`<bytes>` と `<バイト数>` など）か、日本語版を正とする tests/TEST_PLAN.md の英語の要約で、中身のずれは無い。
@@ -185,7 +185,7 @@
   （相対パスの深さ、`../../README.ja.md` と見出しへのリンク、表の中と箇条書きの中、コードの `` ` `` で囲むか）。決めること: 書き方の
   規則（docs/ の規則の文書に 1 つ）と、それを確かめる道具（tools/docs に、リンク切れ・言葉の違う版への飛び先・対のリンクの有無を
   見る検査。unit test に入れる）。まとめて直す。
-  → 2026-12-08: 規則は docs/link-rules.ja.md、検査は tools/docs/check_links.py（`--fix` で言語の違う版へのリンクを向け直す）と
+  → 2026-12-08: 規則は docs/dev/link-rules.ja.md、検査は tools/docs/check_links.py（`--fix` で言語の違う版へのリンクを向け直す）と
   tests/unit/test_doc_links.py。直す前: リンク切れ 6（SerialSoftUSB の改名の取りこぼし）、言語の取り違え 1、対の版へのリンクが
   無い 22 本（ライブラリの README）。全部直して 0。
 - [ ] 文書に検証の経緯と日付を書かない（2026-12-04 ユーザー）: 「どちらも実機で動作を確かめています」「〜で確かめた」のような
@@ -697,7 +697,7 @@
 ## 未実装の機能（一番先にやる。2026-11-14 ユーザー）
 
 機能は基本すべて作る。作らないのは特殊なもの（今は BLE だけ）で、ユーザーが決める。実装が無い・実機が無いを理由に外さない。
-一覧と優先の案・試験の種類は [未実装の機能](docs/unimplemented.ja.md)（184 行: 優先 1 が 47、2 が 126、範囲の判断が
+一覧と優先の案・試験の種類は [未実装の機能](docs/reference/unimplemented.ja.md)（184 行: 優先 1 が 47、2 が 126、範囲の判断が
 10、除外 1）。確かめる機材が無いものも先に実装し、試験と配線の案を用意して「配線待ち」にする。
 
 - [ ] 優先の案をユーザーと決める。範囲の判断が要るもの（RTOS の port など）は 12-18 に「今は足さない」と決まった（上の節）。
@@ -1183,7 +1183,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
 - [ ] **Arduino IDE 2 で Monitor Source が効かない（上流 arduino/arduino-ide#2988、2026-11-25 に出した）**: IDE は monitor の設定を
   全部 `pluggable-monitor-settings.json` に、メニューの値を含まない鍵で保存し、boards.txt の既定（メニュー）より優先する。
   画面で変えられない source も保存されるので、メニューを変えても再起動しても効かない（ユーザーが Windows の IDE で確かめた）。
-  回避は docs/debug-output.ja.md に書いた。モニターの `chip` は渡すのをやめた（同じ理由で、型番が残ると照合で開けなくなるため）。
+  回避は docs/guide/debug-output.ja.md に書いた。モニターの `chip` は渡すのをやめた（同じ理由で、型番が残ると照合で開けなくなるため）。
   上流が直したら、回避の記述を外す。
 - [ ] （旧）常設のベンチに、工場の ISP（USB）での書き込みを試す台が無い（2026-11-25、カバレッジの不足）: 常設の DUT の USB は、
   PC か相手（S3・P4・Pico・CH32RV）につながっていて、BOOT（X035 は PC17 を High）や NRST をプローブから操って ISP に入れる
@@ -1236,7 +1236,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   ずれる。DMA_MODE=1 では再送の 1 パケットだけになるが、IN は 407 → 350〜380 MB/s。ブロック n の語 k を n×8192+k にした
   32 KB の writeDirect() を libusb の非同期 8 本で読んで照合（scratch の ssbulk）。化けたブロックは de-emphasis 6 dB で
   45 万に 1、3.5 dB で 47 万に 24（訓練ごと 0〜15）。「出ない日」はリンクの誤りが少ない訓練だった。ドライバでは検出も
-  直しもできないので docs/usb.ja.md にハードの不具合として書いた。残り: WCH には NLP の報告に返事が来たら追加で知らせる（12-18 ユーザー。結論はハードの不具合のまま、ドライバでは回避できない）、
+  直しもできないので docs/guide/usb.ja.md にハードの不具合として書いた。残り: WCH には NLP の報告に返事が来たら追加で知らせる（12-18 ユーザー。結論はハードの不具合のまま、ドライバでは回避できない）、
   bMaxBurst 0（1 パケットのバースト）で消えるかは未確認（速さは大きく落ちる見込み）。
 - [x] **サイズと速さの確認（2026-11-22）**:
   2026-11-22 サイズの確認（v0.9.0 と今、同じ道具、V003・X035・V203・V307・H417 × 7 本）: 変わったのは X035 の Serial を
@@ -1271,7 +1271,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   読んだ: キー 47 の押下は DUT に届き、離した報告を Pico が 2 秒送れなかった（DUT のホストが割り込み IN を取りに来ない）。
   直前に LED の SET_REPORT。同じ日に 3 回流して 3 回とも通った（core-20261117T235358Z-cc0546ec ほか 2 つ、USBFS の HCD の
   suspend の変更の後）。次に出たら DUT の割り込み IN の再開を追う。2026-12-02 にも 3 回とも合格。
-- [ ] USB の未実装（docs/unimplemented.ja.md の 6・7 章）のうち、試験の相手に要るもの: デバイスの LS（FS の DCD の低速）、
+- [ ] USB の未実装（docs/reference/unimplemented.ja.md の 6・7 章）のうち、試験の相手に要るもの: デバイスの LS（FS の DCD の低速）、
   USBSS デバイスのストリーム（Mult>0 は 2026-11-17 に実装、ビルドのみ）、LPM（L1）。V103 と第 1 世代 USBHS のホスト、HS ハブの先の split、H41x の USBHS の
   ホストは 2026-11-17 に実装した（ビルドのみ）。配線待ち: V103 の USB の口 → Pico、V307 の USBHS（HSE の板）→ P4、V407 の
   USBHS1 → USB2 の PPPS ハブ（マルチ TT とシングル TT）→ Pico・P4（記録の `hub`）、H417 の USBHS → P4（SWD が外れるので
@@ -1329,7 +1329,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   Accept → PS_RDY）を両側から見る pd-peer の case と、相手の口を書く記録の欄を足す。
 - [ ] （優先度低、2026-11-14 ユーザー）UHSIF のスレーブのモード（外のマスターがクロックを出す形。WCH の FPGA 型・SoC 型）。
   レジスタは非公開だが、`libUHSIF.a` の中身は大部分が表（`UhsifTransition_Slave_FPGA` / `_Slave_SOC`、`UhsifWavedata_Slave_*`、
-  `UhsifRegValue`）なので、取り出して docs/h417-uhsif.ja.md の読み方で解読できる見込み。未確認は外部クロックの設定（w1 の
+  `UhsifRegValue`）なので、取り出して docs/dev/h417-uhsif.ja.md の読み方で解読できる見込み。未確認は外部クロックの設定（w1 の
   21:14、RCC のクロック源）と出力の向き。実機で確かめるには外からクロックとデータを出すマスターが要り、6-2 のプローブの線は
   UHSIF の端子（VIO18 の PD / PE）にほとんど届いていない。今は文書で未対応と書いている。
 - [ ] H41x の HSEM・IPC の公開 API と V3F の周辺（2026-11-17、ビルドのみ）: `CH32RV.hsem*()` / `ipc*()`（ch32rv_multicore.h）、
@@ -1360,7 +1360,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
 
 GCC を外し、ch32rv-toolchain（clang と lld、picolibc、compiler-rt、libc++、GDB）だけにする。中間の状態（両方を選べる、
 裏で GCC を使う）は作らない。部品を ch32rv-toolchain で先に作り、揃ったらコアを一気に切り替える。選んだときに測ったことは
-docs/toolchain.ja.md。
+docs/dev/toolchain.ja.md。
 
 - [ ] I2C の FREQ の範囲は 4〜60 MHz（全系列のリファレンスマニュアル。V00x / M030 は 8〜48）。F1 型（V20x / V30x、L103 / M103、V103）と V205・V407 / V467 は、CPU Clock の項目ごとに APB1 を分周して 60 MHz 以下にした（2026-11-12）。タイマーは自分のバスのクロックで数える（`ch32rv_timer_clock_hz()`）。X315・H417・M030 はペリフェラルのバスを分周できない（I2C が HCLK で動く: 240 / 100 / 72 MHz）ので、H417 の EVT と同じく FREQ を上限（60、M030 は 48）で頭打ちにした。X315 / M030 の EVT は HCLK の MHz をそのまま書いて欄からはみ出させている。この 3 系列で I2C が実際に通信できるかは、相手をつないで確かめる。63 MHz を超える APB1 で I2C を実機で試したことはまだない。→ 2026-11-20 に見直し: H417（I2C が HCLK 100 MHz、FREQ 60 で頭打ち）は、h417qeu6-pico の wire で test_wire_output_only・10bit・general_call・slave が通る（2026-11-18 の結果）ので、通信はできる。落ちる 7 件は上の「潰れたクロック」（外付けのプルアップの台で測り直す）。X315・M030 はベンチの線が無い。
 - [ ] L103 / M103・V205 の lightSleep() は停止モード 1（LPDS=0）で入る（2026-11-12）。LPDS=1 の停止モード 3 は FLASH_LP を先に決める必要があり、決めずに入ると戻らなかった。モード 3 の小さい電流を使うなら、FLASH_LP を設定して消費電流を測ってから。
@@ -1397,7 +1397,7 @@ docs/toolchain.ja.md。
 
 ## 永続化
 
-決めてコアに入れた（PERSIST-01、[フラッシュへの保存](docs/flash-store.ja.md)）。
+決めてコアに入れた（PERSIST-01、[フラッシュへの保存](docs/guide/flash-store.ja.md)）。
 
 - 残り（必要になったら）: キーと値の保存、内蔵フラッシュ上のファイルシステム（大きい系列だけ）、書き込みツールの既定の消去範囲。
 
@@ -1531,7 +1531,7 @@ docs/toolchain.ja.md。
   通り malloc(max+1) が失敗。V307 を 32K でリンクして（RAM Split の書き換えを外して）石の 64K を測れた。費用は呼んだときだけ
   （getRamChipSize 約 210 B、H41x 8 B、getMaxAllocHeap 約 190 B、getRamSize 12 B、getFreeStack 20 B）。
   注意: RAM Split のメニューを付けたスケッチは起動時に option bytes を書き換える。試しで別の Split を書いたら既定に戻す。
-- 文書 docs/memory.ja.md と例 SystemInfo（すべての大きさを表示）を足した。
+- 文書 docs/guide/memory.ja.md と例 SystemInfo（すべての大きさを表示）を足した。
 - ヒープの最小の空き（ESP の getMinFreeHeap）の試作（scratchpad の minheap-proto.patch）: 確保する関数を常に --wrap し、
   getter を呼んだときだけ確保のたびに空きを数える。V003・V307 で、最小の空きが途中のいちばん少ない値と一致した。
   呼ばなくても 0 B にはできない: lld はリンカースクリプトの PROVIDE / DEFINED からはアーカイブを引かず、`__wrap_malloc` を
@@ -1541,7 +1541,7 @@ docs/toolchain.ja.md。
 
 ## examples
 
-例を足すときの決まりは [examples のビルド規則](docs/examples-build-rules.ja.md)。
+例を足すときの決まりは [examples のビルド規則](docs/dev/examples-build-rules.ja.md)。
 
 - [ ] WeActCH32X035OledTouch（PD の一覧とタッチの操作）の実機の確認: ビルドだけ。WeAct X035 の板・SH1106・PD 充電器（PPS あり）・タッチの線 3 本で、一覧、固定の要求、PPS の 0.1 V 刻み、断られたときの表示、タッチの閾値（1/8）を見る。
 - [ ] SH1106 の TinyGFX の 2 例（I2COledSH1106TinyGFX・WeActCH32X035OledSH1106TinyGFX）の実機の確認: 文字のクラスと棒の描画がページで分かれて共存するか（棒を送っても 0〜5 行目の文字が消えない、経過秒の S がちらつかない）。ビルドだけ。
@@ -1670,9 +1670,9 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   自動トグル、HS の PHY と HSE。第2世代 USBHS（V467、X305、V205）と X315 の USBSS はビルドだけ（V407 は HS で確認済み。X315 の USBHS は 2026-11-20 に Pico と usb-peer / usb-peer-host が通った。HS ではなく Pico の FS）。
 - H417:
   - [ ] USBHS のドライバ。PB8 / PB9 が SWD と兼用なので、デバッガを外した状態での確認が要る。
-  - [ ] UART ISP（PB6/PB7）: ソフトのリセットでは入らなかった（docs/h417-bench.ja.md）。電源の入れ直しは未確認。入れるかどうかは別に決める。
+  - [ ] UART ISP（PB6/PB7）: ソフトのリセットでは入らなかった（docs/dev/h417-bench.ja.md）。電源の入れ直しは未確認。入れるかどうかは別に決める。
   - OEP の probe にする件は、コアの側は入れた（84b57b0）。oep-probe-arduino への依頼は 2026-10-21 に dev-oep のセッションへ送った（向こうの状況は未確認）。
-  - [ ] UHSIF（docs/h417-uhsif.ja.md）: CH32RVUhsif と CH32RVLogicCapture の `begin(CH32RVLogicUhsif::Data, rate)`。SRAM へは
+  - [ ] UHSIF（docs/dev/h417-uhsif.ja.md）: CH32RVUhsif と CH32RVLogicCapture の `begin(CH32RVLogicUhsif::Data, rate)`。SRAM へは
     200 MS/s まで抜け無し。PC へ USB SS で流すと 133 MS/s まで抜け無し、200 MS/s は約 1 割落ちる（USB の処理が
     100 MHz の V3F、2026-11-11）。残り: H417 の V5F への移行のあとに測り直す、CH32RVLogicCapture に PC へ流すための
     深いリング、速い信号での確かさ、外部クロック・トリガー・出力・8 / 32 ビット幅、自動の試験。
@@ -1712,9 +1712,9 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   - 確かめ方（2026-10-28 に決定）: 作る間は市販の USB 3.0 のメモリで手作業の試験（host の MSC クラスで読む。EVT と同じ形）。
     安定したら、H417 どうしのピア試験にする（H417 は 2 台を追加で確保中）。H417 の HS の線を切り離す部品も確保中で、
     切り離せば SWD で書き換えられる（SS の口を挿したままでも DFU に頼らない）。
-- [ ] ファイルシステム（docs/filesystem.ja.md）の残り: FAT を NOR に載せる摩耗分散の層、
+- [ ] ファイルシステム（docs/dev/filesystem.ja.md）の残り: FAT を NOR に載せる摩耗分散の層、
   littlefs の設定（block_cycles、媒体の大きさ）を変えたときの値。
-- [ ] IP（docs/network-stack.ja.md）の残り: V317 の実機。V203RB は WCH-Link 一体型のボード（wchlink://BC5F4B9807F7）で eth が通った（2026-11-13、tests/.env の記録、今の `OEP_PORT_MEMO_<serial>`）。V208 の USB(ベンチの暫定配線では PC につながっていない)。
+- [ ] IP（docs/dev/network-stack.ja.md）の残り: V317 の実機。V203RB は WCH-Link 一体型のボード（wchlink://BC5F4B9807F7）で eth が通った（2026-11-13、tests/.env の記録、今の `OEP_PORT_MEMO_<serial>`）。V208 の USB(ベンチの暫定配線では PC につながっていない)。
   V307 のチップのリビジョン 0x20 の回避策。対象の系列の USB デバイスのドライバで NCM を実機で確かめる。HTTP サーバー、MQTT / HTTP のクライアント（FEATURE_CANDIDATES の NET-03）。
 - [ ] スタックの予約（Stack Size メニュー、既定は RAM の 16 分の 1、2026-11-14）より深く使うコードは、ヒープを黙って上書きする（Stack Check メニューを On にすると、はみ出しでリセットし、次の起動の resetReason() が panic になる）。TLS は、セッションの間 `_sbrk` に sp から 6 KB の余白を求めさせて直した（2026-11-03。V307 の 224k_96k の MAC エラーは、きれいなメモリー不足に変わった。H417 の HTTPS はそのまま通る）。ほかに深いスタックを使うライブラリが出たら、同じ `ch32rv_heap_stack_margin` を使う。
   V307 の eth の試験の HTTPS は、224k_96k でも 192k_128k でもメモリーが足りない（試験のスケッチが大きい）。HttpsGet・MutualTlsClient は
@@ -1760,7 +1760,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
 
 ## 系列で限られているもの
 
-[ペリフェラル対応表(family別)](docs/peripheral-support.ja.md) の ○ / ◐ の中身と、[未実装の周辺の洗い直し（2026-10-28）](docs/peripheral-plan.ja.md) の B（後で）。
+[ペリフェラル対応表(family別)](docs/reference/peripheral-support.ja.md) の ○ / ◐ の中身と、[未実装の機能](docs/reference/unimplemented.ja.md)。
 
 - [ ] V20x の zero-wait でない flash（2026-12-04 ユーザー: 状況を調べて TODO に。ch32fun の examples_v20x/extendedflash が使って
   いる）。調べたこと:
@@ -1774,7 +1774,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
     `section(".external")` で関数を置き、像を 2 つに分けて書く（cv_flash_ext）。
   - このコア: boards.txt の upload.maximum_size は zero-wait の容量だけ（V203C8T6 は 65536、V203RBT6 は 131072）。リンカに EXT は
     無い。Flash / RAM Split のメニューは V303・V307 にだけあり、V203RB・V208 には無い。X315 も zero-wait だけを使う
-    （docs/support-status.ja.md）。
+    （docs/reference/support-status.ja.md）。
   - 2026-12-04 実験: V203C8T6 で 224K の終わりまで読め（その先は読み出しが失敗）、V203RBT6 で 480K の終わりまで読めた。
     スケッチから消して書けた（ch32rv の書き込みは「flash の範囲の外」と断る）。データの読み出しは 1 語 9.3 クロック（zero-wait
     は 1.5）、そこに写したループの実行は約 36 倍遅い（144・96・48・8 MHz でクロック数は同じ）。→ データの置き場として

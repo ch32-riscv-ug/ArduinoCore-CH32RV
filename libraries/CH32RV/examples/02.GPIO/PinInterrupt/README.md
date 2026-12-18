@@ -24,5 +24,5 @@ Do not print or wait in the ISR. `volatile` does not make multiple operations at
 
 - [Sketch](PinInterrupt.ino)
 - [Basic example setup and index](../../README.md)
-- [Example guide](../../../../../docs/examples.md)
-- [Sketch composition guide](../../../../../docs/sketch-guide.md)
+- [Example guide](../../../../../docs/guide/examples.md)
+- [Sketch composition guide](../../../../../docs/guide/sketch-guide.md)

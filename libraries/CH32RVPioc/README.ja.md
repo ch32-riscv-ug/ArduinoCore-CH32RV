@@ -25,7 +25,7 @@ PIOC で得をする場面は、思うより少なめです。WS2812・1-Wire・
 - SPI・USART・タイマーの端子が使えないか、ほかの用途でふさがっているとき。PIOC の端子は少ないので（X035 は IO0 が PC18 か
   PC7、IO1 が PC19）、その端子が空いているときに限ります。
 - X033 / X035 で開放ドレインの 1 線（1-Wire など）。この系列の USART には開放ドレインが無く、1 線半二重はプッシュプルのまま
-  です（docs/peripheral-support.ja.md の「USART 1線半二重」）。PIOC の端子は開放ドレインにできます（`setOpenDrain()`。例の
+  です（docs/reference/peripheral-support.ja.md の「USART 1線半二重」）。PIOC の端子は開放ドレインにできます（`setOpenDrain()`。例の
   PiocOneWire は X035 でも通っている）。
 - メインのコアが割り込みで忙しい作りで、長い列を途切れず送りたいとき。SPI + DMA の分割送り（下）は、割り込みが間に合わないと
   列が切れます。PIOC は自分の SRAM から送るので切れません。

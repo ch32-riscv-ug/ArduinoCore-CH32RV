@@ -30,7 +30,7 @@ if (Update.end()) {
   そのまま使えるので、そこから直せます。
 - USB デバイスを使っているスケッチは、`USBDevice.end()` してから再起動します（コピーの間は応答しません）。
 
-詳しくは [USB ガイドのファームウェア更新](../../docs/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ) と
+詳しくは [USB ガイドのファームウェア更新](../../docs/guide/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ) と
 コアの `internal/ch32rv_update.h` にあります。
 
 ## arduino-esp32 との違い

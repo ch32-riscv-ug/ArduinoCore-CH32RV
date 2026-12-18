@@ -1,6 +1,6 @@
 # printf と浮動小数を確かめた記録
 
-[printf と浮動小数](../../docs/printf-float.ja.md) の書式化・読み取り・時刻の関数を確かめた記録です。
+[printf と浮動小数](../../docs/guide/printf-float.ja.md) の書式化・読み取り・時刻の関数を確かめた記録です。
 
 - **PC での試験**（`tests/unit/test_core_format.py`）：メニューの組み合わせ（Float は、整数で行う手順と float で行う手順の両方）の 6 通りそれぞれで、PC の `snprintf` と出力を比べました（380〜500 件）。
 - **float の計算を整数で行う手順**（2026-10-29）：float で計算する元の手順と、PC で出力を突き合わせました。

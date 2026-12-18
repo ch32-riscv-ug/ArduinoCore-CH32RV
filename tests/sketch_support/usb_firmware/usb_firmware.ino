@@ -15,7 +15,7 @@
  * generation). An image that fails leaves this one running.
  *
  * Writes the whole program flash: build it with CH32RV_BOOT_HOLD_MS
- * (docs/upload-routes.ja.md) on the bench, so a part-written image is still
+ * (docs/guide/upload-routes.ja.md) on the bench, so a part-written image is still
  * reachable from the probe. */
 #include <Arduino.h>
 #include <CH32RV.h>

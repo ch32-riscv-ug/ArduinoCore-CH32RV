@@ -36,6 +36,6 @@ For a machine protocol, remove the periodic `data tick` output and per-character
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [SerialMulti.ino](SerialMulti.ino)

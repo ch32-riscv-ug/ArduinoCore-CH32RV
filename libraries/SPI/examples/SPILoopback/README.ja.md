@@ -24,4 +24,4 @@ UART の sent と got が一致して `ok` になることを確認します。�
 
 - [スケッチ](SPILoopback.ino)
 - [ライブラリの API](../../README.ja.md)
-- [サンプル案内](../../../../docs/examples.ja.md)
+- [サンプル案内](../../../../docs/guide/examples.ja.md)

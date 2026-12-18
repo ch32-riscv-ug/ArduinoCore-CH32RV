@@ -9,7 +9,7 @@ ESP32 と同じハードウェア・クラス名・全 API の再現を前提に
 **作成時（2026-10-17）は採否がすべて未決定だった。その後に入ったものは、2026-10-29 と 2026-11-03 に現状と採否の欄を直した。**
 一覧への掲載は実装の決定ではなく、既存の仕様・ADR・対応表を変更するものでもない。
 現状欄の「対象外」は、作成時（2026-11 前半）に未実装だったことを表す。機能は基本すべて作る（2026-11-14）ので、今の状態と優先は
-[未実装の機能](docs/unimplemented.ja.md) が正。作らないと決まっているのは BLE（SCOPE-01 の無線 stack）と、ユーザーが決めた
+[未実装の機能](docs/reference/unimplemented.ja.md) が正。作らないと決まっているのは BLE（SCOPE-01 の無線 stack）と、ユーザーが決めた
 保留（STO-04 の内蔵 Flash）だけ。HW-04 の PIOC は 2026-11-19 に保留を解除して試作中。
 既存 TODO に実装方針がある項目はその旨を記載し、今回の整理で既存方針を取り消したとは扱わない。
 
@@ -28,7 +28,7 @@ ESP32 と同じハードウェア・クラス名・全 API の再現を前提に
 
 | ID | 検討する機能 | 現状 | 追加範囲と判断点 | 採否 |
 |---|---|---|---|---|
-| SYS-01 | 永続設定保存 | 内蔵フラッシュは `ch32rv_flash.h`（2026-10-28、[flash-store](docs/flash-store.ja.md)）。`EEPROM.h` と Preferences 相当は出さないと決めた（推奨は外部の SD・I2C の EEPROM） | キーと値の保存は、必要になったら | 一部採用 |
+| SYS-01 | 永続設定保存 | 内蔵フラッシュは `ch32rv_flash.h`（2026-10-28、[flash-store](docs/guide/flash-store.ja.md)）。`EEPROM.h` と Preferences 相当は出さないと決めた（推奨は外部の SD・I2C の EEPROM） | キーと値の保存は、必要になったら | 一部採用 |
 | SYS-02 | Flash 自己書き換え | `ch32rv_flash.h` を全系列で公開（範囲・1 単位・消して書く。2026-10-28） | 更新（UPD-01）での使い方 | 採用 |
 | SYS-03 | 低消費電力 | `CH32RV.lightSleep` / `deepSleep`、タイマーと端子での起床、起床の理由（2026-10-27。AWU の系列と RTC の系列。V103 は外した） | ほかの系列、周辺を動かしたままの休止 | 一部採用 |
 | SYS-04 | RTC | RTC の系列で `time()` / `settimeofday()` が RTC を読み書きし、リセットと standby をまたぐ。休止のアラームにも使う（2026-10-27） | カレンダー・アラームの公開 API、BKP の公開 API | 一部採用 |
@@ -68,7 +68,7 @@ ESP32 標準との互換性不足とは区別する。
 |---|---|---|---|---|
 | TIM-01 | 利用者向けタイマー API | `CH32RVTimer.h` に資源管理、開始・停止、更新割り込みあり | 周期／単発、時間単位での設定、カウンタ取得。既存資源管理の上に使いやすい API を置く | 未決定 |
 | TIM-02 | Ticker 相当 | 専用 API なし | 一定時間後・周期的なコールバック。ハードウェアタイマーとソフトウェアスケジュールのどちらを使うか、実行文脈を決める | 未決定 |
-| TIM-03 | 入力キャプチャ | `CH32RVTimerInput` の `CH32RVPulseCapture`（周期・High の時間を `read()` で読む。割り込みなし。2026-10-28） | エッジごとの時刻とキャプチャ通知は、通知の配送の規則に合わせて後で（docs/peripheral-a-design.ja.md の 3） | 一部採用 |
+| TIM-03 | 入力キャプチャ | `CH32RVTimerInput` の `CH32RVPulseCapture`（周期・High の時間を `read()` で読む。割り込みなし。2026-10-28） | エッジごとの時刻とキャプチャ通知は、通知の配送の規則に合わせて後で（docs/dev/time-sleep-clock.ja.md） | 一部採用 |
 | TIM-04 | エンコーダ・外部パルス計数 | `CH32RVTimerInput` の `CH32RVEncoder`（x4 / x2 / x1、64 ビット、ESP32Encoder の名前。2026-10-28） | 外部クロック（ETR）による計数、タイマーのチャネルの無い端子でのエンコーダ（EXTI で数える方式） | 一部採用 |
 | TIM-05 | PWM の端子・タイマー範囲拡張 | TIM4 / TIM5 の既定ピン、TIM8〜10 の PWM（2026-10-22、ビルドのみ）。remap 先、CHxN は未対応 | remap、CHxN | 一部採用 |
 | TIM-06 | 高度な PWM 制御 | 通常 PWM、tone、Servo あり | 相補出力、デッドタイム、Break、同期・位相制御。通常 PWM と用途を分ける | 未決定 |
@@ -92,7 +92,7 @@ TIM-03／04 は資源管理 API が存在することと分けて判断する。
 | STO-01 | FS／File 共通 API | 同梱すると決めた（2026-11-04、ADR-0013）。API は未実装 | ファイル・ディレクトリ操作の共通入口。独自実装か外部ライブラリとの接続かを選ぶ | 採用（同梱） |
 | STO-02 | SPI SD のファイル利用 | SD ライブラリ（`SD`、`SDSPIBlockDevice`、2026-11-04。模擬カードで試験、チップはビルドのみ） | 実機のカードでの確認 | 採用 |
 | STO-03 | SDIO／SDMMC によるストレージ | SDIO は SD_MMC ライブラリ（V30x・V4x7・H41x、2026-11-04、ビルドのみ）。H41x の SDMMC（eMMC）は未実装 | SDIO の実機確認、SDMMC と eMMC | 一部採用 |
-| STO-04 | Flash 上のファイルシステム | 汎用 API なし | 外付けの SPI NOR は生のイメージとして使い、ファイルは SD に置く。littlefs は測ったが入れない（docs/filesystem.ja.md、2026-11-04）。内蔵 Flash は対象外 | 不採用 |
+| STO-04 | Flash 上のファイルシステム | 汎用 API なし | 外付けの SPI NOR は生のイメージとして使い、ファイルは SD に置く。littlefs は測ったが入れない（docs/dev/filesystem.ja.md、2026-11-04）。内蔵 Flash は対象外 | 不採用 |
 | STO-05 | USB Host MSC のファイル利用 | Host MSC はブロック読み書きまで | マウント・ファイル操作、STO-01 との接続 | 未決定 |
 | NET-01 | Ethernet | 内蔵 MAC のドライバ（H417・V307 は実機、V407 / V467・V317・V208 はビルドのみ） | 外付け SPI Ethernet | 一部採用 |
 | NET-02 | TCP/IP とネットワーク共通 API | Network ライブラリ（lwIP 2.2.1、ESP32 の `NetworkClient` / `NetworkServer` / `NetworkUDP`、DHCP、DNS）。Ethernet と USB NCM の共通化（2026-10-21） | — | 採用 |
@@ -155,13 +155,13 @@ I2S、ADC、DAC、DVP 等の別機能が必要になる。
 
 ## 判断時に参照する現行仕様
 
-- [プロジェクトの対象](docs/project-scope.ja.md)
-- [ペリフェラル対応表](docs/peripheral-support.ja.md)
+- [プロジェクトの対象](docs/dev/project-scope.ja.md)
+- [ペリフェラル対応表](docs/reference/peripheral-support.ja.md)
 - [同梱ライブラリの範囲](docs/adr/0013-bundled-libraries.ja.md)
 - [RTOS 方針](docs/adr/0006-rtos-policy.ja.md)
-- [タイマー資源の契約](docs/timer-design.ja.md)
-- [ソフトウェア実装ペリフェラル](docs/software-peripherals.ja.md)
-- [USB の仕様と、確かめていない構成](docs/usb.ja.md)
+- [タイマー資源の契約](docs/dev/timer-design.ja.md)
+- [ソフトウェア実装ペリフェラル](docs/dev/software-peripherals.ja.md)
+- [USB の仕様と、確かめていない構成](docs/guide/usb.ja.md)
 - [既存 TODO](TODO.ja.md)
 
 ## ESP32 の比較参照

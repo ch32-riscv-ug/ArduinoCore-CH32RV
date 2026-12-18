@@ -24,4 +24,4 @@ Software SPI generates signals on the CPU, so requested frequency need not match
 
 - [Sketch](SoftSPILoopback.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

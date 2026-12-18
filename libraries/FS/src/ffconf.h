@@ -3,7 +3,7 @@
  * (-DFF_FS_EXFAT=0 and the like, docs/adr/0007). The defaults split the
  * series by flash: on the 16-64 KB parts exFAT, GPT, timestamps and mkfs
  * are off and one volume is mounted at a time; the rest have them. Sizes
- * are in docs/filesystem.ja.md. */
+ * are in docs/dev/filesystem.ja.md. */
 #pragma once
 #define FFCONF_DEF 80386
 

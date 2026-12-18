@@ -39,6 +39,6 @@ PPS は広告範囲内の電圧を選びます。特定の PPS PDO を明示し�
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbPd の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [ListProfiles.ino](ListProfiles.ino)

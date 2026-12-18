@@ -112,7 +112,7 @@
  *
  * Selecting a part number narrows this to that package;
  * the ANY menu entry falls through to the union over the
- * whole series. See docs/board-layer-rules.ja.md. */
+ * whole series. See docs/dev/board-layer-rules.ja.md. */
 #define CH32RV_PORT_MASK_D 0x00000000u   /* port absent */
 #define CH32RV_PORT_MASK_E 0x00000000u   /* port absent */
 #define CH32RV_PORT_MASK_F 0x00000000u   /* port absent */
@@ -696,4 +696,4 @@ static const uint8_t SS = PIN_SPI_SS;
  * a product-board variant does it before including this header,
  * a sketch can do it on the command line:
  *   --build-property build.extra_flags=-DLED_BUILTIN=PC13
- * See docs/board-layer-rules.ja.md. */
+ * See docs/dev/board-layer-rules.ja.md. */

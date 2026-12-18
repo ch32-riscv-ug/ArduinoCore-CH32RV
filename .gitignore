@@ -26,7 +26,7 @@ Thumbs.db
 
 # Per-machine platform overrides. arduino-cli reads platform.local.txt next to
 # platform.txt; it names paths that exist on one machine only, so it must never
-# be committed (docs/debugger.ja.md and docs/local-install.ja.md use it).
+# be committed (docs/guide/debugger.ja.md and docs/local-install.ja.md use it).
 platform.local.txt
 programmers.local.txt
 boards.local.txt

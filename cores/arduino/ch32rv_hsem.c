@@ -30,7 +30,7 @@ int ch32rv_hsem_try_take(uint32_t channel)
 }
 
 /* Between tries: the HSEM's register is not the shared SRAM, but the other core's code may be in the bank this
- * one's stack is in; a few nops cost nothing against a 70-280 ns lock (docs/h417-multicore.ja.md). */
+ * one's stack is in; a few nops cost nothing against a 70-280 ns lock (docs/dev/h417-multicore.ja.md). */
 static void pause(void)
 {
     for (int i = 0; i < 16; i++) {

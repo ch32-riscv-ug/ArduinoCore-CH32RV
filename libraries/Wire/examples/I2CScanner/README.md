@@ -31,4 +31,4 @@ An ACK does not identify or fully validate a device. Follow up with device-speci
 
 - [Sketch](I2CScanner.ino)
 - [Library API](../../README.md)
-- [Example guide](../../../../docs/examples.md)
+- [Example guide](../../../../docs/guide/examples.md)

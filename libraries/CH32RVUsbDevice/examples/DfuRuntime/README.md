@@ -31,12 +31,12 @@ DFU runtime is attached by default; the explicit object installs the veto callba
 
 The detach callback runs inside USB request processing. Keep it to a short state check, such as whether a motor or write operation is active. Separate the decision from cleanup so refusal does not change application state.
 
-Runtime is the interface for entering an update path. Whether it enters factory ISP or DFU mode, and which tool writes firmware, depends on the series. Follow the [USB upload guide](../../../../docs/usb.md#writing); runtime enumeration alone does not imply `dfu-util -D` support.
+Runtime is the interface for entering an update path. Whether it enters factory ISP or DFU mode, and which tool writes firmware, depends on the series. Follow the [USB upload guide](../../../../docs/guide/usb.md#writing); runtime enumeration alone does not imply `dfu-util -D` support.
 
 ## Related documentation
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [DfuRuntime.ino](DfuRuntime.ino)

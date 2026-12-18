@@ -35,13 +35,13 @@ Linux のアクセス権と Windows の WinUSB バインドも確認します。
 拒否してもアプリの状態を変えないよう、判定と後処理を分けます。
 
 DFU runtime は更新へ移るための interface です。移行先が工場 ISP か DFU mode か、実際にどのツールで
-書き込むかは系列の実装によって異なります。[USB の書き込み手順](../../../../docs/usb.ja.md#書き込み) を確認し、
+書き込むかは系列の実装によって異なります。[USB の書き込み手順](../../../../docs/guide/usb.ja.md#書き込み) を確認し、
 runtime が見えたことだけで `dfu-util -D` が使えるとは判断しません。
 
 ## 関連資料
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbDevice の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [DfuRuntime.ino](DfuRuntime.ino)

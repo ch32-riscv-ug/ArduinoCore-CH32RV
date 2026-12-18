@@ -7,7 +7,7 @@ The bench's reference environment is native Linux. A plain pytest runs the board
 The hardware contracts have an explicit entry point, run_hardware.py: from the address of the unit under test (CH32RV_PROBE or --probe) and the probe's records it picks the tests that can run, and runs them.
 Explicit runs for the first bring-up live in [a separate diagnostics entry](../tools/diagnostics/core-bringup/README.ja.md) (Japanese),
 and a plain pytest never touches hardware.
-[Coverage](../docs/test-coverage.ja.md) (Japanese) matches implementation against test definitions;
+[Coverage](../docs/dev/test-coverage.ja.md) (Japanese) matches implementation against test definitions;
 the [README](README.ja.md) (Japanese) covers working with the workspace.
 
 ## What is guaranteed
@@ -290,7 +290,7 @@ board with HSE, another P4 or swapping one. LS devices (keyboards) behind HS spl
 | 1 | builds of every series × controller | automatic (CI) |
 | 3 | the axes' contracts above, with our own pairs and independent peers. A case's "which controller × which peer × which connection" comes from the records; junit keeps controller, peer and hub, and coverage splits its columns by them | automatic (permanent bench) |
 | 4 | bringing up a new driver (steps 1-8 of the SS host and the like), by hand on both sides' consoles | one-off → to 3 once through |
-| 5 | speed (MB/s), long runs, 100 unplug cycles, differences between PC operating systems | one-off (date and conditions in docs/usb.ja.md) |
+| 5 | speed (MB/s), long runs, 100 unplug cycles, differences between PC operating systems | one-off (date and conditions in docs/guide/usb.ja.md) |
 
 ## Sharing the work with the probes
 

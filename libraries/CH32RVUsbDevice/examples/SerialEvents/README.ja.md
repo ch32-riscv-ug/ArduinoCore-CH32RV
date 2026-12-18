@@ -48,7 +48,7 @@ UART は `RX` / `TX` に対応する端子を使います。
 
 ## 関連資料
 
-- [スケッチの組み立て方](../../../../docs/sketch-guide.ja.md)（割り込み、待たない書き方、callback）
+- [スケッチの組み立て方](../../../../docs/guide/sketch-guide.ja.md)（割り込み、待たない書き方、callback）
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbDevice の API と対応範囲](../../README.ja.md)
 

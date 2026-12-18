@@ -37,6 +37,6 @@ PC と UART モニタ。接続後に自動でポインタ移動とクリック�
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbDevice の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [Mouse.ino](Mouse.ino)

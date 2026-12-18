@@ -4,7 +4,7 @@
 
 根拠は次のとおりです。
 - 型番ごとの機能: ch32-device-data の parts.csv（各データシートの型番比較表から取った値）。
-- コアの対応範囲: boards.txt（27 系列、105 型番、製品ボード 1）、周辺機能表（docs/peripheral-support.ja.md）、USB の一覧（docs/usb.ja.md）。
+- コアの対応範囲: boards.txt（27 系列、105 型番、製品ボード 1）、周辺機能表（docs/reference/peripheral-support.ja.md）、USB の一覧（docs/guide/usb.ja.md）。
 
 ## 1. 選び方
 
@@ -248,7 +248,7 @@ OEP の常設とは別の、小さな組にします。
 | 構成 | 要るもの | 今の手持ち |
 |---|---|---|
 | USB device / host の相互運用 | ESP32-S3（host と device の相手）×2 | ESP32-S3 ×3 |
-| USB HS / SS | PC のホスト、HS / SS のケーブル、H417 の SS を挿したまま書き込むための手段 | PC はあり。SS を挿したままの書き込みは DFU で回避（docs/h417-bench.ja.md） |
+| USB HS / SS | PC のホスト、HS / SS のケーブル、H417 の SS を挿したまま書き込むための手段 | PC はあり。SS を挿したままの書き込みは DFU で回避（docs/dev/h417-bench.ja.md） |
 | Ethernet | DHCP のある LAN、相手の PC | あり（V307・V407・H417 が LAN 上） |
 | PD | PD 電源（ソース）、PD シンク（コアのソースの相手）、電圧計 | **未確認** |
 | 電源の入り切り | 個別に電源を切れる USB ハブ（uhubctl） | 一部の DUT で使用中（power の試験） |

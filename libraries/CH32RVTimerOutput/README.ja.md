@@ -36,7 +36,7 @@ void loop() {
 ## 端子とタイマー
 
 - チップが持つどの経路でも、タイマーの端子を使えます。既定の端子、remap でタイマーが移る先の端子、V205・X305/X315・H41x では端子ごとの AF です（variant の `CH32RV_TIMER_PADS`、[CH32RVTimer.h](../../cores/arduino/CH32RVTimer.h) の `ch32rv_timer_pad_find()`）。いくつかのタイマーに届く端子は、空いている最初のタイマーを使います。AFIO の欄がタイマーごとに 1 つの系列では、別の経路の端子を使うと、そのタイマーの端子が全部移ります。
-- タイマーは丸ごと、ていねいに借ります（[Timer resource の契約](../../docs/timer-design.ja.md)）。`analogWrite()`・`tone()`・Servo・ほかのライブラリが使っていれば、`begin()` は false です。あとでタイマーを取られたオブジェクトは止まります（`isAttached()` が false）。`end()` は端子を普通の Low の出力にします。
+- タイマーは丸ごと、ていねいに借ります（[Timer resource の契約](../../docs/dev/timer-design.ja.md)）。`analogWrite()`・`tone()`・Servo・ほかのライブラリが使っていれば、`begin()` は false です。あとでタイマーを取られたオブジェクトは止まります（`isAttached()` が false）。`end()` は端子を普通の Low の出力にします。
 
 ## CH32RVComplementaryPwm
 

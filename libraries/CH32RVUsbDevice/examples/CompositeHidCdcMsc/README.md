@@ -36,6 +36,6 @@ Changing a disk from the sketch while the host has it mounted can conflict with 
 
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
-- [USB guide](../../../../docs/usb.md)
+- [USB guide](../../../../docs/guide/usb.md)
 
 [CompositeHidCdcMsc.ino](CompositeHidCdcMsc.ino)

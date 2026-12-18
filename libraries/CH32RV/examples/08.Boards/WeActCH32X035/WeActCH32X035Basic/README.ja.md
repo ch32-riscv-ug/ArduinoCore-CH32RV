@@ -21,7 +21,7 @@ CH32X035F8U6 を選びます。
 - **USB を動かさないスケッチを書いた後:** 次の書き込みは、また最初の手順（DOWNLOAD キー）になります。自動で書き続けるには、
   スケッチで `CH32RVUsbDevice` の USB（`SerialUSB.begin()` など）を動かしておきます。
 
-詳しくは [書き込み経路](../../../../../../docs/upload-routes.ja.md) を見てください。
+詳しくは [書き込み経路](../../../../../../docs/guide/upload-routes.ja.md) を見てください。
 
 ## 操作と期待する結果
 
@@ -49,4 +49,4 @@ I2C は、USB データの端子かデバッグの端子にしか出ていませ
 - [スケッチ](WeActCH32X035Basic.ino)
 - [基本サンプルの準備と一覧](../../../README.ja.md)
 - [USB シリアルの例（CH32RVUsbDevice）](../../../../../CH32RVUsbDevice/examples/README.ja.md)
-- [サンプルの案内](../../../../../../docs/examples.ja.md)
+- [サンプルの案内](../../../../../../docs/guide/examples.ja.md)

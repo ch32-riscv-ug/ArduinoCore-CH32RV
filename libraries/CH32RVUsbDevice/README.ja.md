@@ -7,9 +7,9 @@ CDC シリアル、HID（キーボード・マウス・ゲームパッド・メ�
 USB ネットワーク（CDC-NCM）、オーディオ（UAC1 / UAC2）、カメラ（UVC）、DFU ランタイム（書き込みの入口）を、宣言するだけで組み合わせられる USB デバイスのライブラリです。
 API は [EspUsbDevice](https://github.com/tanakamasayuki/EspUsbDevice) と名前・操作をそろえています。
 移植時には下記の API 差分と、CH32 の pin・RAM・endpoint・帯域の制約を確認します。
-v3（TinyUSB を使わない版）との合わせ方と、残した違いの理由は [EspUsbDevice v3 との API の合わせ方](../../docs/usb-espusbdevice-v3.ja.md) にあります。
+v3（TinyUSB を使わない版）との合わせ方と、残した違いの理由は [EspUsbDevice v3 との API の合わせ方](../../docs/dev/usb-espusbdevice-v3.ja.md) にあります。
 土台はこのライブラリ自身のデバイススタックで、TinyUSB は使いません（[ADR-0012](../../docs/adr/0012-usb-stack.ja.md)）。
-使い方の全体は [USB の使い方（デバイス・ホスト・PD）](../../docs/usb.ja.md) にあります。
+使い方の全体は [USB の使い方（デバイス・ホスト・PD）](../../docs/guide/usb.ja.md) にあります。
 
 ```cpp
 #include <CH32RVUsbDevice.h>
@@ -78,10 +78,10 @@ void loop() {
   `defaultRoute()`、`beginNetwork()`、`networkUp()`、`localIP()`）は、Network ライブラリが持っています。使うスケッチは
   `#include <Network.h>` も書きます。Network ライブラリは Ethernet の MAC を持つ系列（V208、V307 / V317、V407 / V467、
   H41x）向けで、X035 では使えません。`beginNetwork()` を呼ばなければ、生の Ethernet フレームを扱うだけです。
-  USB controller ごとの対応は [USB の対応表](../../docs/usb.ja.md#対応状況) にあります。
+  USB controller ごとの対応は [USB の対応表](../../docs/guide/usb.ja.md#対応状況) にあります。
 - **ファームウェア更新**: `CH32RVUsbDeviceDfu`（DFU のダウンロード）と `CH32RVUsbDeviceMscFirmwareDisk`（UF2 / `.bin` のドライブ）。
   イメージはスケッチの後ろの flash に置いて確かめ、再起動のときに先頭へコピーします（
-  [USB の使い方（デバイス・ホスト・PD）](../../docs/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ)）。
+  [USB の使い方（デバイス・ホスト・PD）](../../docs/guide/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ)）。
 - **CDC とベンダーの直接転送（`writeDirect()`。共通の土台 `CH32RVUsbDeviceBulkStream` のもの）は全系列で使えます。** 呼び出し側のバッファから、そのまま 1 回の転送で
   送ります（`onDirectTxComplete()` で返るまで、バッファは触らず残してください。送り終えても、リセットや `end()` で
   止まっても、必ず 1 回返ります）。ビルド時の設定は要らず、整列の決まりもありません（USBSS は 4 バイト境界なら DMA で
@@ -92,7 +92,7 @@ void loop() {
   のインターフェース名、MSC の `vendorID()` など、FAT の `format()` のボリュームラベル）。`build_opt.h` の define では変えません。
 - **DFU ランタイムが既定で付きます。** `config.dfuRuntime = false` で外せます。
   移行先と更新方式は系列に依存します。工場 ISP、自己書き換えによる DFU mode、通常 reset の違いは
-  [USB の書き込み手順](../../docs/usb.ja.md#書き込み) を参照してください。
+  [USB の書き込み手順](../../docs/guide/usb.ja.md#書き込み) を参照してください。
 - **記述子を取り出す API は同じ名前です**（`deviceDescriptor()`、`configurationDescriptor()`、`stringDescriptor()`、
   `bosDescriptor()`、`microsoftOs20Descriptor()`、`hidReportDescriptor()` など）。このライブラリは記述子を常駐させず、
   呼ばれたときに 1 つの共有のヒープのバッファへ組み立てます。configuration・BOS・MS OS 2.0・HID report 等のポインタは、別の種類も含め、次に記述子を組み立てる API を呼ぶまで有効です。文字列のポインタは次の
@@ -271,7 +271,7 @@ HID の複数機能は report ID で一つの interface を共有します（`en
 | Keyboard + CDC + MSC | 1 + 2 + 1の計4 |
 
 IN/OUT の endpoint 数、packet memory、ISO 能力は controller ごとに異なります。ESP32 の「IN endpoint が四つ」等の
-制約をそのまま使わず、[USB controller の対応表](../../docs/usb.ja.md#コントローラと速度)を確認します。
+制約をそのまま使わず、[USB controller の対応表](../../docs/guide/usb.ja.md#コントローラと速度)を確認します。
 `OutOfEndpoints` は割当て不足、`TooManyInstances` は class 個数不足で、対処する設定も異なります。
 
 `begin()` が true なのはスタックが始まったこと、`ready()` はホストが構成したこと、CDC の `connected()` は DTR が立っていることです。
@@ -306,10 +306,10 @@ callback の受信 buffer は後の処理まで所有し続けるものではあ
 ## 対応
 
 controller の実装・型番ごとの例外・端子・クロックは
-[USB の対応表](../../docs/usb.ja.md#対応状況) にあります。
+[USB の対応表](../../docs/guide/usb.ja.md#対応状況) にあります。
 
 ## 書き込み
 
 CDC の1200 bps touch、または DFU_DETACH を更新への入口に使います。
-移行先と書き込み方法は系列によって異なるため、[USB の書き込み手順](../../docs/usb.ja.md#書き込み) を確認してください。
+移行先と書き込み方法は系列によって異なるため、[USB の書き込み手順](../../docs/guide/usb.ja.md#書き込み) を確認してください。
 `onDetach()` は移行の可否をその場で返す処理で、通知用の `deliverEvents()` を待ちません。false を返すと DFU_DETACH を STALL で断り、ホストには失敗として見えます。受け付けたあとは、`end()`、バスのリセット、SET_CONFIGURATION 0 のどれが来ても取り消さずに移行します（`end()` はそのまま戻りません）。要求の wValue と記述子の wDetachTimeOut（1000 ms）は使わず、機器が自分でバスを離れます（WILL_DETACH）。EspUsbDevice v3 と同じ約束です。

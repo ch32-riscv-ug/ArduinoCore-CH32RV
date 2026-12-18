@@ -38,4 +38,4 @@ PWM 390625.0 Hz, duty 25.0 %, 512.00 samples a period (halves 12238, skipped 122
 - [スケッチ](LogicUhsif.ino)
 - [ライブラリの API](../../README.ja.md)
 - [CH32RVUhsif](../../../CH32RVUhsif/README.ja.md)
-- [サンプル案内](../../../../docs/examples.ja.md)
+- [サンプル案内](../../../../docs/guide/examples.ja.md)

@@ -291,11 +291,11 @@ def test_cores_hsem(dut, ready, record_property):
                 v3f_release=(j, 1), v5f_take_after=(i, 1))
     wrong = [f"{k} {v[0]}, want {v[1]}" for k, v in want.items() if v[0] != v[1]]
     # take(20 ms) must have waited its time: at least 20 ms (millis() granularity 1 ms), and not run on - 40 ms is
-    # twice the limit, far above the 70-280 ns a try costs (docs/h417-multicore.ja.md).
+    # twice the limit, far above the 70-280 ns a try costs (docs/dev/h417-multicore.ja.md).
     if not 20 <= waited <= 40:
         wrong.append(f"take(20 ms) of a held channel returned after {waited} ms")
     # Both cores add 1 to a plain shared word under one channel, 20000 times each: exclusion holds only if none is
-    # lost (without it 25 % were, docs/h417-multicore.ja.md).
+    # lost (without it 25 % were, docs/dev/h417-multicore.ja.md).
     if count != expected:
         wrong.append(f"the count under the semaphore is {count}, {expected} expected")
     assert not wrong, " | ".join(wrong)

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-ボタン、LED の点滅、UART のコマンドを 1 つのスケッチにまとめる例です。[スケッチの組み立て方](../../../../docs/sketch-guide.ja.md)
+ボタン、LED の点滅、UART のコマンドを 1 つのスケッチにまとめる例です。[スケッチの組み立て方](../../../../docs/guide/sketch-guide.ja.md)
 で順に見てきた書き方を、全部使います。仕事は 4 つで、それぞれ違う起動条件で動きます。
 
 | 仕事 | 起動条件 | すること |
@@ -52,7 +52,7 @@ ISR が書く 2 つの数を読む 1 か所だけです。
 
 ## 関連資料
 
-- [スケッチの組み立て方](../../../../docs/sketch-guide.ja.md)
+- [スケッチの組み立て方](../../../../docs/guide/sketch-guide.ja.md)
 - [サンプル共通の準備](../README.ja.md)
 - [CH32RVTaskKit の API](../../README.ja.md)
 - [CH32RVSyncKit の API](../../../CH32RVSyncKit/README.ja.md)

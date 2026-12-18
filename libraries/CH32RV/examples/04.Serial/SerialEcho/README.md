@@ -24,5 +24,5 @@ The first received byte does not establish a complete line. For responsive proce
 
 - [Sketch](SerialEcho.ino)
 - [Basic example setup and index](../../README.md)
-- [Example guide](../../../../../docs/examples.md)
-- [Sketch composition guide](../../../../../docs/sketch-guide.md)
+- [Example guide](../../../../../docs/guide/examples.md)
+- [Sketch composition guide](../../../../../docs/guide/sketch-guide.md)

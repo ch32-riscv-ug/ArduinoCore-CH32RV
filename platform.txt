@@ -228,7 +228,7 @@ recipe.size.regex.data=^(?:\.highcode|\.data|\.bss|\.image)\s+([0-9]+).*
 # {build.ch32rv_chip} is generated per menu entry from
 # tools/index/ch32rv_chips.csv: the exact part where ch32rv knows it, the
 # family name otherwise, and the series name for a series ch32rv has no name
-# for - such a board is listed like any other (docs/support-status.ja.md says
+# for - such a board is listed like any other (docs/reference/support-status.ja.md says
 # which series are flashable), and an upload attempted anyway stops with
 # ch32rv's `target-not-in-db` (exit 20) before writing. Never `auto` here: that
 # detects whatever is attached and writes to it. See ch32rv_chip() in
@@ -237,7 +237,7 @@ tools.ch32rv.path={runtime.tools.ch32rv.path}
 tools.ch32rv.cmd=ch32rv
 tools.ch32rv.cmd.windows=ch32rv.exe
 
-# Uploading with the IDE port alone (docs/oep-workflow.ja.md §3.2). Pick a port
+# Uploading with the IDE port alone (docs/dev/oep-workflow.ja.md §3.2). Pick a port
 # and press Upload: boards.txt gives every flashable board upload.protocol, so
 # no programmer is asked for, and the tool follows the port's protocol:
 #   serial   a probe's serial port - a WCH-Link's CDC, an OEP probe's USJ / CDC
@@ -308,7 +308,7 @@ tools.ch32rv.program.params.verbose=--verbose
 tools.ch32rv.program.params.quiet=
 tools.ch32rv.program.pattern="{path}/{cmd}" flash "{build.path}/{build.project_name}.elf" --format elf --chip {build.ch32rv_chip} --reset run --confirm-run --non-interactive --progress none {program.verbose} {upload.erase_args} {upload.unprotect_args} {upload.probe_args}
 
-# Over USB alone, through the factory USB ISP bootloader (docs/usb.ja.md). On a
+# Over USB alone, through the factory USB ISP bootloader (docs/guide/usb.ja.md). On a
 # ch32rv-app port, --entry auto sends DFU_DETACH (or the 1200 bps touch) to the
 # running sketch and waits for the bootloader; on a ch32rv-isp port the
 # bootloader is already there and is written directly. --chip makes the ISP
@@ -323,7 +323,7 @@ tools.ch32rv_isp.upload.pattern="{path}/{cmd}" --non-interactive --progress none
 # Over USB alone, on the parts whose sketch rewrites its own flash
 # (CH32H41x, CH32RV_FLASH_SELF_WRITE): the running sketch's DFU interface
 # takes DFU_DETACH, comes back in DFU mode and is written by DFU download from
-# flash offset 0 (docs/usb.ja.md). Their factory ISP is out of reach of
+# flash offset 0 (docs/guide/usb.ja.md). Their factory ISP is out of reach of
 # software, so boards.txt points their ch32rv-app ports here instead of at
 # ch32rv_isp. `boot dfu` is in ch32rv 0.22.0 and later.
 tools.ch32rv_dfu.path={runtime.tools.ch32rv.path}
@@ -368,7 +368,7 @@ pluggable_discovery.required.1=builtin:mdns-discovery
 pluggable_discovery.ch32rv.pattern="{runtime.tools.ch32rv.path}/ch32rv" arduino discovery
 
 # ---------------------------------------------------------------- monitor
-# Every monitor is ch32rv's (docs/oep-workflow.ja.md §6), for the IDE's serial
+# Every monitor is ch32rv's (docs/dev/oep-workflow.ja.md §6), for the IDE's serial
 # ports too: its `source` setting reads the target's UART (default, a plain
 # pass-through), SDI, DMDATA, DMSeq or an OEP probe's fixture UART. Its
 # `chip` setting is left to ch32rv (auto): the monitor reads the attached chip
@@ -408,7 +408,7 @@ pluggable_monitor.pattern.ch32rv-bootloader="{runtime.tools.ch32rv.path}/ch32rv"
 # `arduino-cli debug -p` names; IDE 2 passes none, so it stays "{debug.port}",
 # which ch32rv takes as unset: then the one WCH-Link or OEP probe attached is
 # used, and with two or more ch32rv lists them and exits 14.
-# docs/debugger.ja.md has the recipe.
+# docs/guide/debugger.ja.md has the recipe.
 debug.executable={build.path}/{build.project_name}.elf
 # GDB comes with the toolchain (ch32rv-toolchain's bin/riscv32-unknown-elf-gdb).
 # arduino-cli's "gcc" toolchain type is the one that drives a GDB.

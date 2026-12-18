@@ -40,6 +40,6 @@ USB-UART の先に接続する機器の電圧と通信条件も合わせます�
 
 - [サンプル共通の準備とトラブルシューティング](../README.ja.md)
 - [CH32RVUsbHost の API と対応範囲](../../README.ja.md)
-- [USB 全体のガイド](../../../../docs/usb.ja.md)
+- [USB 全体のガイド](../../../../docs/guide/usb.ja.md)
 
 [USBSerial.ino](USBSerial.ino)

@@ -44,7 +44,7 @@ Storage is finite. Slow reading fills buffers and can make the USB host wait. Ke
 
 ## Related documentation
 
-- [How a sketch is put together](../../../../docs/sketch-guide.md): interrupts, not waiting, callbacks
+- [How a sketch is put together](../../../../docs/guide/sketch-guide.md): interrupts, not waiting, callbacks
 - [Shared setup and troubleshooting](../README.md)
 - [CH32RVUsbDevice API and support](../../README.md)
 

@@ -53,4 +53,4 @@ in turn. `readBuffer()` returns a filled half. Bit n of a sample is DATAn.
 - [Sketch](LogicUhsif.ino)
 - [Library API](../../README.md)
 - [CH32RVUhsif](../../../CH32RVUhsif/README.md)
-- [Examples guide](../../../../docs/examples.md)
+- [Examples guide](../../../../docs/guide/examples.md)

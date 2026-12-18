@@ -46,4 +46,4 @@ If `begin: ...` or `setup: ...` is printed, the name is `lastErrorName()`'s
 
 - [Sketch](UhsifStates.ino)
 - [Library API](../../README.md)
-- [Examples guide](../../../../docs/examples.md)
+- [Examples guide](../../../../docs/guide/examples.md)

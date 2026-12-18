@@ -27,11 +27,11 @@ arduino-cli compile --fqbn ch32-riscv-ug:ch32rv:CH32X035:part=CH32X035C8T6 \
 3. DeviceInfo で VID/PID と interface を確認し、目的のクラス例へ進みます。
 4. サンプルと同じ機能がある機器で、送信・受信・切断・再接続を確認します。
 
-`sketch.yaml` はコンパイル条件の宣言です。Host の無い型番でも系列向け profile が生成される場合があり、ビルド成功と Host の実機対応は別です。生成物の扱いは[ビルド規則](../../../docs/examples-build-rules.ja.md)を参照してください。
+`sketch.yaml` はコンパイル条件の宣言です。Host の無い型番でも系列向け profile が生成される場合があり、ビルド成功と Host の実機対応は別です。生成物の扱いは[ビルド規則](../../../docs/dev/examples-build-rules.ja.md)を参照してください。
 
 ## task と機器の選択
 
-Host の処理は `loop()` の後と `delay()` 中に進みます。長い計算ループでは `usb.task()` を呼びます。callback は、各例が `loop()` の先頭で呼ぶ `deliverEvents()` の中でだけ動きます。待つ API も使えますが、callback を短くしてフラグを立て、`loop()` から open/転送する例もあります。考え方は [スケッチの組み立て方](../../../docs/sketch-guide.ja.md) にあります。
+Host の処理は `loop()` の後と `delay()` 中に進みます。長い計算ループでは `usb.task()` を呼びます。callback は、各例が `loop()` の先頭で呼ぶ `deliverEvents()` の中でだけ動きます。待つ API も使えますが、callback を短くしてフラグを立て、`loop()` から open/転送する例もあります。考え方は [スケッチの組み立て方](../../../docs/guide/sketch-guide.ja.md) にあります。
 
 | API・状態 | 確認すること |
 |---|---|

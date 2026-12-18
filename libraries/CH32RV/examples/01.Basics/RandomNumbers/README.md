@@ -24,5 +24,5 @@ Where there is no hardware generator, `ch32rv_random()` mixes the chip's unique 
 
 - [Sketch](RandomNumbers.ino)
 - [Basic example setup and index](../../README.md)
-- [Example guide](../../../../../docs/examples.md)
-- [Sketch composition guide](../../../../../docs/sketch-guide.md)
+- [Example guide](../../../../../docs/guide/examples.md)
+- [Sketch composition guide](../../../../../docs/guide/sketch-guide.md)

@@ -24,4 +24,4 @@ UART端末を開き、押す・押したままにする・離すを試します�
 
 ログはハードウェア`Serial`の115200 baud・8N1です。アダプタRX←ボードTX、アダプタTX→ボードRX、共通GNDで接続し、I/O電圧を合わせます。このUARTはUSB HIDとは別で、基板のUSB端子から自動的に見えるわけではありません。
 
-[ビルド規則](../../../../../docs/examples-build-rules.ja.md)・[書き込み経路](../../../../../docs/upload-routes.ja.md)・[サンプル一覧](../../../../../docs/examples.ja.md)も参照してください。
+[ビルド規則](../../../../../docs/dev/examples-build-rules.ja.md)・[書き込み経路](../../../../../docs/guide/upload-routes.ja.md)・[サンプル一覧](../../../../../docs/guide/examples.ja.md)も参照してください。

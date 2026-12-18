@@ -24,7 +24,7 @@
  *    MS/s; the ring's halves on either side of a bank boundary: none at up to
  *    11.1 MS/s). begin() clamps to F_CPU / 11 for now; where the buffer goes
  *    and a two-channel 20 MS/s mode are being worked out - measurements in
- *    docs/h417-capture.ja.md.
+ *    docs/dev/h417-capture.ja.md.
  *  - Burst (captureBurst()): the DMA copies the port back to back with no
  *    timer, 5 HCLK clocks a sample = 20 MS/s, for up to 65535 samples. The
  *    interval is the DMA's, not a timer's: when the CPU or another DMA uses

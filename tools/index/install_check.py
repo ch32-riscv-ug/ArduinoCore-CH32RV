@@ -60,7 +60,7 @@ FORBIDDEN = ("tests", "docs", "tools", "vendor", ".git", ".github")
 
 
 # PA1 rather than LED_BUILTIN: a Generic board is a silicon series, not a PCB,
-# so it defines no LED_BUILTIN (docs/board-layer-rules.ja.md). Naming a pad is
+# so it defines no LED_BUILTIN (docs/dev/board-layer-rules.ja.md). Naming a pad is
 # what a user does here, and it has to stay a pad rather than a build property
 # because the point of this check is that it compiles with NO overrides at all.
 # PA1 exists on every series; FQBN_BLINK is CH32V006.

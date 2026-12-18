@@ -165,8 +165,7 @@ CH32RV.getTimeDomain();                       // moves on whenever unmeasured ti
 - **`deepSleep()`** enters real standby (RAM lost, wakes through a reset) on the RTC families but H41x and X305/X315 (which have no standby) when only the timer or the alarm wakes it and the watchdog is off; `getWakeupCause()` then says `CH32RVWakeupCause::Alarm` when the alarm came first (the backup domain carries that), and the alarm's callback does not run (RAM was lost). Otherwise it sleeps like `lightSleep()` and then restarts. `getWakeupCause()` reads the cause across the restart.
 - **Size.** 0 B unless used. On V003, timer sleep adds about 1.4 KB, and pin wakeups about 0.65 KB more.
 
-The design and the measurements are in sections 4.3 and 5.1 of
-[the design of the A features](../../docs/peripheral-a-design.ja.md) (Japanese).
+The design is in [time, sleep and clocks](../../docs/dev/time-sleep-clock.ja.md) (Japanese).
 
 ### The CPU alone (`idle()`)
 
@@ -396,7 +395,7 @@ to any library, so their examples are here. Every one of them:
   provides (`A0`, `SDA`, `SCK`…), never as bare numbers. A pad an example
   picks is the example's own choice, meant to be changed - a Generic board is
   a silicon series, not a PCB, so it defines no `LED_BUILTIN` and the core
-  will not invent one (`docs/board-layer-rules.ja.md`);
+  will not invent one (`docs/dev/board-layer-rules.ja.md`);
 - says in its header comment what it shows and what wiring it needs;
 - is compiled in CI for the widest board and the narrowest one.
 
@@ -437,7 +436,7 @@ of guessing.
 One per product board: every peripheral the board brings out, set up with all
 its pins named, to start from and cut down. What cannot run together with the
 rest is commented out, saying what it would cost. Each is built for its own
-board (fqbn) only (`board:`, `docs/examples-build-rules.ja.md`).
+board (fqbn) only (`board:`, `docs/dev/examples-build-rules.ja.md`).
 
 | Example | Board | Sets up |
 |---|---|---|
@@ -465,7 +464,7 @@ warnings belong on the tin:
 
 1. **This layer is not kept from release to release.** The names are this core's own,
    not a vendor SDK's, and they can change between releases. What a release keeps is in
-   [the public API](../../docs/public-api.md).
+   [the public API](../../docs/reference/public-api.md).
 2. **The core is using these registers too.** Writing `AFIO_PCFR1` by hand
    while `Serial` or `Wire` is open fights `begin()` and `setRoute()`, and the
    symptom is a peripheral that moves pins the next time it is opened.
