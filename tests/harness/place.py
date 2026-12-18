@@ -83,6 +83,10 @@ ESP_HOST_LACKS = {"usb-peer-power": "skip: EspUsbHost has no suspend (only a CH3
 # (CH32RVUsbDevice).
 CH32RV_PEER_LACKS = {
 }
+# Device cases a CH32RV peer cannot be the host for on its SuperSpeed port: the link never enters U3 there
+# (CH32RVUsbHcdUsbss.cpp), so suspend() fails.
+CH32RV_SS_HOST_LACKS = {"usb-peer-power": "skip: a CH32RV peer's SuperSpeed host has no suspend (the H417's link never "
+                                          "enters U3)"}
 # The speed a controller of the record's usb runs at (USB 2.0: 1 full, 2 high; 3 SuperSpeed), as CH32RVUsbHost numbers it.
 USB_PORT_SPEEDS = {"full_speed": 1, "usbd": 1, "high_speed": 2, "high_speed_2": 2, "super_speed": 3}
 # The record's usb ports a CH32RV peer can be the host on (CH32RVUsbHost's CH32RV_USB_HOST_PORT_*).
@@ -450,7 +454,9 @@ def choose_cases(place, items=None, caps=None):
     for case in PEER_DEVICE_CASES:
         lacks = (PICO_HOST_LACKS.get(case) if peer_usb.get("to") == "rp2040" else
                  ESP_HOST_LACKS.get(case) if peer_usb.get("to") in ESP_PEERS else
-                 peer_host or CH32RV_PEER_LACKS.get(case) if ch32rv else None)
+                 peer_host or CH32RV_PEER_LACKS.get(case) or
+                 (CH32RV_SS_HOST_LACKS.get(case) if peer_usb.get("controller") == "super_speed" else None)
+                 if ch32rv else None)
         out[case] = ("run" if peer and device and not lacks else
                      f"skip: {part} has no USB controller" if not device else
                      lacks if peer else not_peer)

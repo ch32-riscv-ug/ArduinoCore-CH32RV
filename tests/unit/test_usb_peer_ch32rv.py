@@ -50,12 +50,15 @@ def test_the_cases_with_a_ch32rv_peer():
                 usb_peer_chip="CH32H417QEU6")
     cases = place.choose_cases(h417, items, caps)
     for case in ("usb-peer", "usb-peer-classes", "usb-peer-fs", "usb-peer-input", "usb-peer-net", "usb-peer-media",
-                 "usb-peer-power",
                  "usb-peer-host",
                  "usb-peer-host-classes", "usb-peer-host-input", "usb-peer-host-storage"):
         assert cases[case] == "run", case
     # Every case has a CH32RV peer sketch now (2026-11-23): nothing left to say it lacks.
     assert not place.CH32RV_PEER_LACKS
+    # Its SuperSpeed host does not suspend; its USB 2.0 hosts do.
+    assert cases["usb-peer-power"] == place.CH32RV_SS_HOST_LACKS["usb-peer-power"]
+    cases = place.choose_cases(dict(h417, record={"usb": {"high_speed": ch32rv("high_speed")}}), items, caps)
+    assert cases["usb-peer-power"] == "run"
     # The peer must be a host for the device cases: not on its USBD, not on a part without one.
     cases = place.choose_cases(dict(h417, record={"usb": {"full_speed": ch32rv("usbd")}}), items, caps)
     assert cases["usb-peer"] == "skip: the CH32RV peer's usbd is no USB host" and cases["usb-peer-host"] == "run"

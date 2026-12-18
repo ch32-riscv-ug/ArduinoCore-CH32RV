@@ -18,8 +18,12 @@
   CH32RV どうしの対向。usb-peer-power の case を作る）
   12-18: case usb-peer-power を入れた（DUT は usb_contracts に power / wake、相手は device/peer_ch32rv に suspend / resume /
   power と onRemoteWakeup。Pico・S3・P4 の相手は suspend が無いので飛ばす）。ビルド（X035・H417、警告なし）と単体試験は通る。
-  CH32RV どうしの USB の線は台帳で 6-1 の nano と 6-3 の先の h417qeu6-h417 の SS の直結だけで、そこでは既存の usb-peer も
-  「相手が列挙しない」で落ちる（下の USBSS のホストの節の、H417 同士の SS のリンクが保てない件）。そのリンクを直してから流す。
+  12-19: H417 同士の SS を直した（ITP を等時のときだけ、Recovery の嵐でスクランブルと de-emphasis を止めて再学習、Inactive で
+  de-emphasis を切り替え、ホストのスタックの切断まわりの不具合 4 つ）。usb-peer は 6-3 を DUT にすると 4 回中 1 回、nano を DUT
+  （6-3 がホスト）にすると 4 回中 4 回 PASS。nano がホストの向きは最良の設定でも転送 1 回に Recovery 約 1 回で、数秒ごとに
+  Inactive に落ちる（この組のこの向きの特性。LinkE・TOUT_MODE・ホストの de-emphasis は無関係）。H417 のホストは LGO_U1/U2/U3 が
+  効かず U3 に入れない → usb-peer-power は CH32RV の SuperSpeed の相手では飛ばす（place.py）。デバイス側の suspend の試験は
+  USB 2.0 の口どうしの CH32RV の対向が要る（配線待ち）。ベンチの usb の記録を nano を DUT にする向きへ変えるかはユーザー判断。
 - [ ] 2. rp2040:rp2040 6.5.0（Pico のピアの 5 つ。TinyUSB へのパッチ 2〜4 の当て直しと実機。下の「品質の確認」の依存の版の項）と、
   依存の版の確認の残り
 - [ ] 3. 公開 API の一覧の残り: 公開と決めたのに README に名前の無い 76（`python3 tools/docs/api_inventory.py`。下の 1. の項）
@@ -1104,8 +1108,8 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   配置）・USBHS2・USBHS1 に足した。USBFS の resume の K は BASE_CTRL の SYS_CTRL 11（ホストモードで K を出す。01 は SE0）。
   SOF の再開だけ・低速の bit・GPIO では RP2040 が起きなかった（V205 で測った）。usb-peer-host-power が V205（USBFS と
   Pico）・V407（USBHS2 と P4）で通る。USBHS1（V30x）は RM の TX_BUS_SUSPEND / TX_BUS_RESUME の読みでビルドだけ
-  （「software で 10 ms 上げる」の読みが推定）。残り: デバイスの側（DUT の CH32RVUsbDevice が眠らされる。DUT 側は
-  tests/sketch_support/usb_power）を usb-peer-power の case にする。眠らせるピアは CH32RV（CH32RVUsbHost）しかない
+  （「software で 10 ms 上げる」の読みが推定）。残り: デバイスの側（DUT の CH32RVUsbDevice が眠らされる）は
+  usb-peer-power の case にした（上の「進める順番」の 1。DUT は usb_contracts）。眠らせるピアは CH32RV（CH32RVUsbHost）しかない
   （Pico の TinyUSB と EspUsbHost にはホストの suspend が無い）ので、CH32RV どうしの対向の配線（TEST_PLAN「USB の網羅の軸」）を待つ。
   2026-11-18 に [EspUsbHost] / [EspUsbDevice] に確かめた: EspUsbHost は arduino-esp32 3.3.x（ESP-IDF 5.5.5）の公開 API に root port の
   suspend が無く、esp-usb 1.1 / 1.2（IDF 6 系、arduino-cli では差し替えられない）で可能になる。ユーザー: いまのところ EspUsb 側では
