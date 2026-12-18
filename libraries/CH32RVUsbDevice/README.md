@@ -161,7 +161,7 @@ All HID classes of a device share one HID interface, as in EspUsbDevice: one
 class alone stays as it is (a keyboard or mouse alone is a boot device), two or
 more are told apart by report ID. A `CH32RVUsbDeviceHidCustom` there keeps the
 report IDs its descriptor declares (the same ID as another class's makes
-`begin()` fail), and one without IDs is given an unused one, which
+`begin()` fail with `ReportIdConflict`), and one without IDs is given an unused one, which
 `sendReport()` uses when its `reportId` is 0. A class given `enableOwnInterface()` before
 `begin()` (EspUsbDevice's name) has a HID interface of its own instead: its own
 report descriptor without a report ID and its own endpoints (a keyboard or

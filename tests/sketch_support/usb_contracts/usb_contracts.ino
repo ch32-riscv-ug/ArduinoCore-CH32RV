@@ -8,6 +8,10 @@
  *   keys            the keyboard types "ab"   -> KEYS 1 / KEYS 0
  *   leds            LEDS <keyboard output reports by onOutputReport()> <by its listener> <the last LEDs>
  *                   <vendor output reports by the vendor's listener>
+ *   midilisten      MIDILISTEN <packets by onPacket()> <by its listener>
+ *   clash           end(), then a custom HID whose descriptor declares report ID 1 (the keyboard's) joins the
+ *                   shared interface: CLASH <begin() 0/1> <its error> <begin() 0/1 with that class on an
+ *                   interface of its own>   (the device stays so)
  *   replug          end() then begin(): the host sees an unplug and a plug
  *   mounts          MOUNTS <times the host configured the device>
  *   net             NET <frames received> <MAC as 12 hex digits>
@@ -19,8 +23,9 @@
  *
  * Over USB, without a command: CDC echoes every byte, a vendor output report
  * comes back as an input report with its first byte incremented, and a MIDI
- * packet comes back with its note raised by 12 (the MIDI receive queue is
- * one event: the rest of a USB packet waits in the endpoint's buffer). */
+ * packet comes back with its note raised by 12, from onPacket() (rxMode
+ * Callback; the MIDI receive queue is one event: the rest of a USB packet
+ * waits in the endpoint's buffer). */
 #include <Arduino.h>
 #include <CH32RV.h>
 #include "bench_console.h"
@@ -63,7 +68,7 @@ static void cdc_rx(const uint8_t *data, size_t length)
 
 /* The keyboard's onOutputReport() is set after its listener (on*() then replaces only its own); the vendor's
  * listener sits beside its onOutputReport(). */
-static uint32_t keyboardOutputs[2], vendorListened;
+static uint32_t keyboardOutputs[2], vendorListened, midiPackets[2];
 static uint8_t lastLeds;
 
 static void reply(const char *command)
@@ -83,6 +88,24 @@ static void reply(const char *command)
     } else if (strcmp(command, "leds") == 0) {
         CONSOLE.printf("LEDS %lu %lu %u %lu\r\n", (unsigned long)keyboardOutputs[0], (unsigned long)keyboardOutputs[1],
                        lastLeds, (unsigned long)vendorListened);
+    } else if (strcmp(command, "midilisten") == 0) {
+        CONSOLE.printf("MIDILISTEN %lu %lu\r\n", (unsigned long)midiPackets[0], (unsigned long)midiPackets[1]);
+    } else if (strcmp(command, "clash") == 0) {
+        static const uint8_t declaresOne[] = {
+            0x06, 0x12, 0xFF, 0x09, 0x01, 0xA1, 0x01, 0x85, 0x01, 0x09, 0x02, 0x15, 0x00, 0x26, 0xFF, 0x00,
+            0x75, 0x08, 0x95, 0x02, 0x81, 0x02, 0xC0,
+        };
+        USBDevice.end();
+        delay(1000);                 /* longer than a hub's status poll */
+        static CH32RVUsbDeviceHidCustom clash(USBDevice, declaresOne, sizeof declaresOne, 8);
+        const bool merged = USBDevice.begin(config);
+        const char *error = USBDevice.lastErrorName();
+        if (USBDevice.started()) {
+            USBDevice.end();
+        }
+        clash.enableOwnInterface(true);
+        const bool own = USBDevice.begin(config);
+        CONSOLE.printf("CLASH %d %s %d\r\n", merged ? 1 : 0, error, own ? 1 : 0);
     } else if (strcmp(command, "replug") == 0) {
         USBDevice.end();
         delay(1000);                 /* longer than a hub's status poll */
@@ -140,7 +163,15 @@ void setup()
     CONSOLE.println(CH32RV.getResetReasonName());
     CH32RVUsbMidiConfig midiConfig = midi.configuration();
     midiConfig.rxPackets = 1;
+    midiConfig.rxMode = CH32RVUsbMidiRxMode::Callback;   /* onPacket() echoes; its listener counts beside it */
     midi.configure(midiConfig);
+    midi.onPacket([](const CH32RVUsbDeviceMidiPacket &p) {
+        CH32RVUsbDeviceMidiPacket echo = p;
+        echo.byte2 = (uint8_t)(echo.byte2 + 12);
+        midi.writePacket(echo);
+        midiPackets[0]++;
+    });
+    midi.addPacketListener([](const CH32RVUsbDeviceMidiPacket &) { midiPackets[1]++; });
     vendor.onOutputReport([](const CH32RVUsbDeviceHidReport &report) {
         vendorLength = report.length > sizeof vendorData ? sizeof vendorData : report.length;
         memcpy(vendorData, report.data, vendorLength);
@@ -176,11 +207,6 @@ void loop()
     if (vendorPending) {
         vendorPending = false;
         vendor.sendInput(vendorData, vendorLength);
-    }
-    CH32RVUsbDeviceMidiPacket packet;
-    while (midi.readPacket(packet)) {
-        packet.byte2 = (uint8_t)(packet.byte2 + 12);
-        midi.writePacket(packet);
     }
     while (CONSOLE.available()) {
         const int c = CONSOLE.read();

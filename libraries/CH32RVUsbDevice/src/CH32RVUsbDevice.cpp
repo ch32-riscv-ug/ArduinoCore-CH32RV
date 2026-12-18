@@ -125,6 +125,7 @@ const char *CH32RVUsbDevice::lastErrorName() const
     case CH32RVUsbDeviceError::DescriptorTooLarge: return "DescriptorTooLarge";
     case CH32RVUsbDeviceError::InvalidArgument: return "InvalidArgument";
     case CH32RVUsbDeviceError::Busy: return "Busy";
+    case CH32RVUsbDeviceError::ReportIdConflict: return "ReportIdConflict";
     }
     return "?";
 }

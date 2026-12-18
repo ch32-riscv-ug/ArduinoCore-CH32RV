@@ -132,7 +132,7 @@ void loop() {
 HID のクラスは、いくつ宣言しても1つの HID インターフェースにまとまります（EspUsbDevice と同じ）。1つだけなら
 そのまま（キーボードとマウスは BIOS でも使えるブートデバイス）、2つ以上ならレポート ID で区別します。
 そこでの `CH32RVUsbDeviceHidCustom` は、記述子が宣言するレポート ID をそのまま使います（ほかのクラスと同じ ID なら
-`begin()` が失敗）。ID の無い記述子には空いている ID が付き、`sendReport()` は `reportId` が 0 のときその ID で送ります。
+`begin()` が `ReportIdConflict` で失敗）。ID の無い記述子には空いている ID が付き、`sendReport()` は `reportId` が 0 のときその ID で送ります。
 `begin()` の前に `enableOwnInterface()`（EspUsbDevice と同じ名前）を呼んだクラスは、自分だけの HID インターフェースに
 なります。レポート記述子はそのまま（レポート ID なし）で、エンドポイントも別です（キーボードやマウスなら、まとめた
 インターフェースの横のブートデバイス）。HID のインターフェースは 4 つまでです。自分のインターフェースは、それより前に

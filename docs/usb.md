@@ -146,6 +146,7 @@ Why `begin()` fails (`lastError()`):
 | `OutOfEndpoints` | Not enough endpoints (7 on X035) |
 | `DescriptorTooLarge` | A class's descriptor cannot be built (for example, an HID report descriptor cannot be parsed) |
 | `InvalidArgument` | A setting has an invalid value (the format of `deviceInterfaceGuid`) |
+| `ReportIdConflict` | Two HID classes on one interface under the same report ID (a `CH32RVUsbDeviceHidCustom` descriptor declaring another class's ID) |
 
 ### 4. Two or more of the same class
 

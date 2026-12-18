@@ -142,6 +142,7 @@ H417 / H416 は USBSS（`CH32RVUsbDcdUsbss.cpp`）で、SuperSpeed のホスト�
 | `OutOfEndpoints` | エンドポイントが足りない（X035 は 7 本） |
 | `DescriptorTooLarge` | クラスの記述子が組めない（HID のレポート記述子が解析できない、など） |
 | `InvalidArgument` | 設定の値が正しくない（`deviceInterfaceGuid` の形） |
+| `ReportIdConflict` | 1 つの HID インターフェースに同じレポート ID のクラスが 2 つある（`CH32RVUsbDeviceHidCustom` の記述子がほかのクラスの ID を宣言した） |
 
 ### 4. 同じクラスを2つ以上
 

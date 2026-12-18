@@ -191,6 +191,7 @@ enum class CH32RVUsbDeviceError : uint8_t {
     DescriptorTooLarge,   /* over CH32RV_USB_CONFIG_MAX (512) bytes */
     InvalidArgument,      /* a config field is malformed (deviceInterfaceGuid) */
     Busy,                 /* the controller is a USB host right now (CH32RVUsbHost) */
+    ReportIdConflict,     /* two HID classes on one interface under the same report ID */
 };
 
 /* Where descriptors go. Nothing is laid out in RAM: a descriptor set is
@@ -531,6 +532,7 @@ public:
 private:
     friend struct CH32RVUsbDeviceListeners;
     friend class CH32RVUsbDeviceDfuRuntime;   /* restartWithOnly() */
+    friend struct CH32RVUsbDeviceHidDescriptor;   /* ReportIdConflict */
     /* Leave the bus and come back with `only` as the device's one function -
      * the DFU mode of CH32RVUsbDeviceDfuRuntime, which ends in a reset. The
      * other functions are dropped for good. False if the device cannot begin

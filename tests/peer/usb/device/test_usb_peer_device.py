@@ -79,6 +79,10 @@ def test_usb_peer_device(dut, peers, record_property):
 
     # MIDI: note 64 comes back as note 76.
     command_both(peer, "midi 0 64 127", rb"MIDI_SENT 1", rb"MIDI 9 90 76 127")
+    # The echo is onPacket()'s (rxMode Callback); its listener got the same packets.
+    dut.write("midilisten")
+    m = dut.expect(rb"MIDILISTEN (\d+) (\d+)\r?\n", timeout=5)
+    assert int(m.group(1)) >= 1 and m.group(1) == m.group(2), m.group(0)
 
     # Reconnect: end() + begin() is an unplug and a plug to the S3.
     dut.write("mounts")
@@ -89,6 +93,13 @@ def test_usb_peer_device(dut, peers, record_property):
     peer.expect(rb"CONNECTED \d+ 1209 0001", timeout=15)
     dut.write("mounts")
     assert int(dut.expect(rb"MOUNTS (\d+)\r?\n", timeout=5).group(1)) > mounts
+
+    # Two HID classes under one report ID cannot be told apart: a custom descriptor declaring the keyboard's ID 1
+    # fails begin() on the shared interface, and on an interface of its own the device comes up again.
+    dut.write("clash")
+    m = dut.expect(rb"CLASH (\d) (\w+) (\d)\r?\n", timeout=15)
+    assert (m.group(1), m.group(2), m.group(3)) == (b"0", b"ReportIdConflict", b"1"), m.group(0)
+    wait_enumerated(peer, build_id)
 
     # DFU_DETACH from the peer: on the X035 the factory bootloader appears on the same port, and without an
     # upload it hands back to this build; elsewhere enterBootloader() is a plain reset (CH32RVUsbDevicePort.h:

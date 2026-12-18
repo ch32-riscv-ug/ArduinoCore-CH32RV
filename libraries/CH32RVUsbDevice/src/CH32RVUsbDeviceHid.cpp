@@ -250,10 +250,8 @@ public:
      * physical ranges) do not carry over into the next. */
     bool merge(CH32RVUsbDescriptorWriter &w)
     {
-        for (uint8_t i = 0; i < count; i++) {
-            if (at(i)->hidIdsClash()) {
-                return false;                       /* two classes under one ID cannot be told apart */
-            }
+        if (clashes()) {
+            return false;
         }
         for (uint8_t i = 0; i < count; i++) {
             w.u8(0xa4);                             /* Push */
@@ -297,6 +295,17 @@ public:
 
     /* The report ID is this class's: its one ID, or any its descriptor declares (CH32RVUsbDeviceHidCustom). */
     bool owns(uint8_t i, uint8_t id) const { return id && (idOf(i) == id || at(i)->hidDeclaresReportId(id)); }
+
+    /* Two classes under one ID cannot be told apart (only a custom descriptor's own IDs can meet another's). */
+    bool clashes() const
+    {
+        for (uint8_t i = 0; i < count; i++) {
+            if (at(i)->hidIdsClash()) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /* An ID for a CH32RVUsbDeviceHidCustom whose descriptor declares none: the n-th that no class declares,
      * n counting such customs ahead of it. */
@@ -719,7 +728,10 @@ bool CH32RVUsbDeviceHidDescriptor::write(const CH32RVUsbDeviceFunction &self, CH
     const uint8_t n = (*ep)++;
     const uint16_t rl = h.reportLength();
     if (!rl) {
-        return false;                            /* a report descriptor that does not parse */
+        if (h.clashes()) {
+            self.device()._error = CH32RVUsbDeviceError::ReportIdConflict;
+        }
+        return false;                            /* a report descriptor that does not parse, or IDs that clash */
     }
     /* 1 ms at every speed (bInterval 1 at full speed, 4 at high speed and
      * SuperSpeed), EspUsbDevice's default (the user, 2026-11-17). */
