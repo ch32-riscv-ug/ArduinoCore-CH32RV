@@ -132,8 +132,8 @@ static void ledShow(uint8_t r, uint8_t g, uint8_t b)
     rgbLedWrite(PIN_RGB_LED, r, g, b);
 }
 
-// en: Breathing between 4 % and 20 % of the colour, once every 2 s; white while KEY is held long enough.
-// ja: 色の4 %から20 %の間を2秒ごとに明滅。KEYを十分長く押しているあいだは白。
+// en: Breathing between off and 20 % of the colour, once every 2 s; white while KEY is held long enough.
+// ja: 消灯から色の20 %の間を2秒ごとに明滅。KEYを十分長く押しているあいだは白。
 static void ledProcess(bool keyLong)
 {
     static uint32_t last;
@@ -146,7 +146,7 @@ static void ledProcess(bool keyLong)
         return;
     }
     const uint32_t t = millis() % 2000;
-    const uint32_t pct = 4 + 16 * (t < 1000 ? t : 2000 - t) / 1000;
+    const uint32_t pct = 20 * (t < 1000 ? t : 2000 - t) / 1000;
     const Level &l = kLevels[level];
     ledShow(l.r * pct / 100, l.g * pct / 100, l.b * pct / 100);
 }
