@@ -75,6 +75,8 @@ usb.begin(config);                               // 無いポートは Unsupport
   （SPLIT のトークンはコントローラーが出し、開始と完了の split はドライバが組みます）。シングル TT・マルチ TT の
   どちらのハブでも同じ形です。ハブの中で打ち切った転送の後の CLEAR_TT_BUFFER と、188 バイトを超える等時の OUT は
   ありません。
+- SuperSpeed の H417 同士（片方がホスト、片方がデバイス）では等時転送が動きません。H417 のデバイスが、等時に要る ITP に
+  応答しないためです。ホストは等時のエンドポイントがあるときだけ ITP を送ります。
 - H41x の USBHS は PB8 / PB9 で、SWD と同じ端子です。`begin()` の後はデバッガがつながりません（リセットまで）。
 - X305 / X315 は、HSE が無いと HSI をホストの SOF で合わせる仕組みしか無いので、ホストには HSE が要ります。
 - OUT の後の NYET は受け付けとして扱い、PING は送りません（機器は空くまで NAK します）。
@@ -194,7 +196,8 @@ usb.removeListener(id);
 | `onRemoteWakeup()` | 機器がバスを起こした。ポートはもう戻っている |
 
 止めている間に頼んだ転送は、ポートが戻るまで待ちます（制御転送はタイムアウトになります）。機器がないと `suspend()` は
-`NotConnected`、controller のドライバが止められないと `Unsupported` で失敗します。
+`NotConnected`、controller のドライバが止められないと `Unsupported`、リンクが眠らないと `Timeout` で失敗します。H416 / H417 の
+SuperSpeed の口はリンクが U3 に入らないので、そこの機器は止められません。
 
 ## ディスクリプタと制御転送
 

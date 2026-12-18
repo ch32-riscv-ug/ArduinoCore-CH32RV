@@ -35,10 +35,15 @@
  *     number and direction is tried again - the wrong device answers NRDY
  *     again, which costs one transaction. A missed ERDY is covered by trying
  *     again after ERDY_RETRY_MS;
- *   - the clock is the ITP interrupt (125 us, the host's isochronous
- *     timestamp): interrupt and isochronous endpoints are served every
- *     2^(bInterval-1) of them. Timeouts use millis(), since no ITP goes out
- *     while the link is in U1 / U2 / U3;
+ *   - the clock is the 125 us bus interval: the ITP interrupt while an
+ *     isochronous endpoint is open (ITPs are sent only then, itp_update()),
+ *     else micros() from schedule(), which poll() runs - the stack calls it
+ *     from its waits. Interrupt and isochronous endpoints are served every
+ *     2^(bInterval-1) intervals. Timeouts use millis(), since no ITP goes
+ *     out while the link is in U1 / U2 / U3;
+ *   - against another H417 the link trains again without scrambling and
+ *     de-emphasis after a Recovery storm (ts_cfg), and trainings that end in
+ *     SS.Inactive alternate the de-emphasis (deemph_fail());
  *   - packets go to and from the caller's buffer directly when it is 4-byte
  *     aligned and has room for whole packets, else through one bounce buffer
  *     each way (the device role found that a receive writes a whole maximum
@@ -70,7 +75,8 @@
  * register 0x12 is changed on entry and put back through Recovery, as the
  * device role must (CH32RVUsbDcdUsbss.cpp, TinyUSB PR #3779). A transfer due
  * while the link sleeps asks it back to U0 (LINK_TX_UX_EXIT). portSuspend()
- * sends LGO_U3 / wakes it.
+ * sends LGO_U3 and fails when the link does not enter U3 (an H417 host never
+ * gets there) / wakes it.
  *
  * The block is shared with the device role: open() refuses it while
  * CH32RVUsbDevice holds the core's interrupt hooks (internal/ch32rv_usbss.h). */
@@ -125,12 +131,15 @@
 #define LINK_U1_ALLOW       0x00010000u
 #define LINK_LTSSM_MODE     0x00008000u
 #define LINK_U2_RXDET       0x00001000u
+#define LINK_DEEMPH_MASK    0x00000300u
+#define LINK_DEEMPH_NONE    0x00000200u
 #define LINK_RX_EQ_EN       0x00000040u
 #define LINK_PHY_RESET      0x00000008u
 #define LINK_RX_TERM_EN     0x00000002u
 #define LINK_DOWN_MODE      0x00000001u
 
 #define LINK_HOT_RESET      0x00010000u            /* TX_TS_CFG bit 0 */
+#define LINK_NO_SCRAMBLE    0x00080000u            /* TX_TS_CFG bit 3: Disable Scrambling in the TS2s */
 #define LINK_TX_LGO_U3      0x00008000u
 #define LINK_TX_UX_EXIT     0x00000200u
 #define LINK_TX_WARM_RST    0x00000100u
@@ -156,6 +165,7 @@
 #define LINK_STATE_DISABLE  0x00000400u
 #define LINK_STATE_RXDET    0x00000500u
 #define LINK_STATE_INACTIVE 0x00000600u
+#define LINK_STATE_POLLING  0x00000700u
 #define LINK_STATE_RECOVERY 0x00000800u
 #define LINK_STATE_HOTRST   0x00000900u
 #define LINK_BUSY           0x00000004u
@@ -244,6 +254,12 @@ constexpr uint32_t RETRAIN_MS = 500;               /* after it, for PORT_CFG_RES
  * SETUP's ACK-TP with NumP 0 (flow control) not waited for; this driver does
  * wait for the ERDY, so measure whether the delay can go. */
 constexpr uint32_t STATUS_DELAY_TICKS = 8;
+/* Scrambling off (ts_cfg) after RECOVERY_LIMIT Recoveries within RECOVERY_MS. */
+constexpr uint8_t RECOVERY_LIMIT = 8;
+constexpr uint32_t RECOVERY_MS = 100;
+/* Scrambling back on after the link was down this long (another device). */
+constexpr uint32_t SCRAMBLE_RESET_MS = 1000;
+constexpr uint32_t U3_ENTRY_US = 3000;             /* LGO_U3 to U3, at most */
 
 enum : uint8_t { EP_FREE = 0, EP_IDLE, EP_PENDING, EP_WAIT_ERDY };
 
@@ -283,7 +299,9 @@ volatile int16_t active = -1;
 volatile bool active_tx;
 volatile uint32_t active_ms;
 uint8_t next_rr;
-volatile uint32_t ticks;                           /* ITPs */
+volatile uint32_t ticks;                           /* bus intervals: ITPs, or micros() while none are sent */
+volatile bool itp_on;                              /* ITP_EN: an isochronous endpoint is open */
+volatile uint32_t tick_us;                         /* micros() of the last counted interval, ITPs off */
 volatile bool irq_on;
 
 /* The link */
@@ -298,6 +316,20 @@ volatile uint8_t warm_phase;                       /* 0 none, 1 warm reset on, 2
 volatile uint32_t warm_at;
 volatile uint8_t retrain_fail;
 volatile uint32_t release_at;                      /* millis() to let a held link retrain; 0 none */
+/* Scrambling off for this link (TS2 Disable Scrambling): against another
+ * H417 the scrambled link loses nearly every packet. */
+volatile uint32_t ts_cfg;
+/* The de-emphasis of the next training: the series' until trainings fail
+ * (SS.Inactive before Port Configuration), then it and none in turn, every
+ * second failure - a CH32RV device turns at every one, so four failures try
+ * all four pairs. An H417 at the far end of a short cable takes none only
+ * (bench: 6 dB from either role never reaches Port Configuration). Back to
+ * the series' with the scrambling (SCRAMBLE_RESET_MS). */
+volatile uint32_t deemph = CH32RV_USBSS_LINK_DEEMPH;
+volatile uint8_t train_fails;
+volatile uint8_t recoveries;                       /* since recoveries_ms */
+volatile uint32_t recoveries_ms;
+volatile uint32_t rxdet_ms;                        /* millis() the link entered RxDetect */
 uint32_t opened_ms;
 
 void usb_isr(void);
@@ -339,6 +371,48 @@ uint32_t route_of(uint8_t daddr)
         }
     }
     return 0;
+}
+
+/* ITPs only while an isochronous endpoint is open. The H417's device role
+ * never acknowledges an ITP (no LGOOD_n, bench: an H417 host against an H417
+ * device, the host's PENDING_HP_TIMER expiring 3 us after every ITP - 10 us
+ * with LINK_TOUT_MODE - and the resent ITP failing again until SS.Inactive;
+ * without ITPs the link held U0 for seconds). USB 3.2 7.2.4.1 retries ITPs
+ * like any header packet, so the far end is at fault, but only isochronous
+ * endpoints use the timestamps (8.12.5: other devices may discard them).
+ * Without ITPs the bus interval is counted from micros(). */
+void itp_update()
+{
+    bool want = false;
+    for (const Ep &e : eps) {
+        if (e.state != EP_FREE && e.type == CH32RV_USBH_ISOCHRONOUS) {
+            want = true;
+            break;
+        }
+    }
+    want = want && link_up;
+    if (want == itp_on) {
+        return;
+    }
+    itp_on = want;
+    if (want) {
+        USB_CONTROL |= USBSS_ITP_EN;
+    } else {
+        USB_CONTROL &= ~USBSS_ITP_EN;
+        tick_us = micros();
+    }
+}
+
+void soft_ticks()
+{
+    if (itp_on) {
+        return;
+    }
+    const uint32_t n = (uint32_t)(micros() - tick_us) / 125u;
+    if (n) {
+        tick_us += n * 125u;
+        ticks += n;
+    }
 }
 
 /* Take the transaction off the engine. Guess: writing 0 to the control
@@ -513,6 +587,7 @@ void start(int16_t index)
 
 void schedule()
 {
+    soft_ticks();
     if (active >= 0 || !port_up) {
         return;
     }
@@ -714,7 +789,7 @@ void erdy(uint32_t hst)
     }
 }
 
-/* From the ITP and from poll(): transactions that never ended, ERDYs that
+/* From the ITP / schedule() and from poll(): transactions that never ended, ERDYs that
  * never came, control transfers past their time. */
 void timeouts()
 {
@@ -752,6 +827,7 @@ void link_lost()
         return;
     }
     link_up = false;
+    itp_update();                                        /* no ITPs until the next Port Configuration */
     port_down();
     if (!resetting) {
         ch32rv_usbh_isr_port(false);
@@ -767,9 +843,9 @@ void link_start()
     USB_CONTROL &= ~USBSS_USB_CLR_ALL;
     UH_TX_CTRL = 0;
     UH_RX_CTRL = 0;
-    LINK_CFG = LINK_RX_EQ_EN | CH32RV_USBSS_LINK_DEEMPH | LINK_DOWN_MODE | LINK_PHY_RESET;
-    LINK_CTRL = LINK_PD_P2 | LINK_GO_DISABLED;
-    LINK_CFG = LINK_RX_EQ_EN | CH32RV_USBSS_LINK_DEEMPH | LINK_DOWN_MODE | LINK_U2_RXDET | LINK_LTSSM_MODE;
+    LINK_CFG = LINK_RX_EQ_EN | deemph | LINK_DOWN_MODE | LINK_PHY_RESET;
+    LINK_CTRL = LINK_PD_P2 | ts_cfg | LINK_GO_DISABLED;
+    LINK_CFG = LINK_RX_EQ_EN | deemph | LINK_DOWN_MODE | LINK_U2_RXDET | LINK_LTSSM_MODE;
     LINK_LPM_CR |= LINK_LPM_EN;
     for (uint32_t t0 = millis(); (LINK_STATUS & LINK_BUSY) && (uint32_t)(millis() - t0) < 10u;) {
     }
@@ -777,12 +853,12 @@ void link_start()
     LINK_INT_FLAG = 0xFFFFFFFFu;
     LINK_INT_CTRL = LINK_IF_TX_LMP | LINK_IF_RX_LMP | LINK_IF_RX_LMP_TOUT | LINK_IF_STATE_CHG | LINK_IF_WARM_RST |
                     LINK_IF_TERM_PRES;
-    LINK_CTRL = LINK_PD_P2;                              /* GO_DISABLED off: train */
+    LINK_CTRL = LINK_PD_P2 | ts_cfg;                     /* GO_DISABLED off: train */
     /* The EVT writes 122 here ("ITP collision 122 us"); the RM lists the
      * register as read-only with another meaning. Kept as the EVT has it. */
     LINK_ITP_PRE = 122;
     USB_CONTROL |= USBSS_FORCE_RST;
-    USB_CONTROL = USBSS_HOST_MODE | USBSS_ITP_EN | USBSS_DMA_EN | USBSS_HP_PENDING | USBSS_UIE_TRANSFER |
+    USB_CONTROL = USBSS_HOST_MODE | USBSS_DMA_EN | USBSS_HP_PENDING | USBSS_UIE_TRANSFER |
                   USBSS_UHIE_ERDY | USBSS_UHIE_NOTIF | USBSS_UIE_ITP;
     UH_TX_CTRL = 0;
     USB_STATUS = USBSS_FLAGS;
@@ -792,6 +868,8 @@ void link_start()
     UEP_RX_EN = USBSS_UH_RX_EN;
     ch32rv_usbss_phy_setup();
     link_up = port_up = low_power = suspended = inactive = false;
+    itp_on = false;                                      /* USB_CONTROL was written without ITP_EN */
+    tick_us = micros();
     warm_phase = 0;
     retrain_fail = 0;
     release_at = 0;
@@ -808,8 +886,8 @@ void link_stop()
 
 void warm_start()
 {
-    LINK_CTRL = LINK_PD_P2;                              /* as the EVT before it (udisk.c:950) */
-    LINK_CTRL = LINK_PD_P2 | LINK_TX_WARM_RST;
+    LINK_CTRL = LINK_PD_P2 | ts_cfg;                     /* as the EVT before it (udisk.c:950) */
+    LINK_CTRL = LINK_PD_P2 | ts_cfg | LINK_TX_WARM_RST;
     warm_at = millis();
     warm_phase = 1;
 }
@@ -823,7 +901,9 @@ void warm_step()
         warm_phase = 2;
     } else if (warm_phase == 2 && (link_up || (uint32_t)(millis() - warm_at) >= RETRAIN_MS)) {
         warm_phase = 0;
-        inactive = false;
+        /* Still (or again) in SS.Inactive: the interrupt that said so may
+         * have come during this phase, so read the state, not the flag. */
+        inactive = !link_up && (LINK_STATUS & LINK_STATE_MASK) == LINK_STATE_INACTIVE;
     }
 }
 
@@ -842,12 +922,57 @@ void phy_low_power(bool on)
     }
 }
 
+/* A training that failed: every second one, the other de-emphasis. */
+void deemph_fail()
+{
+    if (!ts_cfg && (++train_fails & 1u) == 0) {
+        deemph = (deemph == LINK_DEEMPH_NONE) ? CH32RV_USBSS_LINK_DEEMPH : LINK_DEEMPH_NONE;
+        LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph;
+    }
+}
+
+/* Drop the link and train again in 20 ms (poll() lets it go), with ts_cfg
+ * and deemph as they are now. Not through the Disabled interrupt (bench:
+ * one that never came left the stack resetting a device it thought it had). */
+void retrain()
+{
+    link_lost();
+    LINK_CTRL |= ts_cfg | LINK_GO_DISABLED;
+    release_at = (millis() + 20u) | 1u;
+}
+
 void link_isr(void)
 {
     const uint32_t f = LINK_INT_FLAG;
     const uint32_t state = LINK_STATUS & LINK_STATE_MASK;
     if (f & LINK_IF_STATE_CHG) {
         LINK_INT_FLAG = LINK_IF_STATE_CHG;
+        if (state == LINK_STATE_RXDET) {
+            rxdet_ms = millis();
+        }
+        if (state == LINK_STATE_RECOVERY && !ts_cfg) {
+            if ((uint32_t)(millis() - recoveries_ms) >= RECOVERY_MS) {
+                recoveries_ms = millis();
+                recoveries = 0;
+            }
+            recoveries++;
+        }
+        if (state == LINK_STATE_RECOVERY && !ts_cfg && recoveries >= RECOVERY_LIMIT) {
+            recoveries = 0;
+            /* Recovery after Recovery (a healthy link has next to none): the
+             * far end may be another H417 (bench: both directions lose nearly
+             * every header packet and link command until the next Recovery
+             * resets the scramblers; with scrambling off none). Train again
+             * with Disable Scrambling in the TS2s, which the far end follows
+             * (USB 3.2 6.4.1.2), and no de-emphasis, all an H417's receiver
+             * takes over a short cable (a CH32RV device turns to none on
+             * seeing the TS2s). Both stay until nothing has answered RxDetect
+             * for SCRAMBLE_RESET_MS. */
+            ts_cfg = LINK_NO_SCRAMBLE;
+            deemph = LINK_DEEMPH_NONE;
+            LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph;
+            retrain();
+        }
         switch (state) {
         case LINK_STATE_RXDET:                           /* the device went (usbss_host.c:122) */
             phy_low_power(false);
@@ -878,6 +1003,9 @@ void link_isr(void)
             link_lost();
             break;
         case LINK_STATE_INACTIVE:                        /* only a warm reset leaves it (USB 3.2 7.5.2) */
+            if (!link_up) {
+                deemph_fail();
+            }
             inactive = true;
             link_lost();
             break;
@@ -931,6 +1059,7 @@ void link_isr(void)
             inactive = false;
             if (!link_up) {
                 link_up = true;
+                itp_update();
                 if (!resetting) {
                     ch32rv_usbh_isr_port(true);
                 }
@@ -1001,6 +1130,12 @@ bool hcd_open(void)
     memset(routes, 0, sizeof routes);
     active = -1;
     ticks = 0;
+    itp_on = false;
+    tick_us = micros();
+    ts_cfg = 0;
+    recoveries = 0;
+    deemph = CH32RV_USBSS_LINK_DEEMPH;
+    train_fails = 0;
     resetting = warm_next = false;
     opened_ms = millis();
     ch32rv_usbss_irq_hook[CH32RV_USBSS_HOOK_USB] = usb_isr;
@@ -1067,6 +1202,9 @@ uint8_t hcd_port_reset_end(void)
     resetting = false;
     warm_next = false;
     port_up = link_up;
+    if (!link_up) {
+        ch32rv_usbh_isr_port(false);                     /* lost during the reset (link_lost() kept quiet) */
+    }
     schedule();
     unlock(was);
     return CH32RV_USBH_SUPER;
@@ -1093,6 +1231,7 @@ void hcd_device_close(uint8_t daddr)
             eps[i].state = EP_FREE;
         }
     }
+    itp_update();
     schedule();
     unlock(was);
 }
@@ -1150,6 +1289,7 @@ bool hcd_ep_open(uint8_t daddr, const CH32RVUsbHcdEp &e)
     } else {
         ok = open_ep(daddr, e.address, e) != nullptr;
     }
+    itp_update();
     unlock(was);
     return ok;
 }
@@ -1164,6 +1304,7 @@ void hcd_ep_close(uint8_t daddr, uint8_t address)
             stop_active();
         }
         ep->state = EP_FREE;
+        itp_update();
         schedule();
     }
     unlock(was);
@@ -1304,8 +1445,25 @@ void hcd_poll(void)
         release_at = 0;
         LINK_CTRL &= ~LINK_GO_DISABLED;
     }
+    if (link_up) {
+        /* A state change whose interrupt never came (bench: the link held
+         * in Disabled while the stack went on resetting a device it had). */
+        const uint32_t state = LINK_STATUS & LINK_STATE_MASK;
+        if (state == LINK_STATE_DISABLE || state == LINK_STATE_RXDET || state == LINK_STATE_INACTIVE ||
+            state == LINK_STATE_POLLING) {
+            link_lost();
+        }
+    }
     if (inactive && warm_phase == 0) {
         warm_start();                                    /* SS.Inactive: the only way out */
+    }
+    if (ts_cfg && !link_up && warm_phase == 0 && (LINK_STATUS & LINK_STATE_MASK) == LINK_STATE_RXDET &&
+        (uint32_t)(millis() - rxdet_ms) >= SCRAMBLE_RESET_MS) {
+        ts_cfg = 0;                                      /* the next device trains scrambled */
+        LINK_CTRL &= ~LINK_NO_SCRAMBLE;
+        deemph = CH32RV_USBSS_LINK_DEEMPH;               /* and with the series' de-emphasis */
+        LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph;
+        train_fails = 0;
     }
     if (warm_phase && !resetting) {
         warm_step();
@@ -1369,6 +1527,17 @@ bool hcd_port_suspend(bool on)
         stop_active();
         if (ls == LINK_STATE_U0 || ls == LINK_STATE_U1 || ls == LINK_STATE_U2) {
             LINK_CTRL |= LINK_TX_LGO_U3;
+            /* The device answers in microseconds (USB 3.2 7.2.4.2); an H417
+             * host never gets there (bench: the bit clears, and neither end
+             * shows a Recovery, a refusal or a state change - nor for LGO_U1
+             * and LGO_U2), so say so rather than suspend nothing. */
+            ok = false;
+            for (const uint32_t t0 = micros(); (uint32_t)(micros() - t0) < U3_ENTRY_US;) {
+                if ((LINK_STATUS & LINK_STATE_MASK) == LINK_STATE_U3) {
+                    ok = true;
+                    break;
+                }
+            }
         } else if (ls != LINK_STATE_U3) {
             ok = false;
         }

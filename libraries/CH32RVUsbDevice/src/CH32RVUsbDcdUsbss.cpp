@@ -129,6 +129,7 @@
 #define LINK_STATE_INACTIVE 0x00000600u
 #define LINK_STATE_RECOVERY 0x00000800u
 #define LINK_STATE_HOTRST   0x00000900u
+#define LINK_STATE_POLLING  0x00000700u
 #define LINK_RX_WARM_RST    0x00000002u
 
 #define LINK_LPM_EN         0x0200u
@@ -177,6 +178,9 @@
 #define EP_TX_EOB_LPF       0x20u                  /* TX CHAIN_ST: the chain's last packet carries EOB / LPF */
 
 #define LINK_DEEMPH         CH32RV_USBSS_LINK_DEEMPH
+#define LINK_DEEMPH_MASK    0x00000300u
+#define LINK_DEEMPH_NONE    0x00000200u
+#define LINK_RX_NO_SCRAMBLE 0x08000000u            /* RX_TS_CFG bit 3: the host's TS2s said Disable Scrambling */
 #define LINK_CTRL_EXTRA     CH32RV_USBSS_LINK_CTRL_EXTRA
 
 #define EP0_SIZE   512u
@@ -229,6 +233,17 @@ static bool link_up;             /* Port Config exchanged: enumerating at SuperS
 static bool low_power;           /* PHY reconfigured for U1/U2/U3 */
 static bool suspended;           /* U3 */
 static uint8_t retrain_fail;
+/* The de-emphasis of the next training: the series' (CH32RV_USBSS_LINK_DEEMPH,
+ * the best toward a PC behind hubs) until a training fails, then the other of
+ * it and none, in turn. Another H417's host takes nothing but none over a
+ * short cable (bench: 6 dB and 3.5 dB never reach Port Configuration). */
+static uint32_t deemph;
+/* Held at none once the host trains without scrambling: a CH32RV host does
+ * that against another H417 (CH32RVUsbHcdUsbss.cpp), whose receiver takes
+ * none only. */
+static bool deemph_held;
+static uint32_t last_state;
+
 static volatile uint32_t release_at;   /* millis() to let a held link retrain; 0 = not held */
 static volatile bool attaching;  /* terminations held off after a (re)connect, until release_at */
 
@@ -395,9 +410,12 @@ static void engine_reset(void)
 
 static void link_start(void)
 {
-    LINK_CFG = LINK_RX_EQ_EN | LINK_DEEMPH | LINK_PHY_RESET;
+    deemph = LINK_DEEMPH;
+    deemph_held = false;
+    last_state = 0xFFFFFFFFu;
+    LINK_CFG = LINK_RX_EQ_EN | deemph | LINK_PHY_RESET;
     LINK_CTRL = LINK_P2_MODE | LINK_GO_DISABLED;
-    LINK_CFG = LINK_RX_EQ_EN | LINK_DEEMPH | LINK_LTSSM_MODE | LINK_TOUT_MODE;
+    LINK_CFG = LINK_RX_EQ_EN | deemph | LINK_LTSSM_MODE | LINK_TOUT_MODE;
     LINK_LPM_CR |= LINK_LPM_EN;
     LINK_INT_CTRL = LINK_IF_TX_LMP | LINK_IF_RX_LMP | LINK_IF_RX_LMP_TOUT | LINK_IF_STATE_CHG |
                     LINK_IF_WARM_RST | LINK_IF_TERM_PRES;
@@ -733,12 +751,32 @@ static void dcd_poll(void)
 }
 
 /* ------------------------------------------------------------ interrupts */
+/* A training that failed before Port Configuration: the next one with the
+ * other de-emphasis. */
+static void deemph_next(void)
+{
+    if (deemph_held) {
+        return;
+    }
+    deemph = (deemph == LINK_DEEMPH_NONE) ? LINK_DEEMPH : LINK_DEEMPH_NONE;
+    LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph;
+}
+
 static void link_isr(void)
 {
     const uint32_t f = LINK_INT_FLAG;
     const uint32_t state = LINK_STATUS & LINK_STATE_MASK;
     if (f & LINK_IF_STATE_CHG) {
         LINK_INT_FLAG = LINK_IF_STATE_CHG;
+        /* RX_TS_CFG holds the last training's TS2s (bench: still set after
+         * a reset), so read only right after one. */
+        if (state == LINK_STATE_U0 && last_state == LINK_STATE_POLLING && !deemph_held &&
+            (LINK_CTRL & LINK_RX_NO_SCRAMBLE)) {
+            deemph_held = true;
+            deemph = LINK_DEEMPH_NONE;
+            LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph;
+        }
+        last_state = state;
         switch (state) {
         case LINK_STATE_DISABLE:
             if (attaching) {
@@ -754,6 +792,9 @@ static void link_isr(void)
             }
             /* fall through */
         case LINK_STATE_INACTIVE:
+            if (!link_up && state == LINK_STATE_INACTIVE) {
+                deemph_next();                           /* the host's warm reset trains again */
+            }
             if (link_up) {
                 link_up = false;
                 suspended = low_power = false;

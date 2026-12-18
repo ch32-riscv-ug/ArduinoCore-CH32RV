@@ -50,6 +50,7 @@ struct Event {
 volatile Event events[EVENTS];
 volatile uint8_t ev_head, ev_tail;
 volatile bool port_changed;
+volatile bool port_lost;           /* the driver saw the device go: remove it even if something is back */
 /* Bus power of the root port: suspended by suspend(), the driver's suspend
  * (its _power table, found by the first suspend() after begin()), a remote
  * wakeup seen by the driver's interrupt, wakeups not yet handed to
@@ -384,7 +385,9 @@ extern "C" void ch32rv_usbh_isr_xfer(uint8_t daddr, uint8_t address, uint8_t res
 
 extern "C" void ch32rv_usbh_isr_port(bool attached)
 {
-    (void)attached;
+    if (!attached) {
+        port_lost = true;
+    }
     port_changed = true;
 }
 
@@ -1713,7 +1716,9 @@ void remove_device(uint8_t daddr)
 void root_changed(void)
 {
     en.again = false;              /* plugged or unplugged: the usual way from here */
-    if (hcd->connected()) {
+    const bool lost = port_lost;
+    port_lost = false;
+    if (hcd->connected() && !lost) {
         bool present = false;
         for (uint8_t a = 1; a <= CH32RV_USB_HOST_DEVICES; a++) {
             present = present || (devs[a].state != DEV_FREE && devs[a].parent == 0);
@@ -1730,6 +1735,9 @@ void root_changed(void)
             remove_device(a);
         }
     }
+    if (hcd->connected()) {
+        en_queue(0, 0);            /* gone and back already (SuperSpeed retrains in milliseconds) */
+    }
 }
 
 /* What the stack does whenever it gets the chance: the root port, the
@@ -1739,6 +1747,12 @@ void pump(void)
 {
     if (!hcd) {
         return;
+    }
+    /* The driver's timers too: the waits below spin here, and a driver whose
+     * interrupts stop while the bus is quiet (USBSS without ITPs) runs them
+     * only from its poll. */
+    if (hcd->poll) {
+        hcd->poll();
     }
     if (port_changed) {
         port_changed = false;
@@ -1883,9 +1897,6 @@ extern "C" void ch32rv_usb_host_task(void)
         return;
     }
     busy = true;
-    if (hcd->poll) {
-        hcd->poll();
-    }
     pump();
     for (uint8_t a = 1; a <= CH32RV_USB_HOST_DEVICES; a++) {
         Device &d = devs[a];
@@ -1998,7 +2009,7 @@ bool CH32RVUsbHost::beginOn(const CH32RVUsbHcd *driver)
     memset(&en, 0, sizeof en);
     memset(hubs, 0, sizeof hubs);
     ev_head = ev_tail = 0;
-    port_changed = false;
+    port_changed = port_lost = false;
     root_suspended = false;
     power = nullptr;
     if (!driver) {
@@ -2143,7 +2154,9 @@ bool CH32RVUsbHost::suspend()
         }
     }
     if (!power->portSuspend(true)) {
-        return fail(CH32RVUsbHostError::NotConnected);
+        /* Still there: the link did not go to sleep (an H417's SuperSpeed
+         * port never enters U3, CH32RVUsbHcdUsbss.cpp). */
+        return fail(hcd->connected() ? CH32RVUsbHostError::Timeout : CH32RVUsbHostError::NotConnected);
     }
     root_suspended = true;
     return ok();

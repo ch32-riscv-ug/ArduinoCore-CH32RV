@@ -441,14 +441,14 @@ The host side (CH32RVUsbHost's `suspend()` / `resume()` / `onRemoteWakeup()`) us
 | USBFS (three layouts) | Stops SOF | Sets SYS_CTRL in BASE_CTRL to 11 for K for 20 ms, then 01 for SE0 (EOP) | In the suspend interrupt, when D+ / D- are K |
 | 1st-generation USBHS (V30x) | Stops SOF and sets TX_BUS_SUSPEND | TX_BUS_RESUME (hardware drives K for 30 ms) | In the suspend interrupt, when LINESTATE in SUSPEND is K (build only) |
 | 2nd-generation USBHS | SET_PORT_SUSP in PORT_CTRL | CLR_PORT_SUSP | On SUSP in PORT_CHG, when SUSP in PORT_ST drops |
-| USBSS | LGO_U3 | LINK_TX_UX_EXIT | U3 to U0 (build only) |
+| USBSS | LGO_U3 (an H416 / H417 link never enters U3: `suspend()` fails with `Timeout`) | LINK_TX_UX_EXIT | U3 to U0 (build only) |
 
 On USBFS, restarting SOF alone does not wake an RP2040, and K cannot be produced with the low-speed bit or GPIO (V205).
 
 The tests are bus procedures themselves (suspend, resume, remote wakeup), so they use a peer rather than a PC (only
 real-transfer tests use a PC). The host side is usb-peer-host-power (the DUT is the host; Pico / P4 / CH32RV are the
-device). On the device side, the only peer that can suspend is CH32RVUsbHost, so it waits for CH32RV-to-CH32RV wiring
-(TODO). The DUT-side sketch is tests/sketch_support/usb_power (CDC and a remote wakeup declaration).
+device). The device side is usb-peer-power (the DUT runs tests/sketch_support/usb_contracts, which declares remote
+wakeup): the only peer that can suspend is CH32RVUsbHost, on a USB 2.0 port, since its SuperSpeed port does not.
 
 ## PD (CH32RVUsbPd)
 

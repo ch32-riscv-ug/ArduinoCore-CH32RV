@@ -83,6 +83,9 @@ SuperSpeed; HID reports stay within 64 bytes).
   SPLIT token, the driver runs the start and complete splits), with a single
   or a multi TT alike. Not there: CLEAR_TT_BUFFER after a transfer cut off in
   the hub, and isochronous OUT of more than 188 bytes.
+- Between two H417s on SuperSpeed (one the host, one the device) isochronous
+  transfers do not work: an H417 device does not acknowledge the ITPs they
+  need. The host sends ITPs only while an isochronous endpoint is open.
 - H41x's USBHS is PB8 / PB9, the SWD pins: after `begin()` a debugger cannot
   attach (until a reset).
 - X305 / X315 without HSE can only trim HSI to a host's SOF, so a host there
@@ -250,7 +253,9 @@ the state on disconnect. A CDC port is a number from 0 within one device.
 
 Transfers asked for while suspended wait until the port resumes (a control
 transfer meets its timeout). `suspend()` fails with `NotConnected` without a
-device and `Unsupported` where the controller's driver cannot suspend.
+device, `Unsupported` where the controller's driver cannot suspend, and
+`Timeout` when the link does not go to sleep: the H416 / H417 SuperSpeed port
+never enters U3, so a device there cannot be suspended.
 
 ## Descriptors and control transfers
 
