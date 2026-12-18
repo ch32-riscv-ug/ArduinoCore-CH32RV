@@ -1,5 +1,7 @@
 # ADR-0008: Upload、discovery、monitor は `ch32rv` に一本化する
 
+[English](0008-upload-strategy.md)
+
 - Status: Accepted
 
 ## 決定

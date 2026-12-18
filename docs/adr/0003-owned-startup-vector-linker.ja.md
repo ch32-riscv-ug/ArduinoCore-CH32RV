@@ -1,5 +1,7 @@
 # ADR-0003: Startup、vector、linker はこの project が所有する
 
+[English](0003-owned-startup-vector-linker.md)
+
 - Status: Accepted
 
 ## 決定

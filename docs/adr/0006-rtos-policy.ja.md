@@ -1,5 +1,7 @@
 # ADR-0006: Core は bare metal とし RTOS を同梱しない
 
+[English](0006-rtos-policy.md)
+
 - Status: Accepted
 
 ## 決定

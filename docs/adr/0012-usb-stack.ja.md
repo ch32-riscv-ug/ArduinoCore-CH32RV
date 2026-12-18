@@ -1,5 +1,7 @@
 # ADR-0012: USB stack はこのコアの自作
 
+[English](0012-usb-stack.md)
+
 - Status: Accepted
 
 ## 決定

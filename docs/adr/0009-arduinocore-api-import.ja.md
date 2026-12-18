@@ -1,5 +1,7 @@
 # ADR-0009: ArduinoCore-API 1.5.2 を固定 copy として持つ
 
+[English](0009-arduinocore-api-import.md)
+
 - Status: Accepted
 
 ## 決定

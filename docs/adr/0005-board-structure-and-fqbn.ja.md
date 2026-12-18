@@ -1,5 +1,7 @@
 # ADR-0005: Generic board は series 単位、型番は menu で選ぶ
 
+[English](0005-board-structure-and-fqbn.md)
+
 - Status: Accepted
 
 ## 決定

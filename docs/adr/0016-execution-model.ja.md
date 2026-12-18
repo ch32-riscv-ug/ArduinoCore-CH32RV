@@ -1,5 +1,7 @@
 # ADR-0016: 実行モデル（system は begin で自動、利用者のコードは書いた場所で動く）
 
+[English](0016-execution-model.md)
+
 - Status: Accepted
 
 ## 決定
@@ -10,7 +12,7 @@
    利用者は `maintain()` のような呼出しを書かない。登録は各ドライバが持つ節（`ch32rv_service_t`）で、枠も容量も無い。
    登録しないスケッチには登録の仕組みがリンクされない。`end()` で外す。ただし、装置が無ければすぐ戻る service は
    外さなくてよい。USB デバイスは、`end()` を再起動（DFU の detach）のためにしか呼ばない小さな品種があるので、
-   容量を優先して外さない（2026-10-28）。
+   容量を優先して外さない。
    通知を配る節も同じ形で、配る関数はクラスが callback の登録のときに指す（仮想関数にすると、登録しないクラスでも
    リンクされる）。
 2. **利用者のコードは、決まった場所でだけ動く。** 通知の callback は `deliverEvents()` から動く。コアが `loop()` の
@@ -36,7 +38,7 @@ hardware に置く。
 
 ## 現在の実装範囲
 
-- 1・4: `cores/arduino/ch32rv_service.{h,c}`。USB デバイス・USB ホスト・Network・USB PD が登録する（2026-10-22）。
+- 1・4: `cores/arduino/ch32rv_service.{h,c}`。USB デバイス・USB ホスト・Network・USB PD が登録する。
 - 5: `libraries/CH32RVSyncKit`。V003・V103・V307・X035・H417 で 10 kHz の割り込みとの実機試験を通した。
 - 2 の Work: `libraries/CH32RVTaskKit`（任意）。
 - 2 のライブラリの通知: `cores/arduino/ch32rv_deliver.{h,c}` の `deliverEvents()`。USB デバイスと USB ホストの

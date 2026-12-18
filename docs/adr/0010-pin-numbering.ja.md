@@ -1,5 +1,7 @@
 # ADR-0010: Pad 名を安定した sparse pin 番号で表す
 
+[English](0010-pin-numbering.md)
+
 - Status: Accepted
 
 ## 決定

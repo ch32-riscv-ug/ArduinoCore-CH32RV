@@ -1,5 +1,7 @@
 # ADR-0002: Compiler は自前でビルドした LLVM（ch32rv-toolchain）を使う
 
+[English](0002-toolchain-distribution.md)
+
 - Status: Accepted
 
 ## 決定

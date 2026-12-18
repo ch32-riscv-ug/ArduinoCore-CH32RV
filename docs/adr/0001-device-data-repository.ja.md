@@ -1,5 +1,7 @@
 # ADR-0001: Device data の正本を独立 repository に置く
 
+[English](0001-device-data-repository.md)
+
 - Status: Accepted
 
 ## 決定

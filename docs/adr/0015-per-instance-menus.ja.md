@@ -1,5 +1,7 @@
 # ADR-0015: USART・I2C・SPI の番号ごとのメニュー
 
+[English](0015-per-instance-menus.md)
+
 - Status: Accepted
 
 ## 決定

@@ -116,7 +116,7 @@ The generators and the distribution tools are described in [`tools/generate/READ
 
 ## 5. Decision records
 
-[Architecture Decision Records](adr/README.ja.md) (Japanese): the decisions that bind the current design, and their reasons.
+[Architecture Decision Records](adr/README.md): the decisions that bind the current design, and their reasons.
 
 ## Rules for documents
 

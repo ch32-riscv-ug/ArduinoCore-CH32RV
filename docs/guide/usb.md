@@ -3,7 +3,7 @@
 [日本語](usb.ja.md)
 
 USB on this core is made of the following three libraries. Both device and host use this core's own stack; TinyUSB is not
-used ([ADR-0012](../adr/0012-usb-stack.ja.md) (Japanese)).
+used ([ADR-0012](../adr/0012-usb-stack.md)).
 
 | Library | Role | From a sketch |
 |---|---|---|

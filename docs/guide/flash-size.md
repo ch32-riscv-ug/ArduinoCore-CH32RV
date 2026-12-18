@@ -87,4 +87,4 @@ binary smaller.
 `F()` and `PROGMEM` are AVR-compatibility macros. On CH32, string literals are in flash `.rodata` from the start, and adding
 these does not move them to another address space.
 
-For why this runtime was chosen, see [ADR-0004](../adr/0004-runtime-and-cxx.ja.md) (Japanese).
+For why this runtime was chosen, see [ADR-0004](../adr/0004-runtime-and-cxx.md).

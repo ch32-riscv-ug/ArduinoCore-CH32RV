@@ -1,9 +1,10 @@
 # ADR-0018: 実行時の割り込み、DMA、2 コアのヒープ、PMP の形
 
+[English](0018-system-primitives.md)
+
 - Status: Accepted
 
-2026-11-19 に実験した機能（ユーザー: 全部実験してから導入を検討）を、ほかのコアの使い方と比べて入れた形です
-（2026-11-20、ユーザー: API もいろいろ使い方を検討してから推奨の形で入れる）。
+どれも実験したうえで、ほかのコアの使い方と比べて選んだ形です。
 
 ## 決定
 
@@ -57,6 +58,6 @@
 - 1: `cores/arduino/ch32rv_irq_attach.c`、`ch32rv_priority.h`、`crt0_ch32.S` の Default_Handler。試験 selfapi::test_irq_attach。
 - 2: `libraries/CH32RVDma`、`tools/generate/generate.py` の `CH32RV_DMA_CHANNELS`。試験 selfapi::test_dma。
 - 3: `cores/arduino/ch32rv_heap_lock.c`、`generate.py` の `HEAP_WRAP_FLAGS`。試験 selfapi::test_cores_heap。
-- 4: `cores/arduino/ch32rv_stack.c`（`ch32rv_stack_guard()`、HardFault_Handler）、`crt0_ch32.S`。2026-11-20 に X035・L103・
-  V307・V407・H417 で、再帰でスタックを使い切ると PANIC のリセットになり、PMP の無い V203 は SysTick の確認でそうなった（手で確認）。
+- 4: `cores/arduino/ch32rv_stack.c`（`ch32rv_stack_guard()`、HardFault_Handler）、`crt0_ch32.S`。再帰でスタックを使い切ると PANIC のリセットになる
+  （PMP の無い系列は SysTick の確認で）。
 - 5: `crt0_ch32.S`、`ch32rv_option_user.c`、`generate.py` の `IWDG_SERIES`。

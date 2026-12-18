@@ -1,5 +1,7 @@
 # ADR-0004: picolibc、compiler-rt、libc++ と GNU++17 を既定にする
 
+[English](0004-runtime-and-cxx.md)
+
 - Status: Accepted
 
 ## 決定
@@ -8,7 +10,7 @@
   ADR-0002）。picolibc の printf / scanf は整数だけの版を既定にしてビルドする
 - C++ は GNU++17、exceptions / RTTI / thread-safe statics は無効とする
 - printf の系統（`Serial.printf`、`printf`、`sprintf`、`snprintf` など）、`Serial.print(float)`、`String(float)`、
-  `dtostrf()` はコアの書式化（`cores/arduino/ch32rv_format.c`）で動かす。`float` menu（表示は Floating Point。2026-11-25 まで id は `float`）で、
+  `dtostrf()` はコアの書式化（`cores/arduino/ch32rv_format.c`）で動かす。`float` menu（表示は Floating Point）で、
   double / float の計算と printf の `%f` を選ぶ。picolibc の浮動小数の printf / scanf も選択肢に残す
 - `strftime()`、`mktime()`、`gmtime_r()`、`localtime_r()`、`tzset()` と、いくつかの実行時のルーチン（32 bit の割り算、
   float と double の変換、`__clzsi2` / `__ctzsi2`）は、C ライブラリや compiler-rt より小さいコアのものを使う

@@ -3,7 +3,7 @@
 [日本語](upload-routes.ja.md)
 
 Which routes can write to each series and product board, and how each enters write mode. The upload tool is the bundled
-`ch32rv` only ([ADR-0008](../adr/0008-upload-strategy.ja.md) (Japanese)). For how IDE ports map to routes and how discovery is
+`ch32rv` only ([ADR-0008](../adr/0008-upload-strategy.md)). For how IDE ports map to routes and how discovery is
 designed, see §3 of [Development workflow including OEP](../dev/oep-workflow.ja.md) (Japanese).
 
 ## Routes

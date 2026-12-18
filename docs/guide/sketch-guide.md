@@ -16,7 +16,7 @@ move to an RTOS on ESP32 or Raspberry Pi Pico, the same ideas carry over as they
 
 The wiring and API usage of each example can be found from the [example sketch guide](examples.md).
 
-The reasons for these decisions are in [ADR-0016](../adr/0016-execution-model.ja.md) (Japanese).
+The reasons for these decisions are in [ADR-0016](../adr/0016-execution-model.md).
 
 ## What happens in one `loop()`
 
