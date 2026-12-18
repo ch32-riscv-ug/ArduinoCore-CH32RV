@@ -51,7 +51,8 @@ PRODUCT_BOARD_CASES = {UIAPDUINO_BOARD: ("runtime", "hid") + SOFTUSB_CASES,
                        # generic X035 boards run the rest (the user, 2026-11-27).
                        WEACT_X035_BOARD: ("runtime", "usb", "usb-upload")}
 USB_CASES = ("usb", "usb-classes", "usb-media", "usb-ss-iso")
-PEER_DEVICE_CASES = ("usb-peer", "usb-peer-classes", "usb-peer-media", "usb-peer-net", "usb-peer-fs", "usb-peer-firmware", "usb-peer-input")
+PEER_DEVICE_CASES = ("usb-peer", "usb-peer-classes", "usb-peer-media", "usb-peer-net", "usb-peer-fs", "usb-peer-firmware", "usb-peer-input",
+                     "usb-peer-power")
 PEER_HOST_CASES = ("usb-peer-host", "usb-peer-host-classes", "usb-peer-host-input", "usb-peer-host-storage",
                    "usb-peer-host-fs", "usb-peer-host-power", "usb-peer-host-net", "usb-peer-host-media")
 # The USB peer a port of the record's usb names (to): an ESP32-S3 (full speed) or ESP32-P4 (its OTG HS port, high speed) on its
@@ -73,7 +74,10 @@ PICO_DEVICE_LACKS = {"usb-peer-host-net": "skip: the RP2040 peer has no CDC-NCM 
                                             "no audio class)"}
 # Device cases the RP2040 cannot be the host for: its host controller driver has no isochronous transfers.
 PICO_HOST_LACKS = {"usb-peer-media": "skip: the RP2040's USB host has no isochronous transfers (the speaker, "
-                                     "microphone and camera streams)"}
+                                     "microphone and camera streams)",
+                   "usb-peer-power": "skip: the RP2040's USB host has no suspend (only a CH32RV peer suspends the DUT)"}
+# Device cases an ESP32-S3 / P4 cannot be the host for: EspUsbHost has no suspend.
+ESP_HOST_LACKS = {"usb-peer-power": "skip: EspUsbHost has no suspend (only a CH32RV peer suspends the DUT)"}
 # What a CH32RV peer cannot be the other side of yet (its sketches, tests/sketch_support/usb_peer/*/peer_ch32rv): the
 # libraries' gaps, not the bench's. Device cases need it as the host (CH32RVUsbHost), host cases as the device
 # (CH32RVUsbDevice).
@@ -445,6 +449,7 @@ def choose_cases(place, items=None, caps=None):
             peer_host = f"skip: the CH32RV peer {peer_part} has no USB host CH32RVUsbHost drives"
     for case in PEER_DEVICE_CASES:
         lacks = (PICO_HOST_LACKS.get(case) if peer_usb.get("to") == "rp2040" else
+                 ESP_HOST_LACKS.get(case) if peer_usb.get("to") in ESP_PEERS else
                  peer_host or CH32RV_PEER_LACKS.get(case) if ch32rv else None)
         out[case] = ("run" if peer and device and not lacks else
                      f"skip: {part} has no USB controller" if not device else

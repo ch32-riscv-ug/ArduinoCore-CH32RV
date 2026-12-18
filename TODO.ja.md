@@ -16,6 +16,10 @@
 
 - [ ] 1. デバイスの suspend / resume・リモートウェイクアップの試験（未実装の優先 1。CH32RVUsbHost の suspend() で眠らせる
   CH32RV どうしの対向。usb-peer-power の case を作る）
+  12-18: case usb-peer-power を入れた（DUT は usb_contracts に power / wake、相手は device/peer_ch32rv に suspend / resume /
+  power と onRemoteWakeup。Pico・S3・P4 の相手は suspend が無いので飛ばす）。ビルド（X035・H417、警告なし）と単体試験は通る。
+  CH32RV どうしの USB の線は台帳で 6-1 の nano と 6-3 の先の h417qeu6-h417 の SS の直結だけで、そこでは既存の usb-peer も
+  「相手が列挙しない」で落ちる（下の USBSS のホストの節の、H417 同士の SS のリンクが保てない件）。そのリンクを直してから流す。
 - [ ] 2. rp2040:rp2040 6.5.0（Pico のピアの 5 つ。TinyUSB へのパッチ 2〜4 の当て直しと実機。下の「品質の確認」の依存の版の項）と、
   依存の版の確認の残り
 - [ ] 3. 公開 API の一覧の残り: 公開と決めたのに README に名前の無い 76（`python3 tools/docs/api_inventory.py`。下の 1. の項）

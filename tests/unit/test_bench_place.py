@@ -214,8 +214,10 @@ def test_an_esp32_p4_peer_on_the_usbhs():
     assert errors == []
     v407 = dict(chip="CH32V407WEU6", kind="wchlink", lines={}, record=p4)
     cases = place.choose_cases(v407, items, caps)
-    # Every device case runs (the P4's host has isochronous transfers), and the host cases the P4 has sketches for.
-    assert all(cases[c] == "run" for c in place.PEER_DEVICE_CASES)
+    # Every device case runs (the P4's host has isochronous transfers) but the suspend one (EspUsbHost has no
+    # suspend), and the host cases the P4 has sketches for.
+    assert all(cases[c] == "run" for c in place.PEER_DEVICE_CASES if c not in place.ESP_HOST_LACKS)
+    assert cases["usb-peer-power"] == place.ESP_HOST_LACKS["usb-peer-power"]
     assert cases["usb-peer-host"] == cases["usb-peer-host-classes"] == "run"
     assert cases["usb-peer-host-input"] == place.P4_LACKS["usb-peer-host-input"]
 

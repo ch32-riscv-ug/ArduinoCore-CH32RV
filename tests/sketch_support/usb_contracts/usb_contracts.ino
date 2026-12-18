@@ -14,6 +14,9 @@
  *                   interface of its own>   (the device stays so)
  *   replug          end() then begin(): the host sees an unplug and a plug
  *   mounts          MOUNTS <times the host configured the device>
+ *   power           POWER <suspended() 0/1> <suspends> <resumes> <remoteWakeupEnabled() at the last suspend>
+ *                   (the bus events through addBusEventListener())
+ *   wake            WAKE <remoteWakeup() 0/1>   (refused unless suspended with remote wakeup enabled)
  *   net             NET <frames received> <MAC as 12 hex digits>
  *   netsend         one broadcast frame (EtherType 0x88B5) -> NETSEND 1 / 0
  *   cdcmode fifo|direct   CDCMODE <mode> <direct transfers completed>: how
@@ -71,6 +74,10 @@ static void cdc_rx(const uint8_t *data, size_t length)
 static uint32_t keyboardOutputs[2], vendorListened, midiPackets[2];
 static uint8_t lastLeds;
 
+/* Suspends and resumes as a bus event listener sees them, and whether the host had enabled remote wakeup. */
+static uint32_t suspends, resumes;
+static bool wakeupEnabled;
+
 static void reply(const char *command)
 {
     if (strncmp(command, "ready ", 6) == 0) {
@@ -111,6 +118,12 @@ static void reply(const char *command)
         delay(1000);                 /* longer than a hub's status poll */
         CONSOLE.print("REPLUG ");
         CONSOLE.println(USBDevice.begin(config) ? 1 : 0);
+    } else if (strcmp(command, "power") == 0) {
+        CONSOLE.printf("POWER %d %lu %lu %d\r\n", USBDevice.suspended() ? 1 : 0, (unsigned long)suspends,
+                       (unsigned long)resumes, wakeupEnabled ? 1 : 0);
+    } else if (strcmp(command, "wake") == 0) {
+        CONSOLE.print("WAKE ");
+        CONSOLE.println(USBDevice.remoteWakeup() ? 1 : 0);
     } else if (strcmp(command, "mounts") == 0) {
         CONSOLE.print("MOUNTS ");
         CONSOLE.println((unsigned long)mounts);
@@ -187,6 +200,15 @@ void setup()
     net.onFrame([](const uint8_t *, size_t) { netFrames++; });
     config.product = "CH32RV usb-contract " BENCH_BUILD_ID;
     config.selfPowered = true;       /* the bench powers the DUT; VBUS is not used */
+    config.remoteWakeupSupported = true;   /* usb-peer-power: a CH32RV host suspends the bus and the DUT wakes it */
+    USBDevice.addBusEventListener([](CH32RVUsbBusEvent e) {
+        if (e == CH32RVUsbBusEvent::Suspended) {
+            suspends++;
+            wakeupEnabled = USBDevice.remoteWakeupEnabled();
+        } else if (e == CH32RVUsbBusEvent::Resumed) {
+            resumes++;
+        }
+    });
 #ifdef USB_TEST_CONTROLLER
     config.controller = USB_TEST_CONTROLLER;   /* run_hardware.py: the controller the record's usb names */
 #endif

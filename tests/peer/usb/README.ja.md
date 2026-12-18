@@ -23,6 +23,7 @@ USB ホスト、EspUsbDevice は TinyUSB を S3 の OTG で動かすもの）な
 | usb-peer-host | ホスト | usb_peer_host | host_hid/peer_s3（EspUsbDevice: HID・CDC・MSC） | 列挙と文字列、CDC、キーボード・マウス・コンシューマ、LED、ベンダー HID、MSC |
 | usb-peer-host-classes | ホスト | usb_peer_host | host_classes/peer_s3（EspUsbDevice: MIDI・ベンダー・CCID） | MIDI、ベンダーバルクと要求、CCID |
 | usb-peer-input | デバイス | usb_input（NKRO キーボード・マウス・ゲームパッド・コンシューマ・システム・カスタム HID、CDC 2 ポート） | device/peer_pico、device/peer_s3、device/peer_ch32rv | HID の各レポートのバイト列と解放、2 ポートの識別、ポートごとの行の設定・DTR/RTS のイベント、DTR を落とした間は送らないこと |
+| usb-peer-power | デバイス | usb_contracts | device/peer_ch32rv（suspend のあるホストは CH32RV だけ） | ホストの suspend で DUT が眠り、その前にリモートウェイクアップが有効にされたか、resume のあとの CDC、DUT のリモートウェイクアップでポートが戻ること（動いているバスでは断られること） |
 | usb-peer-host-input | ホスト | usb_peer_host | host_input/peer_pico、host_input/peer_ch32rv（HID 2 つ・CDC 2 ポート。S3 版は無い） | ゲームパッド、システムコントロール、レポート記述子、HID の生の入力、GET/SET_REPORT と Feature、SET_PROTOCOL、ロック状態とレイアウト、CDC の 2 ポートと行の設定・制御線、相手の抜き差し |
 | usb-peer-host-storage | ホスト | usb_peer_host | host_storage/peer_pico、host_storage/peer_ch32rv（MSC 2 LUN・MIDI・ベンダー・CCID。S3 版は無い） | MSC の LUN と準備できない媒体（02/3A/00）、MIDI の CC・PC・ピッチベンド・SysEx の往復、ベンダーの要求 OUT、CCID の状態・Escape・電源オフ・カードの抜き差しの通知 |
 | usb-peer-host-net | ホスト | usb_peer_host（`USB_HOST_NET`） | host_net/peer_s3（S3 / P4）、host_net/peer_ch32rv（Pico は NCM のデバイスが無いので飛ばす） | `networkOpen()`（NTB の大きさ、`SET_INTERFACE`、機器の文字列の MAC）、NETWORK_CONNECTION、生のフレームの往復（1 と 20 の連続） |

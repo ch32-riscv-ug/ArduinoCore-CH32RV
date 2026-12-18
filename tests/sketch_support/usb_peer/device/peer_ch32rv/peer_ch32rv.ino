@@ -52,9 +52,13 @@
  *   rawall <lba>         C RAWALL <ok>       (the buffer as sectors)
  *   mscw <lba> <at> <n>  C MSCW <ok> <CH32RVUsbHostError>   (n sectors of the buffer from at)
  *   mscej                C MSCEJ <ok> <CH32RVUsbHostError>   (mscEject())
+ *   suspend              C SUSPEND <ok> <CH32RVUsbHostError>   (suspend(): the root port, the device's remote wakeup
+ *                        enabled first when its configuration offers it)
+ *   resume               C RESUME <ok> <CH32RVUsbHostError>
+ *   power                C POWER <suspended 0/1> <remote wakeups seen>
  *
  * Events: C CONNECTED <addr> <vid> <pid> <product> / C DISCONNECTED <addr> <vid> <pid> / C KEY <p|r> <keycode>
- * <ascii> / C HIDVIN <hex> / C MIDI <cin> <status> <d1> <d2> / C NOTE <text> / C HIDIN <interface> <report hex, ID
+ * <ascii> / C HIDVIN <hex> / C MIDI <cin> <status> <d1> <d2> / C NOTE <text> / C WAKEUP <n> (onRemoteWakeup()) / C HIDIN <interface> <report hex, ID
  * first> (every HID input report as it came; 00 in front for an interface without report IDs, as peer_pico).
  *
  * The strings and interfaces are the library's (CH32RVUsbHostDeviceInfo, getInterfaces()): it keeps strings whole
@@ -79,6 +83,7 @@
 
 CH32RVUsbHost usb;
 CH32RVUsbHostCdcSerial cdc(usb);
+static uint32_t wakeups;   /* onRemoteWakeup() calls */
 
 /* printf to the console, lower-case hex as the other peers. */
 static void say(const char *format, ...)
@@ -903,6 +908,11 @@ static void run(char *cmd)
     else if (!strcmp(cmd, "rawall")) cmdRawAll(arg);
     else if (!strcmp(cmd, "mscw")) cmdMscW(arg);
     else if (!strcmp(cmd, "mscej")) say("C MSCEJ %u %u\n", usb.mscEject(dev.address) ? 1 : 0, (unsigned)usb.lastError());
+    else if (!strcmp(cmd, "suspend") || !strcmp(cmd, "resume")) {
+        const bool s = !strcmp(cmd, "suspend");
+        const bool ok = s ? usb.suspend() : usb.resume();
+        say("C %s %u %u\n", s ? "SUSPEND" : "RESUME", ok ? 1 : 0, (unsigned)usb.lastError());
+    } else if (!strcmp(cmd, "power")) say("C POWER %u %lu\n", usb.suspended() ? 1 : 0, (unsigned long)wakeups);
     else if (!strcmp(cmd, "dev")) cmdDev();
     else if (!strcmp(cmd, "cdc")) cmdCdc(arg);
     else if (!strcmp(cmd, "cdcbig")) cmdCdcBig(strtoul(arg, nullptr, 10));
@@ -1026,6 +1036,7 @@ void setup()
         for (size_t i = 0; i < e.length && serialRxLength[port] < sizeof serialRx[port]; i++)
             serialRx[port][serialRxLength[port]++] = e.data[i];
     });
+    usb.onRemoteWakeup([] { say("C WAKEUP %lu\n", (unsigned long)++wakeups); });
     cdc.begin(115200);
     CH32RVUsbHostConfig config;
     config.port = PEER_USB_HOST_PORT;

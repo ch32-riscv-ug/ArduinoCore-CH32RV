@@ -50,6 +50,7 @@ def test_the_cases_with_a_ch32rv_peer():
                 usb_peer_chip="CH32H417QEU6")
     cases = place.choose_cases(h417, items, caps)
     for case in ("usb-peer", "usb-peer-classes", "usb-peer-fs", "usb-peer-input", "usb-peer-net", "usb-peer-media",
+                 "usb-peer-power",
                  "usb-peer-host",
                  "usb-peer-host-classes", "usb-peer-host-input", "usb-peer-host-storage"):
         assert cases[case] == "run", case

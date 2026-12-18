@@ -596,6 +596,11 @@ test = "usb-peer-input"
 scope = "once"
 
 [[item]]
+id = "usb-peer-power"         # the DUT suspended / resumed by a CH32RV host, and its remote wakeup
+test = "usb-peer-power"
+scope = "once"
+
+[[item]]
 id = "usb-peer-classes"
 test = "usb-peer-classes"
 scope = "once"
