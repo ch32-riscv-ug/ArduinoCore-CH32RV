@@ -745,7 +745,8 @@ def core_menu(board: str, fam: dict) -> list[str]:
             lines.append(f"{board}.menu.core.{key}.build.f_cpu={{build.clock_v5f_hz}}L")
             lines.append(f"{board}.menu.core.{key}.build.core_run_defines="
                          "-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_HZ={build.clock_hclk_hz} {build.v5f_erratum_defines}")
-            lines.append(f"{board}.menu.core.{key}.build.core_run_cflags={{build.v5f_erratum_cflags}}")
+            lines.append(f"{board}.menu.core.{key}.build.march={{build.v5f_erratum_march}}")
+            lines.append(f"{board}.menu.core.{key}.build.march_xw={{build.v5f_erratum_march_xw}}")
             # The heap's entry points wrapped by the lock across the cores (ch32rv_heap_lock.c): the V3F may
             # allocate too. A jump each until the V3F runs.
             lines.append(f"{board}.menu.core.{key}.build.ld_layout_flags="
@@ -754,7 +755,6 @@ def core_menu(board: str, fam: dict) -> list[str]:
         else:
             lines.append(f"{board}.menu.core.{key}.build.f_cpu={{build.clock_hclk_hz}}L")
             lines.append(f"{board}.menu.core.{key}.build.core_run_defines=")
-            lines.append(f"{board}.menu.core.{key}.build.core_run_cflags=")
             lines.append(f"{board}.menu.core.{key}.build.ld_layout_flags=")
     return lines
 
@@ -762,23 +762,27 @@ def core_menu(board: str, fam: dict) -> list[str]:
 # V5F Branch Erratum (H41x): the V5F's next-line prediction (corecfgr bit 15) can take the upper half of a 32-bit
 # instruction that starts 2 bytes into a word for a compressed jump and go there, when another line's taken 16-bit
 # jump at the same offset left its record behind (TODO.ja.md, 12-17). Code without compressed instructions has no
-# such halves; with them, the prediction off avoids it at about a fifth of the speed. The V5F entry of CPU Core
-# reads the two properties; the V3F ignores them. The compiler's features keep the sketch and the core's C / C++
-# uncompressed; the assembler and the prebuilt runtimes keep theirs until the toolchain has a non-C multilib.
-V5F_NO_C_FLAGS = " ".join(f"-Xclang -target-feature -Xclang -{f}" for f in ("c", "zca", "zcf", "xwchc"))
+# such halves: noc builds everything - sketch, core, assembler, and the toolchain's rv32imaf/ilp32f runtimes it
+# selects - with the series' -march less C and XW. With them, the prediction off avoids it at about a fifth of the
+# speed. The V5F entry of CPU Core reads these properties; the V3F keeps the board's -march.
 V5F_ERRATUM_MENU = (
-    ("noc", "No compressed code (default)", "", V5F_NO_C_FLAGS),
-    ("nlpoff", "Compressed code, next-line prediction off", "-DCH32RV_V5F_CORECFGR=0x123733E0", ""),
-    ("none", "Compressed code, prediction on (unsafe)", "", ""),
+    ("noc", "No compressed code (default)", False, ""),
+    ("nlpoff", "Compressed code, next-line prediction off", True, "-DCH32RV_V5F_CORECFGR=0x123733E0"),
+    ("none", "Compressed code, prediction on (unsafe)", True, ""),
 )
 
 
-def v5f_erratum_menu(board: str) -> list[str]:
+def v5f_erratum_menu(board: str, fam: dict) -> list[str]:
+    march = fam["march"]
+    base, _, ext = march.partition("_")
+    assert base.endswith("c"), march
+    no_c = base[:-1] + ("_" + ext if ext else "")
     lines = []
-    for key, label, defines, cflags in V5F_ERRATUM_MENU:
+    for key, label, compressed, defines in V5F_ERRATUM_MENU:
         lines.append(f"{board}.menu.v5ferratum.{key}={label}")
+        lines.append(f"{board}.menu.v5ferratum.{key}.build.v5f_erratum_march={march if compressed else no_c}")
+        lines.append(f"{board}.menu.v5ferratum.{key}.build.v5f_erratum_march_xw={'_xwchc' if compressed else ''}")
         lines.append(f"{board}.menu.v5ferratum.{key}.build.v5f_erratum_defines={defines}")
-        lines.append(f"{board}.menu.v5ferratum.{key}.build.v5f_erratum_cflags={cflags}")
     return lines
 
 
@@ -6352,7 +6356,7 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
     if fam.get("h41x_clock"):
         lines += core_menu(board, fam)
         lines.append("")
-        lines += v5f_erratum_menu(board)
+        lines += v5f_erratum_menu(board, fam)
         lines.append("")
         lines += vio18_menu(board)
         lines.append("")

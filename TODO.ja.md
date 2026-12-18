@@ -1282,11 +1282,11 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   1,273（−4.7 %）。コードは約 3 割増え（usb-classes 46,736 → 59,992 バイト、CoreMark 6,628 → 8,804）。穴を残さないには、ch32rv-toolchain に
   圧縮命令なしの V5F 用ランタイム（multilib）、boards.txt で V5F の選択だけ -march から c を外す（V3F はそのまま）、.S も同じ -march。
   H415 / H416 の V5F も同じ。WCH にはユーザーが知らせる（再現キットは work/v5f-nlp-repro、EVT + 普通の GCC）。
-  12-17: ツール → V5F Branch Erratum（`v5ferratum`）を入れた。既定 `noc`（C / C++ を target-feature で圧縮命令なし、NLP あり）、
-  `nlpoff`（corecfgr 0x123733E0）、`none`（何もしない）。h417qeu6-pico の usb-classes は noc / nlpoff が PASS、none が FAIL。
-  CoreMark 1,273.2 / 1,020.9 / 1,335.2 回/秒。残り: noc でも .S（crt0 など）とランタイム（malloc・free・realloc・ctype）は圧縮命令の
-  ままで、usb-classes の「上半分がジャンプに読める 32 ビット命令」は 485 → 13 個。[toolchain] に非 C の rv32imaf multilib を依頼済み。
-  出たら noc を V5F の -march から c を外す形にして（.S も同じ -march）、ツールチェーンの版を上げる。
+  12-17: ツール → V5F Branch Erratum（`v5ferratum`）を入れた。既定 `noc`、`nlpoff`（corecfgr 0x123733E0）、`none`（何もしない）。
+  12-18: ch32rv-toolchain 23.1.8-1 の rv32imaf/ilp32f で、noc は V5F の -march から C と XW を外す形にした（crt0 のベクタ表の
+  `.option rvc` も push / pop に）。usb-classes と CoreMark の ELF で 16 ビット命令 0。h417qeu6-pico: usb-classes は noc / nlpoff が
+  PASS、none が FAIL、usb は 3 つとも PASS。CoreMark 1,272.0 / 1,052.8 / 1,335.3 回/秒。残り: WCH の返事（ユーザーが報告）。
+  返事で NLP の条件（ハッシュの式など）が分かれば、既定を見直す。
 - [ ] UHSIF 200 MS/s を PC へ流す余裕を広げる。V5F の試作では 120 秒で崩れ 11 か所、ITCM に置いた既定の形では 30 秒で
   91 か所（USB は 407 MB/s まで、必要 400 MB/s）。USB の割り込みと送り出しの処理の置き場所、リングの深さ、ITCM に入れる順番。
   12-17 に LA V2 で測り直した生の bulk IN は 400〜404 MB/s（64 / 128 KB の転送を完了の割り込みから続けて出す形、UHSIF を

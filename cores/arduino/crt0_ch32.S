@@ -180,7 +180,8 @@ ch32rv_v3f_mailbox:
     .globl    _vector_base
     .align    2
 _vector_base:
-    .option norvc;
+    .option push
+    .option norvc
     .word   0
 #else
     .section  .vector, "ax", @progbits
@@ -189,11 +190,12 @@ _vector_base:
     .align    2
 _start:
 _vector_base:
-    .option norvc;
+    .option push
+    .option norvc
     j       handle_reset
 #endif
 #include CH32RV_VECTORS_FILE(CH32RV_VECTORS)
-    .option rvc;
+    .option pop                          /* back to -march: no compressed code where it has no C */
 
     .purgem CH32RV_IRQ
     .purgem CH32RV_RSV
