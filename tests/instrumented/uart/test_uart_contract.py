@@ -271,8 +271,8 @@ def test_uart_receive_errors(dut, ws_run, request, record_property):
     with UART_PARITY_ERROR. frame: 8N1 on the DUT, 8E1 sent with even-parity bytes, so the DUT samples the parity
     bit (0) as its stop bit: UART_FRAME_ERROR, every byte dropped. break: the same with 0x00, the line low for the
     whole frame: UART_BREAK_ERROR alone. buffer-full: 100 bytes while the sketch reads none, the buffer keeps
-    RX_BUFFER - 1 (one slot tells full from empty) and UART_BUFFER_FULL_ERROR. overrun: interrupts off while 16
-    bytes come: UART_FIFO_OVF_ERROR."""
+    RX_BUFFER - 1 (one slot tells full from empty) and UART_BUFFER_FULL_ERROR. overrun: interrupts off from before the
+    probe sends until 5 ms after the DUT's RX first goes low, so 16 bytes come meanwhile: UART_FIFO_OVF_ERROR."""
     from oep_client import core, fixture
     from wireskein.runlog import ends, starts, uart
     case = json.loads(pathlib.Path(__file__).with_name("case.json").read_text())
@@ -316,16 +316,19 @@ def test_uart_receive_errors(dut, ws_run, request, record_property):
                                                      stop=dut_stop, errors=wire_errors),
                                                 starts(idle), ends(idle)]):
                         if how == "hold":
-                            ws_run.command("uhold 500")
-                            _expect_after(dut, wait, "uhold 500", rb"UHOLD READY")
+                            command = f"uhold 3000 {dut_rx['pin']}"
+                            ws_run.command(command)
+                            _expect_after(dut, wait, command, rb"UHOLD READY")
                             io.write(data)
-                            m = _expect(dut, wait, rb"UHOLD (\d+)")
+                            m = _expect(dut, wait, rb"UHOLD (\d+)", timeout=8.0)
                             kept = int(m.group(1))
                         else:
-                            ws_run.command("uoff 100")
-                            _expect_after(dut, wait, "uoff 100", rb"UOFF READY")
+                            command = f"uoff 3000 {dut_rx['pin']}"
+                            ws_run.command(command)
+                            _expect_after(dut, wait, command, rb"UOFF READY")
                             io.write(data)
-                            m = _expect(dut, wait, rb"UOFF")
+                            m = _expect(dut, wait, rb"UOFF (\d)", timeout=8.0)
+                            assert m.group(1) == b"1", "overrun: no start bit on the DUT's RX within 3 s"
                             kept = None
                         ws_run.reply(m.group(0).decode())
                         wait(0.02)

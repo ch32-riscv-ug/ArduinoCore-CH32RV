@@ -140,24 +140,51 @@ void reply(const char *command) {
     CONSOLE.println(receiveErrors);
     receiveErrors = 0;
   } else if (strncmp(command, "uhold ", 6) == 0) {
-    // uhold <ms>: Serial not read for ms (after what came before is dropped), then UHOLD <available()>.
+    // uhold <ms> <rx pin>: Serial not read (after what came before is dropped) until the RX pad, read as a GPIO, has
+    // gone low and then stayed high for 20 ms - at most ms - then UHOLD <available()>. Waiting for the line, not for
+    // a time, takes the host's reply to UHOLD READY out of the window (580 ms under a loaded host, past the 500 ms this
+    // held before).
+    char *end;
+    const unsigned long ms = strtoul(command + 6, &end, 10);
+    const int rx = (int)strtol(end, nullptr, 10);
     while (Serial.available()) Serial.read();
     CONSOLE.println("UHOLD READY");
-    delay(strtoul(command + 6, nullptr, 10));
+    const unsigned long start = millis();
+    unsigned long low = 0;
+    bool seen = false;
+    while (millis() - start < ms) {
+      if (digitalRead(rx) == LOW) {
+        seen = true;
+        low = millis();
+      } else if (seen && millis() - low >= 20) {
+        break;
+      }
+    }
     CONSOLE.print("UHOLD ");
     CONSOLE.println(Serial.available());
     while (Serial.available()) Serial.read();
   } else if (strncmp(command, "uoff ", 5) == 0) {
-    // uoff <ms>: interrupts off for at least ms, so bytes coming meanwhile overrun the USART's data register. Counted
-    // in loop turns (each at least 4 cycles): micros() stands still without the SysTick interrupt.
-    const unsigned long ms = strtoul(command + 5, nullptr, 10);
+    // uoff <ms> <rx pin>: interrupts off until a start bit comes on the RX pad (read as a GPIO: the USART's own flags
+    // are left for the interrupt to find), at most ms, then 5 ms more, so the bytes coming meanwhile overrun the
+    // USART's data register. Waiting for the line, not for a time, takes the host's reply to UOFF READY out of the
+    // window (V006 under a loaded host: 750 ms, past the 100 ms this held before). Counted in loop turns (each at
+    // least 4 cycles): micros() stands still without the SysTick interrupt. UOFF <1 the start bit came / 0 not>.
+    char *end;
+    const unsigned long ms = strtoul(command + 5, &end, 10);
+    const int rx = (int)strtol(end, nullptr, 10);
+    const uint32_t per_ms = F_CPU / 4000u;
     CONSOLE.println("UOFF READY");
     CONSOLE.flush();
     noInterrupts();
-    for (volatile uint32_t i = 0; i < F_CPU / 4000u * ms; i = i + 1) {
+    uint32_t i = 0;
+    while (i < per_ms * ms && digitalRead(rx) == HIGH) {
+      i++;
+    }
+    for (volatile uint32_t k = 0; k < per_ms * 5u; k = k + 1) {
     }
     interrupts();
-    CONSOLE.println("UOFF");
+    CONSOLE.print("UOFF ");
+    CONSOLE.println(i < per_ms * ms ? 1 : 0);
     while (Serial.available()) Serial.read();
   } else if (strncmp(command, "uwrite ", 7) == 0) {
     // uwrite <n>: usend's bytes without waiting for them to go out (CTS may hold them).

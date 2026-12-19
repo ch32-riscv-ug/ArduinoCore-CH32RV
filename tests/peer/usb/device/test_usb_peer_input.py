@@ -54,8 +54,12 @@ def test_usb_peer_input(dut, peers):
     assert dut_cmd(dut, "plain beef", rb"PLAIN (\d)").group(1) == b"1"
     peer.expect(rb"HIDIN \d+ 06beef", timeout=5)
     # The keyboard's output report (ID 1) reaches the keyboard, beside a custom report that declares its own ID.
+    # Counted from before: a host may send its own (EspUsbHost sets the LEDs when the keyboard comes; TinyUSB
+    # does not).
+    sent_before = int(dut_cmd(dut, "leds", rb"LEDS (\d+) (\d+)").group(1))
     assert command(peer, "leds 5", rb"LEDS (\d)").group(1) == b"1"
-    assert dut_cmd(dut, "leds", rb"LEDS (\d+) (\d+)").groups() == (b"1", b"5")
+    sent, leds = (int(v) for v in dut_cmd(dut, "leds", rb"LEDS (\d+) (\d+)").groups())
+    assert (sent - sent_before, leds) == (1, 5), (sent_before, sent, leds)
 
     # Two CDC ports: port A echoes, port B adds one.
     assert command(peer, "cdcports", rb"CDCPORTS (\d)").group(1) == b"2"

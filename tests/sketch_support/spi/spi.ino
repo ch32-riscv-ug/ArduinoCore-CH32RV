@@ -292,6 +292,11 @@ static void peripheral(uint8_t mode, bool lsb, size_t n, const char *bytes, bool
     bus->beginTransaction(SPISettings(1000000, lsb ? LSBFIRST : MSBFIRST, mode, SPI_PERIPHERAL));
     CONSOLE.println("PERIPH READY");
     CONSOLE.flush();
+    /* Interrupts off while the controller clocks: SoftSPI polls SCK, and the
+     * mailbox console's SysTick hook (about 26 us with a host polling) is
+     * longer than half of its 50 kHz - bits were lost and transfer() waited on
+     * for clocks that had gone by. */
+    noInterrupts();
     if (block) {
         bus->transfer(data, n);
     } else {
@@ -299,6 +304,7 @@ static void peripheral(uint8_t mode, bool lsb, size_t n, const char *bytes, bool
             data[i] = bus->transfer(data[i]);
         }
     }
+    interrupts();
     bus->endTransaction();
     CONSOLE.print("PERIPH ");
     for (size_t i = 0; i < n; i++) {

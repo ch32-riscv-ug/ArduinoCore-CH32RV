@@ -412,7 +412,13 @@ static void all_pins(void)
 }
 
 /* PWM on one pad (analogWrite at hz, 8-bit duty), read back on the pad's own
- * input path for 50 ms: rising edges and the share of samples at 1. */
+ * input path: the share of samples at 1 read in a loop for 50 ms, then the
+ * rising edges counted by its pin interrupt (as gpio() does) for another 50 ms.
+ * Apart, because the interrupt delays the next sample after each rising edge
+ * (CH32X035 read 64/255 as 20 %). The loop alone missed
+ * pulses: at 10 kHz and 64/255 the pad is high for 25 us, and a mailbox
+ * console's SysTick hook (selfcheck's console is SerialDMSeq) runs about that
+ * long while a host polls - CH32X035 counted 450-480 periods of 500. */
 static void pwm(int pin, int duty, unsigned long hz)
 {
     const pin_size_t p = (pin_size_t)pin;
@@ -443,16 +449,20 @@ static void pwm(int pin, int duty, unsigned long hz)
     analogWriteFrequency(p, hz);
     analogWrite(p, duty);
     delay(5);
-    uint32_t samples = 0, highs = 0, edges = 0;
-    int prev = digitalRead(p);
-    const uint32_t t0 = micros();
+    uint32_t samples = 0, highs = 0;
+    uint32_t t0 = micros();
     while ((uint32_t)(micros() - t0) < 50000u) {
         const int v = digitalRead(p);
         samples++;
         highs += (uint32_t)v;
-        edges += (uint32_t)(v && !prev);
-        prev = v;
     }
+    ::edges = 0;
+    attachInterrupt(digitalPinToInterrupt(p), count_edge, RISING);
+    t0 = micros();
+    while ((uint32_t)(micros() - t0) < 50000u) {
+    }
+    detachInterrupt(digitalPinToInterrupt(p));
+    const uint32_t edges = ::edges;
     analogWrite(p, 0);
     pinMode(p, INPUT);
     CONSOLE.printf("PWM %d %u %u %lu %lu %lu\r\n", pin, timer, channel, (unsigned long)edges,

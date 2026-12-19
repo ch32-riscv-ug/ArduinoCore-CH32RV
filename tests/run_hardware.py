@@ -823,6 +823,10 @@ def main(argv=None):
                         # host that alone can take minutes. signals streams a capture per test (two dozen of them,
                         # 204 s on X035 with the probe busy, 2026-11-19).
                         timeout = 900 if case in PEER_CASES else 600 if case == "signals" else 300
+                        # A test still running at half of that writes every thread's stack to pytest.log (and goes
+                        # on): a case killed at the timeout leaves where it hung. v407 signals once ran out its 600 s
+                        # after the build with nothing logged.
+                        command += ["-o", f"faulthandler_timeout={timeout // 2}"]
                         try:
                             invoke(command, module.parent / "pytest.log", env=case_env, timeout=timeout)
                         except RuntimeError:
