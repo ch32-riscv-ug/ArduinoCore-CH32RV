@@ -144,11 +144,11 @@ def test_usb_peer_classes(dut, peers):
     wait_enumerated(peer, build_id)
     # The device may be gone before the S3 prints its reply: no DISCONNECTED in between.
     assert command(peer, "dfu", rb"DFU (\d) (\d)", timeout=10).group(1, 2) == (b"1", b"1")
-    if settings(__file__)["target"]["family"].startswith("CH32X03"):
+    if settings(__file__)["target"]["chip"].startswith("CH32X03"):
         peer.expect(rb"CONNECTED \d+ " + ISP_ID_PATTERN, timeout=10)
     peer.expect(rb"CONNECTED \d+ 1209 0001", timeout=40)
     wait_enumerated(peer, build_id)
-    if settings(__file__)["target"]["family"].startswith("CH32H41"):
+    if settings(__file__)["target"]["chip"].startswith("CH32H41"):
         # H41x comes back in DFU mode (it rewrites its own flash), and that departure goes on: end() leaves it be
         # and returns.
         dut.expect(rb"DETACHEND RETURNED", timeout=5)
