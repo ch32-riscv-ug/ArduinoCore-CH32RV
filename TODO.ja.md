@@ -1306,7 +1306,8 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
     往復が通る、H417）。ピアの機器（Pico・P4）の側は、今の配線ではハブを通らないので未。
 - [x] L103 は今ベンチに無い（2026-11-18、ユーザー: 後日 OEP で配線し直す）。その間はビルドだけ。配線ができたら、今日のコアの
   変更（RTC のアラームの割り込みでの読み直し、休止、`Serial.baudRate()`）を selfsys・system で確かめる（ほかの 9 系列は通った）。
-  → 12-20 閉じる: L103 は l103c8t6-pico（OEP）で台に戻った。12-18 の全台試験で selfsys（test_rtc・test_rtc_alarm）と system が PASS。
+  → 12-20 閉じる: L103 は l103c8t6-pico（OEP）で台に戻った。12-18 の全台試験で selfsys の test_rtc・test_rtc_alarm と system が PASS（selfsys の
+  test_adc_pads の失敗は ADC の校正の件で、12-19 に直してから selfsys は PASS）。
 - [x] H417（6-2）の uart.formats の 115200 7O1 で、DUT が何も受けなかったことが 1 回（2026-11-17、core-20261116T223121Z-dc183e78。
   流し直しは通った）。2026-12-02 に h417qeu6-pico の uart を 2 回流して 2 回とも合格（WireSkein 全部 ok）。再現しない。 12-20 にも 3 回とも合格。
   12-20 に負荷で詰めた: 8 つの条件（9600・115200・1 Mbaud の 8N1、8E1・8O1・8N2・7E1・7O1）を 6 周、1 回の取り込みで続けて、
