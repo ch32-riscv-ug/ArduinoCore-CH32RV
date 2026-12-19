@@ -1468,7 +1468,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   `UhsifRegValue`）なので、取り出して docs/dev/h417-uhsif.ja.md の読み方で解読できる見込み。未確認は外部クロックの設定（w1 の
   21:14、RCC のクロック源）と出力の向き。実機で確かめるには外からクロックとデータを出すマスターが要り、6-2 のプローブの線は
   UHSIF の端子（VIO18 の PD / PE）にほとんど届いていない。今は文書で未対応と書いている。
-- [ ] H41x の HSEM・IPC の公開 API と V3F の周辺（2026-11-17、ビルドのみ）: `CH32RV.hsem*()` / `ipc*()`（ch32rv_multicore.h）、
+- [x] H41x の HSEM・IPC の公開 API と V3F の周辺（2026-11-17、ビルドのみ）: `CH32RV.hsem*()` / `ipc*()`（ch32rv_multicore.h）、
   V3F の関数は割り込み有効、共有レジスタ（RCC・ポートの設定・AFIO・EXTI）はコアのロック（HSEM 31）、例 DualCoreMessages。
   実機: selfapi の test_cores_hsem・test_cores_ipc・test_cores_v3f_serial を H417（CPU Core = V5F と V3F）で。HSEM の 1 ステップの
   ロックの読みの値（RM は 0、EVT は LOCK | CID）を test_cores_hsem の raw で記録する。→ 2026-11-20 に h417qeu6-pico で、
@@ -1482,6 +1482,8 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   → 2026-11-22 ユーザー: 今は作らない（必要が出たら作る）。arduino-pico の idleOtherCore() が要るのはフラッシュの書き換えのためで、
   H41x は RAM から動くので当たらない。残る場面は loop1() が動いている間の deepSleep()（Stop は 2 つのコアがそろって入らないと
   効かない）で、実機の振る舞いを見て、文書に「loop1() を待ちに戻してから眠る」と書く。
+  → 済み: 11-22 に実機で見て（V3F が loop1() にいる間はストップに入らず、1.5 秒の休止で millis() が 2888 ms 進んだのを RTC で
+  補正）、CH32RV の README に「V3F の関数を戻してから眠る」と書いた。V3F が主のときの V5F の 2 つ目のコアは 4.7 で追う。
 - [ ] BOOT 域のブートローダー（DFU）から起動したときに V5F が動くことを実機で確かめる（入口は 0x08000400 で渡している）。
 - [ ] 低消費電力（lightSleep / deepSleep）、`CH32RV.restart()`、WDT、フラッシュへの書き込み（CH32RV_FLASH_STORE、DFU）を
   V5F で確かめる。2026-11-13: restart()・WDT と CH32RV_FLASH_STORE（flash）は V5F で PASS。2026-11-14: lightSleep()・deepSleep() は
