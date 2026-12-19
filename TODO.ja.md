@@ -372,7 +372,10 @@
 ### 4. インストールと文書
 - [ ] Windows・macOS・Linux で、公開の index から IDE 2 に入れて、例を書き込むまでを手で一度通す（CI の install-test に加えて）。
   Linux の udev（post_install と `ch32rv doctor --emit-udev`）の案内も通す。
-- [ ] README の入口（インストール → 最初の書き込み → 困ったとき）を、初めての人の目で読み直す。
+- [x] README の入口（インストール → 最初の書き込み → 困ったとき）を、初めての人の目で読み直す。
+  → 12-20 に読み直した: リンク・例のパス・UART の既定の端子（V003 PD5/PD6、V203・V307 PA9/PA10、X035 PB10/PB11）・udev の手順は
+  合っていた。Generic で Blink を書き込んだときの #error が arduino-cli の指定しか示さず、例の端子も V003 に無い PC13 だったので、
+  README と同じ「先頭に #define LED_BUILTIN PA1」を先に示すようにした（PA1 は全系列にある）。
   2026-12-02: インストールの次に「最初の書き込み」の節が無かったので足した（ボード・プローブと線・Blink・モニター・困ったときへ）。
   Generic のボードは LED_BUILTIN が無く Blink がそのままでは止まるので、`#define LED_BUILTIN PA1`（全 27 の variant にある端子。
   V003 と X035 でビルドを確かめた）を書いた。ほかの人の目での読み直しは残す。

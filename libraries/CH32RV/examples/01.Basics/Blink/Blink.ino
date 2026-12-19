@@ -10,7 +10,7 @@
 // en: The board or build must identify the actual LED pin.
 // ja: 実際のLED端子はボード定義またはビルド設定で指定する。
 #ifndef LED_BUILTIN
-#error "no LED_BUILTIN on this board - build with --build-property build.extra_flags=-DLED_BUILTIN=PC13 (use your board's LED pad)"
+#error "no LED_BUILTIN on this board - add #define LED_BUILTIN PA1 at the top of the sketch, or build with --build-property build.extra_flags=-DLED_BUILTIN=PA1 (use your board's LED pad)"
 #endif
 
 // en: setup() runs once after reset; configure the pin before writing its output.
