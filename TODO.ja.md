@@ -40,7 +40,7 @@
   - [ ] 4.8 USB: USBSS の U1/U2/U3、V20x の USBD と USBFS の同時、V407 の 2 デバイス、EspUsbDevice との差、ホストの UVC の制御
   - [ ] 4.9 GPHA の割り込み・待たない呼び出し、V407 のベクトル拡張（RVV）
   - [ ] 4.10 機材待ちの実装（PD の DRP・Swap・未実装メッセージ、コンパレータ・OPA の残り、CAN の TTCAN・FD、SAI、I3C、SWPMI、FSMC、DVP、Ethernet の残りなど）
-- [ ] 5. ベンチで残っている不具合（下の「テスト計画」の節: nanoH417 の SD、I2C の線、6-2 の wire など）
+- [ ] 5. ベンチで残っている不具合（下の「テスト計画」の節: nanoH417 の SD、I2C の線など）
   12-19 の全台試験（--combo all、scratchpad の full-20261219）: V003 の spi / softspi / periph が 16 KB に入っていなかった（v0.34.0 のコアでも同じ）。試験のスケッチの strtol / strtoul / atoi を bench_console.h の bench_ulong / bench_long にし、SoftSPI の周辺モードの transfer() を列の転送に寄せて直した（spi は残り 4 B、periph は 44 B）。V003 signals の PWM の NG 3 件は wireskein 0.1.1 の判定の誤り（[wireskein] の 634788e1 で直っていて未リリース。リリースされたら上げて流し直す）。DHCP の単体試験は 30 回ずつで落ちない。
   続き（同日）: 全体試験の FAIL 33 を全部調べた。コアの不具合 2 件を直した: attachInterrupt() の EXTI のベクタが weak 同士でリンクしだいで既定の処理になり、最初のエッジで止まっていた（selfapi 5 台・H417 の spi / softspi の周辺モード）。H41x の lightSleep() の 1 秒未満の WFI が、共有の PFIC_SCTLR に V3F が立てた SLEEPDEEP で stop になり、走っている LPTIM のカウントが戻って即座に起きていた（H417 periph の lptim）。試験側の 5 件を直した: uart の受信エラー（ホストの往復の遅れ）、selfcheck の pwm（割り込みと標本の重なり）、spi の周辺モード（コンソールの SysTick の 26 µs で SCK を落とす。割り込みを止める）、usb-peer-input の LED（EspUsbHost が自分で LED を送る）、V103 Link の ENVIRONMENT_ERROR（.env の part）。V407 signals の 600 秒切れは流し直すと PASS（ログが無かったので faulthandler_timeout でスタックを残すようにした）。X035 signals の timerPulseIn のずれ（±6 µs、36 回に 3 回）は、2 チャンネルの TIM3 で捕捉を使わずソフトの pulseIn() に落ちていたのが原因で、直した。UIA hid は 3 回流し直して PASS（1 回だけの列挙の失敗。次に起きたらバスの 1209 の機器がエラーに出る）。V103 Link は全 12 件 PASS。L103 の ADC は、校正の前に FLASH の隠しビットを立てていなかったのが原因で、直した。残り: wireskein 0.1.1 の判定の誤り（pioc の DMX・V003 signals の PWM。main で OK、リリース待ち）、H417 usb-peer-firmware・nano の sd と SS の usb-peer（既知の項目）。
 - [ ] 6. 正式リリースの前に一度: 常駐ベンチの全台・全試験、CI の例のビルドが警告なし、3 つの OS で IDE 2 から書き込むまで、
@@ -825,6 +825,13 @@ analog（PA4 / PA5 の線の揺れ、DAC2 の幅）、signals::test_complementar
   試験の fresh_card は LinkE の口を切り入れしてカードを SD / SPI のどちらでもない初めの状態に戻す作りだが、口を 5 秒・30 秒
   切っても戻らない。今は LinkE の口がカードの電源を切れていない（板がほかの線から給電されている疑い。同じハブの 3-2.2.2 と
   .3 は OEP のプローブ）。SD の側の誤りでなく、カードの電源の経路の問題とみる。板の給電の経路を確かめるか、カードの抜き差しが要る。
+  → 2026-12-19 原因が分かった: カードの電源は回路図（wuxx/nanoCH32H417 の hardware/nanoCH32H417-v1.0.pdf）で VDDIO = 3V3
+  （R2 0 Ω、U2 ME6211 の LDO、入力は 5V）。DUT からは切れない。5V には SS の Type-A の VBUS も直結で、A–A のケーブルの先の
+  相手（oep://80f1b2d80946/h417qeu6-h417、プローブはハブ 3-2.2 の p3）の板から給電されている。今の作りどおり p1 だけ切ると
+  SDIO の後の test_sd_spi が落ちる（12-19 の全体試験と今日）。p1 と p3 を同時に 15 秒切ると、SPI に入ったままだったカードが戻り
+  SDIO の 6 件が通った（その後の SPI は p1 だけの切り入れなので落ちる）。直し方の案（ユーザーの判断待ち）: (a) 機材: nano と
+  相手の間の SS のケーブルを VBUS を切ったもの（下の「USB の試験の配線」の部品）にする、(b) 試験: fresh_card が相手のプローブの
+  lease を取ってからその口も切る（プローブの再起動を待つ。同じプローブの x315mcu6-pico を巻き込まないよう lease が要る）。
 
 ### 常駐ベンチの全台試験（2026-11-13）で残ったもの
 
@@ -877,7 +884,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   関数にして約 600 B 減らし、15640 B で入って wire / softwire とも合格（296 件 ok）。(2) H417（h417qeu6-pico）のハードの Wire で
   2 バイトの読み出しが最初のバイトを 2 回返す（08 f4 を 08 08）: BTF の後に DATAR を続けて読んでいた。2 つ目の前に RXNE を
   待つように直し、wire が合格。6-2 の「潰れたクロック」で落ちる 7 本にこれが混ざっていたかは、6-2 で流し直して確かめる。
-- [ ] **6-2（H417、PB11 / PB10、100 kHz）の wire が落ちる**: 2026-11-18 に、I2C の入力クロックを範囲内（HCLK 50 MHz、V5F 200 MHz、
+- [x] **6-2（H417、PB11 / PB10、100 kHz）の wire が落ちる**: 2026-11-18 に、I2C の入力クロックを範囲内（HCLK 50 MHz、V5F 200 MHz、
   boards.txt を一時的に書き換え）にしても、試験の I2C を 100 kHz にしても、同じ 7 本が落ち、潰れたクロックも同じ割合で出た
   （範囲外の 100 MHz や速さは原因ではない）。CPU Clock の項目は EVT に無いので足さない（ユーザー）。Wire の README に注意を書いた
   （affad345）。外付けのプルアップが無いと、これ以上は切り分けられない。以下はそれまでの記録: DUT の I2C マスターは正常（2026-11-14 の見直し）。プローブの
@@ -900,6 +907,9 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   ので、H417 の石の性質として扱う。残り: 規格どおりのプルアップの台（6-2 は配線を変えない）で潰れが出るかを測る（出なければ
   遅い立ち上がりとの組み合わせ）、Wire の README に書くか決める、WCH への報告。6-2 の DUT は FREQ の診断版のまま（次の流しで
   書き直す）。
+  → 2026-12-19 閉じる: 12-02 の修正（ハードの Wire の 2 バイト読み出しで、2 つ目の前に RXNE を待つ）から後は落ちていない。
+  11-14〜12-02 は毎回 FAIL、その後は 12-02・12-19 の全体試験・今日の 3 回が全部 PASS。「潰れたクロック」と見えていた失敗の
+  多くは、この読み出しの誤りだったとみる。線の立ち上がりが遅いこと（上の項目）は残る。
 - [ ] **プローブ（P4X）の I2C の相手が 1 ビット早く送る**: 5-1 / 5-2 の wire・softwire で、Sr のあとの読みの 3 バイト目などが
   左に 1 ビット寄る（[oep] の解析）。ファームの確かめはユーザーの確認待ち（[oep]）。
 - [ ] **standby から起きた DUT のコンソールが届かない（OEP のプローブ側）**: 5-1 V203 の deepSleep のあと、プローブ
