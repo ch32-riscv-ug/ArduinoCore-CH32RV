@@ -7,28 +7,31 @@ CH32H417 の評価ボードで、USB3.0-A(SS)を PC に挿したまま実験を�
 
 ## ベンチの構成
 
+常駐ベンチの 6-2（`oep://e8f60ae84dc2/h417qeu6-pico`）の線です。
+
 | 線 | つながっている先 | 備考 |
 |---|---|---|
-| SWD(PB8 / PB9)と NRST | WCH-LinkE(シリアル 49808F06CE30) | LinkE の RST を NRST に配線してある |
-| UART(PB6 TX / PB7 RX) | 同じ LinkE の UART(PC からは `/dev/ttyACM8`) | VDDIO の端子。スケッチでは `Serial.begin(115200, SERIAL_8N1, PB7, PB6)`。試験の uart は `CH32_TEST_OPTIONS=pin_usart1=pb6_pb7` で流す（既定の Serial は PA9 / PA10） |
-| USBFS(PA11 / PA12) | PC | |
-| USB3.0-A(SS と USB 2.0 の線) | PC | **USB 2.0 の D+ / D− は PB8 / PB9、つまり SWD と同じ線** |
+| SWD(PB8 / PB9)と NRST | OEP プローブ(ESP32-P4X e8f60ae84dc2) | プローブの GPIO14 = SWIO(PB9)、GPIO15 = PB8、GPIO13 = NRST |
+| コンソールの UART(USART1、PB14 TX / PB15 RX) | 同じプローブの fixture UART | `ch32rv monitor --source fixture-uart --probe oep://e8f60ae84dc2/h417qeu6-pico`(115200)。試験の sketch.yaml の `port_config` も同じ |
+| USBFS(PA11 / PA12) | 同じプローブの先の Pico(rp2040-h417)の USB | 直結。Pico の SWD はプローブの GPIO17 / GPIO16 |
+| USB3.0-A | PC のハブの USB3 の側 | SS だけ。USB 2.0 の D+ / D− の線は切ってある |
+| PB6 / PB7(UART ISP)、BOOT | どこにもつながっていない | |
 
 - 評価ボードは、USB3.0-A の D+ / D− とデバッグ用のヘッダ(P3)が同じ PB8 / PB9 に直結されています。
-  - USB3.0-A を挿していると、PC がその線で列挙を試み(カーネルのログでは `usb 3-3`、low-speed で error -71 が続く)、その間は SWD が乱れます。
+  - USB 2.0 の線がつながっていると、PC がその線で列挙を試み(カーネルのログでは low-speed で error -71 が続く)、その間は SWD が乱れます。
   - デバッグのピンを別のピンへ移す設定はありません。
-- PC の WCH-LinkE は、ハブ 3-2.2 のポート 1 にいます(`uhubctl -l 3-2.2`)。同じハブのポート 2〜4 には別の WCH-Link がいるので、触るのはポート 1 だけにします。
-- ほかのセッションと台を分け合っています。排他は LinkE の UART の tty の機器ロックで取ります（pytest の `--device-lock`）。`bench.lock` は OEP の道具だけが使うので、取りません。
+  - 6-2 では USB3.0-A の USB 2.0 の線を切ってあるので、SS を挿したまま SWD で書き込めます。
+- プローブはハブ 3-2.2 のポート 2 にいます。同じハブのポート 1・3 は別の台(6-1・6-3)、ポート 4 はこのプローブ自身の USB-Serial/JTAG です。電源を切るときは、ほかの台が落ちないかを `uhubctl` で口の中身を見てから決め、共用のセッションに先に知らせます。
+- ほかのセッションと台を分け合っています。排他はプローブの lease(pytest の `--device-lock`)で取ります。`bench.lock` は OEP の道具だけが使うので、取りません。
 
 ## 書き込みの手段
 
 | 手段 | SS を挿したまま | 条件 |
 |---|---|---|
 | DFU(FS または SS) | 使える | 動いているアプリに DFU runtime(既定で付く)があり、USB が生きていること。`dfu.py`、または `ch32rv boot dfu flash` |
-| SWD(`ch32rv flash`) | **使えない** | SS を挿していると、フラッシュの書き込みや長い読み出しが途中で `reason 0x55` になる(`--speed low` でも同じ)。短い操作(halt、レジスタや RAM の読み書き、`reset`)は通ることが多い。USB 2.0 の線(PB8 / PB9)を外して SS だけをつないだ状態でも、ch32rv 0.29.1 の `flash` は `the loader did not read back as written after 3 tries` で 3 回とも失敗した(`target info` は通る)。列挙が PB8 / PB9 を乱すことだけが理由ではないとみる(SS を抜いた同じ条件との比べはまだ) |
-| SWD(SS を抜いた状態) | — | 確実に使える。止まったイメージからの最終的な戻り先 |
-| 工場出荷の USB ISP | 使えない | 電源投入時に DP(PA12)が High のときだけ入る。ソフトの BOOT_MODE + リセットでは入らない |
-| 工場出荷の UART ISP | 使えない | PB6(TX)/ PB7(RX)、つまり LinkE の UART。電源投入時に入る(評価ボードの説明書 §5)。ソフトのリセットでは入らなかった(下の「UART ISP の実験」) |
+| SWD(`ch32rv flash`) | 6-2 では使える | USB 2.0 の線が切ってあるので、SS を挿したままプローブで書き込める。USB 2.0 の線がつながっている板では次のとおり: | SS を挿していると、フラッシュの書き込みや長い読み出しが途中で `reason 0x55` になる(`--speed low` でも同じ)。短い操作(halt、レジスタや RAM の読み書き、`reset`)は通ることが多い。USB 2.0 の線(PB8 / PB9)を外して SS だけをつないだ状態でも、ch32rv 0.29.1 の `flash` は `the loader did not read back as written after 3 tries` で 3 回とも失敗した(`target info` は通る)。列挙が PB8 / PB9 を乱すことだけが理由ではないとみる(SS を抜いた同じ条件との比べはまだ) |
+| 工場出荷の USB ISP | 使えない | 電源投入時に DP(PA12)が High のときだけ入る。ソフトの BOOT_MODE + リセットでは入らない。6-2 の PA12 は Pico の USB につながっている |
+| 工場出荷の UART ISP | 使えない | PB6(TX)/ PB7(RX)。電源投入時に入る(評価ボードの説明書 §5)。ソフトのリセットでは入らなかった(下の「UART ISP に入れるか」)。6-2 では PB6 / PB7 がつながっていない |
 
 **SS を挿したまま回す前提は、「アプリが生きていて、DFU の入口が残っていること」です。** 入口のないイメージ(USB を使わないスケッチ)や、起動直後に止まるイメージを書くと、SS を抜くまで戻せなくなります。
 
@@ -52,12 +55,12 @@ CH32H417 の評価ボードで、USB3.0-A(SS)を PC に挿したまま実験を�
 
 機材に触れてもらう前に、上から順に試します。
 
-1. **UART のコマンド:** `python3 uart.py /dev/ttyACM8 p` で生きているかを見て、`f` / `s` で FS / SS を切り替えます。
+1. **UART のコマンド:** コンソールに `p` を送って生きているかを見て、`f` / `s` で FS / SS を切り替えます。6-2 では `ch32rv monitor --source fixture-uart --probe oep://e8f60ae84dc2/h417qeu6-pico` で打ちます。UART が tty の台(LinkE など)では `python3 uart.py <tty> p` でも送れます。
 2. **ホストから configuration を 0 にする:** SS で configured のまま FS に移したいとき、`SET_CONFIGURATION(0)` を送ります(pyusb の `ctrl_transfer(0x00, 9, 0, 0)`)。5 秒後に、UsbFallback が FS へ移ります。
 3. **DFU:** `dfu.py <bin>`。
    - SS の構成記述子が壊れていて DFU のインターフェースが見えないときは、番号を指定して DETACH を送ります(`dfu.py <bin> 3`)。
    - ただし、libusb は、パースできた構成にないインターフェースへの要求を `Entity not found` で断ります。
-4. **NRST のリセット:** `ch32rv --probe serial:49808F06CE30 --chip CH32H417 --connect-under-reset reset`。
+4. **NRST のリセット:** `ch32rv --probe oep://e8f60ae84dc2/h417qeu6-pico --chip CH32H417 --connect-under-reset reset`。
    - SS を挿したままでも、たいてい通ります。
    - NRST を 20 ms 下げて接続し直すだけで、フラッシュにもオプションバイトにも触りません。
 5. **RAM 上で落ちたアプリを、書き換えて起動し直す**(`ram_restart.sh <elf> <関数名>`)。
@@ -68,14 +71,14 @@ CH32H417 の評価ボードで、USB3.0-A(SS)を PC に挿したまま実験を�
    5. **必ず M モードで止めること**(例外のハンドラの中)。`loop()` の中(U モード)で止めて同じことをすると、`csrw 0xbc0` が不正命令になります。
    6. 単純な待ちループで止まっているだけなら、その分岐を `c.nop`(0x0001)に書き換えて再開するだけで抜けられます。
    7. 起動し直したアプリが USB を使えるようになれば、DFU で正しいイメージに戻せます。前の実行の USB の状態が残って USB が立ち上がらないことがありますが、**その対策に RCC のリセットのビットを使ってはいけません**(下の「やってはいけないこと」)。
-6. **WCH-LinkE が固まったとき:**
+6. **WCH-LinkE が固まったとき**(LinkE でつないだ板。6-2 には無い):
    - 症状は、どの命令も `transfer timed out` / `endpoint stalled` になり、LinkE が USB から消えたり出たりすることです。
    - fw 2.22 は、応答のないターゲットへの接続に何度か失敗すると固まります。USB のリセットでは戻りません。
-   - `uhubctl -l 3-2.2 -p 1 -a cycle -d 2` で電源を入れ直し、ほかの接続を挟まずに `--connect-under-reset target info` を 1 回だけ実行します。失敗が続くときは、何度も試さず、電源の入れ直しからやり直します。
-   - LinkE が出直すたびに、udev から `board-identify@ttyACM8.service`(root)が起動して、LinkE のインターフェースを取り、ターゲットに接続しにいきます。それで「interface is busy」になったり、固まったターゲットを叩いて LinkE を固めたりします。
-   - 復旧の間は止めてもらいます: `sudo systemctl mask board-identify@ttyACM8.service`、`sudo systemctl stop board-identify@ttyACM8.service`。済んだら `unmask` します。
-7. **PC の列挙を止める:** USB3.0-A の USB 2.0 側の列挙が SWD を邪魔するときは、`echo 1 | sudo tee /sys/bus/usb/devices/usb3/3-0:1.0/usb3-port3/disable` で止めます。済んだら `echo 0` で戻します。root が要ります。
-8. **最後の手段:** H417 の電源の入れ直し(USB のケーブルを全部抜き差し)。挿し直すときは USB3.0-A を抜いたままにして、SWD で書き込める状態にしてから、SS を挿します。
+   - LinkE の口だけを `uhubctl -l <ハブ> -p <ポート> -a cycle -d 2` で入れ直し、ほかの接続を挟まずに `--connect-under-reset target info` を 1 回だけ実行します。失敗が続くときは、何度も試さず、電源の入れ直しからやり直します。
+   - LinkE が出直すたびに、udev から `board-identify@<tty>.service`(root)が起動して、LinkE のインターフェースを取り、ターゲットに接続しにいきます。それで「interface is busy」になったり、固まったターゲットを叩いて LinkE を固めたりします。
+   - 復旧の間は止めてもらいます: `sudo systemctl mask board-identify@<tty>.service`、`sudo systemctl stop board-identify@<tty>.service`。済んだら `unmask` します。
+7. **PC の列挙を止める**(USB 2.0 の線がつながっている板): USB3.0-A の USB 2.0 側の列挙が SWD を邪魔するときは、`echo 1 | sudo tee /sys/bus/usb/devices/usb3/3-0:1.0/usb3-port3/disable` で止めます。済んだら `echo 0` で戻します。root が要ります。
+8. **最後の手段:** H417 の電源の入れ直し。H417 は USB3 の口からも給電されるので、プローブの口と USB3 の口の両方を `-e` なしで切ります(`-e` は VBUS を落としません)。ほかの台が同じハブにいるので、切る前に口の中身を確かめ、共用のセッションに知らせます。
 
 ## やってはいけないこと
 
@@ -87,11 +90,11 @@ CH32H417 の評価ボードで、USB3.0-A(SS)を PC に挿したまま実験を�
   - ビットは、1 を書いている間ずっとリセットを保ちます。USBHS(ビット 11)、USBSS(ビット 12)、OTG(ビット 17)が対象です。
   - halt 中に 0x00021800 を書いた直後から SWD が応答しなくなり、そのあと NRST での接続を試すと、LinkE が RST を駆動するたびに落ちるようになりました。ソフトでは戻せず、電源の入れ直しが必要になりました。
 - 応答のないターゲットへの接続を何度も繰り返さない(LinkE が固まります)。
-- SS を挿したまま `ch32rv flash` を当てにしない(途中で失敗し、消去だけ通ることがあります)。
+- USB 2.0 の線がつながった板で、SS を挿したまま `ch32rv flash` を当てにしない(途中で失敗し、消去だけ通ることがあります)。
 
 ## SS のケーブルを抜いた後の復旧
 
-- SS のケーブルを抜いた後、LinkE が約 10 秒ごとに切断と再接続を繰り返すことがある。`uhubctl` で LinkE の口の電源を入れ直すと
+- LinkE でつないだ板では、SS のケーブルを抜いた後、LinkE が約 10 秒ごとに切断と再接続を繰り返すことがある。`uhubctl` で LinkE の口の電源を入れ直すと
   安定し、SWD で H417 に接続して `ch32rv flash` で書ける。
 - UsbFallback 入りの例は、SS が無いと 5 秒で FS に移る。
 - 試験用の例を SWD で回すスクリプトは、例の `sketch.yaml` を外してからビルドする。外さないと、そのプロファイルが指すリリース版のコアでビルドされる。
@@ -108,4 +111,4 @@ CH32H417 の評価ボードで、USB3.0-A(SS)を PC に挿したまま実験を�
   - PFIC のシステムリセット
   - FLASH_STATR の BOOT_MODE を立ててからのシステムリセット。BOOT 域は通っている(起動後の STATR が 0x9000 から 0xF000 になる)
 - Identify は 50 ms おきでも、すき間なく(5 秒で約 2000 回)送っても同じ。
-- 電源の入れ直し(説明書の条件)は試していない。
+- 電源の入れ直し(説明書の条件)は試していない。今の 6-2 は PB6 / PB7 がつながっていないので、この確かめには線が要る。
