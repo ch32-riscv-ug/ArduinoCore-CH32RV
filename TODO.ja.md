@@ -356,6 +356,8 @@
   12-19: oep-client-python 0.0.68・pytest-embedded-arduino-cli 1.13.0 に上げた。単体試験 1015 件、v203c8t6（OEP）の gpio・logic、
   V103 Link の selfapi が通る。ch32rv 0.63.0・ch32rv-toolchain 23.1.8-1・wireskein 0.1.1・pytest-embedded-wireskein 0.0.8・
   -arduino-cli-ch32rv 0.0.10 は最新。sketch.yaml の古い版（rp2040 6.3.2）は .claude/worktrees の古い写しだけ。
+  12-20: 変わらず最新（ch32rv 0.64.0、wireskein 0.1.2、oep-client-python 0.0.68、pytest-embedded-arduino-cli 1.13.0、
+  -wireskein 0.0.8、-arduino-cli-ch32rv 0.0.10）。arduino-sketch-tool の更新候補（rp2040 6.3.2）は .claude/worktrees と work/ の写しだけ。
 - [ ] CI の例のビルドが全系列で警告なしに通る（`--fail-on-warning`）ことを、リリース候補のコミットで確かめる。
 
 ### 4. インストールと文書
