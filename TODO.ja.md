@@ -1952,7 +1952,7 @@ SDKの初期化をそのまま貼り付けて、コアの管理する周辺回�
   残り: 準備が遅れた瞬間の競合（loop に 150 µs の待ちを入れると増える）は、2 段の予約（Core の transfer と全 DCD）が要る。
   begin() は成功するのに lastError が DescriptorTooLarge のまま残る件は直した（9f24011b。インターフェースを開く走査の打ち切りを
   Video が失敗と読んでいた。6-2 で usb-media のあと None）。
-- [ ] **6-2（H417）の SPI の線でビットが化ける（11-13 から）**: 原因の 1 つは直した。CS が SCK の隣の線で、SCK の縁を拾って
+- [x] **6-2（H417）の SPI の線でビットが化ける（11-13 から）**: 原因の 1 つは直した。CS が SCK の隣の線で、SCK の縁を拾って
   Low の途中に短い High が入っていた（softspi で 40 ビットが 16 + 23 に割れる）。CS をプローブの上で SCK からいちばん遠い空き線に
   して直った（8004aa8c）。残り: spi の契約で、9 区間のうち 1〜3 区間で 3〜4 バイト目からの MISO が線の上で化ける（DUT は線の
   とおりに読んでいる、WireSkein）。モード・ビット順によらず、1 ワード目の後から崩れて MOSI のバイトが混じる形が多い。プローブの
@@ -1964,7 +1964,7 @@ SDKの初期化をそのまま貼り付けて、コアの管理する周辺回�
   glitch_filter_ns が入った（f667aa5、未リリース）ので、リリースされたら ws_capture.stream に 50 ns を渡し、6-2 と他の台で確かめる。
   → 12-20: フィルタ無しで spi の test_spi_contract は 6-2 で 2 回とも合格（DUT の読みも WireSkein も OK）。oep-client 0.0.68 の
   glitch_filter_ns=50 を渡すと、プローブ（今のファーム）が「logic の configure の項目 0x13 は取り込めない」と断るので戻した。
-  フィルタはファームが stream で対応してから入れる。
+  フィルタはファームが stream で対応してから入れる（12-20 に [oep] へ、stream で 0x13 を断る件と対応の版を問い合わせた）。
   同じ 2 回で test_spi_hw_cs が落ちた件は試験ではなく ch32rv 0.64.0 の不具合: `ch32rv arduino monitor` を開いている途中で閉じると
   約 21 秒残る。その間に開いた次の monitor の fixture UART が unavailable（0x04）で止まる。case で即 SKIP する試験（test_shift）の
   次の試験がこれで落ちていた。arduino-cli monitor を 3 つ並べるだけで 3 回とも再現した（M2 の残りが消えるのを待てば通る）。
