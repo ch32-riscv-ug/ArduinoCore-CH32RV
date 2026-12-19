@@ -1837,6 +1837,10 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   ハブ越しの低速デバイス（PRE PID の実機確認）、split の CLEAR_TT_BUFFER、第 1 世代 USBHS の split。V103（旧 USBFS）と
   第 1 世代 USBHS（V30x）のホスト、HS のハブの先の FS・LS（split）は 2026-11-17 に実装（ビルドのみ）。第 2 世代 USBHS の
   ホストは V407 で HS を確認済み（2026-11-11）。
+- [ ] ESP への修正依頼（ESP のセッションが動いていないので未送付）: EspUsbDevice（EspUsbDeviceCcid.cpp:29-33）と EspUsbHost
+  （EspUsbHostCcid.cpp:31）の CCID のメッセージ番号が CCID 1.1 の 6.1 節と違う。正しくは Escape 0x6B・IccClock 0x6E・T0APDU 0x6A
+  （ESP はどちらも Escape を 0x6e、デバイスは T0APDU 0x6b・IccClock 0x6a）。ESP どうしでは通るが、Pico の TinyUSB や PC の
+  CCID ドライバーとは Escape が通らない。こちらのデバイスは 2026-12-19 に直した（27283874、ホストは最初から 0x6B）。
 - [ ] usb-peer-host-input / -storage を ESP32-P4（HS）でも流す。EspUsbDevice 3.1.0 で GET_REPORT（`setFeatureReport()`）、
   任意のレポート記述子（`EspUsbDeviceHidCustom`）、CDC 2 ポートは入った。boot キーボードの専用インターフェース
   （`keyboard.enableOwnInterface()`）は EspUsbDevice 3.2.0 で入った（2026-11-11 時点でリリース済み）。
