@@ -116,6 +116,23 @@
   - [ ] 4.7 H41x のコア: V3F が主のときの V5F の 2 つ目のコア、V3F の停止・再起動、V5F の休止・restart・WDT・フラッシュ
   - [ ] 4.8 USB: USBSS の U1/U2/U3、V20x の USBD と USBFS の同時、V407 の 2 デバイス、~~EspUsbDevice との差~~（12-20 済み）、ホストの UVC の制御（12-20: EspUsbHost にも制御・静止画の API が無く、合わせる元が無い。API の形から決める）
   - [ ] 4.9 GPHA の割り込み・待たない呼び出し、V407 のベクトル拡張（RVV）
+    - 12-20 GPHA の試作（scratchpad、レジスタで、本体は触らない。h417qeu6-pico、240x160 RGB565 の塗りつぶし 76.8 KB）:
+      待つ形で 386 µs。START を書いた後の戻りは 1 µs 未満で、終わるまでに CPU は空のループを 12833 回回せた。TCIE と
+      ch32rv_irq_attach(CH32RV_IRQN_GPHA) で終わりの割り込みが 1 回だけ来た（開始から 387 µs、ISR は TCIF だけ）。行の水位（LWR 80、
+      TWIE）は 196 µs で 1 回来た。NLR は設定した値のまま読めて、残りの行数は分からない。SUSP で 500 µs 止めると TCIF は立たず、
+      続きを書くと正しく終わった（計 886 µs = 386 + 500）。CPU の memcpy（16 KB × 8）と同時に走らせると、GPHA は 386 → 385 µs で変わらず、
+      CPU の側が 164 → 183 µs（+12 %）。待たない形を公開するなら、start / busy / wait と終わりのコールバック（割り込みで呼ぶ）、
+      SUSP の pause / resume が作れる。形（ESP32 の esp_lcd / PPA の非同期に寄せるか）は決める必要あり。
+    - 12-20 V407 の RVV（v407weu6-yd-p4、デバッガと試作のスケッチ。本体は触らない）: misa は 0x40b01107（A・B・C・I・M・U・V・X、F なし）、
+      vlenb 8（VLEN 64）、mstatus.VS は起動時 3（CH32RV_MSTATUS_INIT 0x688）。デバイスデータの QingKe V3V（RV32IMACB+Zve64x_zvbb）と一致。
+      インラインの asm（.option arch, +zve64x, +zvbb）で RVV 1.0 の命令がそのまま動いた: vl は e32 m1 で 2、e8 m8 で 64、e64 m1 で 1、
+      e64 の加算・vrev8・vandn とも正しい。速さ（100 回、待ちなしの域）: 4096 B の写しは memcpy 16.8 → 5.4 µs、int32 × 1024 の加算は
+      51.3 → 9.9 µs、総和は 30.8 → 4.5 µs。待ちのある域（0x80000、CH32RV_FLASH_FAR_CONST に置いた機械語）でも RVV が正しく動いた
+      （写し 54.5 µs、同じ域のスカラーのバイト写しは 2.79 ms）。errata の v407-nonzero-wait-rvv（ロット番号の条件の石だけ）は、この石は
+      条件を満たす側。B 拡張（Zba・Zbb・Zbs・Zbc の各 1 命令）も正しく動いたが、ビルドの -march は rv32imac_zicsr のまま。
+      コンパイラ側: -march に zve32x を足すと、ツールチェーンの multilib に合う組が無くリンクで落ちる（-lc 等が見つからない）。
+      自動ベクトル化は zvl64b まで付けたときだけ効く（-Os で 7 命令、-O2 で 13 命令）。使うには ch32rv-toolchain の multilib に
+      V407 の組（imac + b + zve64x + zvl64b）が要り、割り込みの中でベクトルを使うときの保存の扱いも決める必要あり。
   - [ ] 4.10 機材待ちの実装（PD の DRP・Swap・未実装メッセージ、コンパレータ・OPA の残り、CAN の TTCAN・FD、SAI、I3C、SWPMI、FSMC、DVP、Ethernet の残りなど）
     - 12-20 に今のベンチの記録（run_hardware の places）と照らした:
       PD の DRP・Swap は 2 台の CC どうしの配線が要る（pd を記録に持つ台は 0。下の「USB PD の配線」の項目）。CAN の TTCAN・FD は
