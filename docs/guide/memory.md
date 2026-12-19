@@ -99,8 +99,7 @@ CH32H415, H416 and H417 have the same 896 KiB of SRAM in three parts.
 | Shared SRAM | 0x20100000 | 512 KiB |
 
 Below ITCM is an exception. Above the shared SRAM is a mirror of the shared SRAM. Because of the cache, a one-word
-write-and-read cannot tell the mirror apart, so it is not measured on the hardware. It returns 896 KiB, the value confirmed
-in both the documentation and the hardware.
+write-and-read cannot tell the mirror apart, so it returns 896 KiB without measuring.
 
 How it is linked depends on the CPU Core menu.
 
