@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) `timerPulseIn()`: a pad of a timer with two channels (CH32X035's TIM3) now uses the capture too; it fell back to `pulseIn()`'s software loop, whose widths moved by about 6 µs with the interrupts that ran during the pulse.
+- (JA) `timerPulseIn()`: チャンネルが 2 つのタイマー（CH32X035 の TIM3）の端子でも捕捉を使うようにした。`pulseIn()` のソフトのループに落ちていて、パルスの間に入った割り込みで幅が約 6 µs ずれていた。
 - (EN) H41x: `lightSleep()` with a low-power timer's wake (CH32RVLowPowerTimer) could end at once, with the timer's count restarted, when less than a second of the sleep was left: the part of a sleep meant as a plain WFI stopped the chip, because the V3F's wait leaves SLEEPDEEP on in the register the two cores share. That WFI, `CH32RV.idle()` and the stop now put SLEEPDEEP back as it was instead of leaving it on or clearing it.
 - (JA) H41x: 低消費電力タイマー（CH32RVLowPowerTimer）で起きる `lightSleep()` が、眠りの残りが 1 秒未満のとき、タイマーのカウントが最初からになってすぐ終わることがあった。普通の WFI のつもりの所でチップが stop に入っていた（2 つのコアが共有するレジスタで、V3F の待ちが SLEEPDEEP を立てたままにしている）。その WFI、`CH32RV.idle()`、stop は、SLEEPDEEP を立てたまま・消したままにせず、元の値に戻すようにした。
 - (EN) attachInterrupt(): in some sketches the pins' EXTI interrupt was left on the default handler, and the first edge on an attached pin hung the sketch (CH32RVComparator's output pad in a sketch with CAN and the DMA, for one). Which of two weak definitions the link kept decided it; the vector is now a jump to a dispatch attachInterrupt() defines, so it does not depend on the link. A library that defines a pin's EXTI vector itself (SerialSoftUSB) still takes it as before. `ch32rv_irq_attach()` refuses the pins' EXTI vectors: they are attachInterrupt()'s.

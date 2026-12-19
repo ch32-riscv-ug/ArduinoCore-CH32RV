@@ -123,8 +123,10 @@ unsigned long timerPulseIn(int pin, uint8_t state, unsigned long timeout)
     for (uint8_t n = 0; ch32rv_timer_pad_find((uint32_t)pin, CH32RV_TIMER_ROLE(CH32RV_TIMER_PAD_CH), n, &pad); n++) {
         const CH32RVTimerCapability *cap = ch32rv_timer_capability_for(pad.timer);
         const uint32_t clock = ch32rv_timer_clock_hz(pad.timer);
-        /* A tick of 1 us: the width comes out in microseconds. */
-        if (!cap || cap->channels < 4u || clock % 1000000u != 0u || clock / 1000000u > 65536u) {
+        /* The pin's pair channel there (a 2-channel timer has 1-2: CH32X035's
+         * TIM3), and a tick of 1 us: the width comes out in microseconds. */
+        const uint8_t pair = (uint8_t)(((pad.channel - 1u) ^ 1u) + 1u);
+        if (!cap || cap->channels < pair || clock % 1000000u != 0u || clock / 1000000u > 65536u) {
             continue;
         }
         const CH32RVTimerRequest request = {

@@ -618,7 +618,16 @@ def enter_hid(target):
         usb = pathlib.Path("/sys/bus/usb/devices") / new.pop()[0] if new else None
         time.sleep(0.1)
     if usb is None:
-        raise RuntimeError("the HID bootloader did not enumerate")
+        # What is on the bus instead says which way it went: the sketch's own device (the bootloader left at once,
+        # or was never entered) or nothing of pid.codes at all (the board off the bus).
+        seen = []
+        for dev in sorted(pathlib.Path("/sys/bus/usb/devices").glob("*")):
+            try:
+                if (dev / "idVendor").read_text().strip() == "1209":
+                    seen.append(f"{dev.name} 1209:{(dev / 'idProduct').read_text().strip()}")
+            except OSError:
+                pass
+        raise RuntimeError(f"the HID bootloader did not enumerate (1209 devices now: {', '.join(seen) or 'none'})")
     target["soft_usb_topology"] = usb.name
     # Enumeration precedes udev permission assignment: wait for an accessible matching node.
     deadline = time.monotonic() + 10
