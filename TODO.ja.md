@@ -1964,7 +1964,9 @@ SDKの初期化をそのまま貼り付けて、コアの管理する周辺回�
   glitch_filter_ns が入った（f667aa5、未リリース）ので、リリースされたら ws_capture.stream に 50 ns を渡し、6-2 と他の台で確かめる。
   → 12-20: フィルタ無しで spi の test_spi_contract は 6-2 で 2 回とも合格（DUT の読みも WireSkein も OK）。oep-client 0.0.68 の
   glitch_filter_ns=50 を渡すと、プローブ（今のファーム）が「logic の configure の項目 0x13 は取り込めない」と断るので戻した。
-  フィルタはファームが stream で対応してから入れる（12-20 に [oep] へ、stream で 0x13 を断る件と対応の版を問い合わせた）。
+  → 12-20: 断られたのは値のほう（[oep]: P4 / P4X のパッドのフィルタは 25 ns だけ。0 か 25 以外は 0x13）。spi 契約の RATE の
+  取り込み 9 つに 25 ns を渡し（取り込みの capture.json に 25 が残る）、6-2 の spi 11 PASS・2 SKIP、v203c8t6 の spi 8 PASS・
+  5 SKIP、6-2 と v003f4p6 の softspi 6 PASS・7 SKIP。
   同じ 2 回で test_spi_hw_cs が落ちた件は試験ではなく ch32rv 0.64.0 の不具合: `ch32rv arduino monitor` を開いている途中で閉じると
   約 21 秒残る。その間に開いた次の monitor の fixture UART が unavailable（0x04）で止まる。case で即 SKIP する試験（test_shift）の
   次の試験がこれで落ちていた。arduino-cli monitor を 3 つ並べるだけで 3 回とも再現した（M2 の残りが消えるのを待てば通る）。

@@ -40,6 +40,8 @@ RATE = 20_000_000          # tests/README.ja.md 取り込みの速さ: T = 500 n
                            # 20 / T: 4 lines at 20 MB/s outran the host's reading at a load of 11 and the probe dropped
                            # segments, [oep] 2026-11-19). CS glitches under 12.5 ns (6-2) are below 5 / T of any rate the
                            # probe streams: not judged here
+GLITCH_NS = 25             # the probe's pad filter (P4 / P4X: 25 ns only) on RATE's captures, so a CS glitch under it that a
+                           # sample happens to land on is not read as one: what is not judged above stays out of the capture
 # The slave's MISO changes some 25 ns after the sampling edge at each byte boundary (CH32V103, 2026-11-07): at
 # 10 MS/s that falls in the edge's own sample and WireSkein reads it as changing at the edge (no mode reads it).
 SLAVE_RATE = 40_000_000    # T = 5 us (100 kHz SCK's half period) and the 20 us CS setup: well over 20 / T
@@ -182,7 +184,8 @@ def test_spi_output_only(dut, oep_host, ws_run, record_property):
                     ws_run.reply(wait_reply(dut, wait, rb"XFER \S+ [0-9a-f]{4}").group(0).decode())
                     wait(0.01)
 
-    ws_capture.stream(ws_run, oep_host, [lines[p] for p in (cs, sck, mosi)], rate=RATE, steps=steps)
+    ws_capture.stream(ws_run, oep_host, [lines[p] for p in (cs, sck, mosi)], rate=RATE, steps=steps,
+                      glitch_filter_ns=GLITCH_NS)
 
 
 def test_spi_contract(dut, oep_host, ws_run, record_property):
@@ -233,7 +236,8 @@ def test_spi_contract(dut, oep_host, ws_run, record_property):
 
     lines_in_order = [lines[p] for p in (cs, sck, mosi, miso)]
     try:
-        ws_capture.stream(ws_run, oep_host, lines_in_order, rate=RATE, steps=steps)
+        ws_capture.stream(ws_run, oep_host, lines_in_order, rate=RATE, steps=steps,
+                          glitch_filter_ns=GLITCH_NS)
     finally:
         core.plan_release(host, [target.fn])
     record_property("read", json.dumps(read_wrong) if read_wrong else "ok")
@@ -286,7 +290,8 @@ def test_spi_block(dut, oep_host, ws_run, record_property):
                     wait(0.01)
 
     try:
-        ws_capture.stream(ws_run, oep_host, [lines[p] for p in (cs, sck, mosi, miso)], rate=RATE, steps=steps)
+        ws_capture.stream(ws_run, oep_host, [lines[p] for p in (cs, sck, mosi, miso)], rate=RATE, steps=steps,
+                          glitch_filter_ns=GLITCH_NS)
     finally:
         core.plan_release(host, [target.fn])
     record_property("read", json.dumps(wrong) if wrong else "ok")
@@ -348,7 +353,8 @@ def test_shift(dut, oep_host, ws_run, record_property):
                     wait(0.01)
 
     try:
-        ws_capture.stream(ws_run, oep_host, [lines[p] for p in (cs, sck, mosi, miso)], rate=RATE, steps=steps)
+        ws_capture.stream(ws_run, oep_host, [lines[p] for p in (cs, sck, mosi, miso)], rate=RATE, steps=steps,
+                          glitch_filter_ns=GLITCH_NS)
     finally:
         core.plan_release(host, [target.fn])
     record_property("read", json.dumps(wrong) if wrong else "ok")
@@ -402,7 +408,8 @@ def test_spi_hw_cs(dut, oep_host, ws_run, record_property):
                     wait(0.01)
 
     try:
-        ws_capture.stream(ws_run, oep_host, [lines[p] for p in (nss, sck, mosi, miso)], rate=RATE, steps=steps)
+        ws_capture.stream(ws_run, oep_host, [lines[p] for p in (nss, sck, mosi, miso)], rate=RATE, steps=steps,
+                          glitch_filter_ns=GLITCH_NS)
     finally:
         core.plan_release(host, [target.fn])
         ask(dut, "hwcs 0", rb"HWCS \d \d+")
@@ -641,7 +648,8 @@ def test_spi_crc(dut, oep_host, ws_run, record_property):
                         wait(0.01)
 
     try:
-        ws_capture.stream(ws_run, oep_host, [lines[p] for p in (cs, sck, mosi, miso)], rate=RATE, steps=steps)
+        ws_capture.stream(ws_run, oep_host, [lines[p] for p in (cs, sck, mosi, miso)], rate=RATE, steps=steps,
+                          glitch_filter_ns=GLITCH_NS)
     finally:
         core.plan_release(host, [target.fn])
     record_property("results", json.dumps(wrong) if wrong else "ok")
@@ -691,7 +699,8 @@ def test_spi_three_wire(dut, oep_host, ws_run, record_property):
                         wait(0.01)
 
     try:
-        ws_capture.stream(ws_run, oep_host, [lines[p] for p in (cs, sck, mosi)], rate=RATE, steps=steps)
+        ws_capture.stream(ws_run, oep_host, [lines[p] for p in (cs, sck, mosi)], rate=RATE, steps=steps,
+                          glitch_filter_ns=GLITCH_NS)
     finally:
         try:
             gpio.configure(lines[mosi]["channel"], Gpio.INPUT)
@@ -766,7 +775,8 @@ def test_i2s(dut, oep_host, ws_run, record_property):
             dut.write("i2send")
             wait_reply(dut, wait, rb"I2SEND")
 
-    ws_capture.stream(ws_run, oep_host, [lines[p] for p in route], rate=RATE, steps=steps)
+    ws_capture.stream(ws_run, oep_host, [lines[p] for p in route], rate=RATE, steps=steps,
+                      glitch_filter_ns=GLITCH_NS)
     record_property("sample_rates", json.dumps(rates))
 
 
@@ -837,7 +847,8 @@ def test_i2s_input(dut, oep_host, ws_run, record_property):
             wait_reply(dut, wait, rb"I2SEND")
 
     try:
-        ws_capture.stream(ws_run, oep_host, [lines[p] for p in route], rate=RATE, steps=steps)
+        ws_capture.stream(ws_run, oep_host, [lines[p] for p in route], rate=RATE, steps=steps,
+                          glitch_filter_ns=GLITCH_NS)
     finally:
         pwm.start(0, 0, 0)
         core.plan_release(host, [pwm.fn])
