@@ -993,6 +993,8 @@ port_lines で除くように）。流し直して通ったもの（1 回だけ�
   ようにした（L103 / M103、generate.py の ADC_FLASH_OFFSET_CAL）。l103c8t6-pico の selfsys・periph・selfapi が PASS。
 - [ ] **M030**: run_hardware を `--env-file tests/.env` なしで起動し、defect が効かないまま logic が PA7（板が保持している
   端子）に PWM を数秒出した（2026-11-21）。基板の確認待ち。正しい記録で流し直すかは確認の後に決める。
+  12-20: 起動の穴は塞いだ。run_hardware が自分で tests/.env を読み、環境に無いキーだけを補う（uv の --env-file と同じ読み。
+  36 キーすべてで値が一致）。--env-file を付け忘れても、口の記録（defect）が効く。
 - [ ] **1 台も走らない case**: pd（pd の記録の台が無い。機材が要る。12-20 に run_hardware の places で全 21 台（書き込みなし）を見て、pd を持つ記録は 0。pd の配線は「USB PD の配線」の項目）。usb-peer 系は V103・V203C8T6・V307 に USB の線が無い。
   usb-peer-media は RP2040 の相手では走らず V407 だけ。
 

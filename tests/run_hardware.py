@@ -686,6 +686,29 @@ def combo_addresses(names, pyproject=TESTS / "pyproject.toml", env_file=TESTS / 
     return out
 
 
+def load_env_file(path=TESTS / ".env", environ=os.environ):
+    """tests/.env's KEY=VALUE lines into `environ` where the key is not set already, as uv's --env-file reads them (a
+    value in single or double quotes taken as it is, a ` #` after an unquoted one a comment). The port records
+    (OEP_PORT_MEMO_*) are what keeps the logic off a board's held pins (the M030's PA7): a run must have them,
+    --env-file or not. -> the keys set."""
+    if not path.exists():
+        return []
+    added = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = re.fullmatch(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)", line)
+        if not m:
+            continue
+        key, value = m.group(1), m.group(2).strip()
+        if value[:1] in ("'", '"') and value.find(value[0], 1) > 0:
+            value = value[1:value.find(value[0], 1)]
+        else:
+            value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
+        if key not in environ:
+            environ[key] = value
+            added.append(key)
+    return added
+
+
 def parse_options(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--probe", action="append",
@@ -718,6 +741,7 @@ def parse_options(argv=None):
 
 
 def main(argv=None):
+    load_env_file()
     args, parser = parse_options(argv)
     chip = os.environ.get("CH32RV_CHIP")       # read before the isolated environment drops it (place.resolve)
     try:

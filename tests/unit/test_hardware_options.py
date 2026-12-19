@@ -54,3 +54,21 @@ def test_restarts_are_startup_lines_after_the_first_line_of_a_test(runner, tmp_p
     (logs / 'test_c' / 'dut.log').write_text('')
     assert runner.restarts(tmp_path / 'logs') == [('test_b', 'software')]
     assert runner.restarts(tmp_path / 'none') == []
+
+
+def test_the_env_file_is_read_without_uv_and_does_not_override(runner, tmp_path):
+    # Started without --env-file, the run still gets the port records that keep the logic off held pins.
+    env_file = tmp_path / '.env'
+    env_file.write_text("# a comment\n"
+                        "CH32_PROBE_A=434A124C5596      # Link on 3-1\n"
+                        "OEP_PORT_MEMO_X='{\"defect\": [\"m030-motor-stage\"], \"note\": \"a # in quotes\"}'  # held\n"
+                        "export TEST_SERIAL_PORT_B=\"oep://u/p\"\n"
+                        "SET_ALREADY=from-file\n"
+                        "not a line\n")
+    environ = {'SET_ALREADY': 'from-shell'}
+    added = runner.load_env_file(env_file, environ)
+    assert environ == {'CH32_PROBE_A': '434A124C5596',
+                       'OEP_PORT_MEMO_X': '{"defect": ["m030-motor-stage"], "note": "a # in quotes"}',
+                       'TEST_SERIAL_PORT_B': 'oep://u/p', 'SET_ALREADY': 'from-shell'}
+    assert added == ['CH32_PROBE_A', 'OEP_PORT_MEMO_X', 'TEST_SERIAL_PORT_B']
+    assert runner.load_env_file(tmp_path / 'missing', {}) == []
