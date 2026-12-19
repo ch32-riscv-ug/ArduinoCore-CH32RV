@@ -390,11 +390,14 @@
   → 2026-12-08: 規則は docs/dev/link-rules.ja.md、検査は tools/docs/check_links.py（`--fix` で言語の違う版へのリンクを向け直す）と
   tests/unit/test_doc_links.py。直す前: リンク切れ 6（SerialSoftUSB の改名の取りこぼし）、言語の取り違え 1、対の版へのリンクが
   無い 22 本（ライブラリの README）。全部直して 0。
-- [ ] 文書に検証の経緯と日付を書かない（2026-12-04 ユーザー）: 「どちらも実機で動作を確かめています」「〜で確かめた」のような
+- [x] 文書に検証の経緯と日付を書かない（2026-12-04 ユーザー）: 「どちらも実機で動作を確かめています」「〜で確かめた」のような
   確かめた・確かめていないの表記と、「（2026-10-14）」のような日付をやめる。利用者向けの文書（README、docs、例の README、
   ライブラリの README、コードのコメントの利用者向けの部分）は、今の動きと制約だけを書く。確かめた経緯は CHANGELOG・TODO・
   コミット・tests/ の文書に置く。全体を洗って直す（`grep` で「確かめ」「実機」「20[0-9][0-9]-[01][0-9]-」を拾う。数は多い）。
   未確認で使い方に効くもの（「この系列はビルドだけ」など）は、確かめた・確かめないの言い方でなく、対応の表の印などで示す。
+  → 12-20 洗い直した: 利用者向けの文書（README・docs・ライブラリと例の README）に残っていた日付は例の出力と初期値だけ。経緯の
+  言い方は usb の「確かめていない構成」の節（表に替えた。文が表と食い違っていた所も直した）、hid-serial の速さ、chip-caveats・
+  memory の 2 か所を直した。残りは対応表の確認／未確認の印と、アプリが中で確かめる動作の説明。
   済（2026-12-08）: ルートの README、libraries/ のライブラリと例の README、bootloaders/、docs/ の利用者向けの文書（usb・chip-caveats・
   upload-routes・flash-store・printf-float・debug-output・sketch-guide・support-status・small-sketch・logging）。flash-store と
   printf-float の確かめた記録は tests/instrumented/flash/MEASUREMENTS.ja.md と tests/unit/printf-float-checks.ja.md へ。ソフト USB の測定の記録は

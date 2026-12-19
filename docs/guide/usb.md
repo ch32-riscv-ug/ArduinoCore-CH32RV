@@ -36,9 +36,9 @@ is present differs.
 ### Controllers and drivers (device side)
 
 The series with a USB controller, the kind of IP each has, and the driver status.
-- The controllers per series were checked in device-data's features.csv.
-- The IP kinds were sorted by comparing the struct layouts in EVT.
-- "Hardware" means connected and checked with this core's driver.
+- The controllers per series follow device-data's features.csv.
+- The IP kinds are sorted by the struct layouts in EVT.
+- "Hardware" means it connects with this core's driver; "build only" means it only builds.
 
 | IP | Series | Driver | Status |
 |---|---|---|---|
