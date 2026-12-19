@@ -1320,7 +1320,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   限界）で、FS の 48 kHz の音声の 98 バイトを開けない（audioInputStart() が TransferFailed）。DUT のスケッチに `hostpkt`
   （CH32RV_USB_HOST_MAX_PACKET）を足し、試験は流れのパケットが入らなければ理由を付けて skip する。X035+S3 は SKIP、
   V407+P4 は合格。
-- [ ] **tests/unit/network の DHCP の試験がまれに落ちる**（2026-11-25）: 単体試験の全体の実行で test_dhcp_client が 1 回、
+- [x] **tests/unit/network の DHCP の試験がまれに落ちる**（2026-11-25）: 単体試験の全体の実行で test_dhcp_client が 1 回、
   test_dhcp_server が 1 回（別の実行）。どちらも全体の出力の末尾しか残しておらず、どの確認が落ちたかは分からない。その後、
   ベンチの試験で負荷がかかる中で dhcpc / dhcps を 12 回ずつ（scratch の dhcp_loop.py: 一度だけビルドして net_driver を
   繰り返す）、単独の pytest で 2 回流して、一度も落ちない。次に落ちたら、pytest の出力を全部残して、落ちた項目と
@@ -1335,8 +1335,10 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   `if (!c) continue;`（bool は connected()）で相手が閉じた接続を手放さず、CLOSE_WAIT が溜まって lwIP が後の試験で枠のために
   殺していた（ERR_ABRT が 1 回あたり約 3.4 件 → 0）。discard は「接続を持っているか」を `!discardClient` で見ていて、読み終えた後に
   FIN だけが別の口の pump で届くと、DISCARD を出さずに次の accept() に置き換えていた。直した版と計測入りの版で 1400 回は一度も
-  止まらず、原因は確定していない（計測では置き換えの場面も起きず、ERR_ABRT は毎回 discard の後）。次に止まったら駆動部が
-  ホストの ss とリンクの数を残すので、それを見る。
+  止まらなかった（計測では置き換えの場面も起きず、ERR_ABRT は毎回 discard の後）。止まった回の裏付け: ホスト→DUT のフレームの
+  数（1279〜1281）は正常な回の discard の後（1273）に 120 秒の待ちの数件を足した数で、データと FIN は全部届いていた。ss に
+  TIME-WAIT が無いのは、Linux の TIME-WAIT が 60 秒で、ss を取ったのが 120 秒後だから。DUT が DISCARD を出さずに閉じる経路は
+  前の書き方の置き換えだけで、直した版はそこを塞いだ。次に止まったら駆動部が ss とリンクの数を残す。
 - [x] **V006 の softspi::test_spi_peripheral で 1 ビット違う**（2026-11-25、softspi-ws038-2）: mode 0 MSBFIRST で、プローブが
   読んだのが a05a7979、DUT に渡したのが a05af979（4 バイト目の最上位ビットが 0）。1 回目は通った。前に同じ形の記録は無い。
   再発したら、取り込みでその SCK の縁と MOSI を見る。
