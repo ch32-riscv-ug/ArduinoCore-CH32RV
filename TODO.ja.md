@@ -1080,6 +1080,13 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   して読み、注意 slow_edge。[wireskein] main、未リリース）。リリースされたら tests の wireskein を上げ、wire を 100 MS/s に戻して
   全台で確かめる。6-2 の core-20261114T104917Z-ba291801 の 0x13 だけは、SCL の High がプローブのしきい値に届いていないとみられ、
   読めない（[wireskein] の tests/data/i2c_bench）。
+  → 12-20: wire は 100 MS/s・I2C の入力どおりの読み（WireSkein 0.0.28 から）で、wireskein 0.1.3 で X035・V205・V203・H417 の
+  wire・softwire が全部 PASS（H417 のハードの Wire も）。クロックの判定（judge_clocks: 頼んだ × 1.03 以下、上限の 5 分の 1 以下では
+  10 % 以内）も入っている。測った SoftWire の上限が 12-02 から 1〜2 割下がっていた（V205 300k → 270k など）。命令は同じで、
+  12-03 に micros() を小さくした（呼び出しの形）分、scl_high() が立ち上がりの待ちで毎回 micros() を呼ぶのが遅くなっていた（古い
+  取り込みを今の WireSkein で測り直しても 300k / 270k で、測り方の差ではない）。半周期の間は SysTick で待つように直し、7 台の
+  softwire が PASS、上限は X035 74k・V006 110k・V003 158k・V103 206k・V205 429k・V203 556k・H417 1.08M（README を更新）。
+  残り: 保証と試験はそろったので、文書（Wire の README の上限・保証）で足りるかをユーザーに確かめる。
   → クロックの試験（2026-11-14 夜、ユーザー: 速さを変えてハードとソフトのずれを見る）: wire.output-only が 20 / 50 / 100 / 400 kHz
   で SCL を測る。X035・V205・V003 の wire / softwire、V203 の softwire が PASS。V203 の wire だけ、SCL の縁の 50〜100 ns の跳ねを
   今の WireSkein が周期に数えて 22〜24 % 高く測る（新しい WireSkein の slow_edge の読みで直る見込み、リリース待ち）。

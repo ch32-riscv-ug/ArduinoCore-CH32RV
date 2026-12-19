@@ -78,7 +78,7 @@ Adafruit_Something device(&bus);
 - 両padを`OUTPUT_OPENDRAIN`にします(X033 / X035はGPIOにオープンドレインが無いので、
   入力と出力Lowの切り替えで同じことをします)。**プルアップは必要です。**
 - クロックストレッチを待ちます。`endTransmission()`の戻り値とtimeout APIは`Wire`と同じです。
-- `setClock()`のクロックを、CPUと線が許す所まで保ちます。半周期ごとに締め切りの時刻まで待つので、端子の書き込みとSCLの立ち上がりの時間は待ちの中に吸収されます。弱いプルアップでは、20 / 50 kHzはどれも1 %以内です。上限はX035で約67 kHz(オープンドレインを真似るため)、V006で約78 kHz、V003で約102 kHz、V103で約210 kHz、V205で約373 kHz、V203で約526 kHz、H417で約862 kHz。上限より速くは頼んでも上限で動き、頼んだより速くはなりません。`getClock()`は指定した値を返します。
+- `setClock()`のクロックを、CPUと線が許す所まで保ちます。半周期ごとに締め切りの時刻まで待つので、端子の書き込みとSCLの立ち上がりの時間は待ちの中に吸収されます。弱いプルアップでは、20 / 50 kHzはどれも1 %以内です。上限はX035で約74 kHz(オープンドレインを真似るため)、V006で約110 kHz、V003で約158 kHz、V103で約206 kHz、V205で約429 kHz、V203で約556 kHz、H417で約1.08 MHz。上限より速くは頼んでも上限で動き、頼んだより速くはなりません。`getClock()`は指定した値を返します。
 - **slave(target)にもなります。** `bus.begin(0x42)`(または`bus.begin(0x42, sda, scl, 0)`)で0x42に応え
   (10 bitのアドレス`0x2A5 | WIRE_10BIT`も、`setGeneralCall(true)`でアドレス0も)、
   契約は`Wire`のtargetと同じです: STOPのあと(register readではrepeated STARTで`onRequest()`より先)に`onReceive(count)`、

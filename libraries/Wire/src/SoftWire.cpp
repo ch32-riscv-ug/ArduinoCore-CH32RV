@@ -49,8 +49,22 @@ void SoftWire::half(void)
  * on and the target misses a bit. */
 bool SoftWire::scl_high(void)
 {
-    const uint32_t start_us = micros();
+    /* The rise is watched on the SysTick count for up to half a period, with
+     * no micros() (a call each turn: the fastest clock came out about a tenth
+     * lower on a V203 / V205 for it). Only a line still low after that, a
+     * target stretching, is timed in microseconds: the timeout counts from
+     * there, so it runs at most half a period long. */
     line_write(_scl, true);
+    const uint32_t start_ticks = ch32rv_ticks();
+    while (!line_high(_scl)) {
+        if ((uint32_t)(ch32rv_ticks() - start_ticks) >= _half_ticks) {
+            break;
+        }
+    }
+    if (line_high(_scl)) {
+        return true;
+    }
+    const uint32_t start_us = micros();
     while (!line_high(_scl)) {
         if (_timeout_us != 0 && micros() - start_us > _timeout_us) {
             _timeout_flag = true;

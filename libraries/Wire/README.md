@@ -82,9 +82,9 @@ Adafruit_Something device(&bus);
   API are those of `Wire`.
 - `setClock()` is the clock it keeps, up to what the CPU and the line allow:
   each half period waits for a deadline, so the pin writes and SCL's rise come
-  out of the wait. With weak pull-ups, 20 / 50 kHz are within 1 % everywhere; the ceiling is about 67 kHz on an X035
-  (its open drain is emulated), 78 kHz on a V006, 102 kHz on a V003, 210 kHz on
-  a V103, 373 kHz on a V205, 526 kHz on a V203 and 862 kHz on an H417.
+  out of the wait. With weak pull-ups, 20 / 50 kHz are within 1 % everywhere; the ceiling is about 74 kHz on an X035
+  (its open drain is emulated), 110 kHz on a V006, 158 kHz on a V003, 206 kHz on
+  a V103, 429 kHz on a V205, 556 kHz on a V203 and 1.08 MHz on an H417.
   Above the ceiling it runs at the ceiling, never faster than asked.
   `getClock()` returns what was asked.
 - **A target too.** `bus.begin(0x42)` (or `bus.begin(0x42, sda, scl, 0)`)

@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) SoftWire: the fastest clock is higher (V205 about 270 → 429 kHz, V203 440 → 556 kHz, X035 60 → 74 kHz, H417 0.94 → 1.08 MHz, V003 140 → 158 kHz). Releasing SCL read micros() each turn of the wait for the rise; it watches the SysTick count for half a period and times only a stretching target in microseconds (the timeout runs at most half a period longer).
+- (JA) SoftWire: 一番速いクロックが上がった（V205 約 270 → 429 kHz、V203 440 → 556 kHz、X035 60 → 74 kHz、H417 0.94 → 1.08 MHz、V003 140 → 158 kHz）。SCL を放すとき、立ち上がりを待つ間ずっと micros() を呼んでいた。半周期の間は SysTick の数で見て、クロックストレッチの相手だけをマイクロ秒で数えるようにした（timeout は最大で半周期長くなる）。
 - (EN) ch32rv 0.65.0: `ch32rv arduino monitor` closed while it is still opening now ends at once (it stayed about 21 s), and the probe's broker keeps a function another client still uses when one client leaves (the next serial monitor's fixture UART stopped as unavailable).
 - (JA) ch32rv 0.65.0: 開いている途中で閉じた `ch32rv arduino monitor` がすぐ終わるようにした（約 21 秒残っていた）。プローブの broker は、去るクライアントが使っていた機能を、ほかのクライアントがまだ使っていれば外さない（次のシリアルモニターの fixture UART が unavailable で止まっていた）。
 - (EN) ch32rv 0.64.0: the target's family is the chip database's name on every probe (an H417 through a WCH-Link was CH32H4).
