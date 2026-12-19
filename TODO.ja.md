@@ -1943,8 +1943,10 @@ SDKの初期化をそのまま貼り付けて、コアの管理する周辺回�
   同じ 2 回で test_spi_hw_cs が落ちた件は試験ではなく ch32rv 0.64.0 の不具合: `ch32rv arduino monitor` を開いている途中で閉じると
   約 21 秒残る。その間に開いた次の monitor の fixture UART が unavailable（0x04）で止まる。case で即 SKIP する試験（test_shift）の
   次の試験がこれで落ちていた。arduino-cli monitor を 3 つ並べるだけで 3 回とも再現した（M2 の残りが消えるのを待てば通る）。
-  [ch32rv] が直した（開いている途中の session を置いていく）。実機の確認は 6-2 で [ch32rv] が実施中。遅れた片付けがほかの
-  session の UART を壊す側は [oep] に回った。
+  [ch32rv] が 2 つとも直した（未リリース）: monitor は開いている途中でも EOF ですぐ終わる。broker は、去るクライアントが plan した
+  fn を、ほかのクライアントがまだ使っていれば外さない（probe の plan は broker の 1 つの session を全員で共有していて、去った M2 が
+  fixture UART を外すと M3 の TX まで外れていた。これが unavailable の正体）。6-2 で、0.64.0 では再現し、新しい版では 3 回とも通った。
+  リリースされたら上げて、6-2 で spi の case を流し直す。
 - [x] **X035 の USB ホストで、Pico の HID の 2 つ目のレポートを 2 秒読みに来ないことがある**（usb-peer-host）。ホストは押下を受け
   取っている（`H CONSUMER 233 p`）のに、相手の送り終わり（ACK）が 2 秒来ない形。相手の待ちを 2 秒にした後で 1 回（11-14 04:48）、
   そのあと 18 回続けて PASS（14 回のくり返しを含む、2026-11-14）。HCD のトグル違い・NAK・無応答・ポーリングの止まりを数える計測
@@ -2108,6 +2110,8 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   V203（72 MHz）・X035（48 MHz）とも全段で、スレーブが受けたバイト・返したバイト・長さが正しく、オーバーラン 0（README の
   「少なくとも 750 kHz」どおり）。750 kHz より上は、ハードの SPI マスター（2 つ目の SPI か別の石）との配線が要る。H417 の spi の
   スレーブは 12-19 の 6-2 で 2 回とも PASS。V407 は PA7 がプローブの線に無く SKIP（配線待ち）。
+  V003 の SPI マスターの LSBFIRST: 12-20 に v003f4p6 で spi・softspi を流して PASS（test_spi_contract はモード 0〜3 を MSB・LSB の両方で
+  線の上で判定）。
   → 2026-11-22 に全台の実行（full-20261121-bc2）で照らした: spi::test_spi_contract（モード 0〜3 × MSB / LSBFIRST を線で
   WireSkein）と test_spi_slave（プローブの spi-controller がマスター）は H417・V003・V006・V103・V203・V205・X035・X315 で
   通る（V006 の contract の 1 回の落ちは ready の取りこぼしで、流し直しで通った）。V003 の LSBFIRST と H417 の実機は済み。
