@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32RVUsbHost on the H416 / H417 SuperSpeed port: an isochronous transaction that does not end in time now ends its transfer at once, as failed; it went through the bulk path's wait for an ERDY (100 ms, three times), which no isochronous endpoint sends, so a stream on a link that kept retraining stopped for a third of a second each time (an audio output stopped sending)
+- (JA) CH32RVUsbHost の H416 / H417 の SuperSpeed の口: 時間内に終わらない等時のトランザクションは、その転送をすぐ失敗で終えるようにした。バルクと同じ ERDY の待ち（100 ms を 3 回）に入っていたが、等時のエンドポイントは ERDY を送らないので、学習し直しを繰り返すリンクでは流れがそのたびに 0.3 秒止まっていた（音声の出力が送れなくなった）。
 - (EN) CH32RVUsbDevice on the H416 / H417 SuperSpeed port: an isochronous OUT interval with a packet whose CRC failed is now dropped instead of handed over with the damaged bytes (the controller writes it to the buffer all the same), as CH32RVUsbHost already did for isochronous IN
 - (JA) CH32RVUsbDevice の H416 / H417 の SuperSpeed の口: 等時の OUT で CRC が合わないパケットを含む間隔を、壊れたバイトのまま渡さずに捨てるようにした（コントローラーはそれでもバッファに書く）。CH32RVUsbHost の等時の IN は前からそうしていた。
 - (EN) CH32L103 / M103: `analogRead()` read every pad several hundred counts high or more (0 V as 536 to 1550 on a CH32L103C8T6, depending on the calibration). The ADC calibration needs an undocumented FLASH bit set first, as the EVT's `ADC_FIFO_Cmd()` does; the core now sets it before calibrating (0 V reads 8-12, the internal VDDA / 2 2041 of 4095)

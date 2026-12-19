@@ -798,7 +798,13 @@ void timeouts()
         Ep *ep = &eps[active];
         stop_active();
         if (ep->state == EP_PENDING) {
-            failed(ep);
+            /* An isochronous transaction is never sent again and no ERDY
+             * comes for it: its interval is lost, the next one goes. */
+            if (ep->type == CH32RV_USBH_ISOCHRONOUS) {
+                finish(ep, CH32RV_USBH_FAILED);
+            } else {
+                failed(ep);
+            }
         }
     }
     for (Ep &e : eps) {
