@@ -1966,12 +1966,13 @@ SDKの初期化をそのまま貼り付けて、コアの管理する周辺回�
   同じ 2 回で test_spi_hw_cs が落ちた件は試験ではなく ch32rv 0.64.0 の不具合: `ch32rv arduino monitor` を開いている途中で閉じると
   約 21 秒残る。その間に開いた次の monitor の fixture UART が unavailable（0x04）で止まる。case で即 SKIP する試験（test_shift）の
   次の試験がこれで落ちていた。arduino-cli monitor を 3 つ並べるだけで 3 回とも再現した（M2 の残りが消えるのを待てば通る）。
-  [ch32rv] が 2 つとも直した（未リリース）: monitor は開いている途中でも EOF ですぐ終わる。broker は、去るクライアントが plan した
+  [ch32rv] が 2 つとも直した: monitor は開いている途中でも EOF ですぐ終わる。broker は、去るクライアントが plan した
   fn を、ほかのクライアントがまだ使っていれば外さない（probe の plan は broker の 1 つの session を全員で共有していて、去った M2 が
   fixture UART を外すと M3 の TX まで外れていた。これが unavailable の正体）。6-2 で、0.64.0 では再現し、新しい版では 3 回とも通った。
   リリースの前にコアの経路で確かめた（[ch32rv] の bbb838f を CH32_TEST_CH32RV で差し替え）: 6-2 の spi が 2 回とも全部通る
   （11 PASS・2 SKIP。test_spi_hw_cs は NSS の PF4 がプローブの線に無いので SKIP。12-19 より前と同じ）、softspi も PASS。
-  1 回の時間は 146 秒 → 49〜61 秒。リリースされたら同梱を上げる。
+  1 回の時間は 146 秒 → 49〜61 秒。ch32rv 0.65.0 で解決（bbb838f と同じ）。同梱を 0.65.0 にし、同梱の版で 6-2 の spi が
+  11 PASS・2 SKIP（53 秒）。
   6-2 の softspi は 12-20 に全部 PASS（12-19 の全台試験の test_spi_slave・peripheral の失敗は、同じ日に直した EXTI のベクタの分）。
 - [x] **X035 の USB ホストで、Pico の HID の 2 つ目のレポートを 2 秒読みに来ないことがある**（usb-peer-host）。ホストは押下を受け
   取っている（`H CONSUMER 233 p`）のに、相手の送り終わり（ACK）が 2 秒来ない形。相手の待ちを 2 秒にした後で 1 回（11-14 04:48）、

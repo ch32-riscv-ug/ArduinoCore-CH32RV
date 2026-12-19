@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) ch32rv 0.65.0: `ch32rv arduino monitor` closed while it is still opening now ends at once (it stayed about 21 s), and the probe's broker keeps a function another client still uses when one client leaves (the next serial monitor's fixture UART stopped as unavailable).
+- (JA) ch32rv 0.65.0: 開いている途中で閉じた `ch32rv arduino monitor` がすぐ終わるようにした（約 21 秒残っていた）。プローブの broker は、去るクライアントが使っていた機能を、ほかのクライアントがまだ使っていれば外さない（次のシリアルモニターの fixture UART が unavailable で止まっていた）。
 - (EN) ch32rv 0.64.0: the target's family is the chip database's name on every probe (an H417 through a WCH-Link was CH32H4).
 - (JA) ch32rv 0.64.0: どのプローブでも、対象の family がチップのデータベースの名前になった（WCH-Link 経由の H417 が CH32H4 だった）。
 - (EN) CH32V407 / V467: the code flash past the zero-wait part (480 KB with the Flash / RAM Split menu's default 512 KB, 416 KB with 576 KB; CH32V407DS0 1.4.2's 992 KB in all) is now `CH32RV_FLASH_FAR_SIZE`, for `CH32RV_FLASH_FAR_STORE` and `CH32RV_FLASH_FAR_CONST` as on V203 and V30x. V407KEU6, whose 480 KB is all zero-wait, has none.
