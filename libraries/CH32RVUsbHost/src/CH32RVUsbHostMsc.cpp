@@ -289,6 +289,10 @@ bool CH32RVUsbHost::mscRequestSense(CH32RVUsbHostMscSense &sense, uint8_t addres
     sense.additionalSenseCode = small_buf[12];
     sense.additionalSenseQualifier = small_buf[13];
     last_sense = sense;
+    if ((sense.senseKey == 0x02 && sense.additionalSenseCode == 0x3A) ||
+        (sense.senseKey == 0x06 && sense.additionalSenseCode == 0x28)) {
+        m->blockCount = m->blockSize = 0;   /* no medium, or it may have changed: read the capacity again */
+    }
     return ok();
 }
 

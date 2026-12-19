@@ -10,11 +10,11 @@
 #define PC_TO_RDR_ICC_POWER_ON     0x62
 #define PC_TO_RDR_ICC_POWER_OFF    0x63
 #define PC_TO_RDR_GET_SLOT_STATUS  0x65
-#define PC_TO_RDR_ICC_CLOCK        0x6A
-#define PC_TO_RDR_T0_APDU          0x6B
+#define PC_TO_RDR_T0_APDU          0x6A
+#define PC_TO_RDR_ESCAPE           0x6B
 #define PC_TO_RDR_GET_PARAMETERS   0x6C
 #define PC_TO_RDR_RESET_PARAMETERS 0x6D
-#define PC_TO_RDR_ESCAPE           0x6E
+#define PC_TO_RDR_ICC_CLOCK        0x6E
 #define PC_TO_RDR_XFR_BLOCK        0x6F
 #define PC_TO_RDR_ABORT            0x72
 /* RDR_to_PC (section 6.2). */

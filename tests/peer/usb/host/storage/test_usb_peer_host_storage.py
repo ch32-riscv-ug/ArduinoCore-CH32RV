@@ -1,5 +1,5 @@
 """usb.peer-host-storage: the DUT (usb_peer_host.ino, CH32RVUsbHost) as the USB host, the RP2040
-(host_storage/peer_pico) as the device: mass storage with two logical units, MIDI, a vendor interface with
+(host_storage/peer_pico) or another CH32RV (host_storage/peer_ch32rv) as the device: mass storage with two logical units, MIDI, a vendor interface with
 requests both ways, and a smart card reader whose card comes and goes.
 
 What usb-peer-host-classes leaves out: the MSC logical units (and EspUsbHost's 64-bit capacity and block calls,
@@ -35,11 +35,18 @@ def test_usb_peer_host_storage(dut, peers):
         # written, read back and restored through them (the (10) commands under block 2^32)
         m = host(dut, "msc64 7", rb"MSC64 (\d) (\d+) (\d+) (\d)", timeout=20)
         assert m.group(1, 2, 3, 4) == (b"1", str(blocks).encode(), b"512", b"1")
-    # A unit not ready: TEST UNIT READY fails with 02/3A/00 (medium not present), then ready again.
+    # A unit not ready: TEST UNIT READY fails with 02/3A/00 (medium not present), then ready again. A device
+    # that reports the medium's return (the CH32RV peer) fails the first command after it once with UNIT
+    # ATTENTION 06/28/00; TinyUSB's (the Pico) does not. Either way the capacity is read again.
     device(peer, "media 1 0", rb"MEDIA 1 0")
     assert host(dut, "msctur", rb"MSCTUR (\d) (\w\w \w\w \w\w)").group(1, 2) == (b"0", b"02 3a 00")
     device(peer, "media 1 1", rb"MEDIA 1 1")
-    assert host(dut, "msctur", rb"MSCTUR (\d) [^\r\n]*").group(1) == b"1"
+    m = host(dut, "msctur", rb"MSCTUR (\d) (\w\w \w\w \w\w)")
+    if m.group(1) == b"0":
+        assert m.group(2) == b"06 28 00"
+        assert host(dut, "msctur", rb"MSCTUR (\d) [^\r\n]*").group(1) == b"1"
+    m = host(dut, "msc", rb"MSC (\d) (\S+) (.+) (\d+) (\d+)", timeout=20)
+    assert m.group(1) == b"1" and (int(m.group(4)), int(m.group(5))) == (16, 512)
     # Unit 0 stays ready meanwhile.
     assert host(dut, "msclun 0", rb"MSCLUN (\d)").group(1) == b"1"
     assert host(dut, "msctur", rb"MSCTUR (\d) [^\r\n]*").group(1) == b"1"
@@ -89,11 +96,12 @@ def test_usb_peer_host_storage(dut, peers):
     assert host(dut, "ccidstatus", rb"CCIDSTATUS (\d) \d+ (\d) (\d)").group(1, 2, 3) == (b"1", b"1", b"1")
     assert host(dut, "ccidesc 0a0b0c", rb"CCIDESC (\d) (\w*)").group(1, 2) == (b"1", b"0a0b0c")
     # EspUsbHost's ccidSlotCount() / ccidMessage() / ccidAbort(): one slot; GetParameters (0x6C) passed through as a
-    # raw message, its RDR_to_PC_Parameters (0x82) of T=0 back; ABORT's class request naming the bSeq the
-    # PC_to_RDR_Abort then carries (the peer answers the Abort only when they match)
+    # raw message, its RDR_to_PC_Parameters (0x82) back: T=0's 5 bytes (the Pico) or T=1's 7 (the CH32RV peer),
+    # Fi/Di 0x11 either way; ABORT's class request naming the bSeq the PC_to_RDR_Abort then carries (the peer
+    # answers the Abort only when they match)
     assert host(dut, "ccidslots", rb"CCIDSLOTS (\d+)").group(1) == b"1"
-    assert host(dut, "ccidmsg 6c", rb"CCIDMSG (\d) (\w\w) (\w\w) (\w\w) (\w*)").group(1, 2, 5) == \
-        (b"1", b"82", b"1100000a00")
+    m = host(dut, "ccidmsg 6c", rb"CCIDMSG (\d) (\w\w) (\w\w) (\w\w) (\w*)")
+    assert m.group(1, 2) == (b"1", b"82") and m.group(5) in (b"1100000a00", b"1110004d00fe00"), m.group(0)
     assert host(dut, "ccidabort", rb"CCIDABORT (\d)").group(1) == b"1"
     assert host(dut, "ccidesc 0d0e", rb"CCIDESC (\d) (\w*)").group(1, 2) == (b"1", b"0d0e")
     assert host(dut, "ccidoff", rb"CCIDOFF (\d)").group(1) == b"1"
