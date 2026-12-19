@@ -134,7 +134,9 @@ def test_usb_peer_firmware(dut, peers, record_property):
 
     # usb.peer-dfu-refuse: bytes that are not an image fail on their first block (errWRITE, dfuERROR), and a download
     # abandoned half way (DFU_ABORT) installs nothing; CLRSTATUS / ABORT bring the interface back to dfuIDLE.
-    load(peer, secrets.token_bytes(transfer))
+    # The first word erased flash's 0xFFFFFFFF, the rest random: the check looks at the first word only (a jump or
+    # csrci, ch32rv_flash_image_plausible()), and random bytes passed it 1.7 % of the time.
+    load(peer, b"\xff" * 4 + secrets.token_bytes(transfer - 4))
     assert dfu_block(peer, 0, 0, transfer) == (ERR_WRITE, DFU_ERROR), "a block that is no image was taken"
     dfu_simple(peer, "clr")
     assert dfu_simple(peer, "st") == (0, DFU_IDLE)
