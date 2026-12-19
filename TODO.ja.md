@@ -916,7 +916,7 @@ port_lines で除くように）。流し直して通ったもの（1 回だけ�
   ようにした（L103 / M103、generate.py の ADC_FLASH_OFFSET_CAL）。l103c8t6-pico の selfsys・periph・selfapi が PASS。
 - [ ] **M030**: run_hardware を `--env-file tests/.env` なしで起動し、defect が効かないまま logic が PA7（板が保持している
   端子）に PWM を数秒出した（2026-11-21）。基板の確認待ち。正しい記録で流し直すかは確認の後に決める。
-- [ ] **1 台も走らない case**: pd（pd の記録の台が無い。機材が要る。12-20 に places で全台を見て、pd を持つ記録は 0）。usb-peer 系は V103・V203C8T6・V307 に USB の線が無い。
+- [ ] **1 台も走らない case**: pd（pd の記録の台が無い。機材が要る。12-20 に run_hardware の places で全 21 台（書き込みなし）を見て、pd を持つ記録は 0。pd の配線は「USB PD の配線」の項目）。usb-peer 系は V103・V203C8T6・V307 に USB の線が無い。
   usb-peer-media は RP2040 の相手では走らず V407 だけ。
 
 H417 の 2 台（2026-11-21、646c1824、h417qeu6-pico と nanoH417）: PASS 51・FAIL 7・SKIP 1。wire（既知の潰れたクロック）、
