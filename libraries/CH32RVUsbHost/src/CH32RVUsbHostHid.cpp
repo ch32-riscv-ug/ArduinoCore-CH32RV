@@ -33,6 +33,7 @@ struct ReportInfo {
     uint8_t report_id;
     uint8_t usage;
     uint16_t usage_page;
+    bool leds;                               /* has an output on the LED page (a keyboard's lock lights) */
 };
 
 /* Where a keyboard's keys sit in its report, learned from the report
@@ -523,6 +524,16 @@ uint8_t parse_reports(ReportInfo *out, uint8_t capacity, const uint8_t *d, uint1
             usageMin = 0;
             break;
         case 0x90:                                  /* Output */
+            if (page == 0x08 && depth && count) {   /* LEDs: mark the report it belongs to */
+                for (uint8_t r = count; r-- > 0;) {
+                    if (out[r].report_id == reportId) {
+                        out[r].leds = true;
+                        break;
+                    }
+                }
+            }
+            usageMin = 0;
+            break;
         case 0xB0:                                  /* Feature */
             usageMin = 0;
             break;
@@ -541,6 +552,7 @@ uint8_t parse_reports(ReportInfo *out, uint8_t capacity, const uint8_t *d, uint1
                     out[count].report_id = 0;
                     out[count].usage = usage;
                     out[count].usage_page = page;
+                    out[count].leds = false;
                     count++;
                 }
             }
@@ -567,6 +579,7 @@ uint8_t parse_reports(ReportInfo *out, uint8_t capacity, const uint8_t *d, uint1
                 } else if (count < capacity) {      /* another report in the same collection */
                     out[count] = r;
                     out[count].report_id = (uint8_t)value;
+                    out[count].leds = false;
                     count++;
                 }
             }
@@ -943,28 +956,38 @@ bool CH32RVUsbHost::setKeyboardLeds(bool numLock, bool capsLock, bool scrollLock
     const uint8_t leds = (uint8_t)((numLock ? CH32RV_USB_HOST_KEYBOARD_LED_NUM_LOCK : 0) |
                                    (capsLock ? CH32RV_USB_HOST_KEYBOARD_LED_CAPS_LOCK : 0) |
                                    (scrollLock ? CH32RV_USB_HOST_KEYBOARD_LED_SCROLL_LOCK : 0));
-    bool any = false;
+    /* The report goes to every keyboard report with an LED output (a keyboard collection without one, such as an
+     * NKRO beside the boot keyboard, may STALL the SET_REPORT), and to a boot keyboard whose report descriptor
+     * could not be read. The lock state is kept on every keyboard interface, LEDs or not: its keys follow it. */
+    bool any = false, failed = false;
     for (int i = 0; i < HID_INTERFACES; i++) {
         HidItf &h = hids[i];
         if (!h.mounted || (address != CH32RV_USB_HOST_ANY_ADDRESS && h.daddr != address)) {
             continue;
         }
         uint8_t id = 0;
-        bool keyboard = !h.reportCount && h.protocol == HID_ITF_PROTOCOL_KEYBOARD;
-        for (uint8_t r = 0; r < h.reportCount; r++) {
+        bool keyboard = !h.reportCount && h.protocol == HID_ITF_PROTOCOL_KEYBOARD, lights = keyboard;
+        for (uint8_t r = 0; r < h.reportCount && !lights; r++) {
             if (h.reports[r].usage_page == HID_PAGE_DESKTOP && h.reports[r].usage == HID_USAGE_KEYBOARD) {
                 keyboard = true;
-                id = h.reports[r].report_id;
+                if (h.reports[r].leds) {
+                    lights = true;
+                    id = h.reports[r].report_id;
+                }
             }
         }
         if (!keyboard) {
             continue;
         }
-        if (!sendHIDReport(h.itf, CH32RV_USB_HOST_HID_REPORT_TYPE_OUTPUT, id, &leds, 1, h.daddr)) {
-            return false;
-        }
-        h.leds = leds;
         any = true;
+        if (!lights || sendHIDReport(h.itf, CH32RV_USB_HOST_HID_REPORT_TYPE_OUTPUT, id, &leds, 1, h.daddr)) {
+            h.leds = leds;
+        } else {
+            failed = true;
+        }
+    }
+    if (failed) {
+        return false;            /* sendHIDReport() set the error */
     }
     return any ? ok() : fail(CH32RVUsbHostError::NotSupported);
 }

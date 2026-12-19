@@ -4,6 +4,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 `- (JA) ...`; the release workflow moves them under the version and puts that section in the GitHub Release.
 0.8.0 から後の変更です。利用者に見える変更を `## Unreleased` に `- (EN) ...` と `- (JA) ...` の組で書きます。リリースの
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
+- (EN) CH32RVUsbHost (HID): `setKeyboardLeds()` sends the LED report only to keyboard reports that declare LED outputs; it sent it to every keyboard collection, and a device that STALLs the report for a collection without LEDs (an NKRO keyboard beside the boot one, as EspUsbDevice does) made it fail before the boot keyboard got it. The lock state is still kept for every keyboard interface, so their keys follow Caps Lock.
+- (JA) CH32RVUsbHost（HID）: `setKeyboardLeds()` が、LED の output を持つキーボードのレポートにだけ LED のレポートを送るようにした。キーボードのコレクションすべてに送っていたので、LED の無いもの（boot キーボードと並ぶ NKRO キーボードなど）への要求を STALL する機器（EspUsbDevice がそう）では、boot キーボードに届く前に失敗していた。ロック状態はこれまでどおりキーボードのインターフェースすべてが持ち、どのキーにも Caps Lock が効く。
 
 ## Unreleased
 - (EN) ch32rv 0.64.0: the target's family is the chip database's name on every probe (an H417 through a WCH-Link was CH32H4).
