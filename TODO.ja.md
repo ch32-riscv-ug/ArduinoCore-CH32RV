@@ -97,6 +97,12 @@
   - [ ] 4.8 USB: USBSS の U1/U2/U3、V20x の USBD と USBFS の同時、V407 の 2 デバイス、~~EspUsbDevice との差~~（12-20 済み）、ホストの UVC の制御（12-20: EspUsbHost にも制御・静止画の API が無く、合わせる元が無い。API の形から決める）
   - [ ] 4.9 GPHA の割り込み・待たない呼び出し、V407 のベクトル拡張（RVV）
   - [ ] 4.10 機材待ちの実装（PD の DRP・Swap・未実装メッセージ、コンパレータ・OPA の残り、CAN の TTCAN・FD、SAI、I3C、SWPMI、FSMC、DVP、Ethernet の残りなど）
+    - 12-20 に今のベンチの記録（run_hardware の places）と照らした:
+      PD の DRP・Swap は 2 台の CC どうしの配線が要る（pd を記録に持つ台は 0。下の「USB PD の配線」の項目）。CAN の TTCAN・FD は
+      トランシーバーと相手、I3C・SWPMI は相手の 2 台目、FSMC は外部メモリ、外付け SPI Ethernet は W5500 などの板が要り、どの台の記録にも無い。
+      M030 の OPA は入力を GPIO で駆動する試験で、M030 の端子を出力にしない決まりに当たる（製品のモーター基板）。
+      今の配線で試せるのは、コンパレータの残り（ブレーキ・起床・TIM 入力）、SAI の AC'97・同期（プローブで取り込み）、DVP（プローブが
+      PCLK・データを出す。端子の数が要る）で、どれも新しい公開 API なので、試作と測定を出して合意を取ってから。
 - [ ] 5. ベンチで残っている不具合（下の「テスト計画」の節: nanoH417 の SD、I2C の線など）
   12-19 の全台試験（--combo all、scratchpad の full-20261219）: V003 の spi / softspi / periph が 16 KB に入っていなかった（v0.34.0 のコアでも同じ）。試験のスケッチの strtol / strtoul / atoi を bench_console.h の bench_ulong / bench_long にし、SoftSPI の周辺モードの transfer() を列の転送に寄せて直した（spi は残り 4 B、periph は 44 B）。V003 signals の PWM の NG 3 件は wireskein 0.1.1 の判定の誤り（[wireskein] の 634788e1 で直っていて未リリース。リリースされたら上げて流し直す）。DHCP の単体試験は 30 回ずつで落ちない。
   続き（同日）: 全体試験の FAIL 33 を全部調べた。コアの不具合 2 件を直した: attachInterrupt() の EXTI のベクタが weak 同士でリンクしだいで既定の処理になり、最初のエッジで止まっていた（selfapi 5 台・H417 の spi / softspi の周辺モード）。H41x の lightSleep() の 1 秒未満の WFI が、共有の PFIC_SCTLR に V3F が立てた SLEEPDEEP で stop になり、走っている LPTIM のカウントが戻って即座に起きていた（H417 periph の lptim）。試験側の 5 件を直した: uart の受信エラー（ホストの往復の遅れ）、selfcheck の pwm（割り込みと標本の重なり）、spi の周辺モード（コンソールの SysTick の 26 µs で SCK を落とす。割り込みを止める）、usb-peer-input の LED（EspUsbHost が自分で LED を送る）、V103 Link の ENVIRONMENT_ERROR（.env の part）。V407 signals の 600 秒切れは流し直すと PASS（ログが無かったので faulthandler_timeout でスタックを残すようにした）。X035 signals の timerPulseIn のずれ（±6 µs、36 回に 3 回）は、2 チャンネルの TIM3 で捕捉を使わずソフトの pulseIn() に落ちていたのが原因で、直した。UIA hid は 3 回流し直して PASS（1 回だけの列挙の失敗。次に起きたらバスの 1209 の機器がエラーに出る）。V103 Link は全 12 件 PASS。L103 の ADC は、校正の前に FLASH の隠しビットを立てていなかったのが原因で、直した。残り: wireskein 0.1.1 の判定の誤り（V003 signals の PWM は 0.1.2 で PASS。pioc の DMX は 0.1.2 でも X035・V205・H417 で「nothing decoded」。Rust の verify にバスを指定しないプロトコルの確かめが無い wireskein の不足で、WIRESKEIN_RUST=none の判定では 3 台とも 3 ok。DUT は正しい。[wireskein] の main で直り、次のリリースで上げて流し直す）、H417 usb-peer-firmware・nano の sd と SS の usb-peer（既知の項目）。→ 12-20: H417 の usb-peer-firmware は 3 回とも PASS（全台試験の 07:49 の失敗は、先頭まで乱数の前の試験で、95e1cf76 で直っていた）。pioc の DMX は wireskein の Rust の verify の不足（DUT は正しい、次のリリース待ち）。nano の sd は同じ日に (b) で直した。残りは SS の usb-peer（H417 同士のリンクの誤り、止めた項目）。
@@ -895,7 +901,7 @@ port_lines で除くように）。流し直して通ったもの（1 回だけ�
   ようにした（L103 / M103、generate.py の ADC_FLASH_OFFSET_CAL）。l103c8t6-pico の selfsys・periph・selfapi が PASS。
 - [ ] **M030**: run_hardware を `--env-file tests/.env` なしで起動し、defect が効かないまま logic が PA7（板が保持している
   端子）に PWM を数秒出した（2026-11-21）。基板の確認待ち。正しい記録で流し直すかは確認の後に決める。
-- [ ] **1 台も走らない case**: pd（pd の記録の台が無い。機材が要る）。usb-peer 系は V103・V203C8T6・V307 に USB の線が無い。
+- [ ] **1 台も走らない case**: pd（pd の記録の台が無い。機材が要る。12-20 に places で全台を見て、pd を持つ記録は 0）。usb-peer 系は V103・V203C8T6・V307 に USB の線が無い。
   usb-peer-media は RP2040 の相手では走らず V407 だけ。
 
 H417 の 2 台（2026-11-21、646c1824、h417qeu6-pico と nanoH417）: PASS 51・FAIL 7・SKIP 1。wire（既知の潰れたクロック）、
