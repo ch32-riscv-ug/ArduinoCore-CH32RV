@@ -680,6 +680,9 @@
       - [ ] softusb-upload の 1 回目（2 枚を続けて流した 8-1）で、arduino-cli が discovery の 10 秒を待っても `ch32rv-hid://3-2.4.2`
         を見つけず「port not found」（work/hardware-results/core-20261208T081743Z-06380551）。その後の 12 回は再現しない。
         また出たら discovery の出力を取って [ch32rv] へ。
+        12-20: ch32rv 0.65.0 で 8-1・V006 を 3 回ずつ流し、6 回とも PASS（再現しない）。via の要る 8-1 を via なしの住所で
+        指すと「USB serial …: not connected」だけで分かりにくかったので、tests/.env に同じ unit の via 付きの記録があれば
+        エラーにその住所を添えるようにした（harness/place.py の recorded_via_hint）。
       - [ ] **12-20: 10-2 の V006（3-3.3.3.2）が低速の列挙に失敗し続けた**（descriptor read -32、setup address に応答しない、ハブの
         power cycle の繰り返し。3 分で約 750 行）。ホストの USB の列挙が 1 回 5 秒止まり、ほかの台の試験と ch32rv の結合試験が遅れて
         落ちた。中は試験の softusb-test の像（build c84d411ab692）。デバッグの線でリセットしても、bootloader の段から同じ失敗になる。

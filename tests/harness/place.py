@@ -569,6 +569,16 @@ def usb_more_ports(record):
     return {"host": host[1:], "peer": peer[1:]}
 
 
+def recorded_via_hint(address, parsed, env):
+    """For an OEP address without ?via= whose unit is not a USB serial: the addresses in `env` (tests/.env's
+    TEST_SERIAL_PORT_*) that reach the same unit by a route (an ESP32 behind a USB-serial bridge), as a hint."""
+    if parsed.get("via"):
+        return ""
+    pattern = re.compile(rf"oep://{re.escape(parsed['unit'])}/\S*\?via=\S+", re.IGNORECASE)
+    found = sorted({m.group(0) for value in (env or {}).values() for m in pattern.finditer(str(value))})
+    return f" (the probe is reached by a route: {', '.join(found)})" if found else ""
+
+
 def resolve(address, tool, env, logs, *, chip=None, record=None, usb_port=None):
     """The place of `address`: the facts above, as one dict (run_hardware.py stages it as case.json's target).
     chip: the part when the chip ID leaves several and no record names it (CH32RV_CHIP, ch32rv's own variable).
@@ -579,7 +589,11 @@ def resolve(address, tool, env, logs, *, chip=None, record=None, usb_port=None):
     place = dict(address=address, kind=parsed["kind"], warnings=[])
     if parsed["kind"] == "oep":
         via = parsed.get("via") or ""
-        topology, vid, pid, serial = (usb_device_of_tty(via[4:]) if via.startswith("tty:") else usb_device(parsed["unit"]))
+        try:
+            topology, vid, pid, serial = (usb_device_of_tty(via[4:]) if via.startswith("tty:")
+                                          else usb_device(parsed["unit"]))
+        except PlaceError as e:
+            raise PlaceError(f"{e}{recorded_via_hint(address, parsed, env)}") from None
         facts = probe_facts(address, parsed)
         place.update(name=facts["port"].lower(), port_name=facts["port"], upload_port=address,
                      probe_unit_id=parsed["unit"], lines=facts["lines"], pads=facts["pads"],

@@ -45,6 +45,17 @@ def test_the_probe_is_found_by_its_serial_only(tmp_path):
         place.usb_device("abc", root2)
 
 
+def test_an_address_without_its_route_is_pointed_at_the_recorded_one():
+    env = {"TEST_SERIAL_PORT_V003F4U6_UIA": "oep://0070070d9394/v003f4u6-uia?via=tty:/run/x/esp32-0070070d9394",
+           "OTHER": "oep://30eda0e31108/x035"}
+    hint = place.recorded_via_hint("oep://0070070D9394/v003f4u6-uia",
+                                   place.parse("oep://0070070D9394/v003f4u6-uia"), env)
+    assert hint == " (the probe is reached by a route: oep://0070070d9394/v003f4u6-uia?via=tty:/run/x/esp32-0070070d9394)"
+    assert place.recorded_via_hint("oep://30eda0e31108/x035", place.parse("oep://30eda0e31108/x035"), env) == ""
+    routed = "oep://0070070d9394/v003f4u6-uia?via=tty:/dev/ttyUSB7"
+    assert place.recorded_via_hint(routed, place.parse(routed), env) == ""
+
+
 def test_fqbn_and_clock_come_from_boards_txt():
     assert place.fqbn_of("CH32X035C8T6") == (
         "ch32-riscv-ug:ch32rv:CH32X035:part=CH32X035C8T6,resetpin=reset,wdtautostart=off", 48000000)
