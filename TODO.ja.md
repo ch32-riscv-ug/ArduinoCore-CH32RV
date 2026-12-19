@@ -827,7 +827,11 @@
   - [ ] 計画にあって試験の無い契約: USB のコアとの共存（何との共存かを決めてから）。STALL の解除と相手のリセット後の
     再通信は 2026-11-20 に usb-ss-iso::test_usb_vendor_halt・test_usb_vendor_after_reset（PC の libusb、H417 の SS）を足して
     通った。FS / HS の DCD は PC につながる口が無く未確認（ピアの Pico / P4 にはホストの CLEAR_FEATURE とポートのリセットの
-    口を足す必要がある）。Wire のデータの NACK・
+    口を足す必要がある）。
+    → 12-19 調べた: Pico（Adafruit TinyUSB 3.8.0、rp2040 のネイティブのホスト）では作れない。hcd_edpt_clear_stall() は rp2040 の
+    実装が panic("hcd_clear_stall") で、CLEAR_FEATURE の後にホストのトグルを DATA0 に戻せない。tuh_rhport_reset_bus() はバスの
+    リセットを出すだけで、usbh は接続のときにしか列挙し直さない。CH32RV のホスト（CH32RVUsbHost）を相手にする形にする
+    （USB 2.0 の口どうしの CH32RV の対向の配線待ち。デバイスの suspend の試験と同じ台）。Wire のデータの NACK・
     timeout・バスの回復・clock stretch は試験があり（wire / softwire の test_wire_data_nack ほか）、2026-11-20 に X035・V205 で
     wire・softwire とも、H417 で softwire が通った（H417 のハードの Wire は上の潰れたクロックの件）。
     → pulseIn / pulseInLong（signals::test_pulse_in）と shiftIn / shiftOut（softspi::test_shift）は 2026-11-20 に足して、
