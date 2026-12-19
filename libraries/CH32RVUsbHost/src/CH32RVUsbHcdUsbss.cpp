@@ -42,8 +42,9 @@
  *     2^(bInterval-1) intervals. Timeouts use millis(), since no ITP goes
  *     out while the link is in U1 / U2 / U3;
  *   - against another H417 the link trains again without scrambling and
- *     de-emphasis after a Recovery storm (ts_cfg), and trainings that end in
- *     SS.Inactive alternate the de-emphasis (deemph_fail());
+ *     de-emphasis and with the low swing after a Recovery storm (ts_cfg),
+ *     and trainings that end in SS.Inactive alternate the de-emphasis
+ *     (deemph_fail());
  *   - packets go to and from the caller's buffer directly when it is 4-byte
  *     aligned and has room for whole packets, else through one bounce buffer
  *     each way (the device role found that a receive writes a whole maximum
@@ -133,6 +134,7 @@
 #define LINK_U2_RXDET       0x00001000u
 #define LINK_DEEMPH_MASK    0x00000300u
 #define LINK_DEEMPH_NONE    0x00000200u
+#define LINK_TX_SWING_LOW   0x00000080u
 #define LINK_RX_EQ_EN       0x00000040u
 #define LINK_PHY_RESET      0x00000008u
 #define LINK_RX_TERM_EN     0x00000002u
@@ -327,6 +329,13 @@ volatile uint32_t ts_cfg;
  * the series' with the scrambling (SCRAMBLE_RESET_MS). */
 volatile uint32_t deemph = CH32RV_USBSS_LINK_DEEMPH;
 volatile uint8_t train_fails;
+/* The transmit swing goes with the scrambling: low while it is off. The full
+ * swing overdrives another H417's receiver: 3-5 % of the isochronous OUT
+ * packets reached a nanoCH32H417 with a bad CRC and the link entered Recovery
+ * thousands of times a second; with the low swing 0.2-0.7 % and tens of
+ * Recoveries a run (usb-peer-media). More de-emphasis at the full swing is
+ * worse (3.5 dB), or never trains (6 dB). */
+inline uint32_t swing() { return ts_cfg ? LINK_TX_SWING_LOW : 0u; }
 volatile uint8_t recoveries;                       /* since recoveries_ms */
 volatile uint32_t recoveries_ms;
 volatile uint32_t rxdet_ms;                        /* millis() the link entered RxDetect */
@@ -849,9 +858,9 @@ void link_start()
     USB_CONTROL &= ~USBSS_USB_CLR_ALL;
     UH_TX_CTRL = 0;
     UH_RX_CTRL = 0;
-    LINK_CFG = LINK_RX_EQ_EN | deemph | LINK_DOWN_MODE | LINK_PHY_RESET;
+    LINK_CFG = LINK_RX_EQ_EN | deemph | swing() | LINK_DOWN_MODE | LINK_PHY_RESET;
     LINK_CTRL = LINK_PD_P2 | ts_cfg | LINK_GO_DISABLED;
-    LINK_CFG = LINK_RX_EQ_EN | deemph | LINK_DOWN_MODE | LINK_U2_RXDET | LINK_LTSSM_MODE;
+    LINK_CFG = LINK_RX_EQ_EN | deemph | swing() | LINK_DOWN_MODE | LINK_U2_RXDET | LINK_LTSSM_MODE;
     LINK_LPM_CR |= LINK_LPM_EN;
     for (uint32_t t0 = millis(); (LINK_STATUS & LINK_BUSY) && (uint32_t)(millis() - t0) < 10u;) {
     }
@@ -971,12 +980,12 @@ void link_isr(void)
              * resets the scramblers; with scrambling off none). Train again
              * with Disable Scrambling in the TS2s, which the far end follows
              * (USB 3.2 6.4.1.2), and no de-emphasis, all an H417's receiver
-             * takes over a short cable (a CH32RV device turns to none on
-             * seeing the TS2s). Both stay until nothing has answered RxDetect
-             * for SCRAMBLE_RESET_MS. */
+             * takes over a short cable, and the low swing (a CH32RV device
+             * turns to both on seeing the TS2s). All stay until nothing has
+             * answered RxDetect for SCRAMBLE_RESET_MS. */
             ts_cfg = LINK_NO_SCRAMBLE;
             deemph = LINK_DEEMPH_NONE;
-            LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph;
+            LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph | swing();
             retrain();
         }
         switch (state) {
@@ -1468,7 +1477,7 @@ void hcd_poll(void)
         ts_cfg = 0;                                      /* the next device trains scrambled */
         LINK_CTRL &= ~LINK_NO_SCRAMBLE;
         deemph = CH32RV_USBSS_LINK_DEEMPH;               /* and with the series' de-emphasis */
-        LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph;
+        LINK_CFG = (LINK_CFG & ~(LINK_DEEMPH_MASK | LINK_TX_SWING_LOW)) | deemph;
         train_fails = 0;
     }
     if (warm_phase && !resetting) {

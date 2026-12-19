@@ -182,6 +182,7 @@
 #define LINK_DEEMPH         CH32RV_USBSS_LINK_DEEMPH
 #define LINK_DEEMPH_MASK    0x00000300u
 #define LINK_DEEMPH_NONE    0x00000200u
+#define LINK_TX_SWING_LOW   0x00000080u
 #define LINK_RX_NO_SCRAMBLE 0x08000000u            /* RX_TS_CFG bit 3: the host's TS2s said Disable Scrambling */
 #define LINK_CTRL_EXTRA     CH32RV_USBSS_LINK_CTRL_EXTRA
 
@@ -244,9 +245,11 @@ static uint8_t retrain_fail;
  * it and none, in turn. Another H417's host takes nothing but none over a
  * short cable (bench: 6 dB and 3.5 dB never reach Port Configuration). */
 static uint32_t deemph;
-/* Held at none once the host trains without scrambling: a CH32RV host does
- * that against another H417 (CH32RVUsbHcdUsbss.cpp), whose receiver takes
- * none only. */
+/* Held at none, with the low swing, once the host trains without scrambling:
+ * a CH32RV host does that against another H417 (CH32RVUsbHcdUsbss.cpp), whose
+ * receiver takes none only and is overdriven by the full swing (bench: a
+ * CH32RV host on a nanoCH32H417 lost 380-450 of a microphone's packets in a
+ * second at the full swing, 13-39 at the low). */
 static bool deemph_held;
 static uint32_t last_state;
 
@@ -830,7 +833,7 @@ static void link_isr(void)
             (LINK_CTRL & LINK_RX_NO_SCRAMBLE)) {
             deemph_held = true;
             deemph = LINK_DEEMPH_NONE;
-            LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph;
+            LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph | LINK_TX_SWING_LOW;
         }
         last_state = state;
         switch (state) {
