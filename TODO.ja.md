@@ -823,7 +823,7 @@ H417 の 2 台（2026-11-21、646c1824、h417qeu6-pico と nanoH417）: PASS 51�
 analog（PA4 / PA5 の線の揺れ、DAC2 の幅）、signals::test_complementary（break の resume()、上の既知）、usb-peer-firmware
 （UF2 が 141 ブロック中 0、下の既知の項目の 4 回目）は既知のまま。新しく見えたもの:
 
-- [ ] **nanoH417 の sd のカードが応答しなくなった**: 全体の実行では SDIO の 6 件が通り、最後の test_sd_spi（SoftSPI）で
+- [x] **nanoH417 の sd のカードが応答しなくなった**: 全体の実行では SDIO の 6 件が通り、最後の test_sd_spi（SoftSPI）で
   「カードが応答しない」。その後は SDIO も 400 kHz・1 ビットのカードの初期化から通らない（内蔵 LinkE の口を 3 秒・10 秒切って
   も同じ。VIO18 は PWR_CTLR=0x0E00 で 3.3 V）。11-17 は同じ順で全部通った。カードの抜き差しをユーザーに頼む。
   → 2026-12-02 に流し直した: 1 回目は SDIO の 6 件が通り test_sd_spi だけ落ち、2 回目からは全部落ちる（11-17 の形と同じ）。
@@ -837,6 +837,8 @@ analog（PA4 / PA5 の線の揺れ、DAC2 の幅）、signals::test_complementar
   SDIO の 6 件が通った（その後の SPI は p1 だけの切り入れなので落ちる）。直し方の案（ユーザーの判断待ち）: (a) 機材: nano と
   相手の間の SS のケーブルを VBUS を切ったもの（下の「USB の試験の配線」の部品）にする、(b) 試験: fresh_card が相手のプローブの
   lease を取ってからその口も切る（プローブの再起動を待つ。同じプローブの x315mcu6-pico を巻き込まないよう lease が要る）。
+  → 同じ日 (b) で直した（ユーザーの決定）: fresh_card が記録の usb の CH32RV の相手のプローブの lease を取り、LinkE の口と一緒に
+  5 秒切る。プローブが戻って lease が取れるまで待ち、すぐ end で放す。sd が 3 回 PASS（7 件ずつ）、間に挟んだ usb-peer も PASS。
 
 ### 常駐ベンチの全台試験（2026-11-13）で残ったもの
 

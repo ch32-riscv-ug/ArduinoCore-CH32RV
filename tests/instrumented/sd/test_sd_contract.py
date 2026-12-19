@@ -201,24 +201,91 @@ def test_sd_sdio_high_speed(fresh_card, dut, request, record_property):
     ask(dut, "end", rb"END")
 
 
+SYSFS_USB = pathlib.Path("/sys/bus/usb/devices")
+
+
+def usb_port_of(serial):
+    """(hub, port) of the USB device whose serial is `serial`, or None when it is not on the bus."""
+    for dev in SYSFS_USB.glob("*"):
+        try:
+            if (dev / "serial").read_text().strip().lower() == serial.lower() and "." in dev.name:
+                hub, port = dev.name.rsplit(".", 1)
+                return hub, int(port)
+        except OSError:
+            continue
+    return None
+
+
+def peer_probe_units(record):
+    """The OEP probes of the record's CH32RV USB peers (usb.<controller>.to ch32rv, port oep://<unit>/...)."""
+    units = []
+    for link in (record.get("usb") or {}).values():
+        port = link.get("port") or "" if isinstance(link, dict) and link.get("to") == "ch32rv" else ""
+        if port.startswith("oep://"):
+            units.append(port[len("oep://"):].split("/", 1)[0].split("?", 1)[0].lower())
+    return units
+
+
+def lease_probe(unit, deadline):
+    """An opened Host on the probe (its lease: no other session is using it while it goes off), retried until the
+    deadline while another holds it."""
+    from oep_client import brokers
+    while True:
+        try:
+            return brokers.open_host(unit, owner="ch32rv-core sd fresh_card")
+        except Exception:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(1)
+
+
 @pytest.fixture
 def fresh_card():
     """Before the test's dut (set up after this): when the card is an SDIO slot's on a board behind a WCH-Link (the
     record's parts.sd, bus sd1 / sd4), power the Link's USB port off and on. A card that answered in one bus mode
     keeps to it until its power goes: after SPI it ignores SDIO, and after SDIO it ignores CMD0 with CS low
-    (nanoCH32H417, 2026-11-14, both seen). Its supply is the board's, so the port is the only switch. On an OEP probe
-    the port is left alone: the probe would go with it."""
+    (nanoCH32H417, both seen). Its supply is the board's, so the ports are the only switch: the Link's, and the probe
+    of each CH32RV USB peer the record names - nanoCH32H417's 3V3 comes from a 5 V that its SuperSpeed Type-A's VBUS
+    joins, and an A-A cable brings the peer board's (the Link's port alone left the card in SPI). The peer's probe is
+    leased first, so no other session is using it when it goes off, and is waited for until it is back. On an OEP
+    probe the target's port is left alone: the probe would go with it."""
     target = settings(__file__)["target"]
-    sd = (target.get("record") or {}).get("parts", {}).get("sd") or {}
+    record = target.get("record") or {}
+    sd = record.get("parts", {}).get("sd") or {}
     if target.get("kind") != "oep" and sd.get("bus") in ("sd1", "sd4"):
-        hub, ports = target["power_hub"], ",".join(map(str, target["power_ports"]))
-        subprocess.run(["uhubctl", "-l", hub, "-p", ports, "-a", "off"], capture_output=True, check=True)
-        time.sleep(2)
-        subprocess.run(["uhubctl", "-l", hub, "-p", ports, "-a", "on"], capture_output=True, check=True)
+        ports = {(target["power_hub"], p) for p in target["power_ports"]}
+        units = peer_probe_units(record)
+        hosts = []
+        try:
+            for unit in units:
+                at = usb_port_of(unit)
+                if at is None:
+                    raise AssertionError(f"the USB peer's probe {unit} is not on the bus: the card's power cannot go")
+                hosts.append(lease_probe(unit, time.monotonic() + 120))
+                ports.add(at)
+            for hub in sorted({h for h, _ in ports}):
+                subprocess.run(["uhubctl", "-l", hub, "-p", ",".join(str(p) for h, p in sorted(ports) if h == hub),
+                                "-a", "off"], capture_output=True, check=True)
+            time.sleep(5)
+            for hub in sorted({h for h, _ in ports}):
+                subprocess.run(["uhubctl", "-l", hub, "-p", ",".join(str(p) for h, p in sorted(ports) if h == hub),
+                                "-a", "on"], capture_output=True, check=True)
+        finally:
+            for h in hosts:   # the probes went off with their sessions: only the links are left
+                try:
+                    h.link.close()
+                except Exception:
+                    pass
         port = pathlib.Path(target["port"])
-        deadline = time.monotonic() + 15
-        while time.monotonic() < deadline and not port.exists():
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline and not (port.exists() and all(usb_port_of(u) for u in units)):
             time.sleep(0.2)
+        for unit in units:   # the peer's probe answers again (its firmware is up), and its lock is let go at once
+            h = lease_probe(unit, time.monotonic() + 60)
+            try:
+                h.end()
+            finally:
+                h.link.close()
         time.sleep(1)
     yield
 
