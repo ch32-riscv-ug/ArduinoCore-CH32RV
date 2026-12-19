@@ -26,7 +26,7 @@
   USB 2.0 の口どうしの CH32RV の対向が要る（配線待ち）。ベンチの usb の記録は nano を DUT、6-3 をホストの向きにした（ユーザー、
   12-19。製品ボードの決まりの例外。6-3 のプローブの記録から usb を外し、nano の .env の記録に足した）。
   12-19 続き: nano を DUT にした SS の usb-peer-classes は、family の食い違い（ch32rv が WCH-Link 経由の H417 を CH32H4 と
-  名乗る。[ch32rv] で直した、未リリース）で H41x の分岐が外れていただけで、型番で判定して PASS。usb-peer-media は等時の OUT の
+  名乗る。[ch32rv] で直した。0.64.0 を同梱し、nano の usb-peer-classes と h417qeu6-pico の usb-classes が PASS）で H41x の分岐が外れていただけで、型番で判定して PASS。usb-peer-media は等時の OUT の
   CRC 誤り（RX CHAIN_ST.ISO_PKT_ERR）をデバイスが見ずに渡していた（ランプの和が 0.15〜0.2 % 多い）。捨てるようにしたら和が
   約 5 % 少なくなった。ホストの等時の OUT が途中で止まる回もあった（AUDIOOUT 0、送れたのは 5112 / 17032 バイト）。
   → 同じ日の測り（scratchpad の md1、デバイスのドライバに数え上げ）: 学習はスクランブル無し・de-emphasis なしで決まっている
@@ -1859,7 +1859,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   ハブ越しの低速デバイス（PRE PID の実機確認）、split の CLEAR_TT_BUFFER、第 1 世代 USBHS の split。V103（旧 USBFS）と
   第 1 世代 USBHS（V30x）のホスト、HS のハブの先の FS・LS（split）は 2026-11-17 に実装（ビルドのみ）。第 2 世代 USBHS の
   ホストは V407 で HS を確認済み（2026-11-11）。
-- [ ] ESP への修正依頼（ESP のセッションが動いていないので未送付）: EspUsbDevice（EspUsbDeviceCcid.cpp:29-33）と EspUsbHost
+- [x] ESP への修正依頼（12-19 に [EspUsbDevice]・[EspUsbHost] へ送った。直ったら CH32RV との対向で確かめる）: EspUsbDevice（EspUsbDeviceCcid.cpp:29-33）と EspUsbHost
   （EspUsbHostCcid.cpp:31）の CCID のメッセージ番号が CCID 1.1 の 6.1 節と違う。正しくは Escape 0x6B・IccClock 0x6E・T0APDU 0x6A
   （ESP はどちらも Escape を 0x6e、デバイスは T0APDU 0x6b・IccClock 0x6a）。ESP どうしでは通るが、Pico の TinyUSB や PC の
   CCID ドライバーとは Escape が通らない。こちらのデバイスは 2026-12-19 に直した（27283874、ホストは最初から 0x6B）。
