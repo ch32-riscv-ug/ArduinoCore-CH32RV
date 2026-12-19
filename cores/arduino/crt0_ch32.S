@@ -117,7 +117,10 @@ _start:
  * chip stops only when both cores are in stop, so a V5F's lightSleep()
  * (ch32rv_power.c) stops it while the V3F waits here, as the EVT's V3F
  * waits in PWR_EnterSTOPMode(WFE). While the V5F runs, the V3F's stop is
- * only a wait like before. */
+ * only a wait like before. PFIC_SCTLR is the two cores' one register (the
+ * V5F reads these bits set too), so the V5F's own wfi stops the chip unless
+ * it clears SLEEPDEEP first, and puts it back after (ch32rv_power.c,
+ * CH32RV.idle()). */
     li      t1, 0xE000ED10
     lw      t2, 0(t1)
     ori     t2, t2, 0x0C

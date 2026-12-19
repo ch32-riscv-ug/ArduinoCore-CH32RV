@@ -314,9 +314,12 @@ static void deep_wfi(void)
 #else
     PWR_CTLR = (PWR_CTLR & ~PWR_CTLR_PDDS) | PWR_CTLR_LPDS;
 #endif
-    PFIC_SCTLR |= SCTLR_SLEEPDEEP;
+    /* SLEEPDEEP back as it was, not off: on H41x PFIC_SCTLR is the two
+     * cores' one, and the V3F's wait keeps it on. */
+    const uint32_t sctlr = PFIC_SCTLR;
+    PFIC_SCTLR = sctlr | SCTLR_SLEEPDEEP;
     __asm__ volatile ("wfi");
-    PFIC_SCTLR &= ~SCTLR_SLEEPDEEP;
+    PFIC_SCTLR = (PFIC_SCTLR & ~SCTLR_SLEEPDEEP) | (sctlr & SCTLR_SLEEPDEEP);
     PWR_CTLR &= ~PWR_CTLR_LPDS;
 #else
     PWR_CTLR |= PWR_CTLR_PDDS;                 /* the RAM-keeping deep mode on V00x / X035 */
@@ -548,7 +551,14 @@ int ch32rv_power_light_sleep(uint32_t timer_ms, uint32_t pin_lines, uint32_t wdt
              * a lone wfi with SysTick running never came back (2026-11-18,
              * the IWDG reset it). There the rest is waited out awake. */
 #if !defined(CH32RV_SERIES_CH32V103)
+            /* SLEEPDEEP off for it: on H41x PFIC_SCTLR is the two cores' one
+             * and the V3F's wait leaves SLEEPDEEP on (crt0_ch32.S), so this
+             * wfi stopped the chip - and the stop restarted a running LPTIM's
+             * count with a period's match, which ended the sleep at once. */
+            const uint32_t sctlr = PFIC_SCTLR;
+            PFIC_SCTLR = sctlr & ~SCTLR_SLEEPDEEP;
             __asm__ volatile ("wfi");
+            PFIC_SCTLR = (PFIC_SCTLR & ~SCTLR_SLEEPDEEP) | (sctlr & SCTLR_SLEEPDEEP);
 #endif
         } else {
             if (have_alarm) {

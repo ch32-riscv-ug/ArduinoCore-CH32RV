@@ -19,12 +19,16 @@ void CH32RVSystem::idle(uint32_t ms)
         yield();
     } while (millis() - t0 < ms);
 #else
-    CH32RV_PFIC_SCTLR &= ~(1u << 2);   /* SLEEPDEEP clear: sleep, not stop */
+    /* SLEEPDEEP clear: sleep, not stop. Put back after: on H41x PFIC_SCTLR
+     * is the two cores' one, and the V3F's wait keeps SLEEPDEEP on. */
+    const uint32_t sctlr = CH32RV_PFIC_SCTLR;
+    CH32RV_PFIC_SCTLR = sctlr & ~(1u << 2);
     const uint32_t t0 = millis();
     do {
         yield();
         __asm__ volatile("wfi");
     } while (millis() - t0 < ms);
+    CH32RV_PFIC_SCTLR = (CH32RV_PFIC_SCTLR & ~(1u << 2)) | (sctlr & (1u << 2));
 #endif
 }
 
