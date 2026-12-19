@@ -680,6 +680,11 @@
       - [ ] softusb-upload の 1 回目（2 枚を続けて流した 8-1）で、arduino-cli が discovery の 10 秒を待っても `ch32rv-hid://3-2.4.2`
         を見つけず「port not found」（work/hardware-results/core-20261208T081743Z-06380551）。その後の 12 回は再現しない。
         また出たら discovery の出力を取って [ch32rv] へ。
+      - [ ] **12-20: 10-2 の V006（3-3.3.3.2）が低速の列挙に失敗し続けた**（descriptor read -32、setup address に応答しない、ハブの
+        power cycle の繰り返し。3 分で約 750 行）。ホストの USB の列挙が 1 回 5 秒止まり、ほかの台の試験と ch32rv の結合試験が遅れて
+        落ちた。中は試験の softusb-test の像（build c84d411ab692）。デバッグの線でリセットしても、bootloader の段から同じ失敗になる。
+        止めて PD5（D- の引き上げ）を浮いた入力にして止めた（リセットするとまた始まる）。原因を詰める: bootloader が列挙できない
+        のか、アプリが早く USB を取っているのか、まず PD5 を入力にしたまま halt を解かずに bootloader の入口から走らせて見る。
       - [ ] `ch32rv monitor --source hid --port ch32rv-hid://3-3.3.3.2` が「no HID device」で開けないことがあった（/dev/hidraw14 を
         名指しすれば開ける。SoftUsbBootloader と SoftUsbEcho の V006、同じ日の前には開けた）。再現を取って [ch32rv] へ。
       - [x] V006 のソフト USB の受信が V003 より弱い: softusb の echo が 1179・1303 B/s で転送の失敗 20・25 回（V003 は約 1800 B/s・
@@ -1363,7 +1368,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
 - [x] V205 の signals::test_timer_sync が「区間の端しだいで判定が変わる」で未判定になった（2026-11-20）。WireSkein が直した
   （区間の両端の、組を探す窓の中の相手のいない縁を数えない。wireskein aab7eb7、0.0.33 から）。0.0.33 が出たら上げて V205 の
   signals を流し直す。→ 12-20 に wireskein 0.1.2 で流し直し、test_timer_sync を含めて signals が PASS。
-- [ ] H417（h417qeu6-pico）に 9 本（PA4・PA5・PB0・PB1・PD15・PE9・PE11・PE13・PF8）を足して流した（2026-11-20）。
+- [x] H417（h417qeu6-pico）に 9 本（PA4・PA5・PB0・PB1・PD15・PE9・PE11・PE13・PF8）を足して流した（2026-11-20）。
   - analog の test_dac・test_dac_both・test_adc_dual・test_adc_injected_dual が、値が揺れて落ちる（2〜7 %、2 回とも）。
     PA4 / PA5（DAC1 / DAC2）にプローブの線がついてから。DAC の出力バッファ（BOFF=0、有効）が線の容量を駆動して
     発振している見込み。確かめ方: 線の側のプローブの端子の設定（入力・プルなし）を確かめ、DAC を 1 つの値に止めて
@@ -1383,7 +1388,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
     → 12-20: spi は 6-2 で contract を含めて通る（hw_cs は ch32rv の monitor の件で、修正版待ち）。software-serial は 2 回中 1 回 PASS。
     落ちた回は最初の `ssbegin` の返事が 3 秒の待ちより遅れて届いた（dut.log には SSBEGIN 1 がある）。そのとき、ハブ 3-3.3.3 の
     口 2 の低速の機器が列挙の失敗を続けていた（3 分で 752 行）。USB の列挙が 1 回 5 秒止まり、broker が 1 秒おきに出入りしていた
-    （[ch32rv] の観察）。その機器が落ち着いてから流し直す。
+    （[ch32rv] の観察）。その機器を止めた後（下の V006 の項目）は 3 回とも PASS（1 回 47 秒 → 21 秒）。wire は別の項目で追うので閉じる。
 - [ ] V208 はベンチから外し、今後も置かない（2026-11-20 ユーザー）。BLE は対応しない。ほかの周辺は V20x の V203C8T6（OEP）と
   V203RBT6（Ethernet、4-3）で見る。V208 だけのもので、実機で確かめられずビルドだけになるもの: (1) Clock Source の HSE
   （32 MHz の水晶から作る PLL、boards.txt の CH32V208.build.clock_hse_defines）、(2) variants/CH32V208 の型番ごと
