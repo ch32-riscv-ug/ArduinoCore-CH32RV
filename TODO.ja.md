@@ -88,7 +88,7 @@
   - [ ] 4.5 コアの部品: ~~V103 の VTF~~（12-19 済み: 4 つの枠、上位 4 ビットは共有。同時に V103 の ch32rv_irq_attach() がリンクされたベクタを断るように直した。v103 Link と x035c8t6-pico で selfapi PASS）、PMP、M030 のフラッシュの ECC、オプションバイトの読み書き（保護は専用チップで、事前に聞く）
   - [ ] 4.6 工場 ISP への入口（H41x、BOOT_MODE の無い系列）、user flash の DFU ブートローダー
   - [ ] 4.7 H41x のコア: V3F が主のときの V5F の 2 つ目のコア、V3F の停止・再起動、V5F の休止・restart・WDT・フラッシュ
-  - [ ] 4.8 USB: USBSS の U1/U2/U3、V20x の USBD と USBFS の同時、V407 の 2 デバイス、~~EspUsbDevice との差~~（12-20 済み）、ホストの UVC の制御
+  - [ ] 4.8 USB: USBSS の U1/U2/U3、V20x の USBD と USBFS の同時、V407 の 2 デバイス、~~EspUsbDevice との差~~（12-20 済み）、ホストの UVC の制御（12-20: EspUsbHost にも制御・静止画の API が無く、合わせる元が無い。API の形から決める）
   - [ ] 4.9 GPHA の割り込み・待たない呼び出し、V407 のベクトル拡張（RVV）
   - [ ] 4.10 機材待ちの実装（PD の DRP・Swap・未実装メッセージ、コンパレータ・OPA の残り、CAN の TTCAN・FD、SAI、I3C、SWPMI、FSMC、DVP、Ethernet の残りなど）
 - [ ] 5. ベンチで残っている不具合（下の「テスト計画」の節: nanoH417 の SD、I2C の線など）
