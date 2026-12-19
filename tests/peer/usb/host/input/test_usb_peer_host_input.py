@@ -1,6 +1,8 @@
 """usb.peer-host-input: the DUT (usb_peer_host.ino, CH32RVUsbHost) as the USB host, the RP2040
-(host_input/peer_pico) as the device: a gamepad, system control and a vendor collection with input,
-output and feature reports on one HID interface, a boot-protocol keyboard on another, and two CDC ports.
+(host_input/peer_pico), the ESP32-P4 (host_input/peer_s3) or a CH32RV board (host_input/peer_ch32rv) as
+the device: a gamepad, system control, a vendor collection with input, output and feature reports and an NKRO
+keyboard on one HID interface, a boot-protocol keyboard on another, and two CDC ports. The P4's HID interface
+has no interrupt OUT endpoint: the output report goes by SET_REPORT there.
 
 What usb-peer-host leaves out: the gamepad and system control events, raw HID input, the report
 descriptors, GET_REPORT / SET_REPORT of any type, the vendor feature report, SET_PROTOCOL, the keyboard's

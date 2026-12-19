@@ -231,6 +231,7 @@ PEERS = {
     "usb-peer-input": TESTS / "sketch_support/usb_peer/device/peer_s3",
     "usb-peer-host": TESTS / "sketch_support/usb_peer/host_hid/peer_s3",
     "usb-peer-host-classes": TESTS / "sketch_support/usb_peer/host_classes/peer_s3",
+    "usb-peer-host-input": TESTS / "sketch_support/usb_peer/host_input/peer_s3",
     "usb-peer-host-power": TESTS / "sketch_support/usb_peer/host_hid/peer_s3",
     "usb-peer-host-net": TESTS / "sketch_support/usb_peer/host_net/peer_s3",
     "usb-peer-host-media": TESTS / "sketch_support/usb_peer/host_media/peer_s3",

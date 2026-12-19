@@ -24,16 +24,17 @@ USB ホスト、EspUsbDevice は TinyUSB を S3 の OTG で動かすもの）な
 | usb-peer-host-classes | ホスト | usb_peer_host | host_classes/peer_s3（EspUsbDevice: MIDI・ベンダー・CCID） | MIDI、ベンダーバルクと要求、CCID |
 | usb-peer-input | デバイス | usb_input（NKRO キーボード・マウス・ゲームパッド・コンシューマ・システム・カスタム HID、CDC 2 ポート） | device/peer_pico、device/peer_s3、device/peer_ch32rv | HID の各レポートのバイト列と解放、2 ポートの識別、ポートごとの行の設定・DTR/RTS のイベント、DTR を落とした間は送らないこと |
 | usb-peer-power | デバイス | usb_contracts | device/peer_ch32rv（suspend のあるホストは CH32RV だけ） | ホストの suspend で DUT が眠り、その前にリモートウェイクアップが有効にされたか、resume のあとの CDC、DUT のリモートウェイクアップでポートが戻ること（動いているバスでは断られること） |
-| usb-peer-host-input | ホスト | usb_peer_host | host_input/peer_pico、host_input/peer_ch32rv（HID 2 つ・CDC 2 ポート。S3 版は無い） | ゲームパッド、システムコントロール、レポート記述子、HID の生の入力、GET/SET_REPORT と Feature、SET_PROTOCOL、ロック状態とレイアウト、CDC の 2 ポートと行の設定・制御線、相手の抜き差し |
+| usb-peer-host-input | ホスト | usb_peer_host | host_input/peer_pico、host_input/peer_s3（P4 だけ）、host_input/peer_ch32rv（HID 2 つ・CDC 2 ポート） | ゲームパッド、システムコントロール、レポート記述子、HID の生の入力、GET/SET_REPORT と Feature、SET_PROTOCOL、ロック状態とレイアウト、CDC の 2 ポートと行の設定・制御線、相手の抜き差し |
 | usb-peer-host-storage | ホスト | usb_peer_host | host_storage/peer_pico、host_storage/peer_ch32rv（MSC 2 LUN・MIDI・ベンダー・CCID。S3 版は無い） | MSC の LUN と準備できない媒体（02/3A/00）、MIDI の CC・PC・ピッチベンド・SysEx の往復、ベンダーの要求 OUT、CCID の状態・Escape・電源オフ・カードの抜き差しの通知 |
 | usb-peer-host-net | ホスト | usb_peer_host（`USB_HOST_NET`） | host_net/peer_s3（S3 / P4）、host_net/peer_ch32rv（Pico は NCM のデバイスが無いので飛ばす） | `networkOpen()`（NTB の大きさ、`SET_INTERFACE`、機器の文字列の MAC）、NETWORK_CONNECTION、生のフレームの往復（1 と 20 の連続） |
 | usb-peer-host-media | ホスト | usb_peer_host（`USB_HOST_AUDIO`） | host_media/peer_s3（S3 / P4）、host_media/peer_ch32rv（Pico は飛ばす） | `getAudioStreams()`、録音（相手の数え上げ）と再生（DUT の数え上げを相手が確かめる）を 1 秒ずつ、Feature Unit のミュートと音量、UVC のカメラ（YUY2・160×120・15 fps）の 2 秒 |
 | usb-peer-host-power | ホスト | usb_peer_host | host_hid/peer_pico、host_hid/peer_s3（P4）、host_hid/peer_ch32rv | ルートポートの suspend（相手が眠り、その前にリモートウェイクアップが有効にされたか）、resume のあとの CDC、相手のリモートウェイクアップでポートが戻り `onRemoteWakeup()` が来ること |
 
 対向の分担。Pico は、アイソクロナス以外の全部を両方の役で受け持ちます。S3 は、別のスタックでの確かめと、
-アイソクロナス（usb-peer-media）を受け持ちます。S3 の組の DUT は、ホストを持つ X035C8T6（x035c8t6-s3）です。host-input と
-host-storage の S3 版はまだありません。EspUsbDevice は IN エンドポイントが 4 本までなので、Pico の構成（IN が 6 本・5 本）を
-そのままは作れず、構成を分けることになります。
+アイソクロナス（usb-peer-media）を受け持ちます。S3 の組の DUT は、ホストを持つ X035C8T6（x035c8t6-s3）です。host-input は
+IN エンドポイントが 6 本要ります。ESP32-P4 の HS のコントローラーは 7 本、S3 は 4 本なので、ESP 版（host_input/peer_s3）は
+P4 だけで流します。その HID インターフェースには割り込み OUT が無く、output のレポートは SET_REPORT で送ります。
+host-storage の ESP 版はありません（EspUsbDevice の MSC は LUN が 1 つ）。
 
 S3 側の制約に合わせて試験の形を変えたところがあります。詳しくは下の「ESP32-S3 側の挙動」と、各試験の docstring を
 見てください。

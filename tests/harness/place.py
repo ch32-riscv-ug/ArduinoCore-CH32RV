@@ -63,9 +63,13 @@ PEER_KINDS = {"esp32-s3": "s3", "esp32-p4": "p4", "rp2040": "pico", "ch32rv": "c
 ESP_PEERS = ("esp32-s3", "esp32-p4")
 # Cases written for the RP2040 first (TEST_PLAN.ja.md, the USB peer split); the S3's sketches follow.
 S3_LACKS = {case: "skip: the ESP32-S3 peer has no sketch for this case (the RP2040 peer covers it)"
-            for case in ("usb-peer-host-input", "usb-peer-host-storage", "usb-peer-host-fs")}
+            for case in ("usb-peer-host-storage", "usb-peer-host-fs")}
+# host_input/peer_s3 needs six IN endpoints (two HID, two CDC with their notifications): the P4's high-speed
+# controller has seven, the S3 four.
+S3_LACKS["usb-peer-host-input"] = ("skip: the ESP32-S3 has four IN endpoints, the input device needs six "
+                                   "(the ESP32-P4 or the RP2040 peer covers it)")
 P4_LACKS = {case: "skip: the ESP32-P4 peer has no sketch for this case (the RP2040 peer covers it)"
-            for case in ("usb-peer-host-input", "usb-peer-host-storage", "usb-peer-host-fs")}
+            for case in ("usb-peer-host-storage", "usb-peer-host-fs")}
 # Host cases the RP2040 cannot be the device for: Adafruit TinyUSB has no CDC-NCM class (TinyUSB's own NCM device
 # is not wired into its Arduino library).
 PICO_DEVICE_LACKS = {"usb-peer-host-net": "skip: the RP2040 peer has no CDC-NCM device (Adafruit TinyUSB has no NCM "

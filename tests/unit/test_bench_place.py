@@ -228,8 +228,8 @@ def test_an_esp32_p4_peer_on_the_usbhs():
     # suspend), and the host cases the P4 has sketches for.
     assert all(cases[c] == "run" for c in place.PEER_DEVICE_CASES if c not in place.ESP_HOST_LACKS)
     assert cases["usb-peer-power"] == place.ESP_HOST_LACKS["usb-peer-power"]
-    assert cases["usb-peer-host"] == cases["usb-peer-host-classes"] == "run"
-    assert cases["usb-peer-host-input"] == place.P4_LACKS["usb-peer-host-input"]
+    assert cases["usb-peer-host"] == cases["usb-peer-host-classes"] == cases["usb-peer-host-input"] == "run"
+    assert cases["usb-peer-host-storage"] == place.P4_LACKS["usb-peer-host-storage"]
 
 
 def test_an_esp32_peer_found_by_mac(tmp_path):

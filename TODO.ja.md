@@ -1882,10 +1882,12 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   （EspUsbHostCcid.cpp:31）の CCID のメッセージ番号が CCID 1.1 の 6.1 節と違う。正しくは Escape 0x6B・IccClock 0x6E・T0APDU 0x6A
   （ESP はどちらも Escape を 0x6e、デバイスは T0APDU 0x6b・IccClock 0x6a）。ESP どうしでは通るが、Pico の TinyUSB や PC の
   CCID ドライバーとは Escape が通らない。こちらのデバイスは 2026-12-19 に直した（27283874、ホストは最初から 0x6B）。
-- [ ] usb-peer-host-input / -storage を ESP32-P4（HS）でも流す。EspUsbDevice 3.1.0 で GET_REPORT（`setFeatureReport()`）、
-  任意のレポート記述子（`EspUsbDeviceHidCustom`）、CDC 2 ポートは入った。boot キーボードの専用インターフェース
-  （`keyboard.enableOwnInterface()`）は EspUsbDevice 3.2.0 で入った（2026-11-11 時点でリリース済み）。
-  次は input の P4 用の相手を書く。MSC の複数 LUN は向こうで保留になったので、storage は Pico だけのまま。ESP32-S3 側の癖は tests/peer/usb/README.ja.md。
+- [x] usb-peer-host-input を ESP32-P4（HS）でも流す（2026-12-20）。相手は host_input/peer_s3（EspUsbDevice 3.4.0、Pico の
+  descriptor0 をバイト単位で同じに展開）。IN が 6 本要るので P4 だけ（S3 は 4 本で飛ばす）。HID に割り込み OUT が無いので
+  output は SET_REPORT で届く。v407weu6-yd-p4 で 3/3 PASS、回帰に v205rct6-pico・nano H417（CH32RV の相手）で PASS、
+  P4 の usb-peer-host も PASS。途中で見つけた CH32RVUsbHost の不具合を直した: `setKeyboardLeds()` が LED の output の無い
+  NKRO のコレクション（ID 4）にも SET_REPORT を送り、EspUsbDevice の STALL で boot キーボードに届く前に false を返していた。
+  storage は MSC の複数 LUN が向こうで保留なので Pico と CH32RV の相手だけのまま。
 - UIAPduino のソフトウェア USB（rv003usb）をアプリモードでも動かす件は、未実装の機能の「ソフト USB の残り」。
 
 ## USB PD ソース（CH32RVUsbPd）の実機確認
