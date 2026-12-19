@@ -409,7 +409,7 @@ def test_spi_hw_cs(dut, oep_host, ws_run, record_property):
     assert not wrong, " | ".join(wrong)
 
 
-SLAVE_HZ = 100_000                 # within what CH32RVSPISlave's README measured (100-200 kHz, one interrupt a byte)
+SLAVE_HZ = 100_000                 # well within CH32RVSPISlave's README (750 kHz, the probe's top, on V203 / X035)
 SOFT_SLAVE_HZ = 50_000             # SoftSPISlave: one interrupt a bit, each within half a period (10 us here)
 # SoftSPI as a peripheral, a byte a transfer(): the next byte's first bit goes up in what is left of the half period
 # after the return and the next call - about 3.5 us of 10 on a V006 at 48 MHz, 0.2 us on an X035 (the SPI README) -

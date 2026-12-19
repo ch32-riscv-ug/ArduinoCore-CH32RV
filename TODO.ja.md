@@ -2104,6 +2104,10 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   試験は `--case pd`）。M030 の USBPD1 は未対応。
 - PWM の remap 先と CHxN。TIM8〜10 の PWM は 2026-10-22 に入れた（V30x・V4x7・H41x、TIM1〜5 の端子は奪わない、ビルドのみ。`--case logic` の `logic_pin` でその端子を指定して確かめられる）。
 - [ ] SPI のスレーブ（CH32RVSPISlave）の残り（X035 で、プローブの spi-controller が 100 kHz のマスターになる spi.slave が通る。2026-11-05）: ハードウェアのマスターでの上限のクロック、V407（PA7 が RMII と重なる可能性）・H417 の実機、SPI マスターの LSBFIRST が V003 で正しいか（X035 は 2026-11-03 に case spi で、モード 0〜3 と LSBFIRST の transfer16() まで線で確かめた）。
+  → 12-20: プローブの spi-controller（上限 750 kHz）をマスターにして、モード 0・16 バイトを段ごとに 3 回、100 kHz〜750 kHz で測った。
+  V203（72 MHz）・X035（48 MHz）とも全段で、スレーブが受けたバイト・返したバイト・長さが正しく、オーバーラン 0（README の
+  「少なくとも 750 kHz」どおり）。750 kHz より上は、ハードの SPI マスター（2 つ目の SPI か別の石）との配線が要る。H417 の spi の
+  スレーブは 12-19 の 6-2 で 2 回とも PASS。V407 は PA7 がプローブの線に無く SKIP（配線待ち）。
   → 2026-11-22 に全台の実行（full-20261121-bc2）で照らした: spi::test_spi_contract（モード 0〜3 × MSB / LSBFIRST を線で
   WireSkein）と test_spi_slave（プローブの spi-controller がマスター）は H417・V003・V006・V103・V203・V205・X035・X315 で
   通る（V006 の contract の 1 回の落ちは ready の取りこぼしで、流し直しで通った）。V003 の LSBFIRST と H417 の実機は済み。
