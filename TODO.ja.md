@@ -1859,7 +1859,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   192k_128k で通る（2026-11-20 に lwIP の送信用のヒープを 20 KB にしてから）。試験のスケッチを収める工夫（`MBEDTLS_SSL_IN_CONTENT_LEN` の縮小と
   max_fragment_length）は、必要になったら。
 
-- [ ] EspUsbDevice との差の残り（Info の例 3 本は 2026-11-20 に済み: UsbBringUpCheck・UsbConsole を移植、DescriptorDump は既にあった。MidiEcho・CompositeCdcMidi・ReconfigureVendor・MscCdcBlocks・FirmwareCDC も移植。FirmwareHTTP（ESP の WebServer と
+- [x] EspUsbDevice との差の残り（Info の例 3 本は 2026-11-20 に済み: UsbBringUpCheck・UsbConsole を移植、DescriptorDump は既にあった。MidiEcho・CompositeCdcMidi・ReconfigureVendor・MscCdcBlocks・FirmwareCDC も移植。FirmwareHTTP（ESP の WebServer と
   HTTPUpdateServer に頼る）の代わりに、HTTP から取ってくる Update の HttpUpdate を足した（V307 で確かめた）。AudioPlayback（形を複数）はこちらが 1 つの形なので AudioSpeaker で足りる。CdcConsole と VendorEcho は
   SerialUSBEcho と VendorBulkPeer が同じことを示す。M5 と P4 の例は板に固有）:ホストの Audio / Video / Network、複数リスナー、キュー、64 ビット LBA、CCID の追加 API。
   → 2026-11-20: 例を数え直した。EspUsbDevice の 45 本のうち、こちらに無いのは M5 の 3 本・P4 の 2 本（板に固有）、AudioPlayback・CdcConsole・
@@ -1873,8 +1873,9 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   使わなければ 0〜4 B、X035 で最初の 1 つが flash 約 460 B・RAM 約 170 B。x035c8t6-pico と h417qeu6-pico で usb-peer / usb-peer-input /
   usb-peer-classes / usb（h417）が合格。試験の途中で、まとめた HID で ID を宣言する custom にキーボードの ID 1 が付き、LED が custom に渡る既存の
   不具合を見つけて直した（宣言した ID を使う、ID の無いものは空き ID、重なりは begin() が ReportIdConflict）。残りはホストの等時だけ。
-- ホストで未対応: アイソクロナス（オーディオ・ビデオ）、
-  ハブ越しの低速デバイス（PRE PID の実機確認）、split の CLEAR_TT_BUFFER、第 1 世代 USBHS の split。V103（旧 USBFS）と
+  → 12-20: 「ホストの等時」は 11-20 の一覧（ホストの Audio / Video / Network）の書き写しの残りだった。ホストの Audio（UAC1 / UAC2）・Video は
+  11-22 に入り、usb-peer-host-media（音の取り込みと再生、ビデオの受け取り）が 12-19 に V407 で PASS。差は残っていないので閉じる。
+- ホストで未対応（等時のオーディオ・ビデオは 11-22 に実装済み）: ハブ越しの低速デバイス（PRE PID の実機確認）、split の CLEAR_TT_BUFFER、第 1 世代 USBHS の split。V103（旧 USBFS）と
   第 1 世代 USBHS（V30x）のホスト、HS のハブの先の FS・LS（split）は 2026-11-17 に実装（ビルドのみ）。第 2 世代 USBHS の
   ホストは V407 で HS を確認済み（2026-11-11）。
 - [x] ESP への修正依頼（12-19 に [EspUsbDevice]・[EspUsbHost] へ送った。直ったら CH32RV との対向で確かめる）: EspUsbDevice（EspUsbDeviceCcid.cpp:29-33）と EspUsbHost
