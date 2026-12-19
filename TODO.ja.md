@@ -249,6 +249,9 @@
   12-17: oep-client-python 0.0.67、lock の全体（pytest-embedded / -serial 2.12.0、filelock・hidapi・portalocker・pyyaml）を上げた。
   ボード不要の試験 1019 件と、v203c8t6 の gpio・logic を実機で通した。例の TinyGFX 0.3.0 → 1.0.0（SoftUsbOledMonitor だけ
   残っていた）と Adafruit GFX 2.0.1 を上げた。rp2040:rp2040 は 12-19 に 6.5.0 へ上げた（上の 2.）。残りは work/ の中の古い写し（esp32 3.3.12 など。作業ツリーの残りで、本流ではない）。
+  12-19: oep-client-python 0.0.68・pytest-embedded-arduino-cli 1.13.0 に上げた。単体試験 1015 件、v203c8t6（OEP）の gpio・logic、
+  V103 Link の selfapi が通る。ch32rv 0.63.0・ch32rv-toolchain 23.1.8-1・wireskein 0.1.1・pytest-embedded-wireskein 0.0.8・
+  -arduino-cli-ch32rv 0.0.10 は最新。sketch.yaml の古い版（rp2040 6.3.2）は .claude/worktrees の古い写しだけ。
 - [ ] CI の例のビルドが全系列で警告なしに通る（`--fail-on-warning`）ことを、リリース候補のコミットで確かめる。
 
 ### 4. インストールと文書

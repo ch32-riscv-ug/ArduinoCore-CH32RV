@@ -21,9 +21,9 @@ hardware = [
 
 [package.metadata]
 requires-dist = [
-    { name = "oep-client-python", extras = ["pytest"], marker = "extra == 'hardware'", specifier = "==0.0.67" },
+    { name = "oep-client-python", extras = ["pytest"], marker = "extra == 'hardware'", specifier = "==0.0.68" },
     { name = "pytest", specifier = ">=8" },
-    { name = "pytest-embedded-arduino-cli", marker = "extra == 'hardware'", specifier = "==1.12.0" },
+    { name = "pytest-embedded-arduino-cli", marker = "extra == 'hardware'", specifier = "==1.13.0" },
     { name = "pytest-embedded-arduino-cli-ch32rv", marker = "extra == 'hardware'", specifier = "==0.0.10" },
     { name = "pytest-embedded-wireskein", marker = "extra == 'hardware'", specifier = "==0.0.8" },
     { name = "wireskein", marker = "extra == 'hardware'", specifier = "==0.1.1" },
@@ -195,7 +195,7 @@ wheels = [
 
 [[package]]
 name = "oep-client-python"
-version = "0.0.67"
+version = "0.0.68"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "hidapi" },
@@ -203,9 +203,9 @@ dependencies = [
     { name = "pyserial" },
     { name = "pyusb" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/91/22/babd25621263c1c0bbda020d9f61c7318fee1fd6c7c469a3e3fab4c24f96/oep_client_python-0.0.67.tar.gz", hash = "sha256:30a3d0f52bc16d44a163fc14f604adcd64cc31e8792583d041e1a51aa14e703f", size = 2242772, upload-time = "2026-12-09T09:20:54.03Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c3/24/17578417b3f039d07b38d2cf3e493202b72788f6b34f61e9c87429ecadcf/oep_client_python-0.0.68.tar.gz", hash = "sha256:8211285f7bf7071881782bc489e9ea194429eda586785869c0bfd4dc0bb6692b", size = 2253401, upload-time = "2026-12-17T07:31:41.959Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5f/34/7e16bc3cb70ddb1bdc5722e18db6fe55a610f796513c8ad9d6e78c3f1ce9/oep_client_python-0.0.67-py3-none-any.whl", hash = "sha256:ead32c70c27a1a0f5caa54b17d7b6d25814818500d9c6935f6b9c64a11ad636c", size = 962598, upload-time = "2026-12-09T09:20:52.039Z" },
+    { url = "https://files.pythonhosted.org/packages/00/e2/5ad9f6b9cbafb5bf043f18610dfacecd4596b715497b5ef341d547da137c/oep_client_python-0.0.68-py3-none-any.whl", hash = "sha256:0672b4adf8c4078a833a3cceae6114841613564deec80b76f813f40429b42efc", size = 967054, upload-time = "2026-12-17T07:31:39.604Z" },
 ]
 
 [package.optional-dependencies]
@@ -312,7 +312,7 @@ wheels = [
 
 [[package]]
 name = "pytest-embedded-arduino-cli"
-version = "1.12.0"
+version = "1.13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "portalocker" },
@@ -321,9 +321,9 @@ dependencies = [
     { name = "pytest-embedded-serial" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ce/4f/b8646ef1edb324934e693e15efbfa6df952754860161cd7b04a52bd04d1e/pytest_embedded_arduino_cli-1.12.0.tar.gz", hash = "sha256:1aa9b8652229ea7cf4782632ae1d6cc75db5aff6b90bcb6d68946c38b2289a2b", size = 377739, upload-time = "2026-11-13T03:04:13.249Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d5/27/31748876acbebd809583a818d17398679888af7459db23de3fb397fcf1b5/pytest_embedded_arduino_cli-1.13.0.tar.gz", hash = "sha256:0e68a5a2205589100338eabaff53b7517740132af9fde219fe05d963b6f5c99e", size = 380152, upload-time = "2026-12-17T01:21:03.36Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0e/be/a966fb679fd9dd8eb92afc0c4f03cc0068cea250413ff10990c249cf5295/pytest_embedded_arduino_cli-1.12.0-py3-none-any.whl", hash = "sha256:1fdbe5c946f60b9252c28c82e3814e9b983425d72cc26915f3d76c0e76278da2", size = 59417, upload-time = "2026-11-13T03:04:11.828Z" },
+    { url = "https://files.pythonhosted.org/packages/ef/89/712d5751673c73f14f8527ec5653a60cfbba20fe4732698a5d5a8b61c81f/pytest_embedded_arduino_cli-1.13.0-py3-none-any.whl", hash = "sha256:798120b857feb2d50552035812142eb738b7ba4b9b685b7abbcc1e65e84abe1c", size = 59414, upload-time = "2026-12-17T01:21:02.045Z" },
 ]
 
 [[package]]

@@ -7,8 +7,8 @@ dependencies = ["pytest>=8"]
 
 [project.optional-dependencies]
 hardware = [
-    "oep-client-python[pytest]==0.0.67",
-    "pytest-embedded-arduino-cli==1.12.0",
+    "oep-client-python[pytest]==0.0.68",
+    "pytest-embedded-arduino-cli==1.13.0",
     "pytest-embedded-arduino-cli-ch32rv==0.0.10",
     "pytest-embedded-wireskein==0.0.8",
     "wireskein==0.1.1",
