@@ -683,8 +683,11 @@
       - [ ] **12-20: 10-2 の V006（3-3.3.3.2）が低速の列挙に失敗し続けた**（descriptor read -32、setup address に応答しない、ハブの
         power cycle の繰り返し。3 分で約 750 行）。ホストの USB の列挙が 1 回 5 秒止まり、ほかの台の試験と ch32rv の結合試験が遅れて
         落ちた。中は試験の softusb-test の像（build c84d411ab692）。デバッグの線でリセットしても、bootloader の段から同じ失敗になる。
-        止めて PD5（D- の引き上げ）を浮いた入力にして止めた（リセットするとまた始まる）。原因を詰める: bootloader が列挙できない
-        のか、アプリが早く USB を取っているのか、まず PD5 を入力にしたまま halt を解かずに bootloader の入口から走らせて見る。
+        止めて PD5（D- の引き上げ）を浮いた入力にして止めた。BOOT 域の bootloader は同梱の led-pc4 の像と一致（普通のリセットでは
+        bootloader に留まらないので、失敗していたのはアプリ）。その像は同じ日の 04:20 に私の softusb-upload（sup1）で書いて PASS
+        したもので、その後のどこかから列挙できなくなり、デバッグの線のリセットでも戻らなかった。今のコアの softusb を書き直すと
+        PASS し、正常に列挙した（build 72f109b61a1a）。残り: 長く動かすと戻らない形に落ちるのかを見張る（再発したら、ch32rv の
+        reset がシステムリセットか、HSI の trim・クロックの状態を読む）。
       - [ ] `ch32rv monitor --source hid --port ch32rv-hid://3-3.3.3.2` が「no HID device」で開けないことがあった（/dev/hidraw14 を
         名指しすれば開ける。SoftUsbBootloader と SoftUsbEcho の V006、同じ日の前には開けた）。再現を取って [ch32rv] へ。
       - [x] V006 のソフト USB の受信が V003 より弱い: softusb の echo が 1179・1303 B/s で転送の失敗 20・25 回（V003 は約 1800 B/s・
