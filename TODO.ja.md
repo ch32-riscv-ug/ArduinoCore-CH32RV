@@ -690,6 +690,8 @@
         reset がシステムリセットか、HSI の trim・クロックの状態を読む）。
       - [ ] `ch32rv monitor --source hid --port ch32rv-hid://3-3.3.3.2` が「no HID device」で開けないことがあった（/dev/hidraw14 を
         名指しすれば開ける。SoftUsbBootloader と SoftUsbEcho の V006、同じ日の前には開けた）。再現を取って [ch32rv] へ。
+        12-20: ch32rv 0.65.0・softusb-test の像（72f109b61a1a、hidraw12）で 25 回続けて開き、25 回とも開けた（再現しない）。
+        また出たら、そのときの /sys/class/hidraw の対応と ch32rv の出力を取って [ch32rv] へ。
       - [x] V006 のソフト USB の受信が V003 より弱い: softusb の echo が 1179・1303 B/s で転送の失敗 20・25 回（V003 は約 1800 B/s・
         0〜4 回）。0xFF・0x7F の 64 B の SET も V006 で失敗が多め（300 回中 2〜4、V003 は 0〜2）。V00x の受信のループ（RAM・クロック・
         GPIO の読み方の違い）を、WireSkein の USB の解読で崩れる所を見て詰める。
