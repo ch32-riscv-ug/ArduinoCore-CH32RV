@@ -1684,13 +1684,15 @@ docs/dev/toolchain.ja.md。
 - [ ] I2C の FREQ の範囲は 4〜60 MHz（全系列のリファレンスマニュアル。V00x / M030 は 8〜48）。F1 型（V20x / V30x、L103 / M103、V103）と V205・V407 / V467 は、CPU Clock の項目ごとに APB1 を分周して 60 MHz 以下にした（2026-11-12）。タイマーは自分のバスのクロックで数える（`ch32rv_timer_clock_hz()`）。X315・H417・M030 はペリフェラルのバスを分周できない（I2C が HCLK で動く: 240 / 100 / 72 MHz）ので、H417 の EVT と同じく FREQ を上限（60、M030 は 48）で頭打ちにした。X315 / M030 の EVT は HCLK の MHz をそのまま書いて欄からはみ出させている。この 3 系列で I2C が実際に通信できるかは、相手をつないで確かめる。63 MHz を超える APB1 で I2C を実機で試したことはまだない。→ 2026-11-20 に見直し: H417（I2C が HCLK 100 MHz、FREQ 60 で頭打ち）は、h417qeu6-pico の wire で test_wire_output_only・10bit・general_call・slave が通る（2026-11-18 の結果）ので、通信はできる。落ちる 7 件は上の「潰れたクロック」（外付けのプルアップの台で測り直す）。X315・M030 はベンチの線が無い。→ 12-20: h417qeu6-pico の wire が 11 PASS・1 SKIP（wireskein 0.1.3）で、落ちていた件も通る。H417 は確認済み。残りは線の無い X315・M030。
 - [ ] L103 / M103・V205 の lightSleep() は停止モード 1（LPDS=0）で入る（2026-11-12）。LPDS=1 の停止モード 3 は FLASH_LP を先に決める必要があり、決めずに入ると戻らなかった。モード 3 の小さい電流を使うなら、FLASH_LP を設定して消費電流を測ってから。
 - [ ] リリースの版で、もう一度全部の系列を流す。
-- [ ] Windows の ch32rv-toolchain が 251 MB（ツールが別々の実行ファイル）。要るツールだけにするか、ハードリンクにできるか。
+- [x] Windows の ch32rv-toolchain が 251 MB（ツールが別々の実行ファイル）。要るツールだけにするか、ハードリンクにできるか。
   → 2026-11-22: 23.1.5-3 の zip（267 MB、展開 706 MB）の目次を範囲取得で読んだ: bin/ が 254 MB。clang の同じ実行ファイルが
   clang・clang++・clang-cl・clang-cpp の 4 つ（各 80 MB、詰めて 31.6 MB）、lld が lld・ld.lld・lld-link・ld64.lld・wasm-ld の
   5 つ（各 49 MB、19.6 MB）。ch32rv-toolchain の b420834 で、Windows の版から clang-cl・clang-cpp・lld・lld-link・ld64.lld・
   wasm-ld を外した（コアも README も使わない。clang は ld.lld を名前で探す）。詰めて約 142 MB、展開で約 356 MB 減る見込み。
   ハードリンクは zip に入らず、Arduino の展開も Windows ではリンクを作れないので採らない。Windows で作り直して smoke が
   通るか（release.yml）と、コアのビルドの確認は、次のツールチェーンのリリースのとき。
+  → 12-20: 同梱の 23.1.8-1 の Windows の zip は 126 MB（index の size）。main の CI の install-test（windows-latest: 取得・インストール・
+  コンパイル）が 38f8f45e で成功。
 
 ## PIOC（CH32X035、CH32V205、CH32H41x）
 
