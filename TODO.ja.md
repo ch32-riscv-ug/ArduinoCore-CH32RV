@@ -1251,7 +1251,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   → [wireskein] が直した（CS が無いとき、解析が外した名指しの線を標本の辺で直に読む）。両方の run を読み直して ok。次の
   リリースで上げて V006 の softspi を確かめる。
   → 2026-12-02: wireskein 0.1.1 で V006 の softspi が 3 回、X035（x035c8t6-pico）が 4 回合格（test_shift の判定は全部 ok）。
-- [ ] **全台の試験（2026-11-25、`--combo all` の 17 台、full-20261125-combo）**: 387 PASS・12 FAIL。既知: L103 の ADC（selfsys・
+- [x] **全台の試験（2026-11-25、`--combo all` の 17 台、full-20261125-combo）**（12-19 の全台試験で置き換え。そこで残った失敗は「進める順番」の 5 と各項目で追う）: 387 PASS・12 FAIL。既知: L103 の ADC（selfsys・
   selfapi）、H417 6-2 の wire、X035+S3 の usb-peer-host-media、nanoCH32H417 の sd（test_sd_spi）。M030 の selfsys は試験の誤り
   （AWU の最初の休止は LSI を測る分だけ長い。最初に一度眠ってから測るように直し、508 ms → 200 ms で通った）。残り 6 件は
   流し直して通った（rr1126-*）: V006 periph と H417 selfcheck（書き込みの前で 300 秒の打ち切り）、X035+S3 usb-peer（S3 の MIDI が
