@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32V407 / V467: the code flash past the zero-wait part (480 KB with the Flash / RAM Split menu's default 512 KB, 416 KB with 576 KB; CH32V407DS0 1.4.2's 992 KB in all) is now `CH32RV_FLASH_FAR_SIZE`, for `CH32RV_FLASH_FAR_STORE` and `CH32RV_FLASH_FAR_CONST` as on V203 and V30x. V407KEU6, whose 480 KB is all zero-wait, has none.
+- (JA) CH32V407 / V467: zero-wait の外のコードフラッシュ（Flash / RAM Split のメニューが既定の 512 KB なら 480 KB、576 KB なら 416 KB。CH32V407DS0 の 1.4.2 で全体 992 KB）を `CH32RV_FLASH_FAR_SIZE` にし、V203・V30x と同じく `CH32RV_FLASH_FAR_STORE` と `CH32RV_FLASH_FAR_CONST` で使えるようにした。480 KB がすべて zero-wait の V407KEU6 には無い。
 - (EN) CH32V103: `ch32rv_irq_set_fast()` (VTF) now takes the interrupt into one of the PFIC's 4 slots, as on the other series (it refused every one). V103 keeps them in another form: the slots share the high 4 bits of the handlers' addresses, so a handler in RAM is refused while flash handlers hold slots, and the other way round.
 - (JA) CH32V103: `ch32rv_irq_set_fast()`（VTF）が、ほかの系列と同じく PFIC の 4 つの枠に割り込みを入れるようにした（すべて断っていた）。V103 は枠の形が違い、ハンドラーの番地の上位 4 ビットを枠どうしで共有するので、フラッシュのハンドラーが枠を使っている間は RAM のハンドラーを断る（逆も同じ）。
 - (EN) CH32V103: `ch32rv_irq_attach()` now refuses a vector that has a linked handler, as on the other series; it took it, and the linked handler went on running instead of the attached one. A DMA channel CH32RVDma's `begin()` takes is no longer one whose handler a library links (CH32RVLogicCapture's, say), where `onDone()` did not run.

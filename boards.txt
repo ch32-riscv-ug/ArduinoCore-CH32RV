@@ -3987,11 +3987,13 @@ CH32V407.menu.ramsplit.512k_200k=512 KB flash + 200 KB RAM (factory)
 CH32V407.menu.ramsplit.512k_200k.build.ramsplit_ld=512k_200k
 CH32V407.menu.ramsplit.512k_200k.upload.maximum_size=524288
 CH32V407.menu.ramsplit.512k_200k.upload.maximum_data_size=204800
+CH32V407.menu.ramsplit.512k_200k.build.flash_far_size=491520
 CH32V407.menu.ramsplit.512k_200k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x00u -DCH32RV_RAMSPLIT_MASK=0x40u -DCH32RV_RAMSPLIT_RAM_KB=200
 CH32V407.menu.ramsplit.576k_136k=576 KB flash + 136 KB RAM
 CH32V407.menu.ramsplit.576k_136k.build.ramsplit_ld=576k_136k
 CH32V407.menu.ramsplit.576k_136k.upload.maximum_size=589824
 CH32V407.menu.ramsplit.576k_136k.upload.maximum_data_size=139264
+CH32V407.menu.ramsplit.576k_136k.build.flash_far_size=425984
 CH32V407.menu.ramsplit.576k_136k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x40u -DCH32RV_RAMSPLIT_MASK=0x40u -DCH32RV_RAMSPLIT_RAM_KB=136
 
 CH32V407.menu.wdtautostart.keep=Keep chip setting (default)
@@ -4305,11 +4307,13 @@ CH32V467.menu.ramsplit.512k_200k=512 KB flash + 200 KB RAM (factory)
 CH32V467.menu.ramsplit.512k_200k.build.ramsplit_ld=512k_200k
 CH32V467.menu.ramsplit.512k_200k.upload.maximum_size=524288
 CH32V467.menu.ramsplit.512k_200k.upload.maximum_data_size=204800
+CH32V467.menu.ramsplit.512k_200k.build.flash_far_size=491520
 CH32V467.menu.ramsplit.512k_200k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x00u -DCH32RV_RAMSPLIT_MASK=0x40u -DCH32RV_RAMSPLIT_RAM_KB=200
 CH32V467.menu.ramsplit.576k_136k=576 KB flash + 136 KB RAM
 CH32V467.menu.ramsplit.576k_136k.build.ramsplit_ld=576k_136k
 CH32V467.menu.ramsplit.576k_136k.upload.maximum_size=589824
 CH32V467.menu.ramsplit.576k_136k.upload.maximum_data_size=139264
+CH32V467.menu.ramsplit.576k_136k.build.flash_far_size=425984
 CH32V467.menu.ramsplit.576k_136k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x40u -DCH32RV_RAMSPLIT_MASK=0x40u -DCH32RV_RAMSPLIT_RAM_KB=136
 
 CH32V467.menu.wdtautostart.keep=Keep chip setting (default)

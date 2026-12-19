@@ -69,12 +69,13 @@ def test_flash_contract(dut, record_property):
     m = ask(dut, "boot", rb"BOOT (\d) (\d+)")
     assert m.group(1) == b"1" and int(m.group(2)) == value, "the saved value did not survive the reset"
 
-    # flash.far: the flash past the zero-wait part, where the part has one
+    # flash.far: the flash past the zero-wait part, where the part has one: a sketch's writes there, and a table
+    # CH32RV_FLASH_FAR_CONST put there for the upload to write
     m = ask(dut, "far", rb"FAR (\d+) (\d+) ([0-9A-F]+)", timeout=30)
     far, steps, failed = int(m.group(1)), int(m.group(2)), int(m.group(3), 16)
     record_property("far_size", far)
     if far:
-        assert steps == 6 and failed == 0, f"far steps failed (bitmap, see flash.ino): {failed:x}"
+        assert steps == 8 and failed == 0, f"far steps failed (bitmap, see flash.ino): {failed:x}"
 
     # flash.chip: getFlashChipSize(), measured on the chip, ends where the flash does
     m = ask(dut, "chip", rb"CHIP (\d+) (\d+) ([0-9A-F]+)", timeout=30)

@@ -178,10 +178,11 @@ uint32_t ch32rv_flash_far_size(void);      // zero-wait の外の大きさ（無
 - **LTO なし**（Optimize のメニューで選ぶ）では、大きくなります。
 - 書く間に割り込みを止める処理は要りません。止めても、正しく書けるかは変わりませんでした。
 
-## zero-wait の外のフラッシュ（CH32V203、CH32V30x）
+## zero-wait の外のフラッシュ（CH32V203、CH32V30x、CH32V407 / V467）
 
-CH32V203 と CH32V30x のフラッシュは、型番の表の容量（zero-wait の部分）の先にも続いています（データシートの表の注 1: V203RB は
-480K − zero-wait、ほかの V203 は 224K − zero-wait。V30x の Flash / RAM Split のある型番は、全体で 480K）。コアのリンクと書き込みは zero-wait の部分だけを使うので、その先を
+CH32V203・CH32V30x・CH32V407 / V467 のフラッシュは、型番の表の容量（zero-wait の部分）の先にも続いています（データシートの表の注 1: V203RB は
+480K − zero-wait、ほかの V203 は 224K − zero-wait。V30x の Flash / RAM Split のある型番は、全体で 480K。V407 / V467 の KEU6 以外は、データシートの
+1.4.2 で全体で 992K）。コアのリンクと書き込みは zero-wait の部分だけを使うので、その先を
 `CH32RV_FLASH_FAR_STORE` で保存の領域にできます。
 
 | 型番 | zero-wait（リンクする部分） | その先（`CH32RV_FLASH_FAR_SIZE`） |
@@ -190,6 +191,7 @@ CH32V203 と CH32V30x のフラッシュは、型番の表の容量（zero-wait 
 | V203C8 / F8 / G8 / K8 | 64 KB | 160 KB |
 | V203RB | 128 KB | 352 KB |
 | V303 / V305 / V307 / V317 の RC・VC・WC・SC（Flash / RAM Split のメニュー） | 選んだ flash（既定 256 KB） | 480 KB − それ（既定 224 KB） |
+| V407 / V467 の RE・VE・WE（Flash / RAM Split のメニュー） | 選んだ flash（既定 512 KB） | 992 KB − それ（既定 480 KB） |
 
 ```cpp
 #include <ch32rv_flash.h>

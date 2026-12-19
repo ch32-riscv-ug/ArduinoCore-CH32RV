@@ -1906,7 +1906,12 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
     全部 0.0.68 に焼き直した。同梱の 0.51.0 で V203C8T6 の OEP から外側の定数を含む像が verified で書け、スケッチが食い違い 0 で
     読めた。flash のケースも通る。
   - 残り: 
-    V203RB / V208 の Flash / RAM Split のメニュー、V208・V205・V407・V30x の Split の無い型番に同じ領域があるか。
+    V203RB / V208 の Flash / RAM Split のメニュー（ボードのメニューの変更なので合意が要る）。
+  - 12-19: Split の無い型番などを調べた。V205 はデータシートの「zero-wait」が CPU のクロックの話（40 MHz まで待ちなし）で、
+    別の領域は無い（全体 256K）。V30x は 256K+64K の型番と V317 だけ（注 1）で、既に入っている。V407 / V467 は 992K のうち
+    zero-wait の残り（1.4.2。KEU6 は 480K で全部 zero-wait、parts.csv の code_flash_total_bytes）→ FLASH_FAR に入れた。
+    flash の試験に CH32RV_FLASH_FAR_CONST の 4 KB の表（書き込みの道具が書く）の段を足し、V407（480K）・V203C8T6（160K）・
+    V307VCT6（224K）・V203RBT6（352K）で PASS。V208 はベンチに無い。
   - V30x の Split のある型番も入れた（2026-12-04）: V307VCT6 で 0x08077FFF までスケッチから消して書け、0x08078000 への書き込みは
     例外（読み出しはその先も消去後の値に見えるが、フラッシュではない）。メニューの項目ごとに 480K − flash。flash のケースが通る。
 

@@ -11,7 +11,9 @@
  *   far            FAR <far size> <steps> <failed-step bitmap, hex>: the flash
  *                  past the zero-wait part (CH32RV_FLASH_FAR_STORE; FAR 0 0 0
  *                  where the part has none): write_unit() of its last two
- *                  units, read back, and a unit past its end refused
+ *                  units, read back, a unit past its end refused, the reported
+ *                  size; then a 4 KiB table placed there by CH32RV_FLASH_FAR_CONST
+ *                  (written by the upload) at the start of FLASH_FAR and whole
  *   dual           DUAL <steps> <failed-step bitmap, hex>: CH32RV_FLASH_STORE_DUAL
  *                  - nothing found when both banks are erased, writes in
  *                  turn, a damaged or cut-off bank passed over, the
@@ -55,9 +57,21 @@ CH32RV_FLASH_STORE(Kept, kept);
 static_assert(sizeof scratch == 2u * CH32RV_FLASH_UNIT_SIZE, "1.5 units take two");
 
 #if CH32RV_FLASH_FAR_SIZE
-/* The last units of the far area, where its end is (the store is linked at its start). */
+/* Constant data in the far area (CH32RV_FLASH_FAR_CONST), first in it: the upload writes it. */
+struct FarTable {
+    uint32_t v[1024];
+    constexpr FarTable() : v()
+    {
+        for (uint32_t i = 0; i < 1024u; i++) {
+            v[i] = 0x9E3779B9u * (i + 1u);
+        }
+    }
+};
+static const FarTable farTable CH32RV_FLASH_FAR_CONST;
+extern "C" char _ch32rv_flash_far_origin[];
+/* The rest of the far area after the table, to its end (the store is linked after the constants). */
 struct FarArea {
-    uint8_t b[CH32RV_FLASH_FAR_SIZE];
+    uint8_t b[CH32RV_FLASH_FAR_SIZE - sizeof(FarTable)];
 };
 CH32RV_FLASH_FAR_STORE(FarArea, farArea);
 #endif
@@ -443,6 +457,13 @@ void loop()
             /* 4: the unit past the end refused; 5: the reported size is the build's */
             failed |= (uint32_t)ch32rv_flash_write_unit(CH32RV_FLASH_ADDR(end), &buf) << n++;
             failed |= (uint32_t)(ch32rv_flash_far_size() != CH32RV_FLASH_FAR_SIZE) << n++;
+            /* 6: the table is at the start of FLASH_FAR; 7: it reads as built */
+            failed |= (uint32_t)((uintptr_t)&farTable != (uintptr_t)_ch32rv_flash_far_origin) << n++;
+            uint32_t wrong = 0;
+            for (uint32_t i = 0; i < 1024u; i++) {
+                wrong += farTable.v[i] != 0x9E3779B9u * (i + 1u);
+            }
+            failed |= (uint32_t)(wrong != 0) << n++;
             CONSOLE.print("FAR ");
             CONSOLE.print((unsigned long)CH32RV_FLASH_FAR_SIZE);
             CONSOLE.print(' ');

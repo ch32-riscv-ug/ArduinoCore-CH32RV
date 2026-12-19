@@ -217,11 +217,11 @@ RAM (except one page of stack when the form with `len` pads the last page). The 
 - **Without LTO** (chosen in the Optimize menu), it is larger.
 - No code to stop interrupts while writing is needed. Stopping them did not change whether the write was correct.
 
-## Flash outside the zero-wait area (CH32V203, CH32V30x)
+## Flash outside the zero-wait area (CH32V203, CH32V30x, CH32V407 / V467)
 
-The flash of CH32V203 and CH32V30x continues past the capacity in the part table (the zero-wait part) (note 1 of the
-datasheet table: 480K − zero-wait on V203RB, 224K − zero-wait on the other V203; 480K in total on V30x parts with Flash /
-RAM Split). The core links and writes only the zero-wait part, so the rest can be used as a storage area with
+The flash of CH32V203, CH32V30x and CH32V407 / V467 continues past the capacity in the part table (the zero-wait part)
+(note 1 of the datasheet table: 480K − zero-wait on V203RB, 224K − zero-wait on the other V203; 480K in total on V30x
+parts with Flash / RAM Split; 992K in total on V407 / V467 but KEU6, the datasheet's 1.4.2). The core links and writes only the zero-wait part, so the rest can be used as a storage area with
 `CH32RV_FLASH_FAR_STORE`.
 
 | Part | Zero-wait (the linked part) | Beyond it (`CH32RV_FLASH_FAR_SIZE`) |
@@ -230,6 +230,7 @@ RAM Split). The core links and writes only the zero-wait part, so the rest can b
 | V203C8 / F8 / G8 / K8 | 64 KB | 160 KB |
 | V203RB | 128 KB | 352 KB |
 | V303 / V305 / V307 / V317 RC, VC, WC, SC (Flash / RAM Split menu) | The chosen flash (default 256 KB) | 480 KB minus that (default 224 KB) |
+| V407 / V467 RE, VE, WE (Flash / RAM Split menu) | The chosen flash (default 512 KB) | 992 KB minus that (default 480 KB) |
 
 ```cpp
 #include <ch32rv_flash.h>

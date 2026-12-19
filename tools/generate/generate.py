@@ -502,11 +502,11 @@ def ramsplit_menu(board: str, series: str) -> list[str]:
         lines.append(f"{pfx}.build.ramsplit_ld={key}")
         lines.append(f"{pfx}.upload.maximum_size={flash * 1024}")
         lines.append(f"{pfx}.upload.maximum_data_size={ram * 1024}")
-        if series not in ("CH32V407", "CH32V467"):
-            # The 480K die (V303/V305/V307/V317 RC / VC / WC / SC): the code flash past the split's zero-wait part
-            # (FLASH_FAR, CH32RV_FLASH_FAR_STORE). CH32V307VCT6 erased and programmed to 0x08077FFF from a sketch, a
-            # store at 0x08078000 faults (2026-12-04).
-            lines.append(f"{pfx}.build.flash_far_size={(480 - flash) * 1024}")
+        # The code flash past the split's zero-wait part (FLASH_FAR, CH32RV_FLASH_FAR_STORE): the 480K die of
+        # V303/V305/V307/V317 RC / VC / WC / SC (CH32V307VCT6 erased and programmed to 0x08077FFF from a sketch, a
+        # store at 0x08078000 faults, 2026-12-04), V407 / V467's 992K.
+        die = 992 if series in ("CH32V407", "CH32V467") else 480
+        lines.append(f"{pfx}.build.flash_far_size={(die - flash) * 1024}")
         lines.append(f"{pfx}.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER={user:#04x}u -DCH32RV_RAMSPLIT_MASK={mask:#04x}u"
                      f" -DCH32RV_RAMSPLIT_RAM_KB={ram}")
     return lines
@@ -6245,11 +6245,18 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
         """The code flash past the zero-wait part this build links (FLASH_FAR, CH32RV_FLASH_FAR_STORE): what the
         datasheet's note gives (CH32V20x_30xDS0, the product table's note 1: 480K - R0WAIT on V203RB, 224K - R0WAIT
         on the other V203s), read and written from a sketch on V203C8T6 and read to its end on V203RBT6
-        (2026-12-04). 0 elsewhere for now."""
+        (2026-12-04). V407 / V467: the part's code flash past the zero-wait part, parts.csv's code_flash_total_bytes
+        (CH32V407DS0 1.4.2: 992K, 512K + 480K or 576K + 416K with 64K of the SRAM given to it; V407KEU6 480K, all of
+        it zero-wait). 0 elsewhere."""
         if series == "CH32V203":
             return (480 if flash == 128 * 1024 else 224) * 1024 - flash
         if split and series in ("CH32V303", "CH32V305", "CH32V307", "CH32V317"):
             return 480 * 1024 - flash    # the Flash / RAM Split parts' die (ramsplit_menu)
+        if series in ("CH32V407", "CH32V467"):
+            totals = {int(r["flash_bytes"]): int(r["code_flash_total_bytes"])
+                      for r in rows if r.get("code_flash_total_bytes")}
+            total = max(totals.values()) if split else totals.get(flash, flash)
+            return max(total - flash, 0)
         return 0
 
     def ld_for(flash: int, sram: int, split: bool = False) -> str:
