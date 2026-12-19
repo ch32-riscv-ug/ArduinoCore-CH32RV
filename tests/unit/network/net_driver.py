@@ -210,7 +210,9 @@ def link_counts():
 
 def ping():
     before = link_counts() if LOSSY else None
-    p = subprocess.run(["ping", "-c", "50", "-i", "0.01", "-W", "1", "-s", "1000", DUT], capture_output=True, text=True)
+    # -w, not -W: once a reply has come, iputils waits only two round trips after the last request (-W counts only
+    # while none has), so a sketch held up for a moment lost the tail. -w waits for all 50, up to its deadline.
+    p = subprocess.run(["ping", "-c", "50", "-i", "0.01", "-w", "10", "-s", "1000", DUT], capture_output=True, text=True)
     received = 0
     for line in p.stdout.splitlines():
         if "received" in line:
@@ -229,8 +231,14 @@ def udp_echo():
     for _ in range(300):
         data = rnd.randbytes(rnd.randint(1, 1472))
         s.sendto(data, (DUT, 7))
+        # An echo later than the timeout stays queued: skip such stale ones, or every later compare is off by one.
+        deadline = time.time() + 0.5
         try:
-            good += s.recvfrom(2048)[0] == data
+            while True:
+                s.settimeout(max(deadline - time.time(), 0.001))
+                if s.recvfrom(2048)[0] == data:
+                    good += 1
+                    break
         except socket.timeout:
             pass
     return {"ok": good >= (270 if LOSSY else 300), "echoed": good, "of": 300}

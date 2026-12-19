@@ -26,7 +26,7 @@ requires-dist = [
     { name = "pytest-embedded-arduino-cli", marker = "extra == 'hardware'", specifier = "==1.13.0" },
     { name = "pytest-embedded-arduino-cli-ch32rv", marker = "extra == 'hardware'", specifier = "==0.0.10" },
     { name = "pytest-embedded-wireskein", marker = "extra == 'hardware'", specifier = "==0.0.8" },
-    { name = "wireskein", marker = "extra == 'hardware'", specifier = "==0.1.1" },
+    { name = "wireskein", marker = "extra == 'hardware'", specifier = "==0.1.2" },
 ]
 provides-extras = ["hardware"]
 
@@ -433,16 +433,15 @@ wheels = [
 
 [[package]]
 name = "wireskein"
-version = "0.1.1"
+version = "0.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/00/12/3631afe090b519cc064f05a7faf1af3c40f339a11196b57c884f37d8533d/wireskein-0.1.1.tar.gz", hash = "sha256:573ed6072e291d762e30162bad909a414692dd8ce86dbe73dbc2bba77325d6e4", size = 1021970, upload-time = "2026-11-27T02:53:18.645Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6e/fa/d554e6e7ba30de25a90f576aafa7c07aac435e42d96f8f15d33d65098c3d/wireskein-0.1.2.tar.gz", hash = "sha256:7b1285c1c7e07484c8cf4a78ccace8c0e080c0a53fac4c011f760358ec9659ee", size = 5303271, upload-time = "2026-12-19T14:48:24.077Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b2/32/1d042c65e28220b8a05da6f01a8487f665f2506700a615a0f8d586decfbb/wireskein-0.1.1-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:0ab86ee0b484b49acd924cfc825f360e8e0d8d9fb2aa67e73182317e224a2b67", size = 4519865, upload-time = "2026-11-27T02:53:10.56Z" },
-    { url = "https://files.pythonhosted.org/packages/7c/63/af216a0467f7caf3b3d0d12391a3baf20ce80ca090d2caede2a246daf33e/wireskein-0.1.1-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:90741b32e9b1f8f76f795ee5ae26a8ef145baf8927642ee61a3b82942a87811a", size = 4183198, upload-time = "2026-11-27T02:53:12.363Z" },
-    { url = "https://files.pythonhosted.org/packages/47/f3/751083386423844fc766be3f86551bba3f7493ddc15e2c5237ef80a22dda/wireskein-0.1.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:91f829b252f9d2256fe3b722983ad4cd687a1984b549b843d7d2ea5f413d3c1c", size = 4292757, upload-time = "2026-11-27T02:53:13.888Z" },
-    { url = "https://files.pythonhosted.org/packages/c4/b0/3171222b7af2267c2d802c4019d006c607f6d5fcc4470840daa5214de682/wireskein-0.1.1-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:f6a2223cfe6aaf542366d1fc3c480462786f0bf8ffa4d1565f55bb4b04df18c1", size = 4660315, upload-time = "2026-11-27T02:53:15.428Z" },
-    { url = "https://files.pythonhosted.org/packages/55/7d/f1cbf7a4cb4bdc635831597ab0cf325cb3a05c68a7289b635bb0596948f3/wireskein-0.1.1-cp311-abi3-win_amd64.whl", hash = "sha256:cff25ef74ba5cb0c9e61b3d385784f9d18917076f4cdcd7c5757bed3e8222b05", size = 4793144, upload-time = "2026-11-27T02:53:17.086Z" },
+    { url = "https://files.pythonhosted.org/packages/3a/2c/777f8e7c76004efc9a67466f983a84419e33769691de2bcc053637bee431/wireskein-0.1.2-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:c79c8c32f25aba713288992356c4d0f5d2114c766aafb6afbb4b6118d053aa23", size = 9924654, upload-time = "2026-12-19T14:48:15.818Z" },
+    { url = "https://files.pythonhosted.org/packages/bd/93/75b60049ea647b1a7d647645410eff4b4f55d628960419497eb1e69d8648/wireskein-0.1.2-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:6f71a5f6fafdc7a5008267a4e703c27920c560fb260aeb263686295c1b62ba7f", size = 10121339, upload-time = "2026-12-19T14:48:18.093Z" },
+    { url = "https://files.pythonhosted.org/packages/de/09/cb2c34f1924b984936689243b5a041360ef049ee3297dcc94a2c2e317141/wireskein-0.1.2-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:3c83d14ff653fbf8cfc1eb96683249406d46a6084de7db20b97f30bd4a019625", size = 10731091, upload-time = "2026-12-19T14:48:19.902Z" },
+    { url = "https://files.pythonhosted.org/packages/23/2b/45aeaf536bfcdc20dc188fac3e2ba4f8531bd6044e258c86b00a8ad23cf6/wireskein-0.1.2-cp311-abi3-win_amd64.whl", hash = "sha256:e3a7cac1e0801a1712054992e60f32ae9f3370c6db2d018bbb7595cdced4933a", size = 11045732, upload-time = "2026-12-19T14:48:22.068Z" },
 ]
