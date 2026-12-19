@@ -347,6 +347,7 @@ void CH32RVLowPowerTimer::write_cmp(uint32_t v)
 bool CH32RVLowPowerTimer::setPeriod(uint32_t ticks)
 {
     if (ticks < 1u || ticks > 65536u || (_compare_set && _compare >= ticks)) {
+        log_e("CH32RVLowPowerTimer: a period of %lu ticks: 1..65536, above the compare set", (unsigned long)ticks);
         return false;
     }
     _period = ticks;
@@ -369,6 +370,8 @@ bool CH32RVLowPowerTimer::setPeriod(uint32_t ticks)
 bool CH32RVLowPowerTimer::setCompare(uint32_t ticks)
 {
     if (ticks >= _period) {
+        log_e("CH32RVLowPowerTimer: the compare %lu is not below the period %lu", (unsigned long)ticks,
+              (unsigned long)_period);
         return false;
     }
     _compare = ticks;

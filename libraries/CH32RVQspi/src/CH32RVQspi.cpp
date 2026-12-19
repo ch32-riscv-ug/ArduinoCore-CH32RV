@@ -194,6 +194,7 @@ uint32_t CH32RVQspi::setClock(uint32_t hz)
 bool CH32RVQspi::setMode(uint8_t mode)
 {
     if (mode != 0 && mode != 3) {
+        log_e("CH32RVQspi: SPI mode %u (the controller takes 0 or 3)", (unsigned)mode);
         return false;
     }
     _mode = mode;

@@ -318,6 +318,7 @@ bool CH32RVSystem::setClockOutput(uint8_t source)
         known |= s == source;
     }
     if (!known) {
+        log_e("CH32RV: setClockOutput(%u) is not a source this part's MCO takes", (unsigned)source);
         return false;
     }
     const uint8_t port = (uint8_t)CH32RV_PIN_PORT(CH32RV_MCO_PIN), bit = (uint8_t)CH32RV_PIN_BIT(CH32RV_MCO_PIN);

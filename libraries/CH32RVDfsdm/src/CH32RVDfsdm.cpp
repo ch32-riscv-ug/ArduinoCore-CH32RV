@@ -103,6 +103,7 @@ bool CH32RVDfsdm::pad(int pin, uint8_t role, bool output)
 bool CH32RVDfsdm::setBuffer(size_t samples)
 {
     if (_begun || samples < 2) {
+        log_e("CH32RVDfsdm: setBuffer() takes 2 samples or more, before begin()");
         return false;
     }
     _size = samples;
@@ -293,6 +294,7 @@ void CH32RVDfsdm::end()
 bool CH32RVDfsdm::setWatchdog(int32_t low, int32_t high)
 {
     if (low > high || low < -0x800000 || high > 0x7FFFFF) {
+        log_e("CH32RVDfsdm: watchdog %ld .. %ld: low up to high, both 24-bit signed", (long)low, (long)high);
         return false;
     }
     _wd_low = low;
@@ -329,6 +331,7 @@ int32_t CH32RVDfsdm::minimum()
 bool CH32RVDfsdm::setShortCircuit(uint8_t bits)
 {
     if (_begun) {
+        log_e("CH32RVDfsdm: setShortCircuit() before begin()");
         return false;
     }
     _scd = bits;

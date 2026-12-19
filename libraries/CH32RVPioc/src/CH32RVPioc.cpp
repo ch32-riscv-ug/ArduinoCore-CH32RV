@@ -187,6 +187,8 @@ bool CH32RVPioc::loadSram(uint16_t offset, const void *data, size_t n)
 {
 #if defined(CH32RV_PIOC_READY)
     if (!_begun || (!data && n) || offset < _imageBytes || (size_t)offset + n > SRAM_BYTES) {
+        log_e("CH32RVPioc: loadSram(%u, %u bytes) needs begin(), data, and room past the image (%u..%lu)", (unsigned)offset,
+              (unsigned)n, (unsigned)_imageBytes, (unsigned long)SRAM_BYTES);
         return false;
     }
     sfr(REG_SYS_CFG) = (uint8_t)(SYS_RESET | _io);
@@ -233,6 +235,7 @@ bool CH32RVPioc::setOpenDrain(uint8_t io, bool on)
 {
 #if defined(CH32RV_PIOC_READY)
     if (!_begun || io > 1 || _pads[io] == NO_PAD) {
+        log_e("CH32RVPioc: setOpenDrain(%u) needs begin() with IO%u given", (unsigned)io, (unsigned)io);
         return false;
     }
     const uint8_t pin = _pads[io];
