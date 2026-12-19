@@ -1824,8 +1824,10 @@ docs/dev/toolchain.ja.md。
 - [ ] SH1106 の TinyGFX の 2 例（I2COledSH1106TinyGFX・WeActCH32X035OledSH1106TinyGFX）の実機の確認: 文字のクラスと棒の描画がページで分かれて共存するか（棒を送っても 0〜5 行目の文字が消えない、経過秒の S がちらつかない）。ビルドだけ。
 - [ ] 実機での確認がまだのもの: 第1弾（UART の操作、PWM の波形、ハードウェアの I2C の対向通信・相手不在・復旧、外部 SPI Flash の ID）、
   第2弾（ボタンの押下・長押し・解放、可変抵抗と PWM、USB の再接続時の中立、ゲームパッドの軸・両端・中立帯を PC の確認画面で）。
-- [ ] V103R8T6（d39e、CH549 の Link）が休止の試験の最初の休止から起きず、デバッガも応答しない（2026-10-28）。Link では電源を切れず、
+- [x] V103R8T6（d39e、CH549 の Link）が休止の試験の最初の休止から起きず、デバッガも応答しない（2026-10-28）。Link では電源を切れず、
   ハブの口の電源でも戻らない。手で電源を入れ直してから、RTC（LSI の測定・アラーム）を調べる。それまで V103 は RTC の系列から外している。
+  → 12-20 閉じる: V103 は RTC の系列に戻っている。12-18 の全台試験の v103r8t6-evt（OEP）で system と selfsys の test_rtc_alarm（休止から
+  アラームで起きる）、selfsys の test_rtc、selfexti の test_rtc_alarm_line、selfcheck の test_rtc_clock（LSI の測定）がすべて PASS。
 - [ ] まだ無い例（下の表 A）: `PeripheralRoutes`（配線が要る）、`TlsClient` は既存の HttpsGet（CA の検証・時刻・誤りの表示）が示している。
   2026-11-20: `MidiChannelsAndReceive`・`UsbNcmNetwork`（Network）・`PpsVoltageControl`（CH32RVUsbPd）・`HostHidReports` / `HostHubDevices`（CH32RVUsbHost）・`UsbReconnect` / `VendorBulkPeer`（CH32RVUsbDevice、後者は PC の PyUSB のスクリプトと組）を足した（ビルドだけ）。→ VendorBulkPeer は 2026-11-20 に H417 の SS で 3 つの段とも通った（PC 側のスクリプトの再開の段を直した: 一度に書くとまた止まる）。FirmwareVendor・FirmwareBootMode も足し、FirmwareVendor は H417 の SS で入れ替えと断りを確かめた。同日、H417 の SS で FirmwareCDC・MidiEcho・CompositeCdcMidi・UsbReconnect・ReconfigureVendor・MscCdcBlocks・MidiChannelsAndReceive も確かめた（直したもの: CDC / ベンダーの受信の輪を 1 パケットまで広げる、firmware_cdc.py の再試行、vendor_bulk_peer.py の再開）。残り: UART を使う例（UsbConsole・UsbBringUpCheck・DescriptorDump。この台の Serial の端子にプローブの線が無い）と UsbNcmNetwork（ネットワークの設定に root）、ホストの例（HostHidReports・HostHubDevices）。
   `MutualTlsClient`（NetworkClientSecure、クライアント証明書、手元の Python のサーバーと組）は CH32V307 で確かめた。`AdcBlockStatistics` は既存の AdcStreamStats（最小・最大・平均・
