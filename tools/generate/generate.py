@@ -2039,6 +2039,13 @@ ADC_BUFFER_FAMILIES = {"CH32V006", "CH32V20x", "CH32V205", "CH32V307",
 # (ADC_Channel_CalInternal). Not in device-data.
 ADC_OFFSET_CAL_CHANNEL = {"CH32L103": 18}
 
+# Families whose calibration needs the EVT's ADC_FIFO_Cmd() first: it sets bit
+# 9 of an undocumented FLASH word (0x4002202C, "offset calibration") behind the
+# flash and option keys. A CH32L103C8T6 calibrated without it read every
+# conversion about 530 counts high (0 V as 536, VDDA / 2 as 2587); with it, 0 V
+# as 8-12 and VDDA / 2 as 2041 (measured 2026-12-19). Not in device-data.
+ADC_FLASH_OFFSET_CAL = {"CH32L103"}
+
 # The temperature sensor's factory calibration word (EVT TempSensor_Volt_To_Temper; device-data has no column
 # for it): low half the sensor's millivolts at the high half's degrees C, and which way the voltage goes. V103's
 # rises with temperature (Temper = Refer_Temper + ...), the others' falls - the datasheets give the slope unsigned.
@@ -2053,6 +2060,10 @@ def adc_internal_defines(info: dict, family: str = "") -> list:
     if family in ADC_OFFSET_CAL_CHANNEL:
         out.append("/* ADC offset correction: VDDA / 2 on this channel should read 2048 */")
         out.append(f"#define CH32RV_ADC_CAL_CHANNEL {ADC_OFFSET_CAL_CHANNEL[family]}")
+        out.append("")
+    if family in ADC_FLASH_OFFSET_CAL:
+        out.append("/* The calibration wants FLASH's undocumented offset-calibration bit first (EVT ADC_FIFO_Cmd) */")
+        out.append("#define CH32RV_ADC_FLASH_OFFSET_CAL 1")
         out.append("")
     vref = info.get("vrefint")
     temp = info.get("temperature_sensor")

@@ -99,6 +99,37 @@ static void ch32rv_adc_begin(uint8_t index)
     (void)index;
 }
 #else
+#ifdef CH32RV_ADC_FLASH_OFFSET_CAL
+/* CH32L103 / M103: the EVT's ADC_FIFO_Cmd() sets bit 9 of an undocumented
+ * FLASH word ("offset calibration") before the calibration, behind the flash
+ * keys and its own lock (bit 29 of FLASH + 0x34). Without it the calibration
+ * leaves every conversion about 530 counts high (0 V read 536). The bit stays
+ * until reset; FLASH_CTLR.LOCK, which the keys clear, is put back. */
+static void ch32rv_adc_flash_offset_cal(void)
+{
+    volatile uint32_t *const word = &CH32RV_REG32(CH32RV_FLASH_BASE + 0x2Cu);
+    volatile uint32_t *const lock = &CH32RV_REG32(CH32RV_FLASH_BASE + 0x34u);
+    volatile uint32_t *const ctlr = &CH32RV_REG32(CH32RV_FLASH_BASE + 0x10u);
+    if (*word & (1u << 9)) {
+        return;
+    }
+    const uint32_t ctlr_lock = *ctlr & 0x80u;
+    CH32RV_REG32(CH32RV_FLASH_BASE + 0x04u) = 0x45670123u;   /* KEYR */
+    CH32RV_REG32(CH32RV_FLASH_BASE + 0x04u) = 0xCDEF89ABu;
+    CH32RV_REG32(CH32RV_FLASH_BASE + 0x24u) = 0x45670123u;   /* MODEKEYR */
+    CH32RV_REG32(CH32RV_FLASH_BASE + 0x08u) = 0xCDEF89ABu;   /* OBKEYR */
+    for (uint32_t n = 0; n < 10000u && (*lock & (1u << 29)); n++) {
+    }
+    if ((*lock & (1u << 29)) == 0u) {
+        *word |= 1u << 9;
+        *lock |= 1u << 29;
+        while ((*lock & (1u << 29)) == 0u) {
+        }
+    }
+    *ctlr |= ctlr_lock;
+}
+#endif
+
 /* The instance at `base` (clocked already) set up for analogRead() and
  * calibrated: the divider, the longest sample times, software start. */
 static void ch32rv_adc_power_up(uint32_t base)
@@ -134,6 +165,9 @@ static void ch32rv_adc_power_up(uint32_t base)
     CH32RV_ADC_CTLR2_AT(base) |= CH32RV_ADC_CTLR2_ADON;
     for (volatile int settle = 0; settle < 1000; settle++) {
     }
+#ifdef CH32RV_ADC_FLASH_OFFSET_CAL
+    ch32rv_adc_flash_offset_cal();
+#endif
     CH32RV_ADC_CTLR2_AT(base) |= CH32RV_ADC_CTLR2_RSTCAL;
     while (CH32RV_ADC_CTLR2_AT(base) & CH32RV_ADC_CTLR2_RSTCAL) {
     }

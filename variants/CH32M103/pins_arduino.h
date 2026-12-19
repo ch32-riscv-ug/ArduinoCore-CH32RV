@@ -212,6 +212,9 @@ static const uint8_t A9 = PIN_A9;
 /* ADC offset correction: VDDA / 2 on this channel should read 2048 */
 #define CH32RV_ADC_CAL_CHANNEL 18
 
+/* The calibration wants FLASH's undocumented offset-calibration bit first (EVT ADC_FIFO_Cmd) */
+#define CH32RV_ADC_FLASH_OFFSET_CAL 1
+
 /* ---- ADC internal channels (device-data adc_internal.csv):
  *      analogReadVref(), analogReadTemp(), CH32RV.getVddMillivolts() ---- */
 #define CH32RV_ADC_VREFINT_CHANNEL 17

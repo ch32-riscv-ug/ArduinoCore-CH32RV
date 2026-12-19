@@ -128,7 +128,7 @@ bus. The CPU Core menu defaults to V5F; V3F starts and wakes V5F.
 | What happens | Core | When you write it yourself |
 |---|---|---|
 | The stop mode for lightSleep() is the same as above (stop mode 1) | Uses stop mode 1 | Same as above |
-| **Under investigation:** on the ADC, a pin at 0 V can read about 1550 (l103c8t6-pico) | No workaround yet | Where you rely on ADC values, check against a known voltage |
+| The ADC calibration (CTLR2.CAL) needs bit 9 of an undocumented FLASH word (0x4002202C, "offset calibration", behind the flash keys and the lock at bit 29 of 0x40022034) set first, as the EVT's `ADC_FIFO_Cmd()` does. Without it the calibration leaves every conversion about 530 counts high or more (0 V read 536-1550) | Sets the bit before calibrating, and puts FLASH_CTLR.LOCK back (`wiring_analog.c`) | Set the bit before `ADC_StartCalibration()`, or call `ADC_FIFO_Cmd()` first |
 
 ## CH32M030
 
