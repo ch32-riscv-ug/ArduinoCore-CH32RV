@@ -445,13 +445,15 @@
     直後 350 回（うち 200 回は待ちなしで BOS と MS OS 2.0 を先に読む、試験と同じ順）・ハブの口の電源を切り入れたコールドスタートの
     直後 60 回、計 4710 回で STALL 0。12-09 の 2 回は同じ日のエッジの受信の前の像で、壊れた SETUP がベンチで 0 になったのと
     同じ原因と見る。閉じる（8-1 は 8-1 の softusb-upload で見る）。
-  - [ ] 8-1（UIAPduino）で、Upload Using Programmer（`ch32rv flash … --reset run --probe oep://…`、`--before` なし＝既定の
+  - [x] 8-1（UIAPduino）で、Upload Using Programmer（`ch32rv flash … --reset run --probe oep://…`、`--before` なし＝既定の
     reset-halt）がよく落ちる。原因は書く前のリセット: V003 が USB から外れてつなぎ直す間に書き込みが壊れる（[oep] が特定）。
     2026-12-09 に IDE の経路で交互に 5 回ずつ: 既定は 3 回失敗（verify-mismatch 2、write_block fault 0x03 1）、通った 2 回も
     33.7 s で 94 ページを書き直し。`--before halt` は 5 回とも 3.1〜3.2 s・書き直し 0。ただし halt で固定すると V006 では
     ホストがリセットを繰り返して口の電源を切り直すので、レシピでは直さない。ch32rv 2424e47 の `--before auto`（既定）が、
     ハードの USB が列挙済みならその場で止め、ソフト USB なら D- を Low に保って書く。IDE の経路（レシピは変えず）で 8-1 は
     6 回とも 3.1〜3.2 s・書き直し 0、V006・X035 も通った。ch32rv の次の版が出たら同梱して、8-1 の softusb-upload で確かめる。
+    → 12-20: 同梱の ch32rv 0.65.0（--before auto 入り）で 8-1 の softusb-upload を 3 回: プローブの書き込みは 3.01〜3.05 s・
+    書き直し 0・verified、3 回とも PASS。
   - [x] rv003usb のブートローダーが V006 で SET を約 24 % 送り直す件（t0 の不具合とは別）。普段は書き込みが遅いだけだが、次を確かめる:
     壊れたデータが ACK されて書かれる道が無いか（rv003usb が CRC を見てから ACK するか、ch32rv が書いた後に読み比べるか）、
     送り直しが重なって host が諦め、書き込みが失敗する条件（ハブ・PC）。疑い: SYNC から決まった位置で読む受信の幅
