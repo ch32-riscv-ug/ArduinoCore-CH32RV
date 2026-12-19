@@ -6,6 +6,10 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32V103: `ch32rv_irq_set_fast()` (VTF) now takes the interrupt into one of the PFIC's 4 slots, as on the other series (it refused every one). V103 keeps them in another form: the slots share the high 4 bits of the handlers' addresses, so a handler in RAM is refused while flash handlers hold slots, and the other way round.
+- (JA) CH32V103: `ch32rv_irq_set_fast()`（VTF）が、ほかの系列と同じく PFIC の 4 つの枠に割り込みを入れるようにした（すべて断っていた）。V103 は枠の形が違い、ハンドラーの番地の上位 4 ビットを枠どうしで共有するので、フラッシュのハンドラーが枠を使っている間は RAM のハンドラーを断る（逆も同じ）。
+- (EN) CH32V103: `ch32rv_irq_attach()` now refuses a vector that has a linked handler, as on the other series; it took it, and the linked handler went on running instead of the attached one. A DMA channel CH32RVDma's `begin()` takes is no longer one whose handler a library links (CH32RVLogicCapture's, say), where `onDone()` did not run.
+- (JA) CH32V103: `ch32rv_irq_attach()` が、ほかの系列と同じく、リンクされたハンドラーのあるベクタを断るようにした。受けてしまい、付けたものの代わりにリンクされたハンドラーが走り続けていた。CH32RVDma の `begin()` が取る DMA のチャネルも、ライブラリがハンドラーをリンクしているもの（CH32RVLogicCapture など）にならなくなった（そのチャネルでは `onDone()` が呼ばれなかった）。
 - (EN) CH32RVUsbDevice (CCID): PC_to_RDR_Escape is now 0x6B, as CCID 1.1 section 6.1 has it; the reader took 0x6E (IccClock) for Escape and 0x6B (Escape) for T0APDU, so a host's Escape was answered with a slot status and no data. IccClock is 0x6E and T0APDU 0x6A.
 - (JA) CH32RVUsbDevice（CCID）: PC_to_RDR_Escape を CCID 1.1 の 6.1 節のとおり 0x6B にした。0x6E（IccClock）を Escape、0x6B（Escape）を T0APDU として受けていたので、ホストの Escape にデータの無いスロットの状態で答えていた。IccClock は 0x6E、T0APDU は 0x6A。
 - (EN) CH32RVUsbHost (MSC): after a sense of no medium (02/3A) or of a medium that may have changed (06/28), the unit's capacity is read again before the next read or write, and `mscTestUnitReady()` reads it once the unit is ready; it kept the capacity of the medium taken out.

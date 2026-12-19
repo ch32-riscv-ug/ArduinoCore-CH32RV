@@ -32,9 +32,7 @@ dma.fill(dst, 0, n);                  // n バイトを 1 つの値で
   24・44 µs、H417 は 28・53 µs）。DMA の写しが得になるのは、その間 CPU に別の仕事があるときです。
 - スケッチが自分で WFI（`__asm__("wfi")`）を使って待つと、V003・V203・X035 では眠っている間 DMA が止まります（V006・L103 は
   進む）。`wait()` は WFI を使いません。
-- 割り込みは `ch32rv_irq_attach()`（[ch32rv_priority.h](../../cores/arduino/ch32rv_priority.h)）で実行時に付けます。V103 は
-  ベクタ表が命令の並びで、リンクされたハンドラーを見分けられないので、そのチャネルを使うライブラリ（CH32RVLogicCapture
-  など）と同時に使うと、そのチャネルでは `onDone()` が呼ばれないことがあります（`busy()` / `wait()` は動きます）。
+- 割り込みは `ch32rv_irq_attach()`（[ch32rv_priority.h](../../cores/arduino/ch32rv_priority.h)）で実行時に付けます。
 
 ## 例
 

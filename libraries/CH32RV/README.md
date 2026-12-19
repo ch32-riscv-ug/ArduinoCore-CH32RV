@@ -328,8 +328,9 @@ ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // ch32rv_priority.h
   On H41x each core has its own. V103 (no HPE) nests by the PFIC as the EVT says.
 - **A faster way in (VTF)** (the same `ch32rv_priority.h`): `ch32rv_irq_set_fast(irqn, true)` puts the interrupt
   in a VTF slot, so the PFIC enters its handler without fetching it from the vector table (the handler stays the
-  same; only the way in changes). There are `CH32RV_IRQ_FAST_SLOTS` (2 on V00x and M007, 0 on V103, 4 elsewhere);
-  false when they are taken. `false` gives the slot back, `ch32rv_irq_is_fast()` tells.
+  same; only the way in changes). There are `CH32RV_IRQ_FAST_SLOTS` (2 on V00x and M007, 4 elsewhere);
+  false when they are taken. On V103 the slots share the high 4 bits of the handlers' addresses: one in RAM is
+  refused while flash handlers hold slots, and the other way round. `false` gives the slot back, `ch32rv_irq_is_fast()` tells.
 
 ### H41x's two cores (V5F and V3F)
 

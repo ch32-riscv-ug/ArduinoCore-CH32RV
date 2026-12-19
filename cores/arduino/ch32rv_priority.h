@@ -102,11 +102,12 @@ static inline uint8_t ch32rv_irq_get_priority(uint32_t irqn)
  * (EVT INT/Interrupt_VTF). The handler stays the vector's own (the core's
  * dispatch, attachInterrupt()'s, a library's): only the way in changes.
  * true when `irqn` has a slot (it had one already, or a free one was taken);
- * false when all are in use or the series has none (V103's PFIC keeps them in
- * another form). ch32rv_irq_set_fast(irqn, false) gives the slot back. */
-#if defined(CH32RV_SERIES_CH32V103)
-#define CH32RV_IRQ_FAST_SLOTS 0
-#elif defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V003) || defined(CH32RV_SERIES_CH32V004) || \
+ * false when all are in use. On V103 the slots share the high 4 bits of the
+ * address: a handler whose address has other high bits than those of the
+ * slots in use (one in RAM beside ones in flash) is refused, as is one past
+ * the low 20 bits' reach. ch32rv_irq_set_fast(irqn, false) gives the slot
+ * back. */
+#if defined(CH32RV_SERIES_CH32V002) || defined(CH32RV_SERIES_CH32V003) || defined(CH32RV_SERIES_CH32V004) || \
     defined(CH32RV_SERIES_CH32V005) || defined(CH32RV_SERIES_CH32V006) || defined(CH32RV_SERIES_CH32V007) || \
     defined(CH32RV_SERIES_CH32M007)
 #define CH32RV_IRQ_FAST_SLOTS 2       /* QingKe V2 (the EVTs' SetVTFIRQ: num 0 .. 1) */
@@ -130,8 +131,7 @@ bool ch32rv_irq_is_fast(uint32_t irqn);
  * replaces fn and arg. ch32rv_irq_detach() disables it and gives the slot
  * back. Dispatched through Default_Handler by the interrupt's number
  * (mcause): a few cycles more than a linked handler, none of the vector
- * table moved to RAM. On V103, whose table is jumps, a linked
- * handler is not detected: attach only what nothing links. */
+ * table moved to RAM. */
 #ifndef CH32RV_IRQ_ATTACH_SLOTS
 #define CH32RV_IRQ_ATTACH_SLOTS 8
 #endif

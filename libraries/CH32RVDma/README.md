@@ -33,8 +33,6 @@ dma.fill(dst, 0, n);                  // n bytes of one value
 - A sketch that waits in its own WFI (`__asm__("wfi")`) stops the DMA meanwhile on V003, V203 and X035 (V006 and
   L103 go on). `wait()` uses no WFI.
 - The interrupt is attached at run time with `ch32rv_irq_attach()` ([ch32rv_priority.h](../../cores/arduino/ch32rv_priority.h)).
-  V103's vector table is jumps, where a linked handler cannot be told: used together with a library that has that
-  channel's handler (CH32RVLogicCapture and the like), `onDone()` may not run on it (`busy()` / `wait()` work).
 
 ## Examples
 

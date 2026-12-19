@@ -471,7 +471,7 @@ def test_irq_attach(dut, ready, record_property):
     ch32rv_irq_unhandled)."""
     m = ask(dut, "irqattach", rb"IRQATTACH (NONE|(\d+) (\d) (\d+) (\d) (\d) (\d+))")
     if m.group(1) == b"NONE":
-        pytest.skip("V103's table is jumps (no check of a linked handler), or no free vector")
+        pytest.skip("no free vector")
     irqn, ok, runs, arg, refused, after = (int(m.group(k)) for k in range(2, 8))
     record_property("irq_attach", json.dumps(dict(irqn=irqn, runs=runs, after=after)))
     assert ok == 1, f"ch32rv_irq_attach({irqn}) refused a free vector"
@@ -484,8 +484,8 @@ def test_vtf(dut, ready, record_property):
     """ch32rv_irq_set_fast() (VTF): a timer's update interrupt at the timer's full clock, 300 entries through the
     vector table, then 300 with the interrupt in a VTF slot: the slot is taken and is_fast() says so, the handler (the
     core's timer dispatch, the same one) runs every time, entry is no slower than through the table (the counter
-    first read in the handler: the least of each run), and the slot is given back. V103 (no slots in this form)
-    checks that it is refused."""
+    first read in the handler: the least of each run), and the slot is given back. On V103 the slot holds the target
+    of the table's jump instruction."""
     m = ask(dut, "vtf", rb"VTF (NONE|(\d+) (\d) (\d) (\d+) (\d+) (\d+) (\d+) (\d))", timeout=15)
     if m.group(1) == b"NONE":
         pytest.skip("no free timer for the measurement")

@@ -8,6 +8,7 @@
 #include "internal/ch32rv_interrupt.h"
 #include "internal/ch32rv_irq.h"
 #include "internal/ch32rv_registers.h"
+#include "internal/ch32rv_vector.h"
 
 typedef struct {
     ch32rv_irq_handler_t fn;     /* null: a free slot */
@@ -17,7 +18,6 @@ typedef struct {
 
 static slot_t slots[CH32RV_IRQ_ATTACH_SLOTS];
 
-extern const uint32_t _vector_base[];
 void Default_Handler(void);
 
 CH32RV_INTERRUPT void ch32rv_irq_unhandled(void)
@@ -50,12 +50,10 @@ bool ch32rv_irq_attach(uint32_t irqn, ch32rv_irq_handler_t fn, void *arg)
     if (!fn || irqn < 16u || irqn > 255u) {
         return false;
     }
-#if !defined(CH32RV_SERIES_CH32V103)
-    /* an address table: the vector's entry is Default_Handler unless something links a handler for it */
-    if (_vector_base[irqn] != (uint32_t)(uintptr_t)Default_Handler) {
+    /* the vector enters Default_Handler unless something links a handler for it */
+    if (ch32rv_vector_handler(irqn) != (uint32_t)(uintptr_t)Default_Handler) {
         return false;
     }
-#endif
     const uint32_t irq = ch32rv_irq_save();
     int n = slot_of(irqn);
     for (unsigned i = 0; n < 0 && i < CH32RV_IRQ_ATTACH_SLOTS; i++) {

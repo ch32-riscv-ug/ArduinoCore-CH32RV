@@ -79,7 +79,7 @@
   - [ ] 4.2 I2C の DMA、SPI の受信だけ（RXONLY）、CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック）
   - [ ] 4.3 EXTI のイベントモード、タイマーの DMA バースト（DMACFGR）
   - [ ] 4.4 ADC: 自動注入・不連続、デュアルの交互、平均（M030・L103）、工場校正値（V20x・V30x）、SLTIM のトリガ（V006）、TIM の捕捉（M030）
-  - [ ] 4.5 コアの部品: V103 の VTF、PMP、M030 のフラッシュの ECC、オプションバイトの読み書き（保護は専用チップで、事前に聞く）
+  - [ ] 4.5 コアの部品: ~~V103 の VTF~~（12-19 済み: 4 つの枠、上位 4 ビットは共有。同時に V103 の ch32rv_irq_attach() がリンクされたベクタを断るように直した。v103 Link と x035c8t6-pico で selfapi PASS）、PMP、M030 のフラッシュの ECC、オプションバイトの読み書き（保護は専用チップで、事前に聞く）
   - [ ] 4.6 工場 ISP への入口（H41x、BOOT_MODE の無い系列）、user flash の DFU ブートローダー
   - [ ] 4.7 H41x のコア: V3F が主のときの V5F の 2 つ目のコア、V3F の停止・再起動、V5F の休止・restart・WDT・フラッシュ
   - [ ] 4.8 USB: USBSS の U1/U2/U3、V20x の USBD と USBFS の同時、V407 の 2 デバイス、EspUsbDevice との差、ホストの UVC の制御

@@ -287,7 +287,8 @@ ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // ch32rv_priority.h
   そのドライバーを呼びません。`noInterrupts()` はすべてのレベルを止めます。H41x はコアごとに別です。
 - **割り込みの入口を速く（VTF）**（同じ `ch32rv_priority.h`）: `ch32rv_irq_set_fast(irqn, true)` は、その割り込みを VTF の枠に
   入れ、PFIC がベクタ表を引かずにハンドラーへ直接入るようにします（ハンドラーは元のまま。入り方だけが変わる）。枠は
-  `CH32RV_IRQ_FAST_SLOTS` 個（V00x・M007 は 2、V103 は 0、ほかは 4）で、埋まっていれば false。`false` で返し、
+  `CH32RV_IRQ_FAST_SLOTS` 個（V00x・M007 は 2、ほかは 4）で、埋まっていれば false。V103 は枠どうしでハンドラーの番地の上位 4 ビットを
+  共有するので、フラッシュのハンドラーが枠を使っている間は RAM のハンドラーを断ります（逆も同じ）。`false` で返し、
   `ch32rv_irq_is_fast()` で確かめられます。
 
 ### H41x の 2 つのコア（V5F と V3F）

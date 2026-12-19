@@ -20,8 +20,7 @@
  *   irqattach                 ch32rv_irq_attach(): a vector nothing links a handler for (the last below 128 whose entry
  *                             is Default_Handler) attached, raised by its pending bit, detached, raised again:
  *                             IRQATTACH <irqn> <attach 1/0> <runs> <arg seen 1/0> <a linked vector (timer 1's update)
- *                             refused 1/0> <runs after detach>; IRQATTACH NONE on V103 (jump table) or with no such
- *                             vector
+ *                             refused 1/0> <runs after detach>; IRQATTACH NONE with no such vector
  *   vtf                       ch32rv_irq_set_fast(): a timer's update interrupt at its full clock, 300 entries with the
  *                             vector table and 300 with a VTF slot, the counter read first thing in the handler:
  *                             VTF <slots> <set 1/0> <is_fast() after 1/0> <least count, table> <least count, VTF>
@@ -67,6 +66,7 @@
 #include "bench_console.h"
 #include <ch32rv_crc.h>
 #include <ch32rv_priority.h>
+#include <internal/ch32rv_vector.h>
 #include <Arduino_CAN.h>
 #include <CH32RVOpamp.h>
 #include <CH32RVComparator.h>
@@ -362,7 +362,6 @@ static void attach_fn(void *arg)
     attach_arg_seen = arg == &attach_identity;
 }
 
-extern "C" const uint32_t _vector_base[];
 extern "C" void Default_Handler(void);
 
 static void attach_raise(uint32_t irqn)
@@ -373,12 +372,9 @@ static void attach_raise(uint32_t irqn)
 
 static void irq_attach_check()
 {
-#if defined(CH32RV_SERIES_CH32V103)
-    CONSOLE.printf("IRQATTACH NONE\r\n");
-#else
     uint32_t irqn = 0;
     for (uint32_t n = 127; n >= 16u && !irqn; n--) {
-        if (_vector_base[n] == (uint32_t)(uintptr_t)Default_Handler) {
+        if (ch32rv_vector_handler(n) == (uint32_t)(uintptr_t)Default_Handler) {
             irqn = n;
         }
     }
@@ -399,7 +395,6 @@ static void irq_attach_check()
     ch32rv_irq_clear_pending(irqn);
     CONSOLE.printf("IRQATTACH %lu %d %lu %d %d %lu\r\n", (unsigned long)irqn, ok ? 1 : 0, (unsigned long)runs,
                        attach_arg_seen ? 1 : 0, refused ? 1 : 0, (unsigned long)after);
-#endif
 }
 
 static uint8_t vtf_identity;

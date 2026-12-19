@@ -29,7 +29,6 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | Stop mode 3 (LPDS=1, FLASH_LP) | L103/M103, V205 | 2 | One-off→auto | Ammeter, probe | — |
 | External VDD12 supply and low-power Stop | H417, X315 | 2 | One-off | A board with an external 1.2 V supply (manual) | EVT PWR/VDD12_ExternPower, VDD12_ExternPowerInStopLP |
 | Over-voltage protection (OVP) settings | M030 | 2 | One-off | Variable supply (close to a destructive test; a dedicated chip) | EVT CH32M030 PWR/PWR_OVP |
-| V103's VTF (a separate fast interrupt entry) | Every series | 2 | Auto | Self (measure latency with SysTick) | EVT INT/Interrupt_VTF, INT/VectorInRAM |
 | Option bytes (read protection, write protection, DATA0/1, START_MODE, STANDYRST/STOPRST, USARTDLEN and others, PORCTR, RST_PIN_SEL, CFGCANM) | All 12 families | 2 | Auto | Self (read back). Protection erases flash when removed, so a dedicated chip | — |
 | PMP (memory protection) | V20x, V30x, V4x7, L103, X035, H41x | 2 | Auto | Self (touch a forbidden region and take the exception) | — |
 | Flash ECC diagnostics | M030 | 2 | Auto | Self | EVT CH32M030 FLASH/FLASH_ECC |
