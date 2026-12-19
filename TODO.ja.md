@@ -93,7 +93,7 @@
   - [ ] 4.10 機材待ちの実装（PD の DRP・Swap・未実装メッセージ、コンパレータ・OPA の残り、CAN の TTCAN・FD、SAI、I3C、SWPMI、FSMC、DVP、Ethernet の残りなど）
 - [ ] 5. ベンチで残っている不具合（下の「テスト計画」の節: nanoH417 の SD、I2C の線など）
   12-19 の全台試験（--combo all、scratchpad の full-20261219）: V003 の spi / softspi / periph が 16 KB に入っていなかった（v0.34.0 のコアでも同じ）。試験のスケッチの strtol / strtoul / atoi を bench_console.h の bench_ulong / bench_long にし、SoftSPI の周辺モードの transfer() を列の転送に寄せて直した（spi は残り 4 B、periph は 44 B）。V003 signals の PWM の NG 3 件は wireskein 0.1.1 の判定の誤り（[wireskein] の 634788e1 で直っていて未リリース。リリースされたら上げて流し直す）。DHCP の単体試験は 30 回ずつで落ちない。
-  続き（同日）: 全体試験の FAIL 33 を全部調べた。コアの不具合 2 件を直した: attachInterrupt() の EXTI のベクタが weak 同士でリンクしだいで既定の処理になり、最初のエッジで止まっていた（selfapi 5 台・H417 の spi / softspi の周辺モード）。H41x の lightSleep() の 1 秒未満の WFI が、共有の PFIC_SCTLR に V3F が立てた SLEEPDEEP で stop になり、走っている LPTIM のカウントが戻って即座に起きていた（H417 periph の lptim）。試験側の 5 件を直した: uart の受信エラー（ホストの往復の遅れ）、selfcheck の pwm（割り込みと標本の重なり）、spi の周辺モード（コンソールの SysTick の 26 µs で SCK を落とす。割り込みを止める）、usb-peer-input の LED（EspUsbHost が自分で LED を送る）、V103 Link の ENVIRONMENT_ERROR（.env の part）。V407 signals の 600 秒切れは流し直すと PASS（ログが無かったので faulthandler_timeout でスタックを残すようにした）。X035 signals の timerPulseIn のずれ（±6 µs、36 回に 3 回）は、2 チャンネルの TIM3 で捕捉を使わずソフトの pulseIn() に落ちていたのが原因で、直した。UIA hid は 3 回流し直して PASS（1 回だけの列挙の失敗。次に起きたらバスの 1209 の機器がエラーに出る）。V103 Link は全 12 件 PASS。L103 の ADC は、校正の前に FLASH の隠しビットを立てていなかったのが原因で、直した。残り: wireskein 0.1.1 の判定の誤り（V003 signals の PWM は 0.1.2 で PASS。pioc の DMX は 0.1.2 でも X035・V205・H417 で「nothing decoded」、[wireskein] に記録を送った）、H417 usb-peer-firmware・nano の sd と SS の usb-peer（既知の項目）。
+  続き（同日）: 全体試験の FAIL 33 を全部調べた。コアの不具合 2 件を直した: attachInterrupt() の EXTI のベクタが weak 同士でリンクしだいで既定の処理になり、最初のエッジで止まっていた（selfapi 5 台・H417 の spi / softspi の周辺モード）。H41x の lightSleep() の 1 秒未満の WFI が、共有の PFIC_SCTLR に V3F が立てた SLEEPDEEP で stop になり、走っている LPTIM のカウントが戻って即座に起きていた（H417 periph の lptim）。試験側の 5 件を直した: uart の受信エラー（ホストの往復の遅れ）、selfcheck の pwm（割り込みと標本の重なり）、spi の周辺モード（コンソールの SysTick の 26 µs で SCK を落とす。割り込みを止める）、usb-peer-input の LED（EspUsbHost が自分で LED を送る）、V103 Link の ENVIRONMENT_ERROR（.env の part）。V407 signals の 600 秒切れは流し直すと PASS（ログが無かったので faulthandler_timeout でスタックを残すようにした）。X035 signals の timerPulseIn のずれ（±6 µs、36 回に 3 回）は、2 チャンネルの TIM3 で捕捉を使わずソフトの pulseIn() に落ちていたのが原因で、直した。UIA hid は 3 回流し直して PASS（1 回だけの列挙の失敗。次に起きたらバスの 1209 の機器がエラーに出る）。V103 Link は全 12 件 PASS。L103 の ADC は、校正の前に FLASH の隠しビットを立てていなかったのが原因で、直した。残り: wireskein 0.1.1 の判定の誤り（V003 signals の PWM は 0.1.2 で PASS。pioc の DMX は 0.1.2 でも X035・V205・H417 で「nothing decoded」。Rust の verify にバスを指定しないプロトコルの確かめが無い wireskein の不足で、WIRESKEIN_RUST=none の判定では 3 台とも 3 ok。DUT は正しい。[wireskein] の main で直り、次のリリースで上げて流し直す）、H417 usb-peer-firmware・nano の sd と SS の usb-peer（既知の項目）。
 - [ ] 6. 正式リリースの前に一度: 常駐ベンチの全台・全試験、CI の例のビルドが警告なし、3 つの OS で IDE 2 から書き込むまで、
   README の入口の読み直し（下の 3.・4. の項。時期はユーザーが決める）
 
@@ -970,13 +970,14 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   多くは、この読み出しの誤りだったとみる。線の立ち上がりが遅いこと（上の項目）は残る。
 - [ ] **プローブ（P4X）の I2C の相手が 1 ビット早く送る**: 5-1 / 5-2 の wire・softwire で、Sr のあとの読みの 3 バイト目などが
   左に 1 ビット寄る（[oep] の解析）。ファームの確かめはユーザーの確認待ち（[oep]）。
-- [ ] **standby から起きた DUT のコンソールが届かない（OEP のプローブ側）**: 5-1 V203 の deepSleep のあと、プローブ
+- [x] **standby から起きた DUT のコンソールが届かない（OEP のプローブ側）**: 5-1 V203 の deepSleep のあと、プローブ
   （e8f60ae84e28、0.0.55+20b7418）の console のストリームは開いたまま（is_open = true）で書き込みも受け付け、切れたことを
   知らせないので、ch32rv がつなぎ直さず黙る（[ch32rv] の計装版の trace で確認、2026-11-13）。5-1 の system はこれで落ちる。
   V205（30eda0e31108）では通る。起床のリセットで DM もリセットされ、DMCONTROL の dmactive が 0 のまま（モニターの接続を
   借りて読んで確かめた: DMCONTROL 0x00000000、DMSTATUS 0x00000c82）、プローブはそれを見ずに DATA0 を読み続けている。
   [oep] が「poll で dmactive = 0 を見たら立て直す」修正をユーザーの了承待ちで用意している。ch32rv 側は、書き込みが no_resource で断られたら
-  つなぎ直すよう直した（以前は 'transfer-failed 0x0a' で終わっていた）。
+  つなぎ直すよう直した（以前は 'transfer-failed 0x0a' で終わっていた）。→ 12-20 に 5-1 の system がプローブ 0.0.70・ch32rv 0.64.0 で
+  PASS（test_sleep を含む 7 件）。
 
 ## CH32H41x の V5F と V3F（2026-11-11 から）
 
@@ -1214,14 +1215,15 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   比べる（配線）。
   → 同日の夕方に V5F で HSE と HSI を交互に 2 回ずつ流すと、部分の間隔はどれも 0〜3（in[2] 0〜2 / 512）で、昼の 8〜15 より
   ずっと少なかった。時計の源ではなく、時間帯（ホストの負荷やハブの先の他の機器）で変わっている。
-- [ ] V205 の signals::test_timer_sync が「区間の端しだいで判定が変わる」で未判定になった（2026-11-20）。WireSkein が直した
+- [x] V205 の signals::test_timer_sync が「区間の端しだいで判定が変わる」で未判定になった（2026-11-20）。WireSkein が直した
   （区間の両端の、組を探す窓の中の相手のいない縁を数えない。wireskein aab7eb7、0.0.33 から）。0.0.33 が出たら上げて V205 の
-  signals を流し直す。
+  signals を流し直す。→ 12-20 に wireskein 0.1.2 で流し直し、test_timer_sync を含めて signals が PASS。
 - [ ] H417（h417qeu6-pico）に 9 本（PA4・PA5・PB0・PB1・PD15・PE9・PE11・PE13・PF8）を足して流した（2026-11-20）。
   - analog の test_dac・test_dac_both・test_adc_dual・test_adc_injected_dual が、値が揺れて落ちる（2〜7 %、2 回とも）。
     PA4 / PA5（DAC1 / DAC2）にプローブの線がついてから。DAC の出力バッファ（BOFF=0、有効）が線の容量を駆動して
     発振している見込み。確かめ方: 線の側のプローブの端子の設定（入力・プルなし）を確かめ、DAC を 1 つの値に止めて
     取り込みで波形を見る。直らない配線なら、DAC の自己試験は線の無い DAC の端子で、とする。
+    → 12-20 に h417qeu6-pico の analog が PASS（5 件、test_dac・test_adc_dual などを含む）。
   - signals の test_complementary（break）: PA6 を TIM1_BKIN にして Low → High に戻した後、resume() で MOE が立たない
     （RESUME 0。BRKSTATE は latched 1・端子 1）。CH3N の PB1 に線がついて初めて走った組（TIM1 CH3 PE13 / CH3N PB1 /
     break PA6、route 1）。H417 の TIM1 には AUX の BK_SEL（BKIN1 / BKIN2 / 両方、DFSDM）があり、BKIN2 は PA5 / PE6 /
@@ -1404,7 +1406,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   流し直し 2 回は通った）。どの手順の何を待っているかを見て、DUT と Pico のどちらかを切り分ける。2026-11-18 にログを
   読んだ: キー 47 の押下は DUT に届き、離した報告を Pico が 2 秒送れなかった（DUT のホストが割り込み IN を取りに来ない）。
   直前に LED の SET_REPORT。同じ日に 3 回流して 3 回とも通った（core-20261117T235358Z-cc0546ec ほか 2 つ、USBFS の HCD の
-  suspend の変更の後）。次に出たら DUT の割り込み IN の再開を追う。2026-12-02 にも 3 回とも合格。
+  suspend の変更の後）。次に出たら DUT の割り込み IN の再開を追う。2026-12-02 にも 3 回とも合格。 12-20 に 6 回続けて合格（ch32rv 0.64.0）。
 - [ ] USB の未実装（docs/reference/unimplemented.ja.md の 6・7 章）のうち、試験の相手に要るもの: デバイスの LS（FS の DCD の低速）、
   USBSS デバイスのストリーム（Mult>0 は 2026-11-17 に実装、ビルドのみ）、LPM（L1）。V103 と第 1 世代 USBHS のホスト、HS ハブの先の split、H41x の USBHS の
   ホストは 2026-11-17 に実装した（ビルドのみ）。配線待ち: V103 の USB の口 → Pico、V307 の USBHS（HSE の板）→ P4、V407 の
@@ -1796,7 +1798,7 @@ SDKの初期化をそのまま貼り付けて、コアの管理する周辺回�
   取っている（`H CONSUMER 233 p`）のに、相手の送り終わり（ACK）が 2 秒来ない形。相手の待ちを 2 秒にした後で 1 回（11-14 04:48）、
   そのあと 18 回続けて PASS（14 回のくり返しを含む、2026-11-14）。HCD のトグル違い・NAK・無応答・ポーリングの止まりを数える計測
   （割り込み IN の結果の種類ごとのカウンタと `hcddbg`）で 14 回回したが出なかった。次に出たら同じ計測で、止まった 2 秒に何が
-  増えるか（トグル違い: ホストの ACK が届いていない、NAK: 相手側、増えない: ホストがポーリングしていない）を見る。
+  増えるか（トグル違い: ホストの ACK が届いていない、NAK: 相手側、増えない: ホストがポーリングしていない）を見る。 12-20 に 6 回続けて合格。
 
 CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0012-usb-stack.ja.md)）。全系列のドライバはあり、実機で確かめたのは X035、H417、V407（HS）。
 
