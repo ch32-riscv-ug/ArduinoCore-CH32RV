@@ -1168,7 +1168,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
 - [ ] L103 は今ベンチに無い（2026-11-18、ユーザー: 後日 OEP で配線し直す）。その間はビルドだけ。配線ができたら、今日のコアの
   変更（RTC のアラームの割り込みでの読み直し、休止、`Serial.baudRate()`）を selfsys・system で確かめる（ほかの 9 系列は通った）。
 - [ ] H417（6-2）の uart.formats の 115200 7O1 で、DUT が何も受けなかったことが 1 回（2026-11-17、core-20261116T223121Z-dc183e78。
-  流し直しは通った）。2026-12-02 に h417qeu6-pico の uart を 2 回流して 2 回とも合格（WireSkein 全部 ok）。再現しない。
+  流し直しは通った）。2026-12-02 に h417qeu6-pico の uart を 2 回流して 2 回とも合格（WireSkein 全部 ok）。再現しない。 12-20 にも 3 回とも合格。
 - [ ] V407 と P4（ホスト）の usb-peer で、DUT の `end()` のあと P4 が「S3 DISCONNECTED」を出さないことが 3 回に 1 回
   （2026-11-17、core-20261116T225416Z-463912b5。P4 のログは「USB HOST: EP command error: ESP_ERR_INVALID_STATE」）。HID の既定を
   1 ms にした直後の回。EspUsbHost の切断の扱いか DUT か切り分ける。2026-11-18 に 3 回流して 3 回とも通った
@@ -1177,7 +1177,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   2026-12-02 に 3 回中 1 回、別の形で落ちた（test_usb_peer_device の MIDI）: S3 は返ってきた音を「MIDI_SENT 1」より先に出す
   ことがあり、試験は MIDI_SENT を待つ間にその行を読み捨てて、次の待ちが時間切れになっていた（試験の誤り）。順を問わず両方を
   待つ形（device_peer.command_both・host_peer.host_both）にし、HIDV と、ホストの試験の MIDI も同じにした。直した後、V407 の
-  usb-peer 3 回と usb-peer-host-classes 1 回が合格。切断の件はこの 6 回では出ていない。
+  usb-peer 3 回と usb-peer-host-classes 1 回が合格。切断の件はこの 6 回では出ていない。 12-20 に V407 の usb-peer を 3 回流して 3 回とも合格。
 - [ ] suspend・resume・リモートウェイクアップの試験をピアで作る（2026-11-17、ユーザー: 実転送以外の試験はすべてピア）。
   PC 相手の usb-power はやめた（power/control に root が要り、udev のルールが要った）。ホストの側は済んだ（2026-11-18）:
   CH32RVUsbHost に `suspend()` / `resume()` / `suspended()` / `onRemoteWakeup()`、HCD の portSuspend を USBFS（3 つの
@@ -1397,7 +1397,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   6300 / 376 B（v0.9.0 は 7436 / 560、同じ 23.1.6-2 で組み直した）で、11-22 の増え方はその後になくなっている。
 - [ ] V006 の uart::test_uart_formats の 1 Mbaud 8N1 で、DUT が 1 バイトも受けなかったことが 1 回（2026-11-21、
   rerun-20261121-oep060、oep-client-python 0.0.60 に上げた直後）。続けて 2 回流すと通る。2026-12-02 に 3 回流して 3 回とも合格
-  （WireSkein 全部 ok、SysTick を一番遅いレベルにした後）。再現しないので、次に出たら記録を残す。
+  （WireSkein 全部 ok、SysTick を一番遅いレベルにした後）。再現しないので、次に出たら記録を残す。 12-20 にも 3 回とも合格（12-19 の全台試験の FAIL は別の形、受信エラーの試験の誤りで直した）。
 - [x] X035 の softspi が 5 回中 2 回、1 ビット化ける（2026-11-20、PA13 の線を足した日）: shiftOut / shiftIn の LSBFIRST が
   モード 3 と読まれた、SPI のモード 2 LSBFIRST で 1 ビット違い。残り 3 回は通った。線を足す前の頻度と比べる。
   → 2026-11-21: 3 回流して 3 回とも通った。→ 2026-12-02: 4 回中 1 回落ちたのは peripheral の 1 バイトずつの形（上の項目、試験を
