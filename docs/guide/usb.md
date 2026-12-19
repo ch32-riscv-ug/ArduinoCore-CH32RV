@@ -562,27 +562,22 @@ void loop() {
   [tests/peer/usb](../../tests/peer/usb/README.md) (an ESP32-S3 or RP2040 is the peer; both X035's host and
   device are checked there).
 
-## Unchecked configurations and what is missing
+## What is checked and what is missing
 
-- **Device drivers:** checked on hardware are X035 / X033 and H417 (FS, SS). The drivers of other series are build only (the
-  controller table above).
-- **Clock:** L103 / M103 USB works only when CPU Clock is 48 / 72 / 96 MHz (96 MHz is the default; L103 / M103 USB is not checked
-  on hardware). V208 has no clock that allows USB and Ethernet at the same time (the menu table in the README).
-- **PD:** M030's second block (USBPD1, PA2 / PA3) cannot be used. Only X035 is checked on hardware.
-- **H417:** USBHS is not checked on hardware (it shares pins with SWD; after the host's `begin()` the debugger cannot
-  connect). V5F is not used.
-- **IP layer of USB networking:** it sits on lwIP (`NetworkUsbNcm`, docs/dev/network-stack.ja.md). NCM is not checked on
-  hardware.
-- **Entry to the factory ISP:** `enterBootloader()` (DFU_DETACH, 1200 bps touch) is checked on hardware on X035 / X033.
-  X305 / X315 have the same FLASH_STATR.BOOT_MODE, so the same steps are in place, but they are not checked on hardware
-  (nor which port the bootloader waits on). H41x has BOOT_MODE, but trying it failed to boot (above). V20x / V30x / V103 /
-  L103 / V205 / M030 / V4x7 have no BOOT_MODE, and the bootloader can be entered only with the BOOT0 pin, so it is an
-  ordinary reset.
-- **Host:** checked on hardware are X035 (C8T6, against an ESP32-S3 and an RP2040) and V407 (USBHS1, against an ESP32-P4 at
-  HS). V20x / V30x / V205 / L103 / M030 / H41x (the USBOTG_FS layout, `ch32rv_usbfs_otg.h`), V103's old IP, V407's USBHS2,
-  the USBHS of X305 / X315 and V205 / H41x, V30x's 1st-generation USBHS, and split behind an HS hub are build only.
-- **Missing:** host isochronous and USB networking (audio, video, NCM). Device firmware update (DFU download, UF2 drive) and
-  remote wakeup are build only and not checked on hardware.
+The state of the device and host drivers (on hardware or build only) is in the two tables above. What they do not list:
+
+| Configuration | State |
+|---|---|
+| L103 / M103 USB | Build only. Works only when CPU Clock is 48 / 72 / 96 MHz (96 MHz is the default) |
+| V208's USB and Ethernet at the same time | Not possible (no clock serves both; the menu table in the README) |
+| PD | On hardware (X035). M030's second block (USBPD1, PA2 / PA3) cannot be used |
+| H417's USBHS | Build only. It shares pins with SWD, so after the host's `begin()` the debugger cannot connect. V5F is not used |
+| Split behind an HS hub (the 2nd-generation USBHS host) | Build only |
+| The IP layer of USB networking (`NetworkUsbNcm`, on lwIP) | Build only |
+| Entry to the factory ISP (`enterBootloader()`: DFU_DETACH, 1200 bps touch) | On hardware on X035 / X033. Build only on X305 / X315 (the same FLASH_STATR.BOOT_MODE steps; which port the bootloader waits on is not known). Not possible on H41x (the H41x item above). An ordinary reset on V20x / V30x / V103 / L103 / V205 / M030 / V4x7, which have no BOOT_MODE (the bootloader is entered only with the BOOT0 pin) |
+| Device firmware update | Vendor bulk (FirmwareVendor) on hardware (H417's SS). DFU download and the UF2 drive are build only |
+| Device remote wakeup | Build only |
+| Host isochronous and USB networking (audio, video, NCM) | Missing |
 
 ## Known issues
 
