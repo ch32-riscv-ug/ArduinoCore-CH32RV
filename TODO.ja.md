@@ -158,6 +158,15 @@
       16 バイトとも期待どおり（25 2d a5 ad の繰り返し。D3・D7 の変化とプルの値の両方）。行ごとに BUF0 / BUF1 を交互に使い、
       各行は 32 バイトの塊で書かれて残りは 0 で埋まった（行の幅を 32 の倍数にしない限り、バッファは行あたり 32 バイトの切り上げが要る）。
       PCLK は µs 単位の遅いものでも取れる。公開の形（ESP32 の esp_camera に寄せるか）とセンサーの設定（SCCB）は決める必要あり。
+    - 12-20 SAI の同期と AC'97 の試作（h417qeu6-pico、vio18=3v3、レジスタで。B は主の送信で SCK_B PF8・SD_B PA13、A は SD_A PD6）:
+      同期（A を SYNCEN 01 の従の送信）: B が止まっている間 A の FIFO は 1 語だけ減って（FLTH 5 → 4、シフトレジスタへ）止まり、
+      B を動かすと 200 ms で A・B とも 1652 語ずつ（8260 語/秒 = fs 4130 Hz × 2 スロット）でアンダーランなし。B を一度動かした後は、
+      B の SAIEN を落としても（CFGR1 を残す・0 にする・従にする・分周を戻す、どれでも）A は 5 ms で FIFO を空にしてアンダーランを立てた
+      （そのとき SCK_B の端子は 40 回の標本とも 0 で止まっている）。ライブラリにするなら止める順は A（従）が先。
+      AC'97（B を PRTCFG 10 の主の送信）: SR に CNRDY（相手のコーデックの準備ができていない）が立ち、FIFO の消費は SLOTEN を 2 つにしても
+      13 全部にしても 200 ms で 335・336 語と変わらなかった。コーデックの SDI（タグの準備のビット）が無いと中身の確かめにならない。
+      今の配線では FS（FS_A・FS_B とも）がプローブに出ておらず、WireSkein はデータを解けない（既存の test_sai も SCK の周波数だけ）。
+      AC'97 の確かめには FS と SDI の線（またはコーデック）が要る。
 - [ ] 5. ベンチで残っている不具合（下の「テスト計画」の節: nanoH417 の SD、I2C の線など）
   12-19 の全台試験（--combo all、scratchpad の full-20261219）: V003 の spi / softspi / periph が 16 KB に入っていなかった（v0.34.0 のコアでも同じ）。試験のスケッチの strtol / strtoul / atoi を bench_console.h の bench_ulong / bench_long にし、SoftSPI の周辺モードの transfer() を列の転送に寄せて直した（spi は残り 4 B、periph は 44 B）。V003 signals の PWM の NG 3 件は wireskein 0.1.1 の判定の誤り（[wireskein] の 634788e1 で直っていて未リリース。リリースされたら上げて流し直す）。DHCP の単体試験は 30 回ずつで落ちない。
   続き（同日）: 全体試験の FAIL 33 を全部調べた。コアの不具合 2 件を直した: attachInterrupt() の EXTI のベクタが weak 同士でリンクしだいで既定の処理になり、最初のエッジで止まっていた（selfapi 5 台・H417 の spi / softspi の周辺モード）。H41x の lightSleep() の 1 秒未満の WFI が、共有の PFIC_SCTLR に V3F が立てた SLEEPDEEP で stop になり、走っている LPTIM のカウントが戻って即座に起きていた（H417 periph の lptim）。試験側の 5 件を直した: uart の受信エラー（ホストの往復の遅れ）、selfcheck の pwm（割り込みと標本の重なり）、spi の周辺モード（コンソールの SysTick の 26 µs で SCK を落とす。割り込みを止める）、usb-peer-input の LED（EspUsbHost が自分で LED を送る）、V103 Link の ENVIRONMENT_ERROR（.env の part）。V407 signals の 600 秒切れは流し直すと PASS（ログが無かったので faulthandler_timeout でスタックを残すようにした）。X035 signals の timerPulseIn のずれ（±6 µs、36 回に 3 回）は、2 チャンネルの TIM3 で捕捉を使わずソフトの pulseIn() に落ちていたのが原因で、直した。UIA hid は 3 回流し直して PASS（1 回だけの列挙の失敗。次に起きたらバスの 1209 の機器がエラーに出る）。V103 Link は全 12 件 PASS。L103 の ADC は、校正の前に FLASH の隠しビットを立てていなかったのが原因で、直した。残り: wireskein 0.1.1 の判定の誤り（V003 signals の PWM は 0.1.2 で PASS。pioc の DMX は 0.1.2 でも X035・V205・H417 で「nothing decoded」。Rust の verify にバスを指定しないプロトコルの確かめが無い wireskein の不足で、WIRESKEIN_RUST=none の判定では 3 台とも 3 ok。DUT は正しい。[wireskein] の main で直り、次のリリースで上げて流し直す）、H417 usb-peer-firmware・nano の sd と SS の usb-peer（既知の項目）。→ 12-20: H417 の usb-peer-firmware は 3 回とも PASS（全台試験の 07:49 の失敗は、先頭まで乱数の前の試験で、95e1cf76 で直っていた）。pioc の DMX は wireskein の Rust の verify の不足（DUT は正しい、次のリリース待ち）。nano の sd は同じ日に (b) で直した。残りは SS の usb-peer（H417 同士のリンクの誤り、止めた項目）。
