@@ -1169,7 +1169,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   変更（RTC のアラームの割り込みでの読み直し、休止、`Serial.baudRate()`）を selfsys・system で確かめる（ほかの 9 系列は通った）。
 - [ ] H417（6-2）の uart.formats の 115200 7O1 で、DUT が何も受けなかったことが 1 回（2026-11-17、core-20261116T223121Z-dc183e78。
   流し直しは通った）。2026-12-02 に h417qeu6-pico の uart を 2 回流して 2 回とも合格（WireSkein 全部 ok）。再現しない。 12-20 にも 3 回とも合格。
-- [ ] V407 と P4（ホスト）の usb-peer で、DUT の `end()` のあと P4 が「S3 DISCONNECTED」を出さないことが 3 回に 1 回
+- [x] V407 と P4（ホスト）の usb-peer で、DUT の `end()` のあと P4 が「S3 DISCONNECTED」を出さないことが 3 回に 1 回
   （2026-11-17、core-20261116T225416Z-463912b5。P4 のログは「USB HOST: EP command error: ESP_ERR_INVALID_STATE」）。HID の既定を
   1 ms にした直後の回。EspUsbHost の切断の扱いか DUT か切り分ける。2026-11-18 に 3 回流して 3 回とも通った
   （core-20261117T230649Z-d1480d04、…231209Z-c23c13b9、…232050Z-0ad7806c）。再現しないので、次に出たら P4 と DUT の両方の
@@ -1178,6 +1178,8 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   ことがあり、試験は MIDI_SENT を待つ間にその行を読み捨てて、次の待ちが時間切れになっていた（試験の誤り）。順を問わず両方を
   待つ形（device_peer.command_both・host_peer.host_both）にし、HIDV と、ホストの試験の MIDI も同じにした。直した後、V407 の
   usb-peer 3 回と usb-peer-host-classes 1 回が合格。切断の件はこの 6 回では出ていない。 12-20 に V407 の usb-peer を 3 回流して 3 回とも合格。
+  12-20 に負荷で詰めた: `end()` + `begin()` の抜き差しを 60 回続けて、P4 の DISCONNECTED・CONNECTED と DUT の mount の増加が
+  毎回そろった（本体の試験も合格）。閉じる。
 - [ ] suspend・resume・リモートウェイクアップの試験をピアで作る（2026-11-17、ユーザー: 実転送以外の試験はすべてピア）。
   PC 相手の usb-power はやめた（power/control に root が要り、udev のルールが要った）。ホストの側は済んだ（2026-11-18）:
   CH32RVUsbHost に `suspend()` / `resume()` / `suspended()` / `onRemoteWakeup()`、HCD の portSuspend を USBFS（3 つの
