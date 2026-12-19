@@ -1380,6 +1380,10 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
     始めて通る（add84fc9）。プローブの側は [oep] に伝えた。
   - wire の 7 件は前からの「潰れたクロック」（外付けのプルアップの台で測り直す）。software-serial と spi は 1 回目だけ
     落ちた（spi は裏のフルテストと重なって取り込みが欠けた回も）。
+    → 12-20: spi は 6-2 で contract を含めて通る（hw_cs は ch32rv の monitor の件で、修正版待ち）。software-serial は 2 回中 1 回 PASS。
+    落ちた回は最初の `ssbegin` の返事が 3 秒の待ちより遅れて届いた（dut.log には SSBEGIN 1 がある）。そのとき、ハブ 3-3.3.3 の
+    口 2 の低速の機器が列挙の失敗を続けていた（3 分で 752 行）。USB の列挙が 1 回 5 秒止まり、broker が 1 秒おきに出入りしていた
+    （[ch32rv] の観察）。その機器が落ち着いてから流し直す。
 - [ ] V208 はベンチから外し、今後も置かない（2026-11-20 ユーザー）。BLE は対応しない。ほかの周辺は V20x の V203C8T6（OEP）と
   V203RBT6（Ethernet、4-3）で見る。V208 だけのもので、実機で確かめられずビルドだけになるもの: (1) Clock Source の HSE
   （32 MHz の水晶から作る PLL、boards.txt の CH32V208.build.clock_hse_defines）、(2) variants/CH32V208 の型番ごと
