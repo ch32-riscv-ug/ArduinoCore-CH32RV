@@ -112,6 +112,7 @@ static Device dev;
 static volatile uint8_t mounted;    /* set by tuh_mount_cb, announced from loop() */
 static uint8_t config[1024];
 static uint16_t configLength;
+static void gone(uint8_t daddr);
 
 static void utf16(const uint16_t *s, char *out, size_t cap)
 {
@@ -1279,6 +1280,10 @@ void setup()
 void loop()
 {
   pump();
+  {
+    const uint8_t a = dev.address ? dev.address : mounted;
+    if (a && !tuh_connected(a)) gone(a);
+  }
   if (!dev.announced)
   {
     /* Announced at tuh_mount_cb, when every driver has set its interface up. A device configured for 1 s
@@ -1314,16 +1319,11 @@ void loop()
   }
 }
 
-/* ------------------------------------------------------------ TinyUSB callbacks */
-extern "C" {
-void tuh_mount_cb(uint8_t daddr)
+/* The device at daddr left: from tuh_umount_cb, or from loop() for a device that never got tuh_mount_cb (TinyUSB
+ * calls tuh_umount_cb only after tuh_mount_cb, which its MSC driver holds back while no medium is ready). */
+static void gone(uint8_t daddr)
 {
-  if (!mounted) mounted = daddr;
-}
-
-void tuh_umount_cb(uint8_t daddr)
-{
-  if (daddr != dev.address && daddr != mounted) return;
+  if (!daddr || (daddr != dev.address && daddr != mounted)) return;
   say("P DISCONNECTED %u %04x %04x\n", daddr, dev.vid, dev.pid);
   mounted = 0;
   dev = Device{};
@@ -1332,6 +1332,16 @@ void tuh_umount_cb(uint8_t daddr)
   midiIndex = cdcIndex = -1;
   for (auto &h : hids) h = HidInstance{};
 }
+
+/* ------------------------------------------------------------ TinyUSB callbacks */
+extern "C" {
+void tuh_mount_cb(uint8_t daddr)
+{
+  if (!mounted) mounted = daddr;
+}
+
+void tuh_umount_cb(uint8_t daddr) { gone(daddr); }
+
 
 void tuh_cdc_mount_cb(uint8_t idx)
 {

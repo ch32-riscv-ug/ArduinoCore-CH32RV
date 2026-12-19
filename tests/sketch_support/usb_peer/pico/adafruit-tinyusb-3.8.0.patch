@@ -1,0 +1,96 @@
+Adafruit TinyUSB Library 3.8.0 (the one arduino-pico 6.5.x bundles) as the RP2040 USB peer uses it.
+tests/run_hardware.py applies this to the pinned release and puts the result in the peer's sketch.yaml
+(libraries: - dir:), ahead of the bundled copy.
+
+1. tusb_config_rp2040.h: tuh_edpt_xfer() on, for the classes the host has no driver for (vendor bulk,
+   CCID, NCM); the host's enumeration buffer 1024 bytes, not 256 (a configuration descriptor longer than
+   it, as usb_contracts' 302, failed the enumeration at an assert); and two CDC interfaces on the host, not
+   one (usb_input's two ports).
+2. class/msc/msc_host.c: a failed stage (a stall, no handshake, an aborted transfer) ends the command with a
+   failed CSW, and a failed REQUEST SENSE or READ CAPACITY at enumeration goes back to TEST UNIT READY.
+   Without it the state machine stopped at an assert, and the device was never mounted: it happened now and
+   then while the driver repeated TEST UNIT READY for a medium not yet present (usb_fs before its prep) and
+   other transfers ran. The RP2040 host cannot clear a stall, so the CSW after a stalled data stage is not read.
+
+--- a/src/arduino/ports/rp2040/tusb_config_rp2040.h
++++ c/src/arduino/ports/rp2040/tusb_config_rp2040.h
+@@ -129,7 +129,7 @@
+ //--------------------------------------------------------------------
+ 
+ // Size of buffer to hold descriptors and other data used for enumeration
+-#define CFG_TUH_ENUMERATION_BUFSIZE 256
++#define CFG_TUH_ENUMERATION_BUFSIZE 1024
+ 
+ // Number of hub devices
+ #define CFG_TUH_HUB 1
+@@ -141,7 +141,7 @@
+ #define CFG_TUH_MIDI 1
+ 
+ // Enable tuh_edpt_xfer() API
+-// #define CFG_TUH_API_EDPT_XFER       1
++#define CFG_TUH_API_EDPT_XFER       1
+ 
+ // Number of mass storage
+ #define CFG_TUH_MSC 1
+@@ -152,7 +152,7 @@
+ 
+ // Number of CDC interfaces
+ // FTDI and CP210x are not part of CDC class, only to re-use CDC driver API
+-#define CFG_TUH_CDC 1
++#define CFG_TUH_CDC 2
+ #define CFG_TUH_CDC_FTDI 1
+ #define CFG_TUH_CDC_CP210X 1
+ #define CFG_TUH_CDC_CH34X 1
+--- a/src/class/msc/msc_host.c
++++ c/src/class/msc/msc_host.c
+@@ -338,6 +338,27 @@
+   msc_cbw_t const * cbw = &epbuf->cbw;
+   msc_csw_t       * csw = &epbuf->csw;
+ 
++  // A stage that failed (a stall, no handshake, the transfer aborted) ends the command with a failed CSW:
++  // without it the state machine stopped at the asserts below, and a device stayed unmounted for good.
++  // There is no CLEAR_FEATURE(ENDPOINT_HALT) here (the RP2040 host cannot clear a stall).
++  if (event != XFER_RESULT_SUCCESS && p_msc->stage != MSC_STAGE_IDLE) {
++    csw->signature    = MSC_CSW_SIGNATURE;
++    csw->tag          = cbw->tag;
++    csw->data_residue = cbw->total_bytes;
++    csw->status       = MSC_CSW_STATUS_FAILED;
++    p_msc->stage      = MSC_STAGE_IDLE;
++    if (p_msc->complete_cb != NULL) {
++      tuh_msc_complete_data_t const cb_data = {
++          .cbw = cbw,
++          .csw = csw,
++          .scsi_data = p_msc->buffer,
++          .user_arg = p_msc->complete_arg
++      };
++      (void) p_msc->complete_cb(dev_addr, &cb_data);
++    }
++    return true;
++  }
++
+   switch (p_msc->stage) {
+     case MSC_STAGE_CMD:
+       // Must be Command Block
+@@ -511,7 +532,8 @@
+   msc_cbw_t const* cbw = cb_data->cbw;
+   msc_csw_t const* csw = cb_data->csw;
+ 
+-  TU_ASSERT(csw->status == 0);
++  // Whatever the sense said (or if asking for it failed), ask again whether the unit is ready.
++  (void) csw;
+   TU_ASSERT(tuh_msc_test_unit_ready(dev_addr, cbw->lun, config_test_unit_ready_complete, 0));
+   return true;
+ }
+@@ -519,7 +541,11 @@
+ static bool config_read_capacity_complete(uint8_t dev_addr, tuh_msc_complete_data_t const* cb_data) {
+   msc_cbw_t const* cbw = cb_data->cbw;
+   msc_csw_t const* csw = cb_data->csw;
+-  TU_ASSERT(csw->status == 0);
++  if (csw->status != 0) {
++    // READ CAPACITY failed: back to waiting for the unit, rather than never mounting
++    TU_ASSERT(tuh_msc_test_unit_ready(dev_addr, cbw->lun, config_test_unit_ready_complete, 0));
++    return true;
++  }
+   msch_interface_t* p_msc = get_itf(dev_addr);
+   uint8_t* enum_buf = usbh_get_enum_buf();
+ 

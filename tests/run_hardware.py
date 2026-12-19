@@ -275,12 +275,12 @@ CH32RV_PEERS = {
 }
 # The host peer's FAT (its own, apart from the DUT's FatFS) is the Pico's: staged beside the CH32RV peer's sketch.
 PEER_FAT = TESTS / "sketch_support/usb_peer/device/peer_pico/peer_fat.h"
-# The Pico peers' TinyUSB: Adafruit TinyUSB Library 3.7.7 (arduino-pico 6.3.2's; it must be the bundled one) with
-# sketch_support/usb_peer/pico/adafruit-tinyusb-3.7.7.patch (its RP2040 host sends an OUT data stage as DATA0).
-PICO_TINYUSB = dict(version="3.7.7",
-                    url="https://github.com/adafruit/Adafruit_TinyUSB_Arduino/archive/refs/tags/3.7.7.tar.gz",
-                    sha256="c51a2cf28da568271d385412058e5290bf3afad3f32e6bad8fe5123a3f28bb83",
-                    patch=TESTS / "sketch_support/usb_peer/pico/adafruit-tinyusb-3.7.7.patch")
+# The Pico peers' TinyUSB: Adafruit TinyUSB Library 3.8.0 (arduino-pico 6.5.0's; it must be the bundled one) with
+# sketch_support/usb_peer/pico/adafruit-tinyusb-3.8.0.patch (the host's configuration, and its MSC driver's failed stages).
+PICO_TINYUSB = dict(version="3.8.0",
+                    url="https://github.com/adafruit/Adafruit_TinyUSB_Arduino/archive/refs/tags/3.8.0.tar.gz",
+                    sha256="d52b86fb494be87e6eb0aa25919c45a39ecbf37a6ca226be47f711cfb25ae2a4",
+                    patch=TESTS / "sketch_support/usb_peer/pico/adafruit-tinyusb-3.8.0.patch")
 HELPERS = {
     "softusb": [TESTS / "instrumented/softusb/softusb_link.py"],
     "softusb-upload": [TESTS / "instrumented/softusb/softusb_link.py"],

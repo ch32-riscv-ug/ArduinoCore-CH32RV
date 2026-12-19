@@ -40,15 +40,10 @@ Connect a Pico to the same OEP probe as the DUT and write `usb: {to: rp2040, por
   - Device-role names take the S3's shape with other names (`Pico peer hid` / `Pico peer classes`, manufacturer `ch32rv-tests`).
   - The VID is Adafruit TinyUSB's default, 239a.
 - **Cases not run:** usb-peer-media. The RP2040 host driver has no isochronous transfers.
-- **TinyUSB:** the Pico side does not work with the Adafruit TinyUSB 3.7.7 bundled with arduino-pico (6.3.2). run_hardware makes a copy in its cache of the pinned 3.7.7 archive with `sketch_support/usb_peer/pico/adafruit-tinyusb-3.7.7.patch` applied, and points the peer's sketch.yaml `- TINYUSB` line at it (replaced by `- dir:`). The patch:
-  - Replaces the RP2040 port with upstream tinyusb 38bd85a0c0, for two reasons:
-    - the data stage of control transfers going out as DATA0 (72e09788e4);
-    - an EPX transfer left over at disconnect making the next enumeration panic (#4166, #4177).
-  - Makes the host's enumeration buffer 1024 (usb_contracts' configuration descriptor is 302 bytes).
-  - Enables `tuh_edpt_xfer()`.
+- **TinyUSB:** the Pico side does not work with the Adafruit TinyUSB 3.8.0 bundled with arduino-pico (6.5.0) as it is. run_hardware makes a copy in its cache of the pinned 3.8.0 archive with `sketch_support/usb_peer/pico/adafruit-tinyusb-3.8.0.patch` applied, and points the peer's sketch.yaml `- TINYUSB` line at it (replaced by `- dir:`). The patch:
+  - Makes the host's enumeration buffer 1024 (usb_contracts' configuration descriptor is 302 bytes), enables `tuh_edpt_xfer()`, and gives the host two CDC interfaces.
   - Keeps the MSC host from stopping on a failed transfer: the failed stage ends with a failed CSW, and during enumeration it goes back to TEST UNIT READY.
-  - The Adafruit TinyUSB version follows the one arduino-pico bundles (the same content as the device-side TinyUSB inside libpico.a). In 3.8.1, `tu_fifo_count` and others became functions in a header, so libpico.a's usbd.c.o pulls in pico-sdk's tusb_fifo.c.o and the link fails with "multiple definition". 3.8.1's RP2040 port has the first fix of the patch above. When arduino-pico raises its bundled version, the patch is reviewed.
-  - arduino-pico stays at 6.3.2. 6.4.0's core main.cpp calls `tud_cdc_write_flush()` unconditionally under `USE_TINYUSB`. With the Pico as host (`usbstack=tinyusb_host`) that device-side function is absent, so libpico.a's whole device-side TinyUSB gets pulled in and the link fails with the same "multiple definition" (the Pico as device builds with 6.4.0). It moves to the release that carries the upstream fix (#3639).
+  - The Adafruit TinyUSB version follows the one arduino-pico bundles (the same content as the device-side TinyUSB inside libpico.a); another version fails the link with "multiple definition". When arduino-pico raises its bundled version, the patch is reviewed.
 
 ### TinyUSB (Pico) behaviour
 
@@ -56,6 +51,7 @@ Kept to tell it apart from DUT bugs. When Adafruit TinyUSB is upgraded, check wh
 
 - **The MSC host does not look at transfer results.** Even with the data stage STALLed it goes to read the CSW, and when it receives none it completes with the previous command's CSW (success). The CBW tag is the same every time. The Pico sketch clears the signature of the CSW it has read, and fails when no CSW arrives next.
 - **The MSC host repeats TEST UNIT READY until the medium is ready and does not raise `tuh_mount_cb`.** The Pico sketch normally prints CONNECTED from `tuh_mount_cb`, and prints it itself when it has not come 1 second after being configured (`tuh_mounted()`). Right after configuration each driver sends its own control requests (GET_MAX_LUN, SET_LINE_CODING); interleaving the sketch's requests then got the driver's request refused as "busy" and it stopped silently (MSC never mounted, 1 in 8).
+- **`tuh_umount_cb` comes only for a device that got `tuh_mount_cb`.** A device whose MSC has no medium never gets either, so its departure raised no callback (and the next device on the port was not announced). The Pico sketch also prints DISCONNECTED when the device it announced is no longer `tuh_connected()`.
 - **The `*_sync` descriptor fetches have no timeout.** When the device left midway, they could wait forever. Every request of the Pico sketch has a timeout.
 - **`hcd_edpt_clear_stall()` panics (upstream too).** A STALLed endpoint cannot be recovered, so after a STALL the order is to reconnect by restarting the DUT (after usb-peer-classes' pull).
 - **SdFat 2.3.1 (bundled with arduino-pico) has FAT12 turned off (`FAT12_SUPPORT 0`).** The DUT's RAM disk is FAT12, so the Pico sketch has its own small FAT12 / FAT16 that reads and writes only 8.3 names in the root (`peer_fat.h`).
