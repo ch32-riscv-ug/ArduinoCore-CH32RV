@@ -45,8 +45,9 @@
   Counter が間隔ごとに 1 ずつ進む）。マイクはホストが読まないので流れない。PC の SS とは usb-ss-iso・usb-media が通る（H417 の
   デバイスの等時は PC 相手なら良い）。残る違いは物の側（A-A ケーブル、この組の PHY）。次: 別の SS A-A ケーブルで同じ試験
   （ユーザーに依頼）。ケーブルで直らなければ H417 同士の SS の等時は線の制約として文書に書き、media をこの組で飛ばすかを決める。
-- [ ] 2. rp2040:rp2040 6.5.0（Pico のピアの 5 つ。TinyUSB へのパッチ 2〜4 の当て直しと実機。下の「品質の確認」の依存の版の項）と、
-  依存の版の確認の残り
+- [x] 2. rp2040:rp2040 6.5.0（Pico のピアの 5 つ）。12-19: 6.5.0 と同梱の Adafruit TinyUSB 3.8.0 に上げた。パッチは設定と MSC の
+  失敗の段だけ（RP2040 のポートの差し替えは 3.8.0 に入っている）。3.8.0 は tuh_mount_cb の来ないデバイス（媒体の無い MSC）に
+  tuh_umount_cb を出さないので、device/peer_pico は tuh_connected() でも去ったのを見る。x035c8t6-pico で Pico の 12 ケース PASS。
 - [x] 3. 公開 API の一覧の残り: 公開と決めたのに README に名前の無い 76（`python3 tools/docs/api_inventory.py`。下の 1. の項）
   12-19: 0 にした（USB の型は各 README に表、内部の補助は public-api の「内部のもの」、HostPort.h と SPI の周辺モードのフックは src/internal/。道具が `return` の中の呼び出しを宣言と数えていたのを直した）。
 - [ ] 4. 未実装の残りを順に（各項目の詳しいことは未実装の一覧）:
@@ -217,9 +218,7 @@
   Pico のピアの TinyUSB は手元のパッチ済みの写しで、未固定と出る）。
   12-17: oep-client-python 0.0.67、lock の全体（pytest-embedded / -serial 2.12.0、filelock・hidapi・portalocker・pyyaml）を上げた。
   ボード不要の試験 1019 件と、v203c8t6 の gpio・logic を実機で通した。例の TinyGFX 0.3.0 → 1.0.0（SoftUsbOledMonitor だけ
-  残っていた）と Adafruit GFX 2.0.1 を上げた。残りは rp2040:rp2040 6.3.2（最新 6.5.0。12-18: 6.5.0 で前の 2 つの止める理由は解消（USE_TINYUSB_HOST の分岐、同梱の Adafruit TinyUSB
-  3.8.0 に #615）。パッチ 2〜4 の当て直しと Pico の対向 5 つの実機。ユーザー「あとで作業」、Pico の対向 5 つ。パッチの当て直しが要る
-  ので個別に判断）と、work/ の中の古い写し（esp32 3.3.12 など。作業ツリーの残りで、本流ではない）。
+  残っていた）と Adafruit GFX 2.0.1 を上げた。rp2040:rp2040 は 12-19 に 6.5.0 へ上げた（上の 2.）。残りは work/ の中の古い写し（esp32 3.3.12 など。作業ツリーの残りで、本流ではない）。
 - [ ] CI の例のビルドが全系列で警告なしに通る（`--fail-on-warning`）ことを、リリース候補のコミットで確かめる。
 
 ### 4. インストールと文書
