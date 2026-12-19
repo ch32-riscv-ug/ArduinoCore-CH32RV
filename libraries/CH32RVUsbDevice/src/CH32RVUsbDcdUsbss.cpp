@@ -90,6 +90,7 @@
 #define EP_CFG(b)           R8((b) + 0x0)
 #define EP_CR(b)            R8((b) + 0x1)
 #define EP_ST(b)            R8((b) + 0x3)
+#define EP_TX_CHAIN_CR(b)   R8((b) + 0x4)          /* TX: [7:6] the chain in use, [5:4] the one to configure */
 #define EP_CHAIN_ST(b)      R8((b) + 0x5)
 #define EP_CHAIN_LEN(b)     R16((b) + 0x6)
 #define EP_CHAIN_NUMP(b)    R8((b) + 0x8)          /* TX: EXP_NUMP, RX: MAX_NUMP; writing arms */
@@ -204,6 +205,7 @@
 #define RX_WINDOW  CH32RV_USB_SS_BULK_BURST
 
 static uint8_t ep0_buf[EP0_SIZE] CH32RV_DMA_MEM __attribute__((aligned(16)));
+static uint32_t iso_zero CH32RV_DMA_MEM;     /* what a filler points at; it sends none of it */
 
 namespace {
 struct Xfer {
@@ -214,6 +216,9 @@ struct Xfer {
     uint8_t *bounce;             /* one packet; when the caller's buffer cannot take the DMA */
     bool bounced;                /* the chain in flight uses it */
     bool active, iso;
+    uint8_t chain;               /* isochronous IN: the chain the transfer's packets are in */
+    uint8_t fill;                /* isochronous IN: the chain of the filler */
+    bool filling;                /* isochronous IN: a filler is armed */
 };
 }  // namespace
 static Xfer xin[8], xout[8];
@@ -353,9 +358,43 @@ static void arm_in(uint8_t ep)
         const uint8_t st = (uint8_t)(EP_CHAIN_ST(b) & ~(EP_CHAIN_IF | EP_TX_EOB_LPF));
         EP_CHAIN_ST(b) = (uint8_t)(st | (ends && last == x.mps ? EP_TX_EOB_LPF : 0u));
     }
+    x.chain = (uint8_t)((EP_TX_CHAIN_CR(b) >> 4) & 3u);   /* CUR_CFG: the chain this arms */
     EP_CHAIN_NUMP(b) = (uint8_t)npkt;
     EP_ST(b) = EP_FC_ST;
     x.armed = (uint16_t)((uint16_t)(npkt - 1u) * x.mps + last);
+}
+
+/* An isochronous IN endpoint is never left without a chain armed. The
+ * controller takes the next of its 4 chains every service interval, armed or
+ * not, and a chain with no packets armed (EXP_NUMP 0) sends packets of
+ * whatever memory follows the address it last held, without LPF: the
+ * address reads 256 packets on, and the endpoint keeps sending those for
+ * every interval after, a new transfer, CHAIN_CLR or EP_CLR notwithstanding
+ * (bench: nanoCH32H417 camera to a CH32H417 host, frames of zeros after the
+ * first idle interval). So the interval with no transfer gets a zero-length
+ * packet (the EVT's camera keeps an empty payload armed the same way), and a
+ * transfer that comes while it is still armed takes its place. */
+static void arm_filler(uint8_t ep)
+{
+    Xfer &x = xin[ep];
+    const uint32_t b = EP_TX(ep);
+    EP_DMA(b) = (uint32_t)(uintptr_t)&iso_zero;
+    EP_DMA_OFS(b) = x.mps;
+    EP_CHAIN_LEN(b) = 0;
+    EP_CHAIN_ST(b) = (uint8_t)(EP_CHAIN_ST(b) & ~(EP_CHAIN_IF | EP_TX_EOB_LPF));
+    x.fill = (uint8_t)((EP_TX_CHAIN_CR(b) >> 4) & 3u);
+    x.filling = true;
+    EP_CHAIN_NUMP(b) = 1;
+    EP_ST(b) = EP_FC_ST;
+}
+
+/* An IN endpoint's chains start over at 0 with none armed. */
+static void in_clear(uint8_t ep)
+{
+    const uint32_t b = EP_TX(ep);
+    EP_CR(b) = EP_CLR | EP_CHAIN_CLR;
+    EP_CR(b) = CHAIN_MAX;
+    xin[ep].filling = false;
 }
 
 /* An OUT chain takes as many whole packets as the room left holds, up to
@@ -406,6 +445,7 @@ static void engine_reset(void)
     LINK_CFG &= ~(LINK_U1_ALLOW | LINK_U2_ALLOW);
     for (uint8_t ep = 0; ep < 8; ep++) {
         xin[ep].active = xout[ep].active = false;
+        xin[ep].filling = false;
     }
 }
 
@@ -537,8 +577,10 @@ static bool dcd_ep_open(uint8_t address, uint8_t type, uint16_t mps)
          * since (bench, 6-2, 2026-11-14). */
         EP_CFG(b) = x.iso ? (EP_CHAIN_AUTO | EP_SEQ_AUTO | EP_ISO_MODE)
                           : (EP_CHAIN_AUTO | EP_ERDY_AUTO | EP_SEQ_AUTO | EP_EOB_MODE);
-        EP_CR(b) = EP_CLR | EP_CHAIN_CLR;
-        EP_CR(b) = CHAIN_MAX;
+        in_clear(ep);
+        if (x.iso) {
+            arm_filler(ep);
+        }
         UEP_TX_EN |= (uint16_t)(1u << ep);
     } else {
         const uint32_t b = EP_RX(ep);
@@ -561,6 +603,7 @@ static void dcd_ep_close(uint8_t address)
         EP_CR(EP_TX(ep)) = EP_CLR | EP_CHAIN_CLR;
         UEP_TX_EN &= (uint16_t)~(1u << ep);
         xin[ep].active = false;
+        xin[ep].filling = false;
     } else {
         EP_CR(EP_RX(ep)) = EP_CLR | EP_CHAIN_CLR;
         UEP_RX_EN &= (uint16_t)~(1u << ep);
@@ -576,6 +619,7 @@ static void dcd_ep_close_all(void)
         EP_CR(EP_TX(ep)) = EP_CLR | EP_CHAIN_CLR;
         EP_CR(EP_RX(ep)) = EP_CLR | EP_CHAIN_CLR;
         xin[ep].active = xout[ep].active = false;
+        xin[ep].filling = false;
     }
     UEP_TX_EN = 0;
     UEP_RX_EN = 0;
@@ -642,6 +686,9 @@ static bool dcd_xfer(uint8_t address, uint8_t *buffer, uint32_t length)
         x.done = 0;
         x.active = true;
         if (address & 0x80) {
+            if (x.iso && x.filling && (EP_ST(EP_TX(ep)) & (1u << x.fill))) {
+                in_clear(ep);                /* the filler has not gone: the transfer takes its place */
+            }
             arm_in(ep);
         } else {
             arm_out(ep);
@@ -660,7 +707,12 @@ static void dcd_abort(uint8_t address)
     noInterrupts();
     if (address & 0x80) {
         xin[ep].active = false;
-        EP_CR(EP_TX(ep)) = (uint8_t)((EP_CR(EP_TX(ep)) & EP_HALT) | EP_CHAIN_CLR | CHAIN_MAX);
+        if (xin[ep].iso) {
+            in_clear(ep);
+            arm_filler(ep);
+        } else {
+            EP_CR(EP_TX(ep)) = (uint8_t)((EP_CR(EP_TX(ep)) & EP_HALT) | EP_CHAIN_CLR | CHAIN_MAX);
+        }
     } else {
         xout[ep].active = false;
         EP_CR(EP_RX(ep)) = (uint8_t)((EP_CR(EP_RX(ep)) & EP_HALT) | EP_CHAIN_CLR | RX_WINDOW);
@@ -687,12 +739,15 @@ static void dcd_stall(uint8_t address, bool on)
          * waiting resumes from the start of the chain the clear dropped. */
         EP_CR(b) = EP_CLR | EP_CHAIN_CLR;
         EP_CR(b) = nump;
+        x.filling = false;
         if (x.active) {
             if (in) {
                 arm_in(ep);
             } else {
                 arm_out(ep);
             }
+        } else if (in && x.iso) {
+            arm_filler(ep);
         }
     }
     interrupts();
@@ -948,8 +1003,21 @@ static void ep0_out_isr(void)
 static void ep_in_isr(uint8_t ep)
 {
     Xfer &x = xin[ep];
-    EP_CHAIN_ST(EP_TX(ep)) = EP_CHAIN_IF;
-    if (!x.active) {
+    const uint32_t b = EP_TX(ep);
+    const uint8_t no = (uint8_t)(EP_CHAIN_ST(b) & 3u);   /* CHAIN_NO: the chain that ended */
+    EP_CHAIN_ST(b) = (uint8_t)(EP_CHAIN_IF | no);
+    if (x.iso) {
+        if (x.filling && no == x.fill) {
+            x.filling = false;
+            if (!x.active) {
+                arm_filler(ep);
+            }
+            return;
+        }
+        if (!x.active || no != x.chain) {
+            return;
+        }
+    } else if (!x.active) {
         return;
     }
     x.done += x.armed;
@@ -959,6 +1027,9 @@ static void ep_in_isr(uint8_t ep)
     }
     x.active = false;
     ch32rv_usbd_isr_xfer((uint8_t)(0x80 | ep), x.done);
+    if (x.iso && !x.filling) {
+        arm_filler(ep);
+    }
 }
 
 static void ep_out_isr(uint8_t ep)
