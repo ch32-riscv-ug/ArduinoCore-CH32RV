@@ -127,9 +127,6 @@ static void serveEcho()
     }
     uint8_t buf[1460];
     for (auto &c : echoClients) {
-        if (!c) {
-            continue;
-        }
         if (c.available() > 0) {
             const int n = c.read(buf, sizeof buf);
             if (n > 0 && c.write(buf, (size_t)n) != (size_t)n) {
@@ -143,7 +140,10 @@ static void serveEcho()
 
 static void serveDiscard()
 {
-    if (!discardClient) {
+    /* Whether a connection is held, not `!discardClient`: that is connected(), false once the peer's FIN has come
+     * with nothing left to read - and the FIN can come in another server's pump, after the last read here, so the
+     * connection was replaced by the next accept() without its DISCARD line. */
+    if (discardClient == NetworkClient()) {
         discardClient = discardServer.accept();
         discarded = 0;
         return;
@@ -157,7 +157,7 @@ static void serveDiscard()
     }
     if (!discardClient.connected()) {
         printf("DISCARD %u\n", (unsigned)discarded);
-        discardClient.stop();
+        discardClient.stop();     /* lets go of the connection: equal to NetworkClient() again */
     }
 }
 

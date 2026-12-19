@@ -269,8 +269,13 @@ def tcp_host_to_sketch():
     s.shutdown(socket.SHUT_WR)
     line = wait_line("DISCARD", 120)
     dt = time.time() - t
+    got = {"ok": line == f"DISCARD {SOURCE_BYTES}", "line": line, "kBps": round(SOURCE_BYTES / dt / 1024, 1)}
+    if line is None:
+        # For the next time it stalls: the host's side of the connection (gone, TIME-WAIT, data still queued) and the link.
+        got["ss"] = subprocess.run(["ss", "-atnioem"], capture_output=True, text=True).stdout
+        got["link"] = link_counts()
     s.close()
-    return {"ok": line == f"DISCARD {SOURCE_BYTES}", "line": line, "kBps": round(SOURCE_BYTES / dt / 1024, 1)}
+    return got
 
 
 def tcp_sketch_to_host():

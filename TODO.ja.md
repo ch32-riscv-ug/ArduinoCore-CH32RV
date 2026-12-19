@@ -1330,7 +1330,13 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   ping は返事が 1 つ来ると -W を使わず、最後の送信から RTT の 2 倍しか待たないので、DUT が一瞬止まると末尾を落とす。-w 10
   （50 個そろうか期限まで）にした。同じ回の udp_echo の 0/300 は、0.5 秒より遅れた返事がソケットに残り、以後 1 つ前の返事と
   比べていたため。一致するまで古い返事を読み捨てるようにした。直した後は 240 回で ping・udp_echo は 0 回。
-  残り: tcp_host_to_sketch が約 1/250 で「DISCARD」を 120 秒待って切れる（ホストの ss に接続は残っていない）。調べている。
+  残り: tcp_host_to_sketch が約 970 回中 3 回（どれも dhcpc）、「DISCARD」を 120 秒待って切れた。スケッチは DISCARD を出さず、
+  ホストの ss -a に接続が TIME-WAIT も含めて残っていない（DUT からの RST とみられる）。試験のスケッチを 2 つ直した: echo は
+  `if (!c) continue;`（bool は connected()）で相手が閉じた接続を手放さず、CLOSE_WAIT が溜まって lwIP が後の試験で枠のために
+  殺していた（ERR_ABRT が 1 回あたり約 3.4 件 → 0）。discard は「接続を持っているか」を `!discardClient` で見ていて、読み終えた後に
+  FIN だけが別の口の pump で届くと、DISCARD を出さずに次の accept() に置き換えていた。直した版と計測入りの版で 1400 回は一度も
+  止まらず、原因は確定していない（計測では置き換えの場面も起きず、ERR_ABRT は毎回 discard の後）。次に止まったら駆動部が
+  ホストの ss とリンクの数を残すので、それを見る。
 - [x] **V006 の softspi::test_spi_peripheral で 1 ビット違う**（2026-11-25、softspi-ws038-2）: mode 0 MSBFIRST で、プローブが
   読んだのが a05a7979、DUT に渡したのが a05af979（4 バイト目の最上位ビットが 0）。1 回目は通った。前に同じ形の記録は無い。
   再発したら、取り込みでその SCK の縁と MOSI を見る。
