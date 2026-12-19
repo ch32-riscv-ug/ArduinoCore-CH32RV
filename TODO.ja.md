@@ -89,6 +89,11 @@
       RAM は輪の分だけ。公開の形（タイマーを指すか要求の線を指すか、半分ごとの callback か poll か、メモリ→周辺の GPIO 出力を含めるか）は
       決める必要があり、この結果を添えて案を出す。
   - [ ] 4.2 I2C の DMA、SPI の受信だけ（RXONLY）、CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック）
+    - 12-20 RXONLY の試作（scratchpad、レジスタで、本体は触らない）: V203（5-1）の SPI1、SCK 4.5 MHz（PCLK2 72 MHz の 1/16）で 4096 B。
+      RXONLY は 7283 µs で線の速さそのまま（理論 7282 µs）、OVR 0、止めた後の余分なバイト 0（RM の順: 最後から 2 つ目の RXNE の後で
+      SPE を落とす）。今の transferBytes(nullptr, buf, n) は 8535 µs（線の 85 %）。得は CPU で 15 %、MOSI の端子が空くこと。
+      注意: クロックは止まらないので、CPU が遅れると OVR でバイトを落とす（この速さでは起きない。速い SCK では DMA と組む前提）。
+      公開の形（SPI.receive(buf, n) のような関数か、transferBytes の out=null を内部で RXONLY にするか）を決めてから入れる。
   - [ ] 4.3 EXTI のイベントモード、タイマーの DMA バースト（DMACFGR）
     - 12-20 EXTI のイベントモードを測った: 起床に使う形（enablePinWakeup）はすでにあり、今は EXTI の割り込みで起こしている。
       lightSleep のピン起床とタイマー起床の差は V003 +116 B、X035 +176 B、V203 +232 B。うち割り込みの入口（EXTIx_IRQHandler_dispatch）は
