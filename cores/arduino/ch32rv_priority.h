@@ -125,7 +125,8 @@ bool ch32rv_irq_is_fast(uint32_t irqn);
  * at run time. ch32rv_irq_attach() records fn and arg and enables the
  * interrupt; false when the vector has a linked handler of its own (a
  * library's DMA1_Channel1_IRQHandler, the core's USART1_IRQHandler: that one
- * stays), or all CH32RV_IRQ_ATTACH_SLOTS are in use. Attaching again
+ * stays; the EXTI vectors of the pins, which are attachInterrupt()'s), or all
+ * CH32RV_IRQ_ATTACH_SLOTS are in use. Attaching again
  * replaces fn and arg. ch32rv_irq_detach() disables it and gives the slot
  * back. Dispatched through Default_Handler by the interrupt's number
  * (mcause): a few cycles more than a linked handler, none of the vector

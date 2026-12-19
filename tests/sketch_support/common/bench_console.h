@@ -44,13 +44,16 @@ static inline unsigned long bench_ulong(const char *p, char **end, int base)
     }
     unsigned long v = 0;
     for (;; p++) {
-        const char c = *p;
-        const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10
-                    : c >= 'A' && c <= 'F' ? c - 'A' + 10 : 99;
-        if (d >= base) {
+        /* '0'-'9' to 0-9, 'a'-'z' / 'A'-'Z' to 10-35, anything else to 36 or more. */
+        unsigned d = (unsigned)(unsigned char)*p - '0';
+        if (d > 9) {
+            d = ((unsigned)(unsigned char)*p | 0x20u) - 'a';
+            d = d < 26 ? d + 10 : 99;
+        }
+        if (d >= (unsigned)base) {
             break;
         }
-        v = v * (unsigned long)base + (unsigned long)d;
+        v = v * (unsigned long)base + d;
     }
     if (end) {
         *end = (char *)p;

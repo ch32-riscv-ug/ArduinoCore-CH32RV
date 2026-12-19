@@ -65,6 +65,12 @@
     .macro CH32RV_JMP name
     j       \name
     .endm
+    .macro CH32RV_EXTI name
+    .word   \name
+    .endm
+    .macro CH32RV_EXTI_JMP name
+    j       \name
+    .endm
 
 /* The reset jump IS entry 0 of the vector table, so the table starts at the
  * reset address and mtvec's base is 0.
@@ -200,6 +206,8 @@ _vector_base:
     .purgem CH32RV_IRQ
     .purgem CH32RV_RSV
     .purgem CH32RV_JMP
+    .purgem CH32RV_EXTI
+    .purgem CH32RV_EXTI_JMP
 
 /* ---- default handler and weak aliases (pass 2) ---- */
     .section  .text.vector_handler, "ax", @progbits
@@ -223,6 +231,22 @@ ch32rv_irq_unhandled:
     .macro CH32RV_JMP name
     .weak   \name
     .set    \name, Default_Handler
+    .endm
+/* An EXTI vector attachInterrupt() serves: a weak jump to <name>_dispatch, which wiring_interrupts.c defines
+   strongly when it is linked (else Default_Handler). Two weak definitions of the vector itself - an alias here
+   and the dispatch there - left the choice to the link order: selfapi's EXTI7_0 on CH32X035 stayed
+   Default_Handler and its first edge hung in ch32rv_irq_unhandled. A library's strong handler (SerialSoftUSB's
+   EXTI7_0_IRQHandler) still replaces the jump, with no extra step. */
+    .macro CH32RV_EXTI name
+    .weak   \name\()_dispatch
+    .set    \name\()_dispatch, Default_Handler
+    .weak   \name
+    .type   \name, %function
+\name:
+    j       \name\()_dispatch
+    .endm
+    .macro CH32RV_EXTI_JMP name
+    CH32RV_EXTI \name
     .endm
 #include CH32RV_VECTORS_FILE(CH32RV_VECTORS)
 

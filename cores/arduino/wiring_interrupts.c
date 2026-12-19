@@ -175,12 +175,15 @@ void ch32rv_exti_dispatch(uint32_t lines)
 
 /* One ISR per EXTI vector this variant has; the names come from the generated
  * vector table, so a family that groups the lines differently needs no change
- * here. */
-/* Weak: a library that owns a vector for its timing (SerialSoftUSB's EXTI7_0 on
- * the V00x) defines it and hands the other lines' edges to
- * ch32rv_exti_dispatch(), so attachInterrupt() still works beside it. */
+ * here. The vector is crt0's weak jump to <handler>_dispatch (CH32RV_EXTI in
+ * vectors_*.inc), defined here strongly: linked with this file, the dispatch
+ * always takes the vector. A library that owns a vector for its timing
+ * (SerialSoftUSB's EXTI7_0 on the V00x) defines the vector itself, strongly,
+ * and hands the other lines' edges to ch32rv_exti_dispatch(), so
+ * attachInterrupt() still works beside it. */
 #define CH32RV_EXTI_DEFINE_ISR(handler, group_mask, irqn)      \
-    __attribute__((weak)) CH32RV_INTERRUPT void handler(void)            \
+    CH32RV_INTERRUPT void handler##_dispatch(void);          \
+    CH32RV_INTERRUPT void handler##_dispatch(void)           \
     {                                                        \
         ch32rv_exti_dispatch(group_mask);                      \
     }
