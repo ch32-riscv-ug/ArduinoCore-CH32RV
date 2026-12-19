@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32RVUsbDevice on the H416 / H417 SuperSpeed port: an isochronous OUT interval with a packet whose CRC failed is now dropped instead of handed over with the damaged bytes (the controller writes it to the buffer all the same), as CH32RVUsbHost already did for isochronous IN
+- (JA) CH32RVUsbDevice の H416 / H417 の SuperSpeed の口: 等時の OUT で CRC が合わないパケットを含む間隔を、壊れたバイトのまま渡さずに捨てるようにした（コントローラーはそれでもバッファに書く）。CH32RVUsbHost の等時の IN は前からそうしていた。
 - (EN) CH32L103 / M103: `analogRead()` read every pad several hundred counts high or more (0 V as 536 to 1550 on a CH32L103C8T6, depending on the calibration). The ADC calibration needs an undocumented FLASH bit set first, as the EVT's `ADC_FIFO_Cmd()` does; the core now sets it before calibrating (0 V reads 8-12, the internal VDDA / 2 2041 of 4095)
 - (JA) CH32L103 / M103: `analogRead()` がどの端子も数百以上高く読んでいた（CH32L103C8T6 で 0 V が校正しだいで 536〜1550）。ADC の校正の前に、FLASH の文書に無いビットを立てる必要があった（EVT の `ADC_FIFO_Cmd()` がしている）。コアが校正の前に立てるようにした（0 V が 8〜12、内部の VDDA / 2 が 4095 中 2041）。
 - (EN) `timerPulseIn()`: a pad of a timer with two channels (CH32X035's TIM3) now uses the capture too; it fell back to `pulseIn()`'s software loop, whose widths moved by about 6 µs with the interrupts that ran during the pulse.

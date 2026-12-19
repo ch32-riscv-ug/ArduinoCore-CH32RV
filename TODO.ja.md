@@ -25,6 +25,11 @@
   効かず U3 に入れない → usb-peer-power は CH32RV の SuperSpeed の相手では飛ばす（place.py）。デバイス側の suspend の試験は
   USB 2.0 の口どうしの CH32RV の対向が要る（配線待ち）。ベンチの usb の記録は nano を DUT、6-3 をホストの向きにした（ユーザー、
   12-19。製品ボードの決まりの例外。6-3 のプローブの記録から usb を外し、nano の .env の記録に足した）。
+  12-19 続き: nano を DUT にした SS の usb-peer-classes は、family の食い違い（ch32rv が WCH-Link 経由の H417 を CH32H4 と
+  名乗る。[ch32rv] で直した、未リリース）で H41x の分岐が外れていただけで、型番で判定して PASS。usb-peer-media は等時の OUT の
+  CRC 誤り（RX CHAIN_ST.ISO_PKT_ERR）をデバイスが見ずに渡していた（ランプの和が 0.15〜0.2 % 多い）。捨てるようにしたら和が
+  約 5 % 少なくなった。この組の SS の線は等時の誤りが多く、再送の無い media は通らない。ホストの等時の OUT が途中で止まる回も
+  ある（AUDIOOUT 0、送れたのは 5112 / 17032 バイト）。次: 上の SS の項目（ケーブル、受信の等化）と合わせて詰める。
 - [ ] 2. rp2040:rp2040 6.5.0（Pico のピアの 5 つ。TinyUSB へのパッチ 2〜4 の当て直しと実機。下の「品質の確認」の依存の版の項）と、
   依存の版の確認の残り
 - [x] 3. 公開 API の一覧の残り: 公開と決めたのに README に名前の無い 76（`python3 tools/docs/api_inventory.py`。下の 1. の項）

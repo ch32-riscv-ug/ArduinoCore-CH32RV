@@ -176,6 +176,7 @@
 #define EP_FC_ST            0x40u
 #define EP_CHAIN_IF         0x40u
 #define EP_TX_EOB_LPF       0x20u                  /* TX CHAIN_ST: the chain's last packet carries EOB / LPF */
+#define EP_RX_ISO_PKT_ERR   0x10u                  /* RX CHAIN_ST: an isochronous DPP had a CRC32 error */
 
 #define LINK_DEEMPH         CH32RV_USBSS_LINK_DEEMPH
 #define LINK_DEEMPH_MASK    0x00000300u
@@ -966,11 +967,19 @@ static void ep_out_isr(uint8_t ep)
     const uint32_t b = EP_RX(ep);
     const uint16_t last = EP_CHAIN_LEN(b);          /* the last packet's length */
     const uint8_t got = EP_RX_CHAIN_NUMP(b);         /* packets in this chain */
+    const uint8_t chain_st = EP_CHAIN_ST(b);
     EP_CHAIN_ST(b) = EP_CHAIN_IF;
     if (!x.active) {
         return;
     }
-    const uint32_t n = got ? (uint32_t)(got - 1u) * x.mps + last : last;
+    /* Isochronous: a DPP with a bad CRC32 (RX CHAIN_ST.ISO_PKT_ERR, RM
+     * 27.2.4.6) is still written to the buffer and counted. Which of the
+     * chain's packets it was is not said, so the interval is dropped: no
+     * retry comes for isochronous data, and a gap is better than wrong
+     * samples (a CH32RV host's ramp arrived with its byte sum 0.15-0.2 %
+     * high). */
+    const uint32_t n = (x.iso && (chain_st & EP_RX_ISO_PKT_ERR)) ? 0u
+                     : got ? (uint32_t)(got - 1u) * x.mps + last : last;
     const uint32_t room = x.len - x.done;
     const uint32_t take = n < room ? n : room;
     if (x.bounced && take) {
