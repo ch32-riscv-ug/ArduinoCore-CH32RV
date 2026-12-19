@@ -1933,6 +1933,14 @@ SDKの初期化をそのまま貼り付けて、コアの管理する周辺回�
   → 2026-11-14 夕: 原因は CS の 12.5 ns 以下のひげ（[oep]）。spi-target の CS のフィルタ（25 ns）は oep-probe の main に入った
   （次のリリースから）。その版で DUT の読みは 2 回とも正しく、残りは取り込みの解析だけ。oep-client-python に取り込みの
   glitch_filter_ns が入った（f667aa5、未リリース）ので、リリースされたら ws_capture.stream に 50 ns を渡し、6-2 と他の台で確かめる。
+  → 12-20: フィルタ無しで spi の test_spi_contract は 6-2 で 2 回とも合格（DUT の読みも WireSkein も OK）。oep-client 0.0.68 の
+  glitch_filter_ns=50 を渡すと、プローブ（今のファーム）が「logic の configure の項目 0x13 は取り込めない」と断るので戻した。
+  フィルタはファームが stream で対応してから入れる。
+  同じ 2 回で test_spi_hw_cs が落ちた件は試験ではなく ch32rv 0.64.0 の不具合: `ch32rv arduino monitor` を開いている途中で閉じると
+  約 21 秒残る。その間に開いた次の monitor の fixture UART が unavailable（0x04）で止まる。case で即 SKIP する試験（test_shift）の
+  次の試験がこれで落ちていた。arduino-cli monitor を 3 つ並べるだけで 3 回とも再現した（M2 の残りが消えるのを待てば通る）。
+  [ch32rv] が直した（開いている途中の session を置いていく）。実機の確認は 6-2 で [ch32rv] が実施中。遅れた片付けがほかの
+  session の UART を壊す側は [oep] に回った。
 - [x] **X035 の USB ホストで、Pico の HID の 2 つ目のレポートを 2 秒読みに来ないことがある**（usb-peer-host）。ホストは押下を受け
   取っている（`H CONSUMER 233 p`）のに、相手の送り終わり（ACK）が 2 秒来ない形。相手の待ちを 2 秒にした後で 1 回（11-14 04:48）、
   そのあと 18 回続けて PASS（14 回のくり返しを含む、2026-11-14）。HCD のトグル違い・NAK・無応答・ポーリングの止まりを数える計測
