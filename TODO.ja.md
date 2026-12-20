@@ -370,6 +370,8 @@
   EspUsbHost 2.11.2（CCID の Escape を 0x6B で送る）が出たが、Arduino のライブラリの索引に載らない（索引作成のログはこの
   ライブラリを 12-19 23:04 UTC が最後で、リリースは 23:39 UTC。タグと library.properties の version=2.11.2 は正しい）。載ったら
   tests/sketch_support/usb_peer/device/peer_s3/sketch.yaml を上げ、x035c8t6-s3 の usb-peer-classes を流す（2.11.1 では PASS）。
+  → 同日、タグ v2.11.2 を取り出して sketch.yaml を一時的に dir: に向け、x035c8t6-s3 の usb-peer-classes が PASS（Escape は 0x6b）。
+  索引に載ったら版を書き換えるだけ。
 - [ ] CI の例のビルドが全系列で警告なしに通る（`--fail-on-warning`）ことを、リリース候補のコミットで確かめる。
 
 ### 4. インストールと文書
