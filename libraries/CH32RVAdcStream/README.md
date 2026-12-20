@@ -113,6 +113,13 @@ as ADC1's pin i (dual injected simultaneous). A round then holds ADC1's `count` 
 `value()` and the callback (`2 * count` values). Not together with a dual `CH32RVAdcStream` (both set the same mode
 field).
 
+`setAutoInjection(true)` after `begin()` converts the round right after every regular conversion instead - each
+`analogRead()`, each of a stream's samples - with no start of its own, so the regular pin and the injected pins are
+sampled back to back. `convert()` and `startTimer()` are refused while it is on; behind a free-running stream the
+round (and `onRound()`) follows every sample. `rounds()` and `onRound()` go by the round's interrupt: rounds closer
+together than it is served (some 10 µs on X035 at 48 MHz) count, and call back, as one. The group keeps working while a `CH32RVAdcStream` begins, runs and
+ends after it.
+
 ## Examples
 
 - [AdcStreamStats](examples/AdcStreamStats/README.md): capture one pin and print, each second, the count, the minimum, maximum and mean, and any lost halves.

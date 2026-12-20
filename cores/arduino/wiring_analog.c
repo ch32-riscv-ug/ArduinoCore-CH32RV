@@ -19,6 +19,7 @@
 #endif
 #include "internal/ch32rv_gpio.h"
 #include "internal/ch32rv_registers.h"
+#include "internal/ch32rv_adc_run.h"
 
 #ifndef CH32RV_ADC_BITS
 #error "CH32RV_ADC_BITS is required (see build.core_defines in boards.txt)"
@@ -231,6 +232,18 @@ void ch32rv_adc2_begin(void)
     ch32rv_adc_power_up(CH32RV_ADC2_BASE);
     started = true;
 #endif
+}
+#endif
+
+#if defined(CH32RV_ADC1_BASE)
+uint32_t ch32rv_adc_ctlr1_with(uint32_t bits)
+{
+    const uint32_t ctlr1 = CH32RV_ADC_CTLR1;
+    if (ctlr1 & CH32RV_ADC_CTLR1_JEOCIE) {
+        bits |= ctlr1 & (CH32RV_ADC_CTLR1_JEOCIE | CH32RV_ADC_CTLR1_JAUTO | CH32RV_ADC_CTLR1_SCAN |
+                         CH32RV_ADC_CTLR1_DUALMOD);
+    }
+    return bits | CH32RV_ADC_CTLR1_RESET;
 }
 #endif
 

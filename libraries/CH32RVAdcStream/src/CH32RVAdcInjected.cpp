@@ -18,7 +18,7 @@ namespace {
 #define ADC2_JDR(i) CH32RV_REG32(CH32RV_ADC2_BASE + 0x3Cu + 4u * (i))
 #endif
 constexpr uint32_t STATR_JEOC = 1u << 2;
-constexpr uint32_t CTLR1_JEOCIE = 1u << 7, CTLR1_SCAN = 1u << 8;
+constexpr uint32_t CTLR1_JEOCIE = 1u << 7, CTLR1_SCAN = 1u << 8, CTLR1_JAUTO = 1u << 10;
 constexpr uint32_t CTLR2_JEXTTRIG = 1u << 15, CTLR2_JSWSTART = 1u << 21;
 
 CH32RVAdcInjected *active;
@@ -185,7 +185,8 @@ void CH32RVAdcInjected::end()
     }
 #endif
 #if defined(INJECTED_READY)
-    CH32RV_ADC_CTLR1 &= ~(CTLR1_JEOCIE | CTLR1_SCAN);
+    CH32RV_ADC_CTLR1 &= ~(CTLR1_JEOCIE | CTLR1_SCAN | CTLR1_JAUTO);
+    _auto = false;
     ch32rv_irq_disable(CH32RV_ADC_IRQN);
     CH32RV_ADC_CTLR2 &= ~CTLR2_JEXTTRIG;
 #endif
@@ -193,10 +194,33 @@ void CH32RVAdcInjected::end()
     _begun = false;
 }
 
-bool CH32RVAdcInjected::convert(uint16_t *out)
+bool CH32RVAdcInjected::setAutoInjection(bool on)
 {
 #if defined(INJECTED_READY)
     if (!_begun || ch32rv_timer_lease_valid(&_lease)) {
+        return false;
+    }
+    /* The manual's auto-injection: the injected group's own trigger off
+     * (JEXTTRIG 0) while JAUTO starts it. */
+    if (on) {
+        CH32RV_ADC_CTLR2 &= ~CTLR2_JEXTTRIG;
+        CH32RV_ADC_CTLR1 |= CTLR1_JAUTO;
+    } else {
+        CH32RV_ADC_CTLR1 &= ~CTLR1_JAUTO;
+        source(CH32RV_ADC_JSWSTART_VALUE);
+    }
+    _auto = on;
+    return true;
+#else
+    (void)on;
+    return false;
+#endif
+}
+
+bool CH32RVAdcInjected::convert(uint16_t *out)
+{
+#if defined(INJECTED_READY)
+    if (!_begun || _auto || ch32rv_timer_lease_valid(&_lease)) {
         return false;
     }
     const uint32_t before = _rounds;
@@ -220,8 +244,8 @@ bool CH32RVAdcInjected::convert(uint16_t *out)
 bool CH32RVAdcInjected::startTimer(uint32_t hz)
 {
 #if defined(INJECTED_READY) && defined(CH32RV_ADC_JTRIGGERS)
-    if (!_begun || hz == 0u) {
-        log_e("CH32RVAdcInjected: startTimer() needs begin() and a rate above 0");
+    if (!_begun || _auto || hz == 0u) {
+        log_e("CH32RVAdcInjected: startTimer() needs begin(), a rate above 0 and auto-injection off");
         return false;
     }
     stop();
@@ -288,7 +312,7 @@ void CH32RVAdcInjected::stop()
     ch32rv_timer_release(&_lease);
     _rate = 0;
 #if defined(INJECTED_READY)
-    if (_begun) {
+    if (_begun && !_auto) {
         source(CH32RV_ADC_JSWSTART_VALUE);
     }
 #endif

@@ -416,7 +416,9 @@ def test_adc_stream(dut, oep_host, ws_run, record_property):
 def test_adc_injected(dut, oep_host, record_property):
     """periph.adc-injected: CH32RVAdcInjected on a labelled ADC pad the probe's GPIO holds low, then high. convert()
     (a software round) and the timer's rounds read under a quarter / over three quarters of full scale; the timer
-    gives its rate's rounds in 500 ms, within 3 % (on the DUT's own clock), and rate() within 3 % of 1 kHz."""
+    gives its rate's rounds in 500 ms, within 3 % (on the DUT's own clock), and rate() within 3 % of 1 kHz. Then
+    setAutoInjection(true): one round after each of 8 analogRead()s, the last at the same level; and convert() still
+    works, at the level, with a CH32RVAdcStream begun on the pin after the group and after that stream's end()."""
     from oep_client import core
     from oep_client.fixture import Gpio
     case = settings(__file__)
@@ -435,13 +437,20 @@ def test_adc_injected(dut, oep_host, record_property):
         for level, mode in (("low", Gpio.OUTPUT_LOW), ("high", Gpio.OUTPUT_HIGH)):
             gpio.configure(line["channel"], mode)
             time.sleep(0.02)
-            m = ask(dut, f"inj {line['pin']}", rb"INJ (\d) (\d+) (\d) (\d+) (\d+) (\d+) (\d+) (\d+)", timeout=10)
-            ok, value, timed, rate, rounds, us, last, bits = (int(x) for x in m.groups())
-            results[level] = dict(value=value, rate=rate, rounds=rounds, us=us, last=last)
+            m = ask(dut, f"inj {line['pin']}", rb"INJ" + rb" (\d+)" * 15, timeout=10)
+            (ok, value, timed, rate, rounds, us, last, bits, auto_on, auto_rounds, auto_last, sconv, svalue, econv,
+             evalue) = (int(x) for x in m.groups())
+            results[level] = dict(value=value, rate=rate, rounds=rounds, us=us, last=last, auto_rounds=auto_rounds,
+                                  auto_last=auto_last, stream_value=svalue, after_value=evalue)
             assert ok, "begin() or convert() refused"
             assert timed, "startTimer(1000) found no timer"
+            assert auto_on, "setAutoInjection(true) refused"
+            assert auto_rounds == 8, f"{auto_rounds} rounds over 8 analogRead()s with auto-injection"
+            assert sconv, "convert() failed with a CH32RVAdcStream begun after the group"
+            assert econv, "convert() failed after the stream's end()"
             full = (1 << bits) - 1
-            for name, v in (("convert()", value), ("the timer's last round", last)):
+            for name, v in (("convert()", value), ("the timer's last round", last), ("the last auto round", auto_last),
+                            ("convert() beside the stream", svalue), ("convert() after the stream", evalue)):
                 assert (v < full // 4) if level == "low" else (v > full * 3 // 4), f"line {level}: {name} read {v} of {full}"
             assert abs(rate - 1000) <= 30, f"rate() {rate}, not 1 kHz"
             want = rate * us / 1e6

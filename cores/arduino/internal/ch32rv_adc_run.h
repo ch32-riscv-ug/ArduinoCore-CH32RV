@@ -96,6 +96,28 @@ void ch32rv_adc_injected_irq(void);
 
 #define CH32RV_ADC_DMA_DONE() __asm__ volatile("fence rw, rw" ::: "memory")
 
+/* What CH32RVAdcInjected sets in ADC1 and the regular group's set-ups below
+ * keep: CTLR1's JEOCIE (its round's interrupt) and JAUTO (auto-injection),
+ * and while it runs (JEOCIE on) SCAN - its round of several channels needs it
+ * - and DUALMOD (its simultaneous() ADC2), which a dual stream sets again
+ * after; CTLR2's JEXTSEL and JEXTTRIG (its start: software or a timer). The
+ * stream's configure() and its end wrote both registers whole and stopped a
+ * group begun before it. */
+#define CH32RV_ADC_CTLR1_JEOCIE (1u << 7)
+#define CH32RV_ADC_CTLR1_JAUTO  (1u << 10)
+#if defined(CH32RV_ADC_DUALMOD_SHIFT)
+#define CH32RV_ADC_CTLR1_DUALMOD (0xFu << CH32RV_ADC_DUALMOD_SHIFT)
+#else
+#define CH32RV_ADC_CTLR1_DUALMOD 0u
+#endif
+#if defined(CH32RV_ADC_JEXTSEL_SHIFT)
+#define CH32RV_ADC_CTLR2_INJECTED ((1u << 15) | (((1u << CH32RV_ADC_JEXTSEL_BITS) - 1u) << CH32RV_ADC_JEXTSEL_SHIFT))
+#else
+#define CH32RV_ADC_CTLR2_INJECTED 0u
+#endif
+/* CTLR1 for the regular group: `bits` and the injected group's (wiring_analog.c). */
+uint32_t ch32rv_adc_ctlr1_with(uint32_t bits);
+
 #define CH32RV_ADC_RUN_STATIC static __attribute__((unused))
 
 /* The DMA channel for this run's user alone, clocked and, on H41x, given
@@ -248,11 +270,12 @@ CH32RV_ADC_RUN_STATIC uint32_t ch32rv_adc_timed_run(uint16_t n)
 }
 
 /* Give the ADC back to analogRead(): its single-conversion, software-started
- * set-up and longest sample times (wiring_analog.c). */
+ * set-up and longest sample times, the injected group's kept (wiring_analog.c). */
 CH32RV_ADC_RUN_STATIC void ch32rv_adc_restore(void)
 {
-    CH32RV_ADC_CTLR1 = CH32RV_ADC_CTLR1_RESET;
-    ch32rv_adc_restart(CH32RV_ADC_CTLR2_EXTSEL_SWSTART | CH32RV_ADC_CTLR2_EXTTRIG);
+    CH32RV_ADC_CTLR1 = ch32rv_adc_ctlr1_with(0u);
+    ch32rv_adc_restart(CH32RV_ADC_CTLR2_EXTSEL_SWSTART | CH32RV_ADC_CTLR2_EXTTRIG |
+                       (CH32RV_ADC_CTLR2 & CH32RV_ADC_CTLR2_INJECTED));
     CH32RV_ADC_SAMPTR1 = 0x00FFFFFFu;
     CH32RV_ADC_SAMPTR2 = 0x3FFFFFFFu;
     CH32RV_ADC_RSQR1 = 0;

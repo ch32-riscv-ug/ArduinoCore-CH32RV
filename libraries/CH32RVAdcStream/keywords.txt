@@ -17,6 +17,7 @@ CH32RVAdcInjected	KEYWORD1
 convert	KEYWORD2
 startTimer	KEYWORD2
 onRound	KEYWORD2
+setAutoInjection	KEYWORD2
 rounds	KEYWORD2
 simultaneous	KEYWORD2
 beginInterleaved	KEYWORD2

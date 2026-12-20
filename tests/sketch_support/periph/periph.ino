@@ -14,6 +14,9 @@
  *                             width put back: ARES <reading> <the ADC's own bits>
  *   inj <pin>                CH32RVAdcInjected on the pin: INJ <begun> <convert()'s value> <startTimer(1000) ok> <rate>
  *                            <rounds in the 500 ms after> <their us> <the last round's value> <the ADC's bits>
+ *                            <setAutoInjection(true) ok> <rounds over 8 analogRead()s> <their last value>
+ *                            <convert() ok with a CH32RVAdcStream on the pin running> <its value>
+ *                            <convert() ok after the stream's end()> <its value>
  *   awd <pin> <band>         CH32RVAdcStream on the pin at 50 kHz with its watchdog's window the lowest
  *                             quarter of full scale (band 0) or the highest (band 1), for 50 ms:
  *                             AWD <ok> <tripped 0/1> <tripped again right after a clear 0/1>
@@ -1044,11 +1047,32 @@ static void reply(char *command)
         const uint32_t rounds = inj.rounds() - r0, us = micros() - t0;
         const uint16_t last = inj.value(0);
         const uint32_t rate = inj.rate();
+        inj.stop();
+        delay(2);   /* the timer's last round done */
+        /* auto-injection: a round after each analogRead() */
+        const bool autoOn = ok && inj.setAutoInjection(true);
+        const uint32_t a0 = inj.rounds();
+        /* 50 us apart: rounds() counts the round-end interrupts, and two rounds closer than the interrupt is served
+         * count as one (X035 at 48 MHz served some 10 us late: back to back, 7 of 8 now and then) */
+        for (int i = 0; i < 8; i++) {
+            (void)analogRead(pin);
+            delayMicroseconds(50);
+        }
+        const uint32_t autoRounds = inj.rounds() - a0;
+        const uint16_t autoLast = inj.value(0);
+        inj.setAutoInjection(false);
+        /* a stream begun after the group leaves it working, and so does its end() */
+        static uint16_t sbuf[2 * 64];
+        uint16_t sv = 0, ev = 0;
+        const bool sconv = ok && stream.begin(pin, 10000) && stream.startContinuous(sbuf, 64) && inj.convert(&sv);
+        stream.end();
+        const bool econv = ok && inj.convert(&ev);
         inj.end();
-        CONSOLE.printf("INJ %d %u %d %lu %lu %lu %u %d\r\n", ok ? 1 : 0, v, timed ? 1 : 0, (unsigned long)rate,
-                           (unsigned long)rounds, (unsigned long)us, last, CH32RV_ADC_BITS);
+        CONSOLE.printf("INJ %d %u %d %lu %lu %lu %u %d %d %lu %u %d %u %d %u\r\n", ok ? 1 : 0, v, timed ? 1 : 0,
+                       (unsigned long)rate, (unsigned long)rounds, (unsigned long)us, last, CH32RV_ADC_BITS,
+                       autoOn ? 1 : 0, (unsigned long)autoRounds, autoLast, sconv ? 1 : 0, sv, econv ? 1 : 0, ev);
 #else
-        CONSOLE.printf("INJ 0 0 0 0 0 0 0 0\r\n");
+        CONSOLE.printf("INJ 0\r\n");   /* not built (HAS says so first) */
 #endif
     } else if (!strcmp(argv[0], "astream") && argc >= 4) {
 #if defined(NUM_ANALOG_INPUTS)

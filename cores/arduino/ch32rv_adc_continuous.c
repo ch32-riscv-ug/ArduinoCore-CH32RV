@@ -111,7 +111,7 @@ static void sequence(uint8_t count, uint8_t step)
     }
     CH32RV_ADC_SAMPTR1 = smpr1;
     CH32RV_ADC_SAMPTR2 = smpr2;
-    CH32RV_ADC_CTLR1 = (count > 1u ? CH32RV_ADC_CTLR1_SCAN : 0u) | CH32RV_ADC_CTLR1_RESET;
+    CH32RV_ADC_CTLR1 = ch32rv_adc_ctlr1_with(count > 1u ? CH32RV_ADC_CTLR1_SCAN : 0u);
 }
 
 /* Rounds per second free-running at `step`, from two runs (what both pay

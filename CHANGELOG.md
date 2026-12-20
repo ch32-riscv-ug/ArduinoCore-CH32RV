@@ -6,6 +6,10 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32RVAdcInjected: `setAutoInjection(true)` converts the round right after every regular conversion (each `analogRead()`, each stream sample), with no start of its own.
+- (JA) CH32RVAdcInjected: `setAutoInjection(true)` を足した。通常の変換（`analogRead()` の 1 回ずつ、ストリームの 1 サンプルずつ）のすぐ後に、自分の起動なしで 1 回分を変換する。
+- (EN) CH32RVAdcInjected keeps working when a CH32RVAdcStream (or `analogContinuous()`) begins or ends after it; the stream's set-up wrote ADC1's control registers whole and turned the group's interrupt and start off.
+- (JA) CH32RVAdcInjected が、後から CH32RVAdcStream（や `analogContinuous()`）を始めても終えても動くようにした。ストリームの設定が ADC1 の制御レジスタを丸ごと書き、注入グループの割り込みと起動を切っていた。
 - (EN) CH32RV: `waitForPin(pin, mode, timeout_ms)` waits for a pin's edge with no `attachInterrupt()`: the CPU sleeps in WFE on the pin's EXTI event and goes on within a microsecond of the edge (V103 waits awake).
 - (JA) CH32RV: `waitForPin(pin, mode, timeout_ms)` を足した。`attachInterrupt()` なしで端子のエッジを待つ。CPU は端子の EXTI のイベントを WFE で待ち、エッジから 1 µs 以内に進む（V103 は起きたまま待つ）。
 - (EN) CH32RV: `disableWakeup()` now turns a wake pin's EXTI line back off (unless `attachInterrupt()` holds it); it stayed on with no callback.

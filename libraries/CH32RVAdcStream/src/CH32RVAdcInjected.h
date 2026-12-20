@@ -21,7 +21,14 @@
  * at the same moment ADC1 converts pin i, on the same start. A round then has
  * twice the values - ADC1's count, then ADC2's - in convert()'s `out`, in
  * value(), and in the callback's (values, 2 * count). Not together with a
- * dual CH32RVAdcStream (the two set the same mode). */
+ * dual CH32RVAdcStream (the two set the same mode).
+ *
+ * setAutoInjection(true) after begin() converts the round after every regular
+ * conversion instead - each analogRead(), each of a CH32RVAdcStream's - with
+ * no start of its own: the regular pin and the injected pins sampled
+ * back to back. A free-running stream then runs the round (and onRound())
+ * after every sample. rounds() and onRound() go by the round's interrupt:
+ * rounds closer together than it is served count, and call back, as one. */
 #pragma once
 
 #include <Arduino.h>
@@ -53,6 +60,11 @@ public:
     /* The rate the timer gives (the nearest to what was asked). */
     uint32_t rate() const { return _rate; }
 
+    /* The round after every regular conversion (the ADC's JAUTO), on (true)
+     * or off. False before begin() or while a timer runs the rounds;
+     * convert() and startTimer() are refused while it is on. */
+    bool setAutoInjection(bool on);
+
     /* Called from the ADC's interrupt after each round; nullptr: none. */
     void onRound(Callback callback);
     /* The last round's value of the i-th pin (after simultaneous(): ADC1's
@@ -70,6 +82,7 @@ private:
     uint8_t _count = 0;
     bool _dual = false;
     bool _begun = false;
+    bool _auto = false;
     uint32_t _rate = 0;
     volatile uint32_t _rounds = 0;
     volatile uint16_t _values[8] = {};
