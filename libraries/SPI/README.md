@@ -156,6 +156,15 @@ in at once, so the bytes leave back to back. Libraries that take a
 `write32()` (ESP32's names) send one word and drop what comes back: `transfer()` /
 `transfer16()` / `transfer32()` with the return value thrown away.
 
+`readBytes(in, n)` takes `n` bytes in while sending `0xFF` (the bytes
+`transferBytes(nullptr, in, n)` gives). On the hardware bus it takes them by
+DMA from 16 bytes on and waits until they are in (4096 bytes on V203 at
+36 MHz: 913 µs, where `transferBytes`'s loop takes 2116 µs). As a peripheral,
+on three wires, or with a DMA channel held by another user it runs
+`transferBytes`'s loop. It does not use the receive-only mode (RXONLY): the
+clock runs on there, and a late stop clocks the other end past the last byte.
+The DMA code is linked only into a sketch that calls `readBytes()`.
+
 `transferAsync()` (arduino-pico's name) sends by DMA and returns at once; the
 sketch runs on during the transfer:
 

@@ -144,6 +144,7 @@ CKの端子はvariantの`CH32RV_SERIALn_CK_ROUTES`にあります。V00x・M007�
 ハードウェアのバスでは、データレジスタを直接回す1本のループで送ります。送るだけ
 (`writeBytes`、`transferBytes`の`in`がnull)のときは、次のバイトをすぐ入れるので、バイトの間が空きません。
 `SPIClass *`で受け取るライブラリ(表示器のドライバなど)にも効きます。
+`readBytes(in, n)`は、`0xFF`を送りながら`n`バイト受けます(`transferBytes(nullptr, in, n)`と同じバイト)。ハードウェアのバスでは16バイトからDMAで受け、受け終わるまで待ちます(V203で4096バイト、36 MHzで913 µs。`transferBytes`のループは2116 µs)。peripheralモード、3線、DMAのチャネルがほかの利用者にあるときは`transferBytes`と同じループで受けます。受信だけのモード(RXONLY)は使いません。クロックが止まらないので、止めるのが遅れると相手に余分なクロックが出るためです。DMAのコードは`readBytes()`を呼ぶスケッチだけにリンクされます。
 1語だけ送って受け取りを捨てるときは`write()` / `write16()` / `write32()`(ESP32の名前。`transfer()` / `transfer16()` / `transfer32()`の戻り値を捨てる形)です。
 
 `transferAsync()`(arduino-picoの名前)は、DMAで送ってすぐ戻ります。転送のあいだもスケッチは動きます:

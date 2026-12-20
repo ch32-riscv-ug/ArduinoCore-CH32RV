@@ -99,7 +99,12 @@
       SPE を落とす）。今の transferBytes(nullptr, buf, n) は 8535 µs（線の 85 %）。得は CPU で 15 %、MOSI の端子が空くこと。
       注意: クロックは止まらないので、CPU が遅れると OVR でバイトを落とす（この速さでは起きない。速い SCK では DMA と組む前提）。
       公開の形（SPI.receive(buf, n) のような関数か、transferBytes の out=null を内部で RXONLY にするか）を決めてから入れる。
-    - 推奨案（12-20、合意待ち）: `transferBytes(nullptr, out, n)` は変えない（SD など読みの間に MOSI の 0xFF を要る相手が壊れる）。
+    - 12-20 済: `readBytes(in, n)` を入れた（libraries/SPI/src/SPIRead.cpp）。transferBytes(nullptr) は変えず、16 バイトから
+      transferAsync の全二重 DMA（0xFF を送る）で受けて待つ。RXONLY は入れない: DMA では止める瞬間を CPU が見られず相手に余分な
+      クロックが出る（STM32 HAL も受信だけを送受信＋ダミーで回す）。V003 は試験スケッチが 16 B はみ出すのでスケッチの r だけ外した（BLK 2。コアの readBytes はある）。
+      spi の test_spi_block（r を足した）が V203・H417・X035・V003（r を外して）で PASS、softspi も V203 で PASS。
+      残り: I2C の DMA は待たない Wire の API と一緒に。CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック）。
+    - 推奨案（12-20、合意済み・上で実装）: `transferBytes(nullptr, out, n)` は変えない（SD など読みの間に MOSI の 0xFF を要る相手が壊れる）。
       別に `readBytes(out, n)` を writeBytes と対で足す（MOSI の値は決めない）。ハードの SPI は RXONLY と受信の DMA、ほかの
       クラスと DMA が取れないときは今の 0xFF の転送。注意: 同期の今の転送は 1 バイトずつ読むので割り込みでも落とさないが、
       RXONLY はクロックが止まらず CPU だけでは割り込みで OVR になる。DMA でも止めるのが遅れて相手に余分なクロックが出る

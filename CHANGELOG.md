@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) SPI: `readBytes(in, n)` takes `n` bytes in while sending `0xFF`. The hardware bus takes them by DMA from 16 bytes on and waits (4096 bytes on V203 at 36 MHz: 913 µs, where `transferBytes(nullptr, in, n)` takes 2116 µs); SoftSPI and a bus without a free DMA channel run the byte loop.
+- (JA) SPI: `readBytes(in, n)` を足した。`0xFF` を送りながら `n` バイト受ける。ハードウェアのバスは 16 バイトから DMA で受けて待つ（V203 で 4096 バイト、36 MHz で 913 µs。`transferBytes(nullptr, in, n)` は 2116 µs）。SoftSPI と、DMA のチャネルが空いていないバスは 1 バイトずつのループ。
 - (EN) SoftWire: the fastest clock is higher (V205 about 270 → 429 kHz, V203 440 → 556 kHz, X035 60 → 74 kHz, H417 0.94 → 1.08 MHz, V003 140 → 158 kHz). Releasing SCL read micros() each turn of the wait for the rise; it watches the SysTick count for half a period and times only a stretching target in microseconds (the timeout runs at most half a period longer).
 - (JA) SoftWire: 一番速いクロックが上がった（V205 約 270 → 429 kHz、V203 440 → 556 kHz、X035 60 → 74 kHz、H417 0.94 → 1.08 MHz、V003 140 → 158 kHz）。SCL を放すとき、立ち上がりを待つ間ずっと micros() を呼んでいた。半周期の間は SysTick の数で見て、クロックストレッチの相手だけをマイクロ秒で数えるようにした（timeout は最大で半周期長くなる）。
 - (EN) ch32rv 0.65.0: `ch32rv arduino monitor` closed while it is still opening now ends at once (it stayed about 21 s), and the probe's broker keeps a function another client still uses when one client leaves (the next serial monitor's fixture UART stopped as unavailable).

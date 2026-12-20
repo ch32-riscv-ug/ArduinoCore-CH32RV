@@ -247,12 +247,13 @@ def test_spi_contract(dut, oep_host, ws_run, record_property):
 BLOCK_BYTES = 64                   # spi.block: over the 32 the CPU moved and DMA took in the trials (2026-11-18)
 BLOCK_HZ = 1_000_000
 BLOCK_HOWS = {"w": "writeBytes", "t": "transferBytes", "b": "transfer(buf, n)",
-              "a": "transferAsync out only", "A": "transferAsync both ways"}
+              "a": "transferAsync out only", "A": "transferAsync both ways", "r": "readBytes"}
 
 
 def test_spi_block(dut, oep_host, ws_run, record_property):
     """The buffer transfers: writeBytes, transferBytes and transfer(buf, n) (the hardware bus's own loop, SPI.h),
-    and transferAsync out only and both ways (its DMA; SoftSPI does it at once). Each sends 64 random bytes in mode 0
+    transferAsync out only and both ways (its DMA; SoftSPI does it at once) and readBytes (0xFF out; DMA on the
+    hardware bus, SPIRead.cpp). Each sends 64 random bytes in mode 0
     MSB first, CS low around the one call, while the probe's spi-target answers 64 armed bytes: on the wire
     (WireSkein, spi) MOSI = the bytes, MISO = the armed ones, 512 clocks; what the calls that read gave back
     (BLK) = the armed bytes. transferAsync must start (BLK 1): the bench's sketch holds no other DMA channel."""
@@ -264,12 +265,17 @@ def test_spi_block(dut, oep_host, ws_run, record_property):
     target = SpiTarget(host)
     core.plan_apply(host, target.assignments(ch["sck"], ch["mosi"], ch["miso"], ch["cs"]))
     wrong = []
+    # readBytes with no bytes clocks nothing; "BLK 2" is a build without it (V003's 16 KB)
+    hows = {how: name for how, name in BLOCK_HOWS.items()
+            if how != "r" or ask(dut, f"blk r {BLOCK_HZ} ", rb"BLK (\d) -?").group(1) != b"2"}
+    record_property("block_hows", json.dumps(sorted(hows)))
 
     def steps(wait):
         idle = {cs: 1}
         with ws_run.section(1, f"{'softspi' if soft else 'spi'} block {sck} {miso} {mosi} {cs}"):
-            for how, name in BLOCK_HOWS.items():
-                out = secrets.token_bytes(BLOCK_BYTES)
+            for how, name in hows.items():
+                # readBytes sends 0xFF while it reads: the command's bytes only give the length
+                out = b"\xff" * BLOCK_BYTES if how == "r" else secrets.token_bytes(BLOCK_BYTES)
                 armed = secrets.token_bytes(BLOCK_BYTES)
                 want = [spi(sck, mosi=mosi, miso=miso, cs=cs, mode=0, bit_order="msb",
                             mosi_bytes=out.hex(), miso_bytes=armed.hex(), bits=8 * BLOCK_BYTES,

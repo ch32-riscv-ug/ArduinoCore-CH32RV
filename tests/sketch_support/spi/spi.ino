@@ -30,8 +30,9 @@
  *   blk <how> <hz> <bytes>             the buffer transfers, mode 0 MSB first, CS low around one
  *                                      call with the bytes (hex, up to 80): how w writeBytes, t
  *                                      transferBytes, b transfer(buf, n), a transferAsync out only,
- *                                      A transferAsync both ways (finishedAsync() polled):
- *                                      BLK <1 / 0 started> <bytes read, hex; - for w and a>
+ *                                      A transferAsync both ways (finishedAsync() polled), r readBytes
+ *                                      (n bytes in, 0xFF out; the bytes given set n):
+ *                                      BLK <1 / 0 started; 2 not in this build> <bytes read, hex; - for w and a>
  *
  * A slave (the probe's spi-controller is the master): CH32RVSPISlave on the SPI's
  * default pins, or - once `pins` named SoftSPI's pins - SoftSPISlave on those:
@@ -170,6 +171,9 @@ template <typename Bus> static bool block(Bus &b, char how, uint8_t *out, uint8_
     switch (how) {
     case 'w': b.writeBytes(out, n); return true;
     case 't': b.transferBytes(out, in, n); return true;
+#if !defined(CH32RV_VARIANT_CH32V003)
+    case 'r': b.readBytes(in, n); return true;
+#endif
     case 'b': memcpy(in, out, n); b.transfer(in, n); return true;
     case 'a':
     case 'A':
@@ -186,6 +190,12 @@ template <typename Bus> static bool block(Bus &b, char how, uint8_t *out, uint8_
 
 static void blk(char how, uint32_t hz, const char *bytes)
 {
+#if defined(CH32RV_VARIANT_CH32V003)
+    if (how == 'r') {   /* readBytes does not fit V003's 16 KB beside the rest */
+        CONSOLE.println("BLK 2 -");
+        return;
+    }
+#endif
     static uint8_t out[80], in[80];
     const size_t n = unhex(bytes, out, sizeof out);
     memset(in, 0, sizeof in);

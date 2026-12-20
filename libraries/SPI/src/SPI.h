@@ -115,6 +115,16 @@ public:
      * next started by the finishedAsync() that sees one end. abortAsync()
      * stops it after the byte on the wire. */
     bool transferAsync(const void *send, void *recv, size_t bytes);
+    /* size bytes in, 0xFF out, as transferBytes(nullptr, out, size), and
+     * back when they are in: by DMA from 16 bytes on, at the clock's full
+     * rate both ways (4096 bytes at 36 MHz on V203: 2116 us by the byte loop,
+     * 913 us by DMA). The byte loop when the bus is a peripheral or on three
+     * wires, or another user holds one of this SPI's DMA channels (a debug
+     * build logs transferAsync()'s reason then). Not the
+     * SPI's receive-only mode: there the clock runs on until the SPI is
+     * turned off, and an interrupt at the end clocks the target on by a byte
+     * or more. Linked only into a sketch that calls it. */
+    void readBytes(uint8_t *out, uint32_t size);
     /* arduino-esp32's hardware chip select: the SPI drives its route's NSS
      * pad itself, low from beginTransaction() to endTransaction() (SPE on and
      * off; transfers outside a transaction keep it low from begin()). The pad

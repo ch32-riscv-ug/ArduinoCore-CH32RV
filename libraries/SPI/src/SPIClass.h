@@ -51,6 +51,10 @@ public:
     uint32_t transfer32(uint32_t data);
     void transferBytes(const uint8_t *data, uint8_t *out, uint32_t size) { transfer_block(data, out, size); }
     void writeBytes(const uint8_t *data, uint32_t size) { transfer_block(data, nullptr, size); }
+    /* size bytes in, 0xFF out: transferBytes(nullptr, out, size). The
+     * hardware bus (CH32RVSPIClass) moves them by DMA, waiting until they
+     * are in. */
+    void readBytes(uint8_t *out, uint32_t size) { transfer_block(nullptr, out, size); }
     void write(uint8_t data) { (void)transfer(data); }
     void write16(uint16_t data) { (void)transfer16(data); }
     void write32(uint32_t data) { (void)transfer32(data); }
