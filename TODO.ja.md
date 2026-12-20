@@ -95,7 +95,7 @@
       今の部品（ch32rv_dma_line_t・claim）の上で組める。大きさは、レジスタの設定と印の処理で flash 512 B 未満（試験用の写しを含む）、
       RAM は輪の分だけ。公開の形（タイマーを指すか要求の線を指すか、半分ごとの callback か poll か、メモリ→周辺の GPIO 出力を含めるか）は
       決める必要があり、この結果を添えて案を出す。
-    - 推奨案（12-20、合意待ち）: CH32RVDma に周辺の要求を指す形を足す。`beginRequest(<要求の名前>)`（device-data の要求の表から
+    - 推奨案（12-20、合意済み・上で実装）: CH32RVDma に周辺の要求を指す形を足す。`beginRequest(<要求の名前>)`（device-data の要求の表から
       作る列挙。TIM2_UP など）→ `startCircular(dst, src, count, width)`（向きは番地で決まる: 周辺→メモリ・メモリ→周辺）、
       `onHalf(cb)` / `onDone(cb)`（今の onDone と同じ形）と `halvesFilled()`（CH32RVLogicCapture と同じ名前の poll）。
       GPIO の出力（メモリ→OUTDR / BSHR）も同じ関数で、4.3 のタイマーの DMA バーストも dst を DMAADR にするだけで乗る。
@@ -258,7 +258,7 @@
       続きを書くと正しく終わった（計 886 µs = 386 + 500）。CPU の memcpy（16 KB × 8）と同時に走らせると、GPHA は 386 → 385 µs で変わらず、
       CPU の側が 164 → 183 µs（+12 %）。待たない形を公開するなら、start / busy / wait と終わりのコールバック（割り込みで呼ぶ）、
       SUSP の pause / resume が作れる。形（ESP32 の esp_lcd / PPA の非同期に寄せるか）は決める必要あり。
-    - 推奨案（12-20、合意待ち）: CH32RVDma と同じ名前にそろえる: `fillAsync` / `copyAsync` / `blendAsync`、`busy()`、`wait()`、
+    - 推奨案（12-20、合意済み・上で実装。RVV は関数単位の属性に変えた）: CH32RVDma と同じ名前にそろえる: `fillAsync` / `copyAsync` / `blendAsync`、`busy()`、`wait()`、
       `onDone(cb)`、`pause()` / `resume()`（SUSP）。ESP の PPA には寄せない（コアの中の DMA と同じ名前のほうが覚える数が少ない）。
       RVV は ch32rv-toolchain に V407 の multilib（imac + b + zve64x + zvl64b）を頼み、V407 だけ -march を広げる。割り込みの
       中ではベクトルを使わない（コンパイラにベクトル化させない属性を割り込みの入口に付ける）ので、保存は増やさない。
@@ -2283,7 +2283,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
     読めた。flash のケースも通る。
   - 残り: 
     ~~V203RB / V208 の Flash / RAM Split のメニュー~~（12-20 済、上の記録）。
-    推奨案（12-20、合意待ち）: V30x と同じ作りで、V203RB / V208 に Flash / RAM Split を足す。項目は zero-wait 128K（工場）・144K・
+    推奨案（12-20、合意済み・5ddb794b で実装）: V30x と同じ作りで、V203RB / V208 に Flash / RAM Split を足す。項目は zero-wait 128K（工場）・144K・
     160K（USER[7:5]、device-data の memory_configs.csv）。各項目で upload.maximum_size を zero-wait の大きさ、flash_far_size を
     480K − zero-wait にし、起動時に USER を照らす今の ramsplit_user の仕組みをそのまま使う。V208 はベンチに無いので V203RBT6 で
     確かめる。
