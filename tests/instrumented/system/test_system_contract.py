@@ -15,7 +15,11 @@
     loosely); the next boot says CH32RVResetReason::Watchdog.
   - sleep: lightSleep() woken by the timer after 200 ms (CH32RVSleepResult::Ok, CH32RVWakeupCause::Timer, millis() across it
     within 20 % of the high time, the high time within 50 % of 200 ms); lightSleep() woken by the wake line going
-    low 200 ms after the sketch says it sleeps (CH32RVWakeupCause::Pin, the high time 0.15 .. 2 s); CH32RV.waitForPin()
+    low 200 ms after the sketch says it sleeps (CH32RVWakeupCause::Pin, the high time 0.15 .. 2 s); where a comparator
+    wakes the chip and the probe drives both its + and - pads (the wake line may be the -; the sketch's cwpads names
+    the pads), lightSleep() woken by CH32RVComparator::setWakeupEdge(RISING) when + rises above - 200 ms after the
+    sketch says it sleeps (CH32RVWakeupCause::ExtiLine, the high time 0.15 .. 1 s; a 2 s timer is the backstop);
+    CH32RV.waitForPin()
     (no interrupt, WFE) true when the wake line falls 200 ms after the sketch says it waits (the high time 0.15 .. 2 s)
     and false after its 100 ms timeout with the line held high (95 .. 130 ms); deepSleep() woken by the timer after
     200 ms (the next boot says CH32RVWakeupCause::Timer; the pin's high time is judged only where deepSleep()
@@ -51,7 +55,7 @@ import ws_capture
 # CH32RVResetReason, CH32RVWakeupCause, CH32RVSleepResult (CH32RVSystem.h)
 RESET_POWERON, RESET_EXTERNAL, RESET_SOFTWARE, RESET_WATCHDOG, RESET_WINDOW_WATCHDOG = 1, 2, 3, 4, 5
 RESET_DEEPSLEEP = 8           # woke from deepSleep()'s standby: the pads were let go, no width to judge
-WAKEUP_TIMER, WAKEUP_PIN, WAKEUP_ALARM = 1, 2, 3
+WAKEUP_TIMER, WAKEUP_PIN, WAKEUP_ALARM, WAKEUP_EXTI = 1, 2, 3, 4
 SLEEP_OK, SLEEP_UNSUPPORTED = 0, 2
 PIN_FALLING, PIN_RISING = 3, 4      # PinStatus (ArduinoCore-API)
 
@@ -177,6 +181,24 @@ def timed(dut, oep_host, ws_run, record_property, part):
     core.plan_apply(host, [(gpio.fn, 1, timing["channel"]), (gpio.fn, 1, wake["channel"])])
     gpio.set([(timing["channel"], Gpio.INPUT_PULLDOWN), (wake["channel"], Gpio.OUTPUT_HIGH)])
     boot(dut, case)
+    # The comparator wake (sleep only): a unit whose + and - pads are both lines the probe drives, so neither sits at
+    # the other's level (equal inputs leave the output to the comparator's offset). The wake line may be one of them.
+    cwake, extra = None, []
+    if part == "sleep":
+        dut.write("cwpads")
+        m = expect(dut, time.sleep, rb"CWPADS((?: \d+:\d:\d+)*| NONE)")
+        pads = [tuple(int(x) for x in t.split(b":")) for t in m.group(1).split()] if m.group(1) != b" NONE" else []
+        by_pin = {line["pin"]: line for line in lines[1:]}
+        pairs = [(u, by_pin[p], by_pin[n]) for u, rp, p in pads if rp == 0 and p in by_pin and by_pin[p] is not wake
+                 for v, rn, n in pads if v == u and rn == 1 and n in by_pin and n != p]
+        pairs.sort(key=lambda t: t[2] is not wake)      # fewest extra lines (the wake line idles high: a - only)
+        if pairs:
+            unit, plus, minus = pairs[0]
+            cwake = dict(unit=unit, plus=plus, minus=minus)
+            extra = [x for x in (plus, minus) if x is not wake]
+            record_property("cmp_wake", json.dumps({"unit": unit, "plus": plus["pad"], "minus": minus["pad"]}))
+            core.plan_apply(host, [(gpio.fn, 1, x["channel"]) for x in [timing, wake] + extra])   # the whole plan again
+            gpio.set([(x["channel"], Gpio.OUTPUT_LOW if x is plus else Gpio.OUTPUT_HIGH) for x in extra])
     top = f"system {timing['pad']} {wake['pad']}"
     want = {}          # section name -> its timing pulse (WireSkein's pulses: one whole high, its width bounded)
     facts, wrong = {}, []
@@ -336,6 +358,30 @@ def timed(dut, oep_host, ws_run, record_property, part):
                 wrong.append(f"{name}: lightSleep() {result}, getWakeupCause() {cause}")
             expect_high(name, 0.15, 2.0)
             wait(0.05)
+        if cwake:
+            name = "lightSleep comparator"
+            plus, minus = cwake["plus"], cwake["minus"]
+            with ws_run.section(2, name, expect=[starts(idle), ends(idle)]):
+                command = f"cwake {cwake['unit']} {plus['pin']} {minus['pin']} {timing['pin']}"
+                ws_run.command(command)
+                dut.write(command)
+                ready = expect(dut, wait, rb"CWAKE READY (\d) (\d)")
+                begun, edge = ready.group(1) == b"1", ready.group(2) == b"1"
+                wait(0.2)
+                gpio.configure(plus["channel"], Gpio.OUTPUT_HIGH)       # + above -: the output rises
+                gpio.configure(minus["channel"], Gpio.OUTPUT_LOW)
+                m = expect(dut, wait, rb"CWAKE (\d+) (\d+) (\d+)")
+                gpio.configure(minus["channel"], Gpio.OUTPUT_HIGH)
+                gpio.configure(plus["channel"], Gpio.OUTPUT_LOW)
+                ws_run.reply(m.group(0).decode())
+                result, cause, slept = (int(x) for x in m.groups())
+                facts[name] = [int(begun), int(edge), result, cause, slept]
+                if not (begun and edge):
+                    wrong.append(f"{name}: CMP{cwake['unit']} begin() {begun}, setWakeupEdge(RISING) {edge}")
+                elif (result, cause) != (SLEEP_OK, WAKEUP_EXTI):
+                    wrong.append(f"{name}: lightSleep() {result}, getWakeupCause() {cause}")
+                expect_high(name, 0.15, 1.0)
+                wait(0.05)
         name = "waitForPin FALLING"
         with ws_run.section(2, name, expect=[starts(idle), ends(idle)]):
             command = f"pwait {wake['pin']} {timing['pin']} {PIN_FALLING} 2000"
@@ -386,9 +432,10 @@ def timed(dut, oep_host, ws_run, record_property, part):
             wait(0.05)
 
     try:
+        # The comparator's extra pads are driven, not captured: the timing line's pulse is what is judged.
         ws_capture.stream(ws_run, oep_host, [timing, wake], rate=1_000_000, steps=steps)
     finally:
-        gpio.set([(timing["channel"], Gpio.INPUT), (wake["channel"], Gpio.INPUT)])
+        gpio.set([(x["channel"], Gpio.INPUT) for x in [timing, wake] + extra])
         core.plan_release(host, [gpio.fn])
     record_property("facts", json.dumps(facts))
     # The widths WireSkein measured (it judges them through the expectations above); what is compared here is the

@@ -161,6 +161,39 @@ def test_comparator(dut, ready, record_property):
     ok, hi, lo, _ = (int(v) for v in m.groups())
     if ok and hi >= 0:
         assert (hi, lo) == (1, 0), f"against the reference: read() {hi} with + high, {lo} with + low"
+    # setOutputTarget(): the output into each timer capture channel the chip wires CMP1 to (+ high every 400 us,
+    # rising edges captured at 1 us a count), then a timer's break input where there is one (MOE falls, BIF).
+    targets = ask(dut, "cmptargets", rb"CMPTARGETS((?: \d+\.\d+)*)").group(1).decode().split()
+    seen, wrong = {}, []
+    b = None
+    for t in targets:
+        m = ask(dut, f"cmptim {plus} {minus} {t}", rb"CMPTIM (NONE|(\d) (\d+) (\d) (\d)((?: \d+)*))")
+        b = dut.expect(rb"CMPBRK (NONE|(\d) (\d+) (\d) (\d) (\d))\r?\n", timeout=3)
+        ok, timer, ch, got = (int(m.group(k)) for k in range(2, 6))
+        gaps = [int(v) for v in m.group(6).split()]
+        seen[f"TIM{timer}_CH{ch}"] = dict(captures=got, gaps=gaps)
+        if not ok:
+            wrong.append(f"setOutputTarget({timer}, {ch}) refused")
+        elif got < 5 or not all(350 <= g <= 450 for g in gaps):
+            wrong.append(f"TIM{timer} CH{ch}: {got} of 6 rising edges captured, {gaps} us apart (400 expected)")
+    record_property("cmp_targets", json.dumps(seen))
+    # setWakeupEdge(): the comparators' EXTI line called back on the edges asked for (five cycles of + high / - low:
+    # 5 rising, 5 falling, 10 changes), where a comparator wakes the chip.
+    m = ask(dut, f"cmpwake {plus} {minus}", rb"CMPWAKE((?: \d:\d+){3}| NONE)")
+    if m.group(1) != b" NONE":
+        got = [tuple(int(v) for v in t.split(b":")) for t in m.group(1).split()]
+        record_property("cmp_wake", json.dumps(dict(zip(("rising", "falling", "change"), got))))
+        for name, (ok, n), want in zip(("RISING", "FALLING", "CHANGE"), got, (5, 5, 10)):
+            if not ok:
+                wrong.append(f"setWakeupEdge({name}) refused")
+            elif n != want:
+                wrong.append(f"setWakeupEdge({name}): {n} callbacks on the EXTI line ({want} expected)")
+    assert not wrong, " | ".join(wrong)
+    if b is not None and b.group(1) != b"NONE":
+        ok, timer, before, after, bif = (int(b.group(k)) for k in range(2, 7))
+        record_property("cmp_break", json.dumps(dict(timer=timer, moe_before=before, moe_after=after, bif=bif)))
+        assert ok and (before, after, bif) == (1, 0, 1), \
+            f"TIM{timer} break: MOE {before} -> {after}, BIF {bif} (1 -> 0, 1 expected)"
 
 
 @pytest.mark.parametrize("bitrate", [125000, 500000, 1000000])

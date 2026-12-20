@@ -41,4 +41,43 @@ void loop() {
 | H41x | 1 | PB0・PB2 / PB1・PC4・PA5（DAC2） / PA6・PA8・PB12・PC5・PE6・PE12・PE15 | 10・20・30 mV |
 
 端子と選択の値は device-data の opa_cmp_selects.csv（各系列の RM から、食い違いは実測）。M030 のコンパレータ（モーター段）は
-対象外です。V205 の 4 bit の DAC を - にする使い方と、タイマーへの出力・ブレーキ・起床はまだありません。
+対象外です。V205 の 4 bit の DAC を - にする使い方はまだありません。
+
+## タイマーへの出力
+
+`setOutputTarget(timer, channel)` で、出力を出力端子の代わりにタイマーへ送ります。そのチャンネルの入力キャプチャが
+結果を見ます（チャンネルは端子から受けるときと同じくキャプチャに設定）。チャンネルに `CH32RVComparator::BREAK`
+を渡すとタイマーのブレーキ入力で、+ が - を超えるとタイマーの出力が止まります（止まり方はタイマーのブレーキの設定
+どおり）。`setOutputTarget(0, 0)` で `begin()` の出力端子に戻ります。`begin()` の前でも後でもよく、その CMP と
+つながっていないタイマーは false です。
+
+```cpp
+cmp.setOutputTarget(2, 4);                       // TIM2 のチャンネル 4
+cmp.setOutputTarget(1, CH32RVComparator::BREAK); // TIM1 のブレーキ入力
+cmp.setOutputTarget(CH32RVComparator::LPTIM1, 1);
+```
+
+| 系列 | 出力先 |
+|---|---|
+| V007 / M007 | TIM1 CH4、TIM2 CH4 |
+| V205 | CMP1: TIM1 CH4・TIM2 CH4・TIM4 CH4、CMP2: TIM3 CH4・TIM2 CH3・TIM1 CH3 |
+| L103 / M103 | CMPn: TIM2 CHn |
+| X035 / X033 | CMPn: TIM2 CHn |
+| H41x | TIM1・TIM8 のブレーキ、TIM1・2・3・4・5・8・9・10・11・12 の CH4、LPTIM1・LPTIM2 の CH1 |
+
+## 起床
+
+`setWakeupEdge(RISING)`（`FALLING`・`CHANGE`、0 でやめる）で、出力の変化が `CH32RV.lightSleep()` /
+`deepSleep()` を終わらせます。CMP の EXTI 線が起床の要因に加わり、`CH32RV.getWakeupCause()` は
+`CH32RVWakeupCause::ExtiLine` です。その線のコールバック（`CH32RV.attachExtiLine(CH32RV_EXTI_COMP_WAKEUP, cb)`）
+はそのまま残り、起きていても眠っていても変化のたびに呼ばれます。
+
+```cpp
+cmp.begin(PA2, PB1);
+cmp.setWakeupEdge(RISING);
+CH32RV.lightSleep();                    // + が - を超えるまで
+```
+
+- V205: 起床に使える CMP は 1 つで、最後にエッジを指定したもの。
+- L103 / M103: エッジは 3 つの CMP で共通で、最後に指定したもの。
+- V007 / M007・X035 / X033・H41x: false（CMP の起床の線が無い）。

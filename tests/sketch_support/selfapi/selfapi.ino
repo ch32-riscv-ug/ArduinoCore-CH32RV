@@ -54,6 +54,10 @@
  *   opa <+> <-> <out>         OPA1 open loop on those pins, + and - driven as GPIOs (<-> g<gain>: beginPga()):
  *                             OPA <begun 1/0> <out with + high> <out with + low> (analogRead() of the output)
  *   cmppads                   CH32RVComparator CMP1's pads: CMPPADS <role>:<pin> ... (0 +, 1 -, 2 output), CMPPADS NONE
+ *   cmpwake <+> <->           CMP1 on those pins, driven as GPIOs (+ low, - high to start), for RISING, FALLING and
+ *                             CHANGE in turn: setWakeupEdge(mode) with a callback on the comparators' EXTI line, five
+ *                             cycles of + high / - low and back: CMPWAKE <set 1/0>:<callbacks> x3 (5, 5, 10 wanted),
+ *                             CMPWAKE NONE where no comparator wakes the chip
  *   cmp <+> <-> <out or -1>   CMP1 on those pins (- -3: the inner REFERENCE), + and - driven as GPIOs: CMP <begun 1/0> <read() with + high>
  *                             <read() with + low> <edges on the output pad (attachInterrupt CHANGE)>
  *   canlb <bitrate>           CAN (Arduino_CAN) in silent loopback: 20 frames - standard and extended identifiers in
@@ -1630,6 +1634,121 @@ static void gphaCheck()
     CONSOLE.printf("GPHA %d %d%s\r\n", right, total, wrong);
 }
 
+
+#if defined(CH32RV_CMP_TARGETS)
+/* cmptim: CMP1's output into a timer (setOutputTarget()). The first capture channel the variant
+ * lists: its input capture times + driven high every 400 us (rising edges); then, where there is
+ * one, a break input: MOE falls when + goes high. */
+static void cmptim(int plus, int minus, int want_timer, int want_channel)
+{
+    struct T { uint8_t unit, timer, channel, value; };
+    static const T targets[] = CH32RV_CMP_TARGETS;
+    const T *cap = nullptr, *brk = nullptr;
+    for (const T &t : targets) {
+        if (t.unit != 1 || t.timer > 12 || !ch32rv_timer_capability_for(t.timer)) {
+            continue;
+        }
+        if (want_timer >= 0 && t.channel && (t.timer != want_timer || t.channel != want_channel)) {
+            continue;
+        }
+        if (t.channel && !cap) {
+            cap = &t;
+        }
+        if (!t.channel && !brk) {
+            brk = &t;
+        }
+    }
+    if (!cap) {
+        CONSOLE.printf("CMPTIM NONE\r\n");
+        return;
+    }
+    const bool pad = minus >= 0;
+    /* + high with - low, and the other way (a pad held still would leave + and - level at 0 V) */
+    auto level = [&](bool high) {
+        digitalWrite(plus, high ? HIGH : LOW);
+        if (pad) {
+            digitalWrite(minus, high ? LOW : HIGH);
+        }
+    };
+    pinMode(plus, OUTPUT);
+    if (pad) {
+        pinMode(minus, OUTPUT);
+    }
+    level(false);
+    CH32RVComparator cmp(1);
+    bool ok = cmp.begin(plus, minus, -1) && cmp.setOutputTarget(cap->timer, cap->channel);
+    const CH32RVTimerCapability *c = ch32rv_timer_capability_for(cap->timer);
+    CH32RV_REG32(c->clock_enable_address) |= c->clock_enable_mask;
+    const uint32_t b = c->register_base;
+    const uint8_t ch = cap->channel;
+    const uint32_t ccmr = b + (ch <= 2 ? 0x18 : 0x1C);
+    /* the timer put back afterwards: a channel left as an input makes its CHxCVR read-only for the next test */
+    const uint16_t saved[5] = {CH32RV_REG16(b + 0x00), CH32RV_REG16(ccmr), CH32RV_REG16(b + 0x20),
+                               CH32RV_REG16(b + 0x28), CH32RV_REG16(b + 0x2C)};
+    CH32RV_REG16(b + 0x00) = 0;
+    CH32RV_REG16(b + 0x28) = (uint16_t)(ch32rv_timer_clock_hz(cap->timer) / 1000000u - 1u);   /* 1 us */
+    CH32RV_REG16(b + 0x2C) = 0xFFFF;
+    const unsigned at = (ch - 1u) % 2u * 8u;
+    CH32RV_REG16(ccmr) = (uint16_t)((CH32RV_REG16(ccmr) & ~(0xFFu << at)) | 1u << at);   /* CCxS 01: TIx */
+    CH32RV_REG16(b + 0x20) = (uint16_t)(1u << (4u * (ch - 1u)));                         /* CCxE, rising */
+    CH32RV_REG16(b + 0x14) = 1;                                                          /* UG */
+    CH32RV_REG16(b + 0x10) = 0;
+    CH32RV_REG16(b + 0x00) = 1;                                                          /* CEN */
+    uint16_t at_us[6];
+    int got = 0;
+    for (int k = 0; k < 6; k++) {
+        level(true);
+        delayMicroseconds(200);
+        if (CH32RV_REG16(b + 0x10) & (1u << ch)) {
+            at_us[got++] = CH32RV_REG16(b + 0x34 + 4u * (ch - 1u));   /* reading CHxCVR clears CCxIF */
+        }
+        level(false);
+        delayMicroseconds(200);
+    }
+    CH32RV_REG16(b + 0x00) = 0;
+    CH32RV_REG16(b + 0x20) = 0;
+    CH32RV_REG16(ccmr) = saved[1];
+    CH32RV_REG16(b + 0x20) = saved[2];
+    CH32RV_REG16(b + 0x28) = saved[3];
+    CH32RV_REG16(b + 0x2C) = saved[4];
+    CH32RV_REG16(b + 0x14) = 1;
+    CH32RV_REG16(b + 0x10) = 0;
+    CH32RV_REG16(b + 0x00) = saved[0];
+    CONSOLE.printf("CMPTIM %d %u %u %d", ok, cap->timer, ch, got);
+    for (int k = 1; k < got; k++) {
+        CONSOLE.printf(" %u", (uint16_t)(at_us[k] - at_us[k - 1]));
+    }
+    CONSOLE.printf("\r\n");
+    /* break: TIM's BDTR (0x44) MOE 15, BKP 13 (high), BKE 12; BIF is INTFR bit 7 */
+    if (brk && ok) {
+        const CH32RVTimerCapability *bc = ch32rv_timer_capability_for(brk->timer);
+        CH32RV_REG32(bc->clock_enable_address) |= bc->clock_enable_mask;
+        const uint32_t bb = bc->register_base;
+        ok = cmp.setOutputTarget(brk->timer, CH32RVComparator::BREAK);
+        delayMicroseconds(50);
+        CH32RV_REG16(bb + 0x10) = 0;
+        CH32RV_REG16(bb + 0x44) = 0xB000;
+        delayMicroseconds(50);
+        const uint16_t before = CH32RV_REG16(bb + 0x44);
+        level(true);
+        delayMicroseconds(50);
+        const uint16_t after = CH32RV_REG16(bb + 0x44), flags = CH32RV_REG16(bb + 0x10);
+        level(false);
+        CH32RV_REG16(bb + 0x44) = 0;
+        CH32RV_REG16(bb + 0x10) = 0;
+        CONSOLE.printf("CMPBRK %d %u %u %u %u\r\n", ok, brk->timer, (before >> 15) & 1u, (after >> 15) & 1u,
+                       (flags >> 7) & 1u);
+    } else {
+        CONSOLE.printf("CMPBRK NONE\r\n");
+    }
+    cmp.end();
+    pinMode(plus, INPUT);
+    if (pad) {
+        pinMode(minus, INPUT);
+    }
+}
+#endif
+
 static void reply(char *command)
 {
     char *argv[4];
@@ -1696,6 +1815,7 @@ static void reply(char *command)
 #else
         CONSOLE.printf("CMPPADS NONE\r\n");
 #endif
+#if defined(CH32RV_CMP_PADS)   /* the rest of the comparator's commands: cmppads says NONE without one */
     } else if (!strcmp(argv[0], "cmp") && argc == 4) {
         /* cmp <+ pin> <- pin> <out pin, -1 none> */
         const int plus = atoi(argv[1]), minus = atoi(argv[2]), out = atoi(argv[3]);
@@ -1732,6 +1852,63 @@ static void reply(char *command)
             pinMode(minus, INPUT);
         }
         CONSOLE.printf("CMP %d %d %d %d\r\n", ok ? 1 : 0, level[0], level[1], (int)cmp_edges);
+    } else if (!strcmp(argv[0], "cmpwake") && argc == 3) {
+#if defined(CH32RV_EXTI_COMP_WAKEUP)
+        const int plus = atoi(argv[1]), minus = atoi(argv[2]);
+        static const int modes[3] = {RISING, FALLING, CHANGE};
+        CH32RVComparator cmp(1);
+        pinMode(plus, OUTPUT);
+        pinMode(minus, OUTPUT);
+        digitalWrite(plus, LOW);
+        digitalWrite(minus, HIGH);
+        const bool begun = cmp.begin(plus, minus, -1);
+        CONSOLE.print("CMPWAKE");
+        for (int mode : modes) {
+            cmp_edges = 0;
+            CH32RV.attachExtiLine(CH32RV_EXTI_COMP_WAKEUP, cmp_edge, RISING);
+            const bool set = begun && cmp.setWakeupEdge(mode);
+            delayMicroseconds(200);
+            const uint16_t before = cmp_edges;      /* none from setting it up */
+            for (int k = 0; k < 10; k++) {
+                const bool up = !(k & 1);
+                digitalWrite(plus, up ? HIGH : LOW);
+                digitalWrite(minus, up ? LOW : HIGH);
+                delayMicroseconds(200);
+            }
+            cmp.setWakeupEdge(0);
+            CH32RV.detachExtiLine(CH32RV_EXTI_COMP_WAKEUP);
+            CONSOLE.printf(" %d:%d", set ? 1 : 0, (int)(cmp_edges - before));
+        }
+        CONSOLE.print("\r\n");
+        CH32RV.disableWakeup();
+        cmp.end();
+        pinMode(plus, INPUT);
+        pinMode(minus, INPUT);
+#else
+        CONSOLE.printf("CMPWAKE NONE\r\n");
+#endif
+    } else if (!strcmp(argv[0], "cmptargets")) {
+        /* CMP1's timer capture targets: CMPTARGETS <timer>.<channel>... (none: CMPTARGETS) */
+        CONSOLE.printf("CMPTARGETS");
+#if defined(CH32RV_CMP_TARGETS)
+        struct T { uint8_t unit, timer, channel, value; };
+        static const T targets[] = CH32RV_CMP_TARGETS;
+        for (const T &t : targets) {
+            if (t.unit == 1 && t.channel && t.timer <= 12 && ch32rv_timer_capability_for(t.timer)) {
+                CONSOLE.printf(" %u.%u", t.timer, t.channel);
+            }
+        }
+#endif
+        CONSOLE.printf("\r\n");
+    } else if (!strcmp(argv[0], "cmptim") && argc >= 3) {
+#if defined(CH32RV_CMP_TARGETS)
+        /* cmptim <+> <-> [timer.channel]: that capture target instead of the first */
+        const char *dot = argc > 3 ? strchr(argv[3], '.') : nullptr;
+        cmptim(atoi(argv[1]), atoi(argv[2]), dot ? atoi(argv[3]) : -1, dot ? atoi(dot + 1) : -1);
+#else
+        CONSOLE.printf("CMPTIM NONE\r\nCMPBRK NONE\r\n");
+#endif
+#endif
     } else if (!strcmp(argv[0], "optdata")) {
 #if defined(CH32RV_VARIANT_CH32V003)
         CONSOLE.printf("OPTDATA NONE\r\n");   /* 16 KB: the bench's menus leave no room (84 B over) */

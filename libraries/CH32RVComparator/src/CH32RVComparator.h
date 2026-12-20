@@ -21,6 +21,9 @@ class CH32RVComparator {
 public:
     static constexpr int OPA_OUTPUT = -2;
     static constexpr int REFERENCE = -3;
+    /* setOutputTarget()'s channel for a timer's break input, and its low-power timers. */
+    static constexpr uint8_t BREAK = 0;
+    static constexpr uint8_t LPTIM1 = 0x81, LPTIM2 = 0x82;
 
     explicit CH32RVComparator(uint8_t unit = 1) : _unit(unit) {}
 
@@ -34,6 +37,18 @@ public:
     /* REFERENCE's level in quarters of the supply (1 .. 3): false where the
      * chip has no such reference. Taken at begin() or at once. */
     bool setReference(uint8_t quarters);
+    /* The output into a timer instead of the pad: setOutputTarget(2, 4) TIM2's
+     * channel 4 (its input capture sees the result), (1, BREAK) TIM1's break
+     * input, (LPTIM1, 1). The chip's own wiring decides which there are; false
+     * for one it does not have. setOutputTarget(0, 0): back to begin()'s pad.
+     * Taken at begin() or at once. */
+    bool setOutputTarget(uint8_t timer, uint8_t channel);
+    /* lightSleep() / deepSleep() end on the output's RISING, FALLING or CHANGE
+     * (0: no longer). The comparators' EXTI line is added to the wake sources
+     * (CH32RV.getWakeupCause() says ExtiLine). V205: one comparator wakes at a
+     * time, the last one set; L103 / M103: one edge for all of them, the last
+     * one set. False where the chip cannot (V205, L103, M103 can). */
+    bool setWakeupEdge(int mode);
     void end();
     bool isBegun() const { return _begun; }
 
@@ -45,5 +60,6 @@ private:
     bool _begun = false;
     int8_t _out = -1;
     uint8_t _hyst = 0, _ref = 2;
+    uint8_t _target = 0xFF, _padMode = 0;
     uint32_t _fields = 0;
 };

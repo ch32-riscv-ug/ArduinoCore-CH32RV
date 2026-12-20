@@ -2,6 +2,8 @@
 
 #include "internal/ch32rv_gpio.h"
 #include "internal/ch32rv_registers.h"
+#include "internal/ch32rv_power.h"
+#include "internal/ch32rv_exti_line.h"   // CH32RV_EXTI_COMP_WAKEUP: setWakeupEdge()
 
 namespace {
 
@@ -28,7 +30,17 @@ struct Layout {
     uint8_t hyst[3];
     uint32_t mask;
     uint8_t enBit, hystBit, hystAt, hystHigh1, hystHigh2, vrefAt;
+    uint8_t wakeAt;                 /* WKUP_MD[1:0] (absolute; one field for every unit) */
+    uint8_t wakeBy;                 /* what WKUP_MD says: 1 the edge (01 both, 10 rising, 11 falling;
+                                     * L103), 2 the comparator (01 CMP1, 10 CMP2; V205: EXTI22 the edge) */
 };
+
+#if defined(CH32RV_CMP_TARGETS)
+struct CmpTarget {
+    uint8_t unit, timer, channel, value;
+};
+const CmpTarget targets[] = CH32RV_CMP_TARGETS;
+#endif
 
 /* Field positions beyond the unit's own (relative to it unless said):
  * enBit; the hysteresis as one bit hystBit, or a 2-bit code at hystAt
@@ -153,6 +165,10 @@ bool CH32RVComparator::begin(int positivePin, int negativePin, int outPin)
         ch32rv_gpio_set_config(port, bit, CH32RV_GPIO_CFG_AF_PP_50M);
         _out = (int8_t)outPin;
     }
+    _padMode = o;
+    if (_target != NONE) {
+        o = _target;
+    }
     _fields = 1u << L.enBit | (uint32_t)o << L.mode | (uint32_t)n << L.nsel | (uint32_t)p << L.psel;
     apply();
     _begun = true;
@@ -218,6 +234,81 @@ bool CH32RVComparator::setReference(uint8_t quarters)
     return true;
 #else
     (void)quarters;
+    return false;
+#endif
+}
+
+bool CH32RVComparator::setOutputTarget(uint8_t timer, uint8_t channel)
+{
+#if defined(CH32RV_CMP_READY)
+    uint8_t value = NONE;
+    if (timer != 0u) {
+#if defined(CH32RV_CMP_TARGETS)
+        for (const CmpTarget &t : targets) {
+            if (t.unit == _unit && t.timer == timer && t.channel == channel) {
+                value = t.value;
+            }
+        }
+#endif
+        if (value == NONE) {
+            return false;
+        }
+    }
+    _target = value;
+    if (_begun) {
+        /* MODE alone: the field up to NSEL / PSEL / EN, whichever lies above it */
+        uint8_t width = 8;
+        for (uint8_t at : {L.nsel, L.psel, L.enBit}) {
+            if (at > L.mode && (uint8_t)(at - L.mode) < width) {
+                width = (uint8_t)(at - L.mode);
+            }
+        }
+        const uint32_t field = ((1u << width) - 1u) << L.mode;
+        _fields = (_fields & ~field) | (uint32_t)(value != NONE ? value : _padMode) << L.mode;
+        apply();
+    }
+    return true;
+#else
+    (void)timer;
+    (void)channel;
+    return false;
+#endif
+}
+
+bool CH32RVComparator::setWakeupEdge(int mode)
+{
+#if defined(CH32RV_CMP_READY) && defined(CH32RV_EXTI_COMP_WAKEUP)
+    if (L.wakeAt == NONE || (mode != 0 && mode != RISING && mode != FALLING && mode != CHANGE)) {
+        return false;
+    }
+    volatile uint32_t &r = CH32RV_REG32(L.reg);
+    const uint32_t now = (r >> L.wakeAt) & 3u;
+    uint32_t code;
+    if (L.wakeBy == 2u) {
+        /* The field picks the comparator; the edge is EXTI22's. One wakes at a time
+         * (11 would be either one's every change): 0 lets go only this one's. */
+        if (mode == 0) {
+            if (now != _unit) {
+                return true;
+            }
+            code = 0u;
+        } else {
+            code = _unit;
+        }
+    } else {
+        code = mode == CHANGE ? 1u : mode == RISING ? 2u : mode == FALLING ? 3u : 0u;
+    }
+    if (code) {
+        const int edge = L.wakeBy == 2u ? mode : RISING;    /* L103: WKUP_MD's edge gives one pulse */
+        if (!ch32rv_power_add_line(CH32RV_EXTI_COMP_WAKEUP, edge)) {
+            return false;
+        }
+    }
+    unlock();
+    r = (r & ~(3u << L.wakeAt)) | code << L.wakeAt;
+    return true;
+#else
+    (void)mode;
     return false;
 #endif
 }

@@ -860,6 +860,20 @@ also = ["CH32V007", "CH32M007", "CH32V205", "CH32L103", "CH32M103", "CH32M030", 
 missing = ["CH32M030"]          # the motor stage's comparators
 
 [[item]]
+id = "comparator-target"    # CMP: setOutputTarget() - each timer capture channel the chip wires CMP1 to, and a break input
+test = "selfapi::test_comparator"
+scope = "series"
+any_of = ["CMP_TARGET"]
+also = ["CH32V007", "CH32M007", "CH32V205", "CH32L103", "CH32M103", "CH32X033", "CH32X035", "CH32H415", "CH32H416", "CH32H417"]
+
+[[item]]
+id = "comparator-wake"      # CMP: setWakeupEdge() - the EXTI line's callbacks per edge (selfapi), lightSleep() woken (system)
+test = ["system::test_sleep", "selfapi::test_comparator"]
+scope = "series"
+any_of = ["CMP_WAKE"]
+also = ["CH32V205", "CH32L103", "CH32M103"]
+
+[[item]]
 id = "pmp"                  # PMP (memory protection)
 scope = "series"
 any_of = ["PMP"]

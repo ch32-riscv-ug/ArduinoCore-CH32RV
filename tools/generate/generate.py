@@ -3223,7 +3223,17 @@ OPA_LAYOUT_FIELDS = ("reg u", "step", "key u", "at", "shift", "units", "mode", "
                      "gain_code", ("min_gain1", "min_gain2", "min_gain3"), "mask u")
 CMP_LAYOUT_FIELDS = ("reg u", "key u", "status u", "at", "shift", "units", "mode", "nsel", "psel", "out_none", "opa",
                      "ref", ("hyst1", "hyst2", "hyst3"), "mask u", "en_bit", "hyst_bit", "hyst_at", "hyst_high1",
-                     "hyst_high2", "vref_at")
+                     "hyst_high2", "vref_at", "wake_at", "wake_by")
+# Where each comparator's output can go inside the chip (the reference manuals' MODE values), by series:
+# CH32RVComparator.setOutputTarget()'s table.
+CMP_TARGETS_CSV = pathlib.Path(__file__).parent / "opa" / "cmp_targets.csv"
+
+
+def cmp_targets(series: str) -> list:
+    """[(unit, timer, channel, value)]: timer 0x81 / 0x82 LPTIM1 / 2, channel 0 the timer's break input."""
+    with open(CMP_TARGETS_CSV, newline="", encoding="utf-8") as f:
+        return [(int(r["unit"]), int(r["timer"]), int(r["channel"]), int(r["value"]))
+                for r in csv.DictReader(f) if r["series"] == series]
 
 
 def opa_layout(path: pathlib.Path, series: str, fields: tuple) -> str | None:
@@ -5558,6 +5568,12 @@ def gen_pins(series: str, rows: list, pads: dict, adc: dict, uarts: dict,
         if layout:
             out.append("/* where the comparator's fields are (opa/cmp_layout.csv; CH32RVComparator's Layout, in order) */")
             out.append(f"#define CH32RV_CMP_LAYOUT {layout}")
+        targets = cmp_targets(series)
+        if targets:
+            out.append("/* where a comparator's output goes inside the chip (opa/cmp_targets.csv): unit, timer "
+                       "(0x81 / 0x82 LPTIM), channel (0 the break input), MODE value */")
+            out.append("#define CH32RV_CMP_TARGETS { " +
+                       ", ".join(f"{{ {u}, {hex(t) if t > 0x80 else t}, {c}, {v} }}" for u, t, c, v in targets) + " }")
         out.append("")
 
     # --- USB PD CC pads ---

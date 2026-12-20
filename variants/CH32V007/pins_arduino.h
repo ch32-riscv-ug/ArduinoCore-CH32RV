@@ -445,7 +445,9 @@ static const uint8_t SS = PIN_SPI_SS;
     { 1, 2, 0, 0, PC0 }, \
 }
 /* where the comparator's fields are (opa/cmp_layout.csv; CH32RVComparator's Layout, in order) */
-#define CH32RV_CMP_LAYOUT { 0x4002400Cu, 0x40024014u, 0u, 0, 0, 1, 1, 3, 5, 1, 0xFF, 0xFF, { 24, 0, 0 }, 0x1FFu, 0, 7, 0xFF, 0xFF, 0xFF, 0xFF }
+#define CH32RV_CMP_LAYOUT { 0x4002400Cu, 0x40024014u, 0u, 0, 0, 1, 1, 3, 5, 1, 0xFF, 0xFF, { 24, 0, 0 }, 0x1FFu, 0, 7, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }
+/* where a comparator's output goes inside the chip (opa/cmp_targets.csv): unit, timer (0x81 / 0x82 LPTIM), channel (0 the break input), MODE value */
+#define CH32RV_CMP_TARGETS { { 1, 1, 4, 1 }, { 1, 2, 4, 2 } }
 
 /* ---- MCO, the clock output (device-data registers.csv: RCC CFGR0 MCO; pinout: RCC MCO) ---- */
 #define CH32RV_MCO_PIN PC4

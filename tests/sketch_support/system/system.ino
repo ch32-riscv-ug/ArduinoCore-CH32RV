@@ -41,7 +41,13 @@
  *                                timer as a backstop, lightSleep(), the pin low: ASLEEP <result>
  *                                <cause> <millis() across it> (ASLEEP REFUSED without an RTC)
  *   adeep <s> <pin>              the same with deepSleep(): ADEEP <result> only when it could not
- *                                sleep; otherwise the chip starts again (READY says the cause) */
+ *                                sleep; otherwise the chip starts again (READY says the cause)
+ *   cwpads                       the comparators that wake the chip, their input pads: CWPADS
+ *                                <unit>:<role 0 + / 1 ->:<pin> ..., CWPADS NONE where none can
+ *   cwake <unit> <+> <-> <pin>   CH32RVComparator(unit).begin(+, -) on those pads (inputs, the probe
+ *                                drives them), setWakeupEdge(RISING), a 2 s timer as a backstop, the
+ *                                pin high, CWAKE READY <begun 1 / 0> <the edge set 1 / 0>, lightSleep(), the pin
+ *                                low: CWAKE <result> <cause> <millis() across it> */
 #include <Arduino.h>
 #include <CH32RV.h>
 #include "bench_console.h"
@@ -49,6 +55,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "internal/ch32rv_exti_line.h"   // CH32RV_EXTI_COMP_WAKEUP: where cwake runs
+#if defined(CH32RV_CMP_PADS) && defined(CH32RV_EXTI_COMP_WAKEUP)
+#include <CH32RVComparator.h>
+#define BENCH_CMP_WAKE 1
+#endif
 
 #ifndef BENCH_BUILD_ID
 #error BENCH_BUILD_ID must identify this compilation
@@ -290,6 +301,46 @@ static void reply(char *command)
         digitalWrite(pin, LOW);
         CH32RV.disableWakeup();
         CONSOLE.printf("ASLEEP %d %d %lu\r\n", result, (int)CH32RV.getWakeupCause(), (unsigned long)slept);
+    } else if (!strcmp(argv[0], "cwpads") && argc == 1) {
+#if defined(BENCH_CMP_WAKE)
+        struct Pad { uint8_t unit, role, value, af, pin; };
+        static const Pad table[] = CH32RV_CMP_PADS;
+        CONSOLE.print("CWPADS");
+        for (const Pad &e : table) {
+            if (e.role < 2) {
+                CONSOLE.printf(" %d:%d:%d", e.unit, e.role, e.pin);
+            }
+        }
+        CONSOLE.print("\r\n");
+#else
+        CONSOLE.printf("CWPADS NONE\r\n");
+#endif
+    } else if (!strcmp(argv[0], "cwake") && argc == 5) {
+#if defined(BENCH_CMP_WAKE)
+        const int plus = atoi(argv[2]), minus = atoi(argv[3]);
+        const pin_size_t pin = (pin_size_t)atoi(argv[4]);
+        CH32RVComparator cmp((uint8_t)atoi(argv[1]));
+        pinMode(plus, INPUT);
+        pinMode(minus, INPUT);
+        CH32RV.disableWakeup();
+        const bool begun = cmp.begin(plus, minus, -1);
+        const bool ok = begun && cmp.setWakeupEdge(RISING);
+        CH32RV.enableTimerWakeup(2u * 1000000u);      /* a backstop, should the comparator not wake it */
+        digitalWrite(pin, HIGH);
+        pinMode(pin, OUTPUT);
+        CONSOLE.printf("CWAKE READY %d %d\r\n", begun ? 1 : 0, ok ? 1 : 0);
+        CONSOLE.flush();
+        const uint32_t before = millis();
+        const int result = (int)CH32RV.lightSleep();
+        const uint32_t slept = millis() - before;
+        digitalWrite(pin, LOW);
+        cmp.setWakeupEdge(0);
+        cmp.end();
+        CH32RV.disableWakeup();
+        CONSOLE.printf("CWAKE %d %d %lu\r\n", result, (int)CH32RV.getWakeupCause(), (unsigned long)slept);
+#else
+        CONSOLE.printf("CWAKE NONE\r\n");
+#endif
     } else if (!strcmp(argv[0], "mcohz") && argc == 1) {
 #if defined(CH32RV_MCO_PIN)
         CONSOLE.printf("MCOHZ %u", (unsigned)CH32RV_MCO_PIN);

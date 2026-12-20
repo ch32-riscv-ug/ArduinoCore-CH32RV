@@ -903,7 +903,9 @@ static const uint8_t SS = PIN_SPI_SS;
 #define CH32RV_CMP_CLKEN_ADDR 0x4002101cu
 #define CH32RV_CMP_CLKEN_MASK 0x00800000u
 /* where the comparator's fields are (opa/cmp_layout.csv; CH32RVComparator's Layout, in order) */
-#define CH32RV_CMP_LAYOUT { 0x4001780Cu, 0u, 0x40017810u, 0, 0, 1, 4, 2, 0, 15, 2, 3, { 10, 20, 30 }, 0x1FFFu, 8, 0xFF, 9, 0xFF, 0xFF, 11 }
+#define CH32RV_CMP_LAYOUT { 0x4001780Cu, 0u, 0x40017810u, 0, 0, 1, 4, 2, 0, 15, 2, 3, { 10, 20, 30 }, 0x1FFFu, 8, 0xFF, 9, 0xFF, 0xFF, 11, 0xFF, 0xFF }
+/* where a comparator's output goes inside the chip (opa/cmp_targets.csv): unit, timer (0x81 / 0x82 LPTIM), channel (0 the break input), MODE value */
+#define CH32RV_CMP_TARGETS { { 1, 1, 0, 1 }, { 1, 8, 0, 2 }, { 1, 1, 4, 3 }, { 1, 2, 4, 4 }, { 1, 3, 4, 5 }, { 1, 4, 4, 6 }, { 1, 5, 4, 7 }, { 1, 8, 4, 8 }, { 1, 9, 4, 9 }, { 1, 10, 4, 10 }, { 1, 11, 4, 11 }, { 1, 12, 4, 12 }, { 1, 0x81, 1, 13 }, { 1, 0x82, 1, 14 } }
 
 /* ---- USB PD CC pads (device-data): pad, its PORT_CCx, the register's bits, the block's clock ---- */
 #define CH32RV_USBPD_CC_PADS { \
