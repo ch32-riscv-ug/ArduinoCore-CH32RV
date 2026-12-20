@@ -637,8 +637,13 @@ int ch32rv_power_set_timer(uint64_t us)
     return 1;
 }
 
+void ch32rv_power_release_pins(void) __attribute__((weak));   /* ch32rv_power_pin.c, with enablePinWakeup() */
+
 void ch32rv_power_clear(void)
 {
+    if (ch32rv_power_release_pins) {
+        ch32rv_power_release_pins();
+    }
     ch32rv_power_wake.timer_ms = 0;
     ch32rv_power_wake.pins = 0;
     ch32rv_power_wake.alarm = 0;

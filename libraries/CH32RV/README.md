@@ -178,6 +178,20 @@ CH32RV.idle();      // until the next interrupt
 - SysTick wakes the CPU every millisecond too, so the time is as exact as `delay()`'s.
 - On V103 SysTick does not end a WFI, so it waits awake.
 
+### Waiting for a pin (`waitForPin()`)
+
+```cpp
+pinMode(PA1, INPUT_PULLUP);
+if (CH32RV.waitForPin(PA1, FALLING, 5000)) {   // true at the edge, false after 5 s
+    // ...
+}
+```
+
+- No `attachInterrupt()`: the CPU waits in WFE on the pin's EXTI event and goes on within a microsecond of the edge. Clocks, timers, DMA, USB and their interrupts carry on, and `millis()` counts, as in `idle()`.
+- `RISING`, `FALLING` or `CHANGE`; `HIGH` / `LOW` return at once when the pin already reads so, else wait for the edge to it. A timeout of 0 waits without limit.
+- False at once when the pin has no EXTI line or its line is in use: `attachInterrupt()` or `enablePinWakeup()` on a pin of the same number (PA1 and PB1 share line 1), or an ADC's EXTI trigger. `disableWakeup()` lets a wake pin's line go.
+- On V103 SysTick does not end a WFE, so it waits awake.
+
 ### The debug pads (`releaseDebugPins()`)
 
 The debug interface's pads (X035's PC18 / PC19, V003's PD1, V20x / V30x's PA13 / PA14, ...) belong to

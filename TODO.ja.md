@@ -118,7 +118,15 @@
       どの端子で起きたか（ch32rv_exti_seen）が分からなくなる（getWakeupCause の端子の判定を端子の読みに替える要あり）。
       推奨: ピン起床の中身は替えない。イベントモードを使う価値があるのは「割り込みなしで端子を待つ」公開の関数を足すときだけで、
       それは API の形の判断（ESP32 にも相当が無い）。
-    - 推奨案（12-20、合意待ち）: ピン起床はそのまま（イベントモードに替えても約 100 B で、起床の端子が分からなくなる）。
+    - 12-20 済: `CH32RV.waitForPin(pin, mode, timeout_ms)` を入れた（cores/arduino/ch32rv_pin_wait.c、EXTI の配線は
+      wiring_interrupts.c の ch32rv_exti_lines を attachInterrupt と共用）。分かったこと: CH32 の INTFR は INTENR が 0 だとエッジを
+      記録しない（STM32 と違う。EVENR だけでは WFE は起きても判定できず 2 s のタイムアウト）ので、INTENR も立ててベクタは触らない。
+      V103 は SysTick で WFE が終わらず、タイムアウトが来ないうえ millis() も止まったので起きたまま待つ。エッジからの遅れは V203 で
+      1 µs 以内（1 MS/s の取り込み。lightSleep のピン起床は 359 µs）。system の test_sleep に 2 区間（FALLING・100 ms のタイムアウト）を
+      足し、V003・V006K8U6・V103・V203・X035・H417 で PASS。M030・L103・V407・V307・X315・V002・M007 はビルドのみ。
+      ついでに既存の残り: disableWakeup() が起床の端子の EXTI の線（INTENR・エッジ）を残していたので戻すようにした。
+      残り: タイマーの DMA バースト（4.1 の DMA の公開の形と一緒）。
+    - 推奨案（12-20、合意済み・上で実装）: ピン起床はそのまま（イベントモードに替えても約 100 B で、起床の端子が分からなくなる）。
       イベントモードは「割り込みなしで端子を待つ」`CH32RV.waitForPin(pin, mode, timeout_ms)`（WFE で待つ。lightSleep より浅く、
       戻りはすぐ）として足す。用途は割り込みを使わない電池の待ち。
     - 12-20 タイマーの DMA バーストの試作（V203 の 5-1、レジスタで、配線なし）: TIM2 の DMACFGR を DBA CH1CVR・DBL 3 回、DMA1 CH2 を

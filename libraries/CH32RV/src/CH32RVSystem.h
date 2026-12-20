@@ -359,8 +359,20 @@ public:
      * ends a sleep on its edge too. False where the family cannot sleep or
      * the series has no such line. */
     bool enableExtiLineWakeup(uint8_t line, PinStatus mode = RISING);
+    /* Forgets every wake source; a wake pin's EXTI line goes back off unless
+     * attachInterrupt() holds it. */
     void disableWakeup();
     CH32RVSleepResult lightSleep();
+    /* Waits for `pin` to see `mode` - RISING, FALLING or CHANGE; HIGH / LOW
+     * return at once when it already reads so, else wait for the edge to it -
+     * with no interrupt: the CPU sleeps (WFE) on the pin's EXTI event and
+     * wakes at the edge. Clocks, timers and other interrupts run on; millis()
+     * counts. True on the edge, false after timeout_ms (0: no limit) or when
+     * the pin has no EXTI line or its line is in use (attachInterrupt() or
+     * enablePinWakeup() on a pin of the same number, an ADC's EXTI trigger).
+     * CH32V103 waits awake (its SysTick does not end a WFE). No
+     * arduino-esp32 counterpart. */
+    bool waitForPin(int pin, PinStatus mode, uint32_t timeout_ms = 0);
     void idle(uint32_t ms = 0);
     /* An output pad's slew rate (no arduino-esp32 counterpart): LOW (2 MHz),
      * MEDIUM (10 MHz, what pinMode(OUTPUT) sets), HIGH (50 MHz; 30 MHz on

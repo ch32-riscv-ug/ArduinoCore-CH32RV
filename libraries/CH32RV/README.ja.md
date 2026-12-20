@@ -145,6 +145,20 @@ CH32RV.idle();      // 次の割り込みまで
 - SysTick も 1 ms ごとに CPU を起こすので、`delay()` のように時間は正確です。
 - V103 は SysTick で WFI が終わらないので、起きたまま待ちます。
 
+### 端子を待つ（`waitForPin()`）
+
+```cpp
+pinMode(PA1, INPUT_PULLUP);
+if (CH32RV.waitForPin(PA1, FALLING, 5000)) {   // エッジで true、5 秒で false
+    // ...
+}
+```
+
+- `attachInterrupt()` は要りません。CPU は端子の EXTI のイベントを WFE で待ち、エッジから 1 µs 以内に進みます。`idle()` と同じく、クロック・タイマー・DMA・USB とその割り込みは動いたままで、`millis()` も進みます。
+- `RISING`・`FALLING`・`CHANGE` を待ちます。`HIGH` / `LOW` は、端子がもうその値ならすぐ戻り、違えばその値へのエッジを待ちます。タイムアウトの 0 は無制限です。
+- 端子に EXTI の線が無いとき、線が使われているとき（同じ番号の端子の `attachInterrupt()`・`enablePinWakeup()`。PA1 と PB1 は同じ線 1。ADC の EXTI のトリガー）はすぐ false です。起床の端子の線は `disableWakeup()` で放します。
+- V103 は SysTick で WFE が終わらないので、起きたまま待ちます。
+
 ### デバッグの端子を使う（`releaseDebugPins()`）
 
 デバッグのインターフェースの端子（X035 の PC18 / PC19、V003 の PD1、V20x / V30x の PA13 / PA14 など）は、リセットのたびに

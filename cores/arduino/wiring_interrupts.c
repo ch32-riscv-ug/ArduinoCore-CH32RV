@@ -49,17 +49,16 @@ static void ch32rv_exti_call(uint32_t pending)
     }
 }
 
-/* The pin's EXTI line: its port, its edges, enabled with its vector. False
- * for a pin with no line. */
-static bool ch32rv_exti_route(pin_size_t pin, PinStatus mode)
+/* The pin's line driven by its port and its edges set (LOW as FALLING), under
+ * the cores' lock. Its mask, or 0 for a pin with no line. */
+static uint32_t ch32rv_exti_lines(pin_size_t pin, PinStatus mode)
 {
     pin = CH32RV_PIN_RESOLVE(pin);
     const uint8_t port = (uint8_t)CH32RV_PIN_PORT(pin);
     const uint8_t bit = (uint8_t)CH32RV_PIN_BIT(pin);
 
     if (port >= CH32RV_PORT_COUNT || bit >= CH32RV_EXTI_LINES) {
-        log_e("attachInterrupt(%s): no EXTI line for this pin", digitalPinToName(pin));
-        return false;   /* no EXTI line for this bit */
+        return 0;   /* no EXTI line for this bit */
     }
 
     ch32rv_clock_enable(AFIO);
@@ -75,9 +74,6 @@ static bool ch32rv_exti_route(pin_size_t pin, PinStatus mode)
     const uint32_t shift = (bit % CH32RV_EXTICR_FIELDS_PER_REG) * CH32RV_EXTICR_FIELD_BITS;
     const uint32_t field_mask = (1u << CH32RV_EXTICR_FIELD_BITS) - 1u;
     volatile uint32_t *cr = &CH32RV_AFIO_EXTICR(bit / CH32RV_EXTICR_FIELDS_PER_REG);
-    /* EXTICR and EXTI's registers hold every line: the cores' lock keeps the
-     * other core's lines (H41x, internal/ch32rv_cores.h; nothing elsewhere). */
-    const uint32_t lock = ch32rv_cores_lock();
     *cr = (*cr & ~(field_mask << shift)) | ((uint32_t)port << shift);
 
     const uint32_t mask = 1u << bit;
@@ -92,8 +88,25 @@ static bool ch32rv_exti_route(pin_size_t pin, PinStatus mode)
         CH32RV_EXTI_FTENR &= ~mask;
     }
     CH32RV_EXTI_INTFR = mask;          /* drop anything pending from setup */
-    CH32RV_EXTI_INTENR |= mask;
+    return mask;
+}
+
+/* The pin's EXTI line: its port, its edges, enabled with its vector. False
+ * for a pin with no line. */
+static bool ch32rv_exti_route(pin_size_t pin, PinStatus mode)
+{
+    /* EXTICR and EXTI's registers hold every line: the cores' lock keeps the
+     * other core's lines (H41x, internal/ch32rv_cores.h; nothing elsewhere). */
+    const uint32_t lock = ch32rv_cores_lock();
+    const uint32_t mask = ch32rv_exti_lines(pin, mode);
+    if (mask) {
+        CH32RV_EXTI_INTENR |= mask;
+    }
     ch32rv_cores_unlock(lock);
+    if (!mask) {
+        log_e("attachInterrupt(%s): no EXTI line for this pin", digitalPinToName(pin));
+        return false;
+    }
 
     /* Enable whichever vector covers this line. */
 #define CH32RV_EXTI_ENABLE(handler, group_mask, irqn) \
@@ -101,6 +114,41 @@ static bool ch32rv_exti_route(pin_size_t pin, PinStatus mode)
     CH32RV_EXTI_GROUPS(CH32RV_EXTI_ENABLE)
 #undef CH32RV_EXTI_ENABLE
     return true;
+}
+
+/* CH32RV.waitForPin()'s line (ch32rv_pin_wait.c): routed with its edges, its
+ * event (EVENR) and its interrupt request (INTENR: CH32's INTFR records an edge
+ * only with it on), the vector left as it is. 0 for a pin with no line, or a
+ * line another user holds - its interrupt (attachInterrupt(), a pin wakeup) or
+ * its event (an ADC trigger) on. ch32rv_exti_event_release() puts it back. */
+uint32_t ch32rv_exti_event_claim(pin_size_t pin, PinStatus mode)
+{
+    pin = CH32RV_PIN_RESOLVE(pin);
+    const uint32_t bit = CH32RV_PIN_BIT(pin);
+    if (CH32RV_PIN_PORT(pin) >= CH32RV_PORT_COUNT || bit >= CH32RV_EXTI_LINES) {
+        return 0;
+    }
+    const uint32_t lock = ch32rv_cores_lock();
+    uint32_t mask = 0;
+    if (!((CH32RV_EXTI_INTENR | CH32RV_EXTI_EVENR) & (1u << bit))) {
+        mask = ch32rv_exti_lines(pin, mode);
+        ch32rv_exti_seen &= ~mask;
+        CH32RV_EXTI_EVENR |= mask;
+        CH32RV_EXTI_INTENR |= mask;
+    }
+    ch32rv_cores_unlock(lock);
+    return mask;
+}
+
+void ch32rv_exti_event_release(uint32_t mask)
+{
+    const uint32_t lock = ch32rv_cores_lock();
+    CH32RV_EXTI_INTENR &= ~mask;
+    CH32RV_EXTI_EVENR &= ~mask;
+    CH32RV_EXTI_RTENR &= ~mask;
+    CH32RV_EXTI_FTENR &= ~mask;
+    CH32RV_EXTI_INTFR = mask;
+    ch32rv_cores_unlock(lock);
 }
 
 static void ch32rv_exti_set(pin_size_t pin, PinStatus mode, voidFuncPtrParam callback, void *param)
@@ -140,6 +188,24 @@ void ch32rv_exti_configure(pin_size_t pin, PinStatus mode)
         return;
     }
     ch32rv_exti_route(pin, mode);
+}
+
+/* Undoes ch32rv_exti_configure() (CH32RV.disableWakeup()): the line off
+ * unless attachInterrupt() holds it. */
+void ch32rv_exti_unconfigure(pin_size_t pin)
+{
+    pin = CH32RV_PIN_RESOLVE(pin);
+    const uint8_t bit = (uint8_t)CH32RV_PIN_BIT(pin);
+    if (CH32RV_PIN_PORT(pin) >= CH32RV_PORT_COUNT || bit >= CH32RV_EXTI_LINES || ch32rv_exti_callback[bit]) {
+        return;
+    }
+    const uint32_t mask = 1u << bit;
+    const uint32_t lock = ch32rv_cores_lock();
+    CH32RV_EXTI_INTENR &= ~mask;
+    CH32RV_EXTI_RTENR &= ~mask;
+    CH32RV_EXTI_FTENR &= ~mask;
+    CH32RV_EXTI_INTFR = mask;
+    ch32rv_cores_unlock(lock);
 }
 
 void detachInterrupt(pin_size_t pin)

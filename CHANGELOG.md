@@ -6,6 +6,10 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32RV: `waitForPin(pin, mode, timeout_ms)` waits for a pin's edge with no `attachInterrupt()`: the CPU sleeps in WFE on the pin's EXTI event and goes on within a microsecond of the edge (V103 waits awake).
+- (JA) CH32RV: `waitForPin(pin, mode, timeout_ms)` を足した。`attachInterrupt()` なしで端子のエッジを待つ。CPU は端子の EXTI のイベントを WFE で待ち、エッジから 1 µs 以内に進む（V103 は起きたまま待つ）。
+- (EN) CH32RV: `disableWakeup()` now turns a wake pin's EXTI line back off (unless `attachInterrupt()` holds it); it stayed on with no callback.
+- (JA) CH32RV: `disableWakeup()` が、起床の端子の EXTI の線を元に戻すようにした（`attachInterrupt()` が持つ線は除く）。コールバックの無いまま有効で残っていた。
 - (EN) SPI: `readBytes(in, n)` takes `n` bytes in while sending `0xFF`. The hardware bus takes them by DMA from 16 bytes on and waits (4096 bytes on V203 at 36 MHz: 913 µs, where `transferBytes(nullptr, in, n)` takes 2116 µs); SoftSPI and a bus without a free DMA channel run the byte loop.
 - (JA) SPI: `readBytes(in, n)` を足した。`0xFF` を送りながら `n` バイト受ける。ハードウェアのバスは 16 バイトから DMA で受けて待つ（V203 で 4096 バイト、36 MHz で 913 µs。`transferBytes(nullptr, in, n)` は 2116 µs）。SoftSPI と、DMA のチャネルが空いていないバスは 1 バイトずつのループ。
 - (EN) SoftWire: the fastest clock is higher (V205 about 270 → 429 kHz, V203 440 → 556 kHz, X035 60 → 74 kHz, H417 0.94 → 1.08 MHz, V003 140 → 158 kHz). Releasing SCL read micros() each turn of the wait for the rise; it watches the SysTick count for half a period and times only a stretching target in microseconds (the timeout runs at most half a period longer).

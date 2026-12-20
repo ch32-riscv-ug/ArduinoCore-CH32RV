@@ -15,8 +15,10 @@
     loosely); the next boot says CH32RVResetReason::Watchdog.
   - sleep: lightSleep() woken by the timer after 200 ms (CH32RVSleepResult::Ok, CH32RVWakeupCause::Timer, millis() across it
     within 20 % of the high time, the high time within 50 % of 200 ms); lightSleep() woken by the wake line going
-    low 200 ms after the sketch says it sleeps (CH32RVWakeupCause::Pin, the high time 0.15 .. 2 s); deepSleep() woken by
-    the timer after 200 ms (the next boot says CH32RVWakeupCause::Timer; the pin's high time is judged only where deepSleep()
+    low 200 ms after the sketch says it sleeps (CH32RVWakeupCause::Pin, the high time 0.15 .. 2 s); CH32RV.waitForPin()
+    (no interrupt, WFE) true when the wake line falls 200 ms after the sketch says it waits (the high time 0.15 .. 2 s)
+    and false after its 100 ms timeout with the line held high (95 .. 130 ms); deepSleep() woken by the timer after
+    200 ms (the next boot says CH32RVWakeupCause::Timer; the pin's high time is judged only where deepSleep()
     is a light sleep and a restart - a real standby lets the pads go and its RTC alarm counts whole seconds). A family that cannot sleep answers
     CH32RVSleepResult::Unsupported, and test_sleep is skipped there (the answer recorded); a family whose wdtEnable() refuses
     skips test_watchdog the same way.
@@ -51,6 +53,7 @@ RESET_POWERON, RESET_EXTERNAL, RESET_SOFTWARE, RESET_WATCHDOG, RESET_WINDOW_WATC
 RESET_DEEPSLEEP = 8           # woke from deepSleep()'s standby: the pads were let go, no width to judge
 WAKEUP_TIMER, WAKEUP_PIN, WAKEUP_ALARM = 1, 2, 3
 SLEEP_OK, SLEEP_UNSUPPORTED = 0, 2
+PIN_FALLING, PIN_RISING = 3, 4      # PinStatus (ArduinoCore-API)
 
 
 def settings(test_file):
@@ -332,6 +335,36 @@ def timed(dut, oep_host, ws_run, record_property, part):
             if (result, cause) != (SLEEP_OK, WAKEUP_PIN):
                 wrong.append(f"{name}: lightSleep() {result}, getWakeupCause() {cause}")
             expect_high(name, 0.15, 2.0)
+            wait(0.05)
+        name = "waitForPin FALLING"
+        with ws_run.section(2, name, expect=[starts(idle), ends(idle)]):
+            command = f"pwait {wake['pin']} {timing['pin']} {PIN_FALLING} 2000"
+            ws_run.command(command)
+            dut.write(command)
+            expect(dut, wait, rb"PWAIT READY")
+            wait(0.2)
+            gpio.configure(wake["channel"], Gpio.OUTPUT_LOW)
+            m = expect(dut, wait, rb"PWAIT (\d) (\d+)")
+            gpio.configure(wake["channel"], Gpio.OUTPUT_HIGH)
+            ws_run.reply(m.group(0).decode())
+            seen, waited = (int(x) for x in m.groups())
+            facts[name] = [seen, waited]
+            if seen != 1:
+                wrong.append(f"{name}: waitForPin() false after {waited} ms")
+            expect_high(name, 0.15, 2.0)
+            wait(0.05)
+        name = "waitForPin timeout 100 ms"
+        with ws_run.section(2, name, expect=[starts(idle), ends(idle)]):
+            command = f"pwait {wake['pin']} {timing['pin']} {PIN_RISING} 100"
+            ws_run.command(command)
+            dut.write(command)
+            m = expect(dut, wait, rb"PWAIT (\d) (\d+)")
+            ws_run.reply(m.group(0).decode())
+            seen, waited = (int(x) for x in m.groups())
+            facts[name] = [seen, waited]
+            if seen != 0:
+                wrong.append(f"{name}: waitForPin() true with the line held high")
+            expect_high(name, 0.095, 0.13)
             wait(0.05)
         name = "deepSleep timer 200 ms"
         with ws_run.section(2, name, expect=[starts(idle), ends(idle)]):

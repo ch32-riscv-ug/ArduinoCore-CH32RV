@@ -90,6 +90,7 @@ setRtcCalibration	KEYWORD2
 setRtcOutput	KEYWORD2
 CH32RVRtcOutput	KEYWORD1
 idle	KEYWORD2
+waitForPin	KEYWORD2
 setPinSpeed	KEYWORD2
 CH32RVResetReason	KEYWORD1
 CH32RVSleepResult	KEYWORD1

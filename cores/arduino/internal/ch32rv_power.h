@@ -58,6 +58,11 @@ extern uint32_t ch32rv_power_wake_lines;
  * (yet) or the pin has no EXTI line / four are taken. */
 int ch32rv_power_set_timer(uint64_t us);
 int ch32rv_power_add_pin(int pin, int level);
+/* CH32RV.waitForPin() (ch32rv_pin_wait.c): 1 once `pin` sees `mode` (RISING,
+ * FALLING, CHANGE; HIGH / LOW also at once when it already reads so), 0 after
+ * timeout_ms (0: no limit) or when the pin's EXTI line is someone else's. The
+ * CPU waits in WFE on the line's event: no interrupt, the clocks on. */
+int ch32rv_pin_wait(int pin, int mode, uint32_t timeout_ms);
 /* The sketch's RTC alarm (ch32rv_rtc_user_alarm()) as a wake source; 0 where
  * the family wakes on the AWU (no RTC). */
 int ch32rv_power_set_alarm(void);

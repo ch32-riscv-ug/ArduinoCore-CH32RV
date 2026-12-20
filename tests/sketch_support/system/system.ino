@@ -14,6 +14,8 @@
  *                                low: TSLEEP <result> <cause> <millis() across it>
  *   psleep <wake pin> <pin>      the pin high, enablePinWakeup(wake pin, LOW), lightSleep(),
  *                                the pin low: PSLEEP <result> <cause> <millis() across it>
+ *   pwait <wake pin> <pin> <mode> <ms>  the pin high, PWAIT READY, waitForPin(wake pin, mode as
+ *                                PinStatus's number, ms), the pin low: PWAIT <1 / 0> <millis() across it>
  *   dsleep <us> <pin>            the pin high, enableTimerWakeup(us), deepSleep(): DSLEEP
  *                                <result> only when it could not sleep; otherwise the chip
  *                                starts again (READY says the wakeup cause)
@@ -202,6 +204,19 @@ static void reply(char *command)
         const uint32_t slept = millis() - before;
         digitalWrite(pin, LOW);
         CONSOLE.printf("PSLEEP %d %d %lu\r\n", result, (int)CH32RV.getWakeupCause(), (unsigned long)slept);
+    } else if (!strcmp(argv[0], "pwait") && argc == 5) {
+        const int wake = atoi(argv[1]);
+        const pin_size_t pin = (pin_size_t)atoi(argv[2]);
+        digitalWrite(pin, HIGH);
+        pinMode(pin, OUTPUT);
+        pinMode(wake, INPUT);
+        CH32RV.disableWakeup();            /* psleep's pin wakeup holds the line until then */
+        CONSOLE.printf("PWAIT READY\r\n");
+        CONSOLE.flush();
+        const uint32_t before = millis();
+        const bool seen = CH32RV.waitForPin(wake, (PinStatus)atoi(argv[3]), (uint32_t)atol(argv[4]));
+        digitalWrite(pin, LOW);
+        CONSOLE.printf("PWAIT %d %lu\r\n", seen ? 1 : 0, (unsigned long)(millis() - before));
     } else if (!strcmp(argv[0], "dsleep") && argc == 3) {
         const pin_size_t pin = (pin_size_t)atoi(argv[2]);
         digitalWrite(pin, HIGH);
