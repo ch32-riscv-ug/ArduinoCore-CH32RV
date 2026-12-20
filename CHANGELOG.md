@@ -6,6 +6,10 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) `ch32rv_vector.h` (CH32V407 / V467): a function marked `CH32RV_VECTOR` uses the QingKe V3V's vector unit (RVV intrinsics of `<riscv_vector.h>`, Zve64x with Zvbb, VLEN 64; the compiler's own vectorising at -O2 / -O3) while the rest of the build stays scalar - a 1024-word add 5.2 times as fast as the scalar loop.
+- (JA) `ch32rv_vector.h` を足した（CH32V407 / V467）。`CH32RV_VECTOR` を付けた関数は QingKe V3V のベクトル演算を使う（`<riscv_vector.h>` の RVV の組み込み関数、Zve64x と Zvbb、VLEN 64。-O2 / -O3 ではコンパイラ自身のベクトル化も）。ほかはスカラーのまま。1024 語の加算がスカラーのループの 5.2 倍の速さ。
+- (EN) CH32RVGpha: `fillAsync()` / `copyAsync()` / `blendAsync()` start the GPHA and return, with `busy()`, `wait()`, `onDone()` (from the GPHA's interrupt), `pause()` / `resume()` and `abort()`.
+- (JA) CH32RVGpha: `fillAsync()` / `copyAsync()` / `blendAsync()` を足した。GPHA を始めてすぐ戻り、`busy()`・`wait()`・`onDone()`（GPHA の割り込みから）・`pause()` / `resume()`・`abort()` を使う。
 - (EN) CH32RVDma: `beginRequest(line)` with `startCircular()` / `startOnce()`, `onHalf()` and `halvesFilled()` - a peripheral's own DMA requests (a timer's update, a USART's or SPI's receive ...) moving its register to or from a buffer in RAM, round and round or once, told as each half fills.
 - (JA) CH32RVDma: `beginRequest(line)` と `startCircular()` / `startOnce()`、`onHalf()`、`halvesFilled()` を足した。周辺自身の DMA の要求（タイマーの更新、USART や SPI の受信など）ごとに、そのレジスタと RAM のバッファの間を回り続けて、または 1 回だけ動かし、半分が埋まるたびに知らせる。
 - (EN) CH32RVAdcInjected: `alternate(pins2, count)` - ADC2's injected group beside ADC1's, the two taking the starts in turn (the alternate trigger mode).

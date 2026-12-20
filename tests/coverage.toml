@@ -173,6 +173,14 @@ needs = ["GPHA"]
 kind = "self"
 
 [[item]]
+id = "vector"               # ch32rv_vector.h: CH32RV_VECTOR functions' RVV intrinsics right and faster, under interrupts
+test = "selfapi::test_vector"
+scope = "series"
+needs = ["__no_clock_gate__"]
+also = ["CH32V407", "CH32V467"]     # the QingKe V3V's vector unit has no clock-enable name
+kind = "self"
+
+[[item]]
 id = "ecdc"                 # CH32RVEcdc: AES-128 / 192 / 256 and SM4, ECB and CTR, against the standards' vectors
 test = "selfapi::test_ecdc"
 scope = "series"

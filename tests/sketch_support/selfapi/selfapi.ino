@@ -25,6 +25,10 @@
  *                             CH1CVR..CH3CVR through DMAADR by startOnce(), the last three in place 1>; DMAREQ NONE
  *                             without two timers;
  *                             not on CH32V003
+ *   rvv                       ch32rv_vector.h (V407 / V467): a CH32RV_VECTOR function's intrinsics - vadd over 1024
+ *                             words, vrev8 (Zvbb) over 64 - against the CPU's own, both timed, then vector loops for
+ *                             50 ms under a 20 kHz timer interrupt: RVV <vlenb> <add 1> <rev8 1> <100 scalar adds, us>
+ *                             <100 vector adds, us> <loops> <interrupts> <wrong words>; RVV NONE without the unit
  *   irqattach                 ch32rv_irq_attach(): a vector nothing links a handler for (the last below 128 whose entry
  *                             is Default_Handler) attached, raised by its pending bit, detached, raised again:
  *                             IRQATTACH <irqn> <attach 1/0> <runs> <arg seen 1/0> <a linked vector (timer 1's update)
@@ -66,7 +70,9 @@
  *                             ARGB8888 -> RGB565, RGB565 -> ARGB8888 and L8 through a 256-colour setPalette() ->
  *                             RGB565, A8 with setLayerColor() -> ARGB8888 (exact), blend() of ARGB8888 layers with their
  *                             own alpha and a global one (each channel 3 below .. 1 above the exact mix), each with
- *                             the pixels around the rectangle untouched: GPHA <right> <of> <the wrong ones' names>,
+ *                             the pixels around the rectangle untouched; copyAsync() / blendAsync() as copy() / blend(),
+ *                             a 160 x 120 fillAsync() with onDone() once, pause() / resume() and abort():
+ *                             GPHA <right> <of> <the wrong ones' names>,
  *                             GPHA NONE without the block */
 #include <Arduino.h>
 #include <CH32RV.h>
@@ -81,6 +87,7 @@
 #include <CH32RVEcdc.h>
 #include <CH32RVGpha.h>
 #include <CH32RVDma.h>
+#include <ch32rv_vector.h>
 #include <stdlib.h>
 #include <string.h>
 #include "internal/ch32rv_ticks.h"
@@ -510,6 +517,136 @@ static void dmareq_check()
                    (unsigned long)doneRuns, (unsigned long)coff, burst ? 1 : 0);
 }
 #endif
+
+/* ---- ch32rv_vector.h (QingKe V3V) ---- */
+#if CH32RV_HAS_VECTOR
+CH32RV_VECTOR static void rvv_add(int32_t *a, const int32_t *b, size_t n)
+{
+    while (n) {
+        const size_t vl = __riscv_vsetvl_e32m8(n);
+        const vint32m8_t x = __riscv_vle32_v_i32m8(a, vl), y = __riscv_vle32_v_i32m8(b, vl);
+        __riscv_vse32_v_i32m8(a, __riscv_vadd_vv_i32m8(x, y, vl), vl);
+        a += vl;
+        b += vl;
+        n -= vl;
+    }
+}
+
+CH32RV_VECTOR static void rvv_rev8(uint32_t *a, size_t n)
+{
+    while (n) {
+        const size_t vl = __riscv_vsetvl_e32m8(n);
+        __riscv_vse32_v_u32m8(a, __riscv_vrev8_v_u32m8(__riscv_vle32_v_u32m8(a, vl), vl), vl);
+        a += vl;
+        n -= vl;
+    }
+}
+
+CH32RV_VECTOR static uint32_t rvv_vlenb()
+{
+    uint32_t v;
+    __asm__ volatile("csrr %0, 0xC22" : "=r"(v));   /* vlenb */
+    return v;
+}
+
+__attribute__((noinline)) static void scalar_add(int32_t *a, const int32_t *b, size_t n)
+{
+    for (size_t i = 0; i < n; i++) {
+        a[i] += b[i];
+        __asm__ volatile("" ::: "memory");          /* kept a plain loop */
+    }
+}
+
+static volatile uint32_t rvv_isr_runs;
+static uint8_t rvv_identity;
+
+struct RvvBlock {
+    uint32_t w[8];
+};
+
+static void rvv_isr(void *)
+{
+    /* a scalar handler using the registers a vector loop would: a struct copy and arithmetic */
+    static RvvBlock a, b;
+    a.w[rvv_isr_runs & 7u] = rvv_isr_runs;
+    b = a;
+    rvv_isr_runs = rvv_isr_runs + 1u + (b.w[0] & 0u);
+}
+#endif
+
+static void rvv_check()
+{
+#if CH32RV_HAS_VECTOR
+    static int32_t a[1024], b[1024], want[1024];
+    uint32_t seed = 99;
+    for (size_t i = 0; i < 1024; i++) {
+        seed = seed * 1103515245u + 12345u;
+        a[i] = (int32_t)seed;
+        b[i] = (int32_t)(seed >> 7);
+        want[i] = (int32_t)((uint32_t)a[i] + (uint32_t)b[i]);
+    }
+    rvv_add(a, b, 1024);
+    const bool added = !memcmp(a, want, sizeof a);
+    static uint32_t r[64];
+    bool rev = true;
+    for (size_t i = 0; i < 64; i++) {
+        r[i] = 0x01020304u * (uint32_t)(i + 1);
+    }
+    rvv_rev8(r, 64);
+    for (size_t i = 0; i < 64; i++) {
+        rev &= r[i] == __builtin_bswap32(0x01020304u * (uint32_t)(i + 1));
+    }
+    uint32_t t0 = micros();
+    for (int k = 0; k < 100; k++) {
+        scalar_add(a, b, 1024);
+    }
+    const uint32_t scalarUs = micros() - t0;
+    t0 = micros();
+    for (int k = 0; k < 100; k++) {
+        rvv_add(a, b, 1024);
+    }
+    const uint32_t vectorUs = micros() - t0;
+
+    /* Vector loops for 50 ms under a timer's update interrupt at 20 kHz: every result right. */
+    const CH32RVTimerOwner owner = {&rvv_identity, on_quiesce, nullptr};
+    CH32RVTimerLease lease = {};
+    bool leased = false;
+    for (size_t i = 0; i < ch32rv_timer_count() && !leased; i++) {
+        const CH32RVTimerCapability *c = ch32rv_timer_capability(i);
+        const CH32RVTimerRequest request = {c->number, CH32RV_TIMER_WHOLE,
+                                            {0u, ch32rv_timer_clock_hz(c->number) / 20000u - 1u, 0u}};
+        lease = ch32rv_timer_try_acquire(&request, &owner);
+        leased = ch32rv_timer_lease_valid(&lease);
+    }
+    uint32_t loops = 0, wrong = 0;
+    rvv_isr_runs = 0;
+    if (leased) {
+        ch32rv_timer_apply_base(&lease);
+        ch32rv_timer_attach_update_interrupt(&lease, rvv_isr, nullptr);
+        ch32rv_timer_start(&lease);
+        const uint32_t t1 = millis();
+        while (millis() - t1 < 50u) {
+            for (size_t i = 0; i < 256; i++) {
+                a[i] = (int32_t)(i * 3u + loops);
+                b[i] = (int32_t)(i * 5u);
+            }
+            rvv_add(a, b, 256);
+            for (size_t i = 0; i < 256; i++) {
+                wrong += a[i] != (int32_t)(i * 8u + loops);
+            }
+            loops++;
+        }
+        ch32rv_timer_stop(&lease);
+        ch32rv_timer_detach_update_interrupt(&lease);
+        ch32rv_timer_release(&lease);
+    }
+    CONSOLE.printf("RVV %lu %d %d %lu %lu %lu %lu %lu\r\n", (unsigned long)rvv_vlenb(), added ? 1 : 0, rev ? 1 : 0,
+                   (unsigned long)scalarUs, (unsigned long)vectorUs, (unsigned long)loops,
+                   (unsigned long)rvv_isr_runs, (unsigned long)wrong);
+#else
+    CONSOLE.printf("RVV NONE\r\n");
+#endif
+}
 
 /* ---- ch32rv_irq_attach() ---- */
 static volatile uint32_t attach_runs;
@@ -1418,6 +1555,77 @@ static void gphaCheck()
         }
         check(global == 255 ? "blend" : "blend-global", ok);
     }
+    /* The Async forms: copyAsync() / blendAsync() give what copy() / blend() gave; a 160 x 120 RGB565 fill (38 KB)
+     * runs while the CPU counts, onDone() once; pause() holds it (busy, the last pixel not yet written, fill()
+     * refused), resume() lets it end; abort() stops one with no onDone(). */
+    {
+        static volatile uint32_t done;
+        gpha.onDone([] { done = done + 1u; });
+        alignas(4) static uint32_t want32[16 * 8];
+        CH32RVGpha::Surface fgs{fg, CH32RVGphaFormat::Argb8888, 16}, bgs{bg, CH32RVGphaFormat::Argb8888, 16};
+        for (auto &v : fb32) {
+            v = 0xEEEEEEEE;
+        }
+        gpha.blend(fgs, 0, 0, bgs, 0, 0, s32, 0, 3, 16, 1, 200);
+        memcpy(want32, fb32, sizeof fb32);
+        for (auto &v : fb32) {
+            v = 0xEEEEEEEE;
+        }
+        done = 0;
+        ok = gpha.blendAsync(fgs, 0, 0, bgs, 0, 0, s32, 0, 3, 16, 1, 200) && gpha.wait() &&
+             !memcmp(want32, fb32, sizeof fb32) && done == 1u;
+        check("blendAsync", ok);
+        alignas(4) static uint16_t want16[16 * 8];
+        CH32RVGpha::Surface src{src32, CH32RVGphaFormat::Argb8888, 6};
+        for (auto &v : fb16) {
+            v = 0xEEEE;
+        }
+        gpha.copy(src, 0, 0, s16, 5, 2, 6, 4);
+        memcpy(want16, fb16, sizeof fb16);
+        for (auto &v : fb16) {
+            v = 0xEEEE;
+        }
+        ok = gpha.copyAsync(src, 0, 0, s16, 5, 2, 6, 4) && gpha.wait() && !memcmp(want16, fb16, sizeof fb16) &&
+             done == 2u;
+        check("copyAsync", ok);
+
+        const size_t n = 160u * 120u;
+        uint16_t *big = (uint16_t *)malloc(n * 2u);
+        if (big) {
+            CH32RVGpha::Surface sb{big, CH32RVGphaFormat::Rgb565, 160};
+            memset(big, 0, n * 2u);
+            done = 0;
+            uint32_t turns = 0;
+            ok = gpha.fillAsync(sb, 0, 0, 160, 120, 0xFF2040C0);
+            while (gpha.busy()) {
+                turns++;
+            }
+            bool all = true;
+            for (size_t i = 0; i < n; i++) {
+                all &= big[i] == to565(0xFF2040C0);
+            }
+            check("fillAsync", ok && all && done == 1u && turns > 100u && gpha.wait());
+
+            ok = gpha.fillAsync(sb, 0, 0, 160, 120, 0xFFC04020) && gpha.pause();
+            delayMicroseconds(1000);
+            const bool held = gpha.busy() && big[n - 1u] == to565(0xFF2040C0) && done == 1u && !gpha.wait() &&
+                              !gpha.fill(sb, 0, 0, 1, 1, 0) && !gpha.pause();
+            ok = ok && held && gpha.resume() && gpha.wait() && done == 2u;
+            all = true;
+            for (size_t i = 0; i < n; i++) {
+                all &= big[i] == to565(0xFFC04020);
+            }
+            check("pause", ok && all);
+
+            ok = gpha.fillAsync(sb, 0, 0, 160, 120, 0xFF000000);
+            gpha.abort();
+            delayMicroseconds(1000);
+            check("abort", ok && !gpha.busy() && done == 2u && big[n - 1u] == to565(0xFFC04020) &&
+                               gpha.fill(sb, 0, 0, 2, 1, 0xFFFFFFFF) && big[0] == 0xFFFF);
+            free(big);
+        }
+        gpha.onDone(nullptr);
+    }
     CONSOLE.printf("GPHA %d %d%s\r\n", right, total, wrong);
 }
 
@@ -1572,6 +1780,8 @@ static void reply(char *command)
     } else if (!strcmp(argv[0], "dmareq")) {
         dmareq_check();
 #endif
+    } else if (!strcmp(argv[0], "rvv")) {
+        rvv_check();
     } else if (!strcmp(argv[0], "irqattach")) {
         irq_attach_check();
     } else if (!strcmp(argv[0], "vtf")) {

@@ -13,6 +13,9 @@
  * writes (CWRS / CDAT with the enable bit), not the GPHA's own load. */
 #include "CH32RVGpha.h"
 
+#include <ch32rv_priority.h>
+
+#include "internal/ch32rv_irq.h"
 #include "internal/ch32rv_registers.h"
 
 #if defined(CH32RV_GPHA_BASE)
@@ -41,6 +44,10 @@
 #define CWRS_CLUT_EN  (1u << 8)
 
 #define CTLR_START    (1u << 0)
+#define CTLR_SUSP     (1u << 1)
+#define CTLR_ABORT    (1u << 2)
+#define CTLR_TCIE     (1u << 9)
+#define CTLR_CEIE     (1u << 13)
 #define MODE(m)       ((uint32_t)(m) << 16)
 #define ISR_TCIF      (1u << 1)
 #define ISR_CEIF      (1u << 5)
@@ -88,10 +95,66 @@ uint8_t CH32RVGpha::bitsOf(CH32RVGphaFormat format)
     }
 }
 
-bool CH32RVGpha::run(uint32_t mode, uint16_t w, uint16_t h)
+struct CH32RVGphaIrq {
+    static void run(void *self) { static_cast<CH32RVGpha *>(self)->service(); }
+};
+
+CH32RVGpha::~CH32RVGpha()
+{
+    abort();
+    if (_attached) {
+        ch32rv_irq_detach(CH32RV_IRQN_GPHA);
+    }
+}
+
+bool CH32RVGpha::idle() const
+{
+    if (_running) {
+        log_e("CH32RVGpha: a job is still running (busy())");
+        return false;
+    }
+    return true;
+}
+
+/* The end of a job started by run(.., true): from the interrupt, or from wait(). */
+void CH32RVGpha::service()
+{
+    if (!_running) {
+        return;
+    }
+    const uint32_t isr = GPHA_ISR;
+    const bool failed = isr & ISR_CEIF;
+    if (!failed && !(isr & ISR_TCIF) && (GPHA_CTLR & CTLR_START)) {
+        return;
+    }
+    GPHA_IFCR = ISR_TCIF | ISR_CEIF;
+    GPHA_CTLR &= ~(CTLR_TCIE | CTLR_CEIE);
+    __asm__ volatile("fence rw, rw" ::: "memory");
+    _failed = failed;
+    _running = false;
+    _paused = false;
+    if (_cb) {
+        _cb();
+    }
+}
+
+bool CH32RVGpha::run(uint32_t mode, uint16_t w, uint16_t h, bool async)
 {
     GPHA_NLR = (uint32_t)w << 16 | h;
     GPHA_IFCR = 0x3Eu;
+    if (async) {
+        if (!ch32rv_irq_attach(CH32RV_IRQN_GPHA, CH32RVGphaIrq::run, this)) {
+            log_e("CH32RVGpha: the GPHA's interrupt has a handler of its own linked");
+            return false;
+        }
+        _attached = true;
+        _failed = false;
+        _paused = false;
+        _running = true;
+        __asm__ volatile("fence rw, rw" ::: "memory");     /* what goes in written before the GPHA reads it */
+        GPHA_CTLR = MODE(mode) | CTLR_TCIE | CTLR_CEIE | CTLR_START;
+        return true;
+    }
     GPHA_CTLR = MODE(mode) | CTLR_START;
     for (uint32_t t = 0; t < 50000000u; t++) {
         const uint32_t isr = GPHA_ISR;
@@ -106,9 +169,71 @@ bool CH32RVGpha::run(uint32_t mode, uint16_t w, uint16_t h)
             return true;
         }
     }
-    GPHA_CTLR = MODE(mode) | (1u << 2);       /* ABORT */
+    GPHA_CTLR = MODE(mode) | CTLR_ABORT;
     log_e("CH32RVGpha: the transfer did not finish (aborted)");
     return false;
+}
+
+bool CH32RVGpha::wait()
+{
+    while (_running) {
+        if (_paused) {
+            return false;
+        }
+        /* With interrupts masked the GPHA's interrupt never runs: end the job from here. */
+        const uint32_t irq = ch32rv_irq_save();
+        service();
+        ch32rv_irq_restore(irq);
+    }
+    if (_failed) {
+        log_e("CH32RVGpha: a configuration error (format or size the GPHA does not take)");
+    }
+    return !_failed;
+}
+
+void CH32RVGpha::onDone(Callback cb)
+{
+    const uint32_t irq = ch32rv_irq_save();
+    _cb = cb;
+    ch32rv_irq_restore(irq);
+}
+
+bool CH32RVGpha::pause()
+{
+    const uint32_t irq = ch32rv_irq_save();
+    const bool ok = _running && !_paused;
+    if (ok) {
+        GPHA_CTLR |= CTLR_SUSP;
+        _paused = true;
+    }
+    ch32rv_irq_restore(irq);
+    return ok;
+}
+
+bool CH32RVGpha::resume()
+{
+    const uint32_t irq = ch32rv_irq_save();
+    const bool ok = _running && _paused;
+    if (ok) {
+        GPHA_CTLR &= ~CTLR_SUSP;
+        _paused = false;
+    }
+    ch32rv_irq_restore(irq);
+    return ok;
+}
+
+void CH32RVGpha::abort()
+{
+    const uint32_t irq = ch32rv_irq_save();
+    if (_running) {
+        GPHA_CTLR = (GPHA_CTLR & ~(CTLR_TCIE | CTLR_CEIE | CTLR_SUSP)) | CTLR_ABORT;
+        for (uint32_t t = 0; t < 1000000u && (GPHA_CTLR & CTLR_START); t++) {
+        }
+        GPHA_IFCR = 0x3Eu;
+        _running = false;
+        _paused = false;
+    }
+    ch32rv_irq_restore(irq);
 }
 
 bool CH32RVGpha::setPalette(const uint32_t *argb, uint16_t count, bool background)
@@ -138,8 +263,11 @@ bool CH32RVGpha::setLayerColor(uint32_t rgb, bool background)
     return true;
 }
 
-bool CH32RVGpha::fill(const Surface &to, uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint32_t argb)
+bool CH32RVGpha::setFill(const Surface &to, uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint32_t argb)
 {
+    if (!idle()) {
+        return false;
+    }
     if (!fits(to, x, w) || !h || !output(to.format)) {
         log_e("CH32RVGpha: fill() outside the surface, no height, or a format the GPHA cannot write");
         return false;
@@ -149,13 +277,16 @@ bool CH32RVGpha::fill(const Surface &to, uint16_t x, uint16_t y, uint16_t w, uin
     GPHA_OCOLR = argb;                         /* ARGB8888 whatever the output's format (measured: RGB565 too) */
     GPHA_OMAR = (uint32_t)(uintptr_t)at(to, x, y);
     GPHA_OOR = to.pitch - w;
-    return run(3, w, h);
+    return true;
 }
 
-bool CH32RVGpha::copy(const Surface &from, uint16_t fx, uint16_t fy, const Surface &to, uint16_t tx, uint16_t ty,
-                      uint16_t w, uint16_t h)
+bool CH32RVGpha::setCopy(const Surface &from, uint16_t fx, uint16_t fy, const Surface &to, uint16_t tx, uint16_t ty,
+                         uint16_t w)
 {
-    if (!fits(from, fx, w) || !fits(to, tx, w) || !h || !output(to.format)) {
+    if (!idle()) {
+        return false;
+    }
+    if (!fits(from, fx, w) || !fits(to, tx, w) || !output(to.format)) {
         log_e("CH32RVGpha: copy() outside a surface, no height, or a format the GPHA cannot write");
         return false;
     }
@@ -166,13 +297,16 @@ bool CH32RVGpha::copy(const Surface &from, uint16_t fx, uint16_t fy, const Surfa
     GPHA_OPFCCR = (uint32_t)to.format;
     GPHA_OMAR = (uint32_t)(uintptr_t)at(to, tx, ty);
     GPHA_OOR = to.pitch - w;
-    return run(1, w, h);
+    return true;
 }
 
-bool CH32RVGpha::blend(const Surface &fg, uint16_t fx, uint16_t fy, const Surface &bg, uint16_t bx, uint16_t by,
-                       const Surface &to, uint16_t tx, uint16_t ty, uint16_t w, uint16_t h, uint8_t alpha)
+bool CH32RVGpha::setBlend(const Surface &fg, uint16_t fx, uint16_t fy, const Surface &bg, uint16_t bx, uint16_t by,
+                          const Surface &to, uint16_t tx, uint16_t ty, uint16_t w, uint8_t alpha)
 {
-    if (!fits(fg, fx, w) || !fits(bg, bx, w) || !fits(to, tx, w) || !h || !output(to.format)) {
+    if (!idle()) {
+        return false;
+    }
+    if (!fits(fg, fx, w) || !fits(bg, bx, w) || !fits(to, tx, w) || !output(to.format)) {
         log_e("CH32RVGpha: blend() outside a surface, no height, or a format the GPHA cannot write");
         return false;
     }
@@ -186,14 +320,65 @@ bool CH32RVGpha::blend(const Surface &fg, uint16_t fx, uint16_t fy, const Surfac
     GPHA_OPFCCR = (uint32_t)to.format;
     GPHA_OMAR = (uint32_t)(uintptr_t)at(to, tx, ty);
     GPHA_OOR = to.pitch - w;
-    return run(2, w, h);
+    return true;
+}
+
+bool CH32RVGpha::fill(const Surface &to, uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint32_t argb)
+{
+    return setFill(to, x, y, w, h, argb) && run(3, w, h, false);
+}
+
+bool CH32RVGpha::fillAsync(const Surface &to, uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint32_t argb)
+{
+    return setFill(to, x, y, w, h, argb) && run(3, w, h, true);
+}
+
+bool CH32RVGpha::copy(const Surface &from, uint16_t fx, uint16_t fy, const Surface &to, uint16_t tx, uint16_t ty,
+                      uint16_t w, uint16_t h)
+{
+    return h && setCopy(from, fx, fy, to, tx, ty, w) && run(1, w, h, false);
+}
+
+bool CH32RVGpha::copyAsync(const Surface &from, uint16_t fx, uint16_t fy, const Surface &to, uint16_t tx,
+                           uint16_t ty, uint16_t w, uint16_t h)
+{
+    return h && setCopy(from, fx, fy, to, tx, ty, w) && run(1, w, h, true);
+}
+
+bool CH32RVGpha::blend(const Surface &fg, uint16_t fx, uint16_t fy, const Surface &bg, uint16_t bx, uint16_t by,
+                       const Surface &to, uint16_t tx, uint16_t ty, uint16_t w, uint16_t h, uint8_t alpha)
+{
+    return h && setBlend(fg, fx, fy, bg, bx, by, to, tx, ty, w, alpha) && run(2, w, h, false);
+}
+
+bool CH32RVGpha::blendAsync(const Surface &fg, uint16_t fx, uint16_t fy, const Surface &bg, uint16_t bx,
+                            uint16_t by, const Surface &to, uint16_t tx, uint16_t ty, uint16_t w, uint16_t h,
+                            uint8_t alpha)
+{
+    return h && setBlend(fg, fx, fy, bg, bx, by, to, tx, ty, w, alpha) && run(2, w, h, true);
 }
 
 #else
 
 uint8_t CH32RVGpha::bitsOf(CH32RVGphaFormat) { return 0; }
-bool CH32RVGpha::run(uint32_t, uint16_t, uint16_t) { return false; }
+CH32RVGpha::~CH32RVGpha() {}
 bool CH32RVGpha::fill(const Surface &, uint16_t, uint16_t, uint16_t, uint16_t, uint32_t) { return false; }
+bool CH32RVGpha::fillAsync(const Surface &, uint16_t, uint16_t, uint16_t, uint16_t, uint32_t) { return false; }
+bool CH32RVGpha::copyAsync(const Surface &, uint16_t, uint16_t, const Surface &, uint16_t, uint16_t, uint16_t,
+                           uint16_t)
+{
+    return false;
+}
+bool CH32RVGpha::blendAsync(const Surface &, uint16_t, uint16_t, const Surface &, uint16_t, uint16_t,
+                            const Surface &, uint16_t, uint16_t, uint16_t, uint16_t, uint8_t)
+{
+    return false;
+}
+bool CH32RVGpha::wait() { return false; }
+void CH32RVGpha::onDone(Callback) {}
+bool CH32RVGpha::pause() { return false; }
+bool CH32RVGpha::resume() { return false; }
+void CH32RVGpha::abort() {}
 bool CH32RVGpha::setPalette(const uint32_t *, uint16_t, bool) { return false; }
 bool CH32RVGpha::setLayerColor(uint32_t, bool) { return false; }
 bool CH32RVGpha::copy(const Surface &, uint16_t, uint16_t, const Surface &, uint16_t, uint16_t, uint16_t, uint16_t)

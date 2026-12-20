@@ -225,7 +225,7 @@ STATUS = {
     "DAC": ("実装済", "analogWrite(CH32RV_DACn_PIN)、CH32RVDac（三角波・ノイズ・DMA の再生、タイマーのトリガ）", "V303/V305/V307/V317/V407/V467のみ。padはdevice-data由来"),
     "TIM (PWM/tone)": ("実装済", "analogWrite/tone", "`tone()`はtimer割込みでpinをtoggle。使うtimerはvariantが選ぶ(`CH32RV_TONE_TIMER`)。V00x/X035/M030は空きが無く**PWMと共有**。PWMはTIM1〜5とTIM8〜10(V30x・V4x7・H41x)・TIM11〜12(H41x)の、timerのチャネルが届くどの端子でも出す: 既定のピン、AFIOのremap先、V205・X305/X315・H41xの端子ごとのAF番号、相補出力CHxNの単独(反転しない)。端子の表はvariantの`CH32RV_TIMER_PADS`(device-data、既定のPWMが先)。別の経路へ移ると、そのtimerの古い経路のPWMは止まりLowになる。tone/Servoが使うTIM4/5は除く(`CH32RV_PWM_TIMER_MASK`)。利用者向けのタイマーAPI(`timerBegin()`/`timerAlarm()`など、arduino-esp32 3.xの形、`CH32RVHwTimer.h`)とTickerライブラリ(arduino-esp32のAPI)はタイマー1本を丸ごと使う。timer管理はTIM1〜12(V30xのTIM8〜10、V4x7のTIM8、H41xのTIM8〜12)。入力捕捉・エンコーダはCH32RVTimerInput(library)。ETR・DMAバーストは未実装。CH32RVLogicCapture(TIM+DMAでポートを取り込む)は全系列"),
     "LPTIM": ("実装済", "`CH32RVLowPowerTimer`", "L103・H41x。LSI/LSE で lightSleep() 中も数え、起床の線で起こす。端子の縁の数え(非同期はクロック無しで)、エンコーダー、PWM"),
-    "DMA": ("一部実装", "CH32RVDma(library)", "CH32RVDma: メモリ間の写しと塗りつぶし(待つ形と、裏で動かしてコールバック)。CH32RVLogicOutput: タイマーの周期でポートのBSHRへパターン(1回・半分を詰め直して連続・DMAの最速)。周辺への転送は各ライブラリの中: HardwareSerialの`setRxBufferSize()`/`setTxBufferSize()`(全系列、USARTごとのチャネルはvariantの`CH32RV_SERIALn_DMA_RX`/`_TX`)、CH32RVLogicCapture(全系列)、CH32RVHsAdc(H41x)、CH32RVAdcStream(ADC1の連続取り込み。全系列、V4x7はDMA1のチャネル12、H41xはDMAMUXでDMA1のチャネル1)が使う。チャネルの取り合いは`ch32rv_dma_claim()`(internal/ch32rv_dma.h)"),
+    "DMA": ("実装済", "CH32RVDma(library)", "CH32RVDma: メモリ間の写しと塗りつぶし(待つ形と、裏で動かしてコールバック)、周辺の要求での転送(`beginRequest()`にvariantの`CH32RV_<周辺>_DMA_<要求>`、`startCircular()`/`startOnce()`、半分ごとの`onHalf()`/`onDone()`/`halvesFilled()`。タイマーのDMAバーストもDMAADRへの`startOnce()`)。CH32RVLogicOutput: タイマーの周期でポートのBSHRへパターン(1回・半分を詰め直して連続・DMAの最速)。周辺への転送は各ライブラリの中: HardwareSerialの`setRxBufferSize()`/`setTxBufferSize()`(全系列、USARTごとのチャネルはvariantの`CH32RV_SERIALn_DMA_RX`/`_TX`)、CH32RVLogicCapture(全系列)、CH32RVHsAdc(H41x)、CH32RVAdcStream(ADC1の連続取り込み。全系列、V4x7はDMA1のチャネル12、H41xはDMAMUXでDMA1のチャネル1)が使う。チャネルの取り合いは`ch32rv_dma_claim()`(internal/ch32rv_dma.h)"),
     "IWDG": ("実装済", "`CH32RV.wdtEnable/wdtFeed`",
         "X033/X035はLSIが無くHSI/1024で動く。M030はIWDGが無い"),
     "WWDG": ("実装済", "`CH32RV.wwdgEnable/wwdgFeed`",
@@ -289,7 +289,7 @@ STATUS = {
     "I3C": ("未実装", "-", ""),
     "DVP (カメラ)": ("未実装", "-", "パラレル入力(8〜12 bit、外部PCLK)の候補。docs/dev/parallel-capture.ja.md"),
     "LTDC (LCD)": ("一部実装", "CH32RVLtdc(library)", "2レイヤー・背景色・8形式。V4x7はレイヤー1枚・Ethernet のPLL"),
-    "GPHA (2D DMA)": ("一部実装", "CH32RVGpha", "fill・copy（形式の変換）・blend・CLUT"),
+    "GPHA (2D DMA)": ("一部実装", "CH32RVGpha", "fill・copy（形式の変換）・blend・CLUT。待つ形と、待たない形（`fillAsync()`など、`onDone()`・`pause()`/`resume()`）"),
     "ARGB (LEDドライバ)": ("実装済", "`rgbLedWrite` / `ch32rv_rgb_led_write`",
         "ARGBの端子(V4x7はPA15、X3x5はPA15・PD3・PD4)では同じ関数がブロックとDMAで送り、割り込みを止めない。ほかの端子と系列はソフト(arduino-esp32の名前、"
         "どの端子でも、全系列)"),

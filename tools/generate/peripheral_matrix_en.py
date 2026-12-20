@@ -162,7 +162,10 @@ NOTE = {
         "L103 and H41x. Counts on LSI/LSE even during lightSleep() and wakes through its wake-up line. Pin edge counting "
         "(asynchronous, without a clock), encoder, PWM",
     "DMA":
-        "CH32RVDma: memory-to-memory copy and fill (waiting, or in the background with a callback). CH32RVLogicOutput: "
+        "CH32RVDma: memory-to-memory copy and fill (waiting, or in the background with a callback), and transfers on a "
+        "peripheral's requests (`beginRequest()` with the variant's `CH32RV_<PERIPHERAL>_DMA_<REQUEST>`, "
+        "`startCircular()`/`startOnce()`, `onHalf()`/`onDone()`/`halvesFilled()` for each half; a timer's DMA burst is "
+        "a `startOnce()` into its DMAADR). CH32RVLogicOutput: "
         "patterns to a port's BSHR at a timer's period (once, refilling halves to continue, or the DMA's fastest). "
         "Transfers to peripherals live inside each library: HardwareSerial's `setRxBufferSize()`/`setTxBufferSize()` "
         "(every series; per-USART channels in the variant's `CH32RV_SERIALn_DMA_RX`/`_TX`), CH32RVLogicCapture (every "
@@ -264,7 +267,8 @@ NOTE = {
     "QSPI": "1, 2 or 4 lines per phase, a second flash, mode 0/3. Memory mapping only on H41x's QSPI1",
     "DVP (カメラ)": "A candidate for parallel input (8-12 bit, external PCLK). docs/dev/parallel-capture.md",
     "LTDC (LCD)": "Two layers, background colour, 8 formats. V4x7 has one layer and uses the Ethernet PLL",
-    "GPHA (2D DMA)": "fill, copy (format conversion), blend, CLUT",
+    "GPHA (2D DMA)": "fill, copy (format conversion), blend, CLUT; waiting, or not (`fillAsync()` and the like, "
+                     "`onDone()`, `pause()`/`resume()`)",
     "ARGB (LEDドライバ)":
         "On ARGB pins (PA15 on V4x7; PA15, PD3 and PD4 on X3x5) the same functions send with the block and DMA, without "
         "masking interrupts. Other pins and series use software (arduino-esp32's names, any pin, every series)",

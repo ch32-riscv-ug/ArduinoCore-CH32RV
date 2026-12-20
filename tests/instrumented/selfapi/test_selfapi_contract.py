@@ -440,7 +440,10 @@ def test_gpha(dut, ready, record_property):
     ARGB8888 into RGB565, from RGB565 into ARGB8888 (the manual's expansion: the high bits copied low) and from L8
     through a 256-colour setPalette() into RGB565, and A8 with setLayerColor() into ARGB8888, exactly;
     blend() of ARGB8888 layers by their own alpha and by a global one, each channel 3 below to 1 above the exact mix
-    (the hardware rounds down a little); every pixel around each rectangle untouched. A series without it skips."""
+    (the hardware rounds down a little); every pixel around each rectangle untouched. The Async forms: copyAsync() /
+    blendAsync() give what copy() / blend() gave, a 160 x 120 RGB565 fillAsync() runs while the CPU counts with
+    onDone() once, pause() holds it (busy, the last pixel not written, wait() and fill() false) and resume() lets it
+    end, abort() stops one with no onDone(). A series without it skips."""
     m = ask(dut, "gpha", rb"GPHA (NONE|(\d+) (\d+)([^\r\n]*))", timeout=15)
     if m.group(1) == b"NONE":
         pytest.skip("no GPHA on this series")
@@ -448,6 +451,22 @@ def test_gpha(dut, ready, record_property):
     record_property("gpha", json.dumps(dict(right=right, total=total, wrong=wrong)))
     assert right == total, f"{right} of {total} right; wrong: {' '.join(wrong)}"
 
+
+def test_vector(dut, ready, record_property):
+    """ch32rv_vector.h (QingKe V3V: V407 / V467): a CH32RV_VECTOR function's intrinsics run on a scalar build - vlenb 8
+    (VLEN 64), vadd over 1024 words and vrev8 (Zvbb) over 64 exact, the vector add faster than the scalar loop - and
+    vector loops for 50 ms under a 20 kHz timer interrupt (a scalar handler) all come out right."""
+    m = ask(dut, "rvv", rb"RVV (NONE|(\d+(?: \d+){7}))", timeout=15)
+    if m.group(1) == b"NONE":
+        pytest.skip("no vector unit on this series")
+    vlenb, added, rev, scalar_us, vector_us, loops, irqs, wrong = (int(v) for v in m.group(2).split())
+    record_property("vector", json.dumps(dict(vlenb=vlenb, scalar_us=scalar_us, vector_us=vector_us, loops=loops,
+                                              interrupts=irqs)))
+    assert vlenb == 8, f"vlenb {vlenb}, 8 expected (VLEN 64)"
+    assert added and rev, f"wrong results: {'' if added else 'vadd '}{'' if rev else 'vrev8'}"
+    assert vector_us < scalar_us, f"the vector add ({vector_us} us) no faster than the scalar loop ({scalar_us} us)"
+    assert irqs > 500 and loops > 10, f"{loops} loops, {irqs} interrupts in 50 ms (about 1000 interrupts expected)"
+    assert wrong == 0, f"{wrong} words wrong in {loops} vector loops under the interrupt"
 
 def test_dma(dut, ready, record_property):
     """CH32RVDma: begin() takes a free channel; a byte copy between shifted addresses, a word copy and a fill land
