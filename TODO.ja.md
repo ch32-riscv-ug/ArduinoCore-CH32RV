@@ -88,12 +88,24 @@
       今の部品（ch32rv_dma_line_t・claim）の上で組める。大きさは、レジスタの設定と印の処理で flash 512 B 未満（試験用の写しを含む）、
       RAM は輪の分だけ。公開の形（タイマーを指すか要求の線を指すか、半分ごとの callback か poll か、メモリ→周辺の GPIO 出力を含めるか）は
       決める必要があり、この結果を添えて案を出す。
+    - 推奨案（12-20、合意待ち）: CH32RVDma に周辺の要求を指す形を足す。`beginRequest(<要求の名前>)`（device-data の要求の表から
+      作る列挙。TIM2_UP など）→ `startCircular(dst, src, count, width)`（向きは番地で決まる: 周辺→メモリ・メモリ→周辺）、
+      `onHalf(cb)` / `onDone(cb)`（今の onDone と同じ形）と `halvesFilled()`（CH32RVLogicCapture と同じ名前の poll）。
+      GPIO の出力（メモリ→OUTDR / BSHR）も同じ関数で、4.3 のタイマーの DMA バーストも dst を DMAADR にするだけで乗る。
+      理由: 部品（ch32rv_dma_line_t・claim）も名前も既存のまま、要求の線を直接指すのでタイマー以外（ADC・USART など）も使える。
   - [ ] 4.2 I2C の DMA、SPI の受信だけ（RXONLY）、CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック）
     - 12-20 RXONLY の試作（scratchpad、レジスタで、本体は触らない）: V203（5-1）の SPI1、SCK 4.5 MHz（PCLK2 72 MHz の 1/16）で 4096 B。
       RXONLY は 7283 µs で線の速さそのまま（理論 7282 µs）、OVR 0、止めた後の余分なバイト 0（RM の順: 最後から 2 つ目の RXNE の後で
       SPE を落とす）。今の transferBytes(nullptr, buf, n) は 8535 µs（線の 85 %）。得は CPU で 15 %、MOSI の端子が空くこと。
       注意: クロックは止まらないので、CPU が遅れると OVR でバイトを落とす（この速さでは起きない。速い SCK では DMA と組む前提）。
       公開の形（SPI.receive(buf, n) のような関数か、transferBytes の out=null を内部で RXONLY にするか）を決めてから入れる。
+    - 推奨案（12-20、合意待ち）: `transferBytes(nullptr, out, n)` は変えない（SD など読みの間に MOSI の 0xFF を要る相手が壊れる）。
+      別に `readBytes(out, n)` を writeBytes と対で足す（MOSI の値は決めない）。ハードの SPI は RXONLY と受信の DMA、ほかの
+      クラスと DMA が取れないときは今の 0xFF の転送。注意: 同期の今の転送は 1 バイトずつ読むので割り込みでも落とさないが、
+      RXONLY はクロックが止まらず CPU だけでは割り込みで OVR になる。DMA でも止めるのが遅れて相手に余分なクロックが出る
+      （RM の手順は最後から 2 つ目の RXNE で SPE を落とす。DMA ではその瞬間を CPU が見られない）。FIFO を持つ相手で 1〜数バイト
+      進むことになるので、README に書くか、最後の 2 バイトを CPU で受ける形にする（試作で確かめる）。I2C の DMA は、Wire の
+      呼び出しが待つ形なので CPU の得が無く、待たない Wire の API を作るときに一緒に入れる。
   - [ ] 4.3 EXTI のイベントモード、タイマーの DMA バースト（DMACFGR）
     - 12-20 EXTI のイベントモードを測った: 起床に使う形（enablePinWakeup）はすでにあり、今は EXTI の割り込みで起こしている。
       lightSleep のピン起床とタイマー起床の差は V003 +116 B、X035 +176 B、V203 +232 B。うち割り込みの入口（EXTIx_IRQHandler_dispatch）は
@@ -101,6 +113,9 @@
       どの端子で起きたか（ch32rv_exti_seen）が分からなくなる（getWakeupCause の端子の判定を端子の読みに替える要あり）。
       推奨: ピン起床の中身は替えない。イベントモードを使う価値があるのは「割り込みなしで端子を待つ」公開の関数を足すときだけで、
       それは API の形の判断（ESP32 にも相当が無い）。
+    - 推奨案（12-20、合意待ち）: ピン起床はそのまま（イベントモードに替えても約 100 B で、起床の端子が分からなくなる）。
+      イベントモードは「割り込みなしで端子を待つ」`CH32RV.waitForPin(pin, mode, timeout_ms)`（WFE で待つ。lightSleep より浅く、
+      戻りはすぐ）として足す。用途は割り込みを使わない電池の待ち。
     - 12-20 タイマーの DMA バーストの試作（V203 の 5-1、レジスタで、配線なし）: TIM2 の DMACFGR を DBA CH1CVR・DBL 3 回、DMA1 CH2 を
       メモリ→DMAADR（16 ビット、MINC）にして、更新（1 ms ごと）のたびに CH1〜CH3CVR を表の 3 つ組で書き換えた。16 回の更新とも
       3 つのレジスタが表どおり（100/200/300、101/202/303 …）、終わりに CNTR 0。更新 1 回で DMA の要求が 3 回出る（バーストの動き）。
@@ -111,6 +126,10 @@
       列 16・17・16・17・16・17）は SWSTART ごとに 1 つずつ順に変換された（1727, 1463, 1723, 1458, 1724, 1462）が、EOC は列の最後の
       6 つ目でだけ立ち、途中の 5 回は立たなかった。不連続を公開するなら、1 回ごとの終わりは EOC で待てず、DMA か時間で取る作りになる。
       flash は試作のスケッチ全体で 1676 B（analogRead の初期化を含む）。公開の形（CH32RVAdcStream に足すか別のクラスか）は決める必要あり。
+    - 推奨案（12-20、合意待ち）: 自動注入は CH32RVAdcInjected に `setAutoInjection(bool)`（通常の変換の後に注入が続く）。
+      不連続は CH32RVAdcStream に `setDiscontinuous(n)`（トリガごとに n 個。1 回ごとの終わりは EOC で取れないので DMA の
+      ストリームの上だけで提供）。デュアルの交互トリガ・遅い交互は、今の `beginInterleaved(pin)` に速さの引数
+      （Fast / Slow）と、注入の `simultaneous()` の隣に交互トリガを足す（同時と高速の交互はもう V20x〜H41x で動く）。
     - 12-20 デュアルの試作（V203 の 5-1、レジスタで。ADC2 は PA1 をプルで固定、配線なし）: 同時（DUALMOD 0110）は ADC1 の SWSTART
       1 回で両方が変換され、ADC1 の RDATAR の上半分に ADC2 の値（プルアップ 4095・プルダウン 0）、下半分に ADC1 の Vrefint（1462）。
       高速の交互（0111、連続）は 2 ms で ADC1 1712 回 + ADC2 1713 回で、ADC1 だけ（1714 回）の倍の速さ（合わせて約 1.71 MS/s）。
@@ -155,6 +174,10 @@
       続きを書くと正しく終わった（計 886 µs = 386 + 500）。CPU の memcpy（16 KB × 8）と同時に走らせると、GPHA は 386 → 385 µs で変わらず、
       CPU の側が 164 → 183 µs（+12 %）。待たない形を公開するなら、start / busy / wait と終わりのコールバック（割り込みで呼ぶ）、
       SUSP の pause / resume が作れる。形（ESP32 の esp_lcd / PPA の非同期に寄せるか）は決める必要あり。
+    - 推奨案（12-20、合意待ち）: CH32RVDma と同じ名前にそろえる: `fillAsync` / `copyAsync` / `blendAsync`、`busy()`、`wait()`、
+      `onDone(cb)`、`pause()` / `resume()`（SUSP）。ESP の PPA には寄せない（コアの中の DMA と同じ名前のほうが覚える数が少ない）。
+      RVV は ch32rv-toolchain に V407 の multilib（imac + b + zve64x + zvl64b）を頼み、V407 だけ -march を広げる。割り込みの
+      中ではベクトルを使わない（コンパイラにベクトル化させない属性を割り込みの入口に付ける）ので、保存は増やさない。
     - 12-20 V407 の RVV（v407weu6-yd-p4、デバッガと試作のスケッチ。本体は触らない）: misa は 0x40b01107（A・B・C・I・M・U・V・X、F なし）、
       vlenb 8（VLEN 64）、mstatus.VS は起動時 3（CH32RV_MSTATUS_INIT 0x688）。デバイスデータの QingKe V3V（RV32IMACB+Zve64x_zvbb）と一致。
       インラインの asm（.option arch, +zve64x, +zvbb）で RVV 1.0 の命令がそのまま動いた: vl は e32 m1 で 2、e8 m8 で 64、e64 m1 で 1、
@@ -1603,7 +1626,7 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   ホストは 2026-11-17 に実装した（ビルドのみ）。配線待ち: V103 の USB の口 → Pico、V307 の USBHS（HSE の板）→ P4、V407 の
   USBHS1 → USB2 の PPPS ハブ（マルチ TT とシングル TT）→ Pico・P4（記録の `hub`）、H417 の USBHS → P4（SWD が外れるので
   単発、起動待ちのイメージで）。表は tests/TEST_PLAN.ja.md の「ホストのコントローラーの配線待ち」。
-- [ ] **H417 の V5F で、分岐予測の NLP（corecfgr bit 15）が 32 ビット命令の上半分を 16 ビットのジャンプと読んで飛ぶ（12-17）**:
+- [x] **H417 の V5F で、分岐予測の NLP（corecfgr bit 15）が 32 ビット命令の上半分を 16 ビットのジャンプと読んで飛ぶ（12-17）**:
   usb-classes が h417qeu6-pico で落ちる（変更前のコアは MSC のファイルの段で止まり、転送を 32 ビットにした版は起動直後に落ちる）。
   仕組み: USART の割り込み処理 0x200a81a8 の探索ループを抜けた直後、0x200a81d0 の `addi a1,a1,0x2b8`（0x2b858593）の上半分 0x2b85 を
   0x81d2 から始まる `c.jal +0x570` と読み、0x200a8742（printNumber の中）へ実行が移る。ra は書かれず、後段でも取り消されない。
@@ -1630,6 +1653,8 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   LA V2 の OEP ファーム（noc、96,196 B）を [oep] が 16×200 MS/s で測り直した: 6 秒 × 5 回のうち 2〜5 回目は欠落 0（約 399 MB/s）、
   1 回目だけ 4 回（計 0.79 %、最大約 41 ms。直前に CDC から describe を読んだ後、原因は未調査）。
   返事で NLP の条件（ハッシュの式など）が分かれば、既定を見直す。
+  → 12-20 に閉じる: 対策（V5F Branch Erratum の既定 noc、ツールチェーン 23.1.8-1 で 16 ビット命令 0）が入り、usb-classes・usb が
+  通っている。WCH から条件や回避の返事が来たら、新しい項目で既定を見直す。
 - [x] **H41x の V5F で、ITCM に置くコードを明示できるようにする（12-18 ユーザー）**: 明示の印は前からある `CH32RV_RAMFUNC`
   （.highcode）。v5f/sections_loadcode.ld は最初の版から .text* を先に置いていて、ITCM が溢れると印付きが真っ先に共有 SRAM へ
   回っていた（文書の「先頭に優先」と逆）。12-18: .highcode を ITCM の先頭にし、入りきらなければリンクのエラー（ユーザー: 印を付けた
@@ -2148,6 +2173,10 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
     読めた。flash のケースも通る。
   - 残り: 
     V203RB / V208 の Flash / RAM Split のメニュー（ボードのメニューの変更なので合意が要る）。
+    推奨案（12-20、合意待ち）: V30x と同じ作りで、V203RB / V208 に Flash / RAM Split を足す。項目は zero-wait 128K（工場）・144K・
+    160K（USER[7:5]、device-data の memory_configs.csv）。各項目で upload.maximum_size を zero-wait の大きさ、flash_far_size を
+    480K − zero-wait にし、起動時に USER を照らす今の ramsplit_user の仕組みをそのまま使う。V208 はベンチに無いので V203RBT6 で
+    確かめる。
   - 12-19: Split の無い型番などを調べた。V205 はデータシートの「zero-wait」が CPU のクロックの話（40 MHz まで待ちなし）で、
     別の領域は無い（全体 256K）。V30x は 256K+64K の型番と V317 だけ（注 1）で、既に入っている。V407 / V467 は 992K のうち
     zero-wait の残り（1.4.2。KEU6 は 480K で全部 zero-wait、parts.csv の code_flash_total_bytes）→ FLASH_FAR に入れた。
