@@ -9,7 +9,7 @@
 | 種類 | 中身 |
 |---|---|
 | Arduino の API | `Arduino.h`（ArduinoCore-API 1.5.2 と、このコアが足したもの: `HardwareSerial::setPins()` / `setRoute()`、ESP32 の `onReceiveError()` とそれをその場で見る `HardwareSerial::takeErrors()`（前回からの受信エラーを返して消す。PE 0x01・FE 0x02・NE 0x04・ORE 0x08・`CH32RV_SERIAL_MARK_BREAK` 0x10・`CH32RV_SERIAL_MARK_FULL` 0x20）・`analogReadMilliVolts()`・`rgbLedWrite()` / `rgbLedWriteOrdered()`（`neopixelWrite()` は非推奨の別名）、チェーンを 1 つのフレームで送る `ch32rv_rgb_led_write()`、それが ARGB のブロックで送る端子かを答える `ch32rv_rgb_led_is_hardware()`など、各 README に書いたもの） |
-| 同梱のライブラリ | 各ライブラリの README に書いたクラス、関数、型、定数。ヘッダーは `src/` の直下のもの（`src/internal/` は内部） |
+| 同梱のライブラリ | 各ライブラリの README に書いたクラス、関数、型、定数と、それらの引数・戻り値・メンバー・基底に出る型（UsbDevice のイベントの構造体、UsbAudio の設定、`CH32RVUhsifState` など。README に一覧が無くても公開）。include するのは README に書いたヘッダー（まとめのヘッダー）。まとめのヘッダーが読む分けたヘッダー（UsbDevice のクラスごと、Network、SyncKit、FS の `FSImpl` など）の中の名前は同じ規則で公開だが、ファイルの分け方は版で変わる。`src/internal/` は内部 |
 | チップの機能 | `CH32RV.h` の `CH32RV` オブジェクト（`restart()`、`getResetReason()`、`getUniqueId()`、休止、WDT など） |
 | フラッシュ | `ch32rv_flash.h`（`CH32RV_FLASH_STORE(T, name)`、`CH32RV_FLASH_STORE_DUAL(T, name)`、`CH32RV_FLASH_READ()`、`CH32RV_FLASH_WRITE()`、`ch32rv_flash_*_unit()`、`ch32rv_flash_unit_t`、`CH32RV_FLASH_UNIT_SIZE` などの大きさ。[フラッシュへの保存](../guide/flash-store.ja.md)） |
 | タイマー | `CH32RVTimer.h`（`ch32rv_timer_*()` と `CH32RVTimer*` の型、`CH32RV_TIMER_ANY` などの定数）、`CH32RVHwTimer.h`（arduino-esp32 3.x の `timerBegin()` などの API。Arduino.h から入る） |
@@ -53,6 +53,6 @@
 ## 内部のもの（版で変わる）
 
 - `cores/arduino/internal/` のすべて。レジスタの層（`internal/ch32rv_registers.h`、`internal/ch32rv_gpio.h`、`internal/ch32rv_pins.h`、`internal/ch32rv_route.h`）も、名前を指して include すれば使えますが、コアも同じレジスタを使っています（[CH32RV の README](../../libraries/CH32RV/README.ja.md) の「逃げ道」）。生成物（`clock_init_*`、`irqn_*`、`exti_*`、`vectors_*`）もここにあります。
-- 各ライブラリの `src/internal/`（`CH32RVUsbDeviceInternal.h`、`CH32RVUsbDcd.h`、`NetworkCore.h`、`pd_frames.h`、`usbpd_hw.h` など）。
+- 各ライブラリの `src/internal/`（`CH32RVUsbDeviceInternal.h`、`CH32RVUsbDcd.h`、`NetworkCore.h`、`pd_frames.h`、`usbpd_hw.h` など）。同梱のライブラリどうしは、同じ版で出るので互いの `src/internal/` を読むことがある（CH32RVSPISlave が SPI の `ch32rv_spi_claim.h` を、NetworkClientSecure が Network の `NetworkCore.h` を読む）。
 - 公開のヘッダーにあっても、そのヘッダーの inline の関数だけが使う補助（`ch32rv_usbpd_profile()`、`ch32rv_usb_host_connected_primary`、`ch32rv_usb_host_disconnected_primary`）。
 - 同梱の第三者のコード（lwIP、Mbed TLS、ArduinoCore-API の写し）の版。

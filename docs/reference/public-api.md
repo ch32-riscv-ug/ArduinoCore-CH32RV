@@ -12,7 +12,7 @@ still public when it is listed here (`CH32RV_PIN_BIT()`, `CH32RV_HCLK_HZ`, `CH32
 | Kind | Contents |
 |---|---|
 | The Arduino API | `Arduino.h` (ArduinoCore-API 1.5.2 and what this core adds: `HardwareSerial::setPins()` / `setRoute()`, ESP32's `onReceiveError()` and `HardwareSerial::takeErrors()`, which reads them on the spot (returns and clears the receive errors since the last call: PE 0x01, FE 0x02, NE 0x04, ORE 0x08, `CH32RV_SERIAL_MARK_BREAK` 0x10, `CH32RV_SERIAL_MARK_FULL` 0x20), `analogReadMilliVolts()`, `rgbLedWrite()` / `rgbLedWriteOrdered()` (`neopixelWrite()` is a deprecated alias), `ch32rv_rgb_led_write()`, which sends a chain in one frame, `ch32rv_rgb_led_is_hardware()`, which tells whether a pad sends through the ARGB block, and the rest each README describes) |
-| Bundled libraries | The classes, functions, types and constants each library's README describes. Headers directly under `src/` (`src/internal/` is internal) |
+| Bundled libraries | The classes, functions, types and constants each library's README describes, and the types that appear in their parameters, return values, members and bases (UsbDevice's event structs, UsbAudio's settings, `CH32RVUhsifState` and others: public even where the README has no list of them). Include the header the README names (the umbrella header). Names in the split headers it includes (UsbDevice's per-class headers, Network, SyncKit, FS's `FSImpl` and others) are public by the same rule; how the files are split changes between versions. `src/internal/` is internal |
 | Chip features | The `CH32RV` object of `CH32RV.h` (`restart()`, `getResetReason()`, `getUniqueId()`, sleep, the WDT and so on) |
 | Flash | `ch32rv_flash.h` (`CH32RV_FLASH_STORE(T, name)`, `CH32RV_FLASH_STORE_DUAL(T, name)`, `CH32RV_FLASH_READ()`, `CH32RV_FLASH_WRITE()`, `ch32rv_flash_*_unit()`, `ch32rv_flash_unit_t`, sizes such as `CH32RV_FLASH_UNIT_SIZE`; [saving to flash](../guide/flash-store.md)) |
 | Timers | `CH32RVTimer.h` (`ch32rv_timer_*()`, the `CH32RVTimer*` types, constants such as `CH32RV_TIMER_ANY`), `CH32RVHwTimer.h` (arduino-esp32 3.x's `timerBegin()` and the rest; included by Arduino.h) |
@@ -61,7 +61,8 @@ Names and values change between versions.
   ("Escape hatches" in [the CH32RV README](../../libraries/CH32RV/README.md)). The generated files (`clock_init_*`, `irqn_*`,
   `exti_*`, `vectors_*`) are here too.
 - Each library's `src/internal/` (`CH32RVUsbDeviceInternal.h`, `CH32RVUsbDcd.h`, `NetworkCore.h`, `pd_frames.h`,
-  `usbpd_hw.h` and others).
+  `usbpd_hw.h` and others). Bundled libraries ship in the same version, so one may read another's `src/internal/`
+  (CH32RVSPISlave reads SPI's `ch32rv_spi_claim.h`, NetworkClientSecure reads Network's `NetworkCore.h`).
 - Helpers in a public header that only that header's inline functions use (`ch32rv_usbpd_profile()`,
   `ch32rv_usb_host_connected_primary`, `ch32rv_usb_host_disconnected_primary`).
 - The versions of the bundled third-party code (lwIP, Mbed TLS, the copy of ArduinoCore-API).

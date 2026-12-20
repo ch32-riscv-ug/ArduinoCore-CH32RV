@@ -55,15 +55,6 @@
 
 ## リリースの前に
 
-- [ ] 公開 API の見直しで残っている判断。下調べは `python3 tools/docs/api_inventory.py --signatures` でできる。
-  - 公開の関数の引数・戻り値の型（UsbDevice・UsbHost のイベントや報告の構造体、UsbAudio の設定、`CH32RVUhsifState` など約 100）。
-    規則を「公開のものの形に出る型は公開」にするか、README に足すか。
-  - まとめのヘッダーが読み込む分けたヘッダー。直接の include を許すか、internal/ に移すか。
-    - UsbDevice のクラスごと 14、Network 10、SyncKit 6、UsbHost 2。
-    - FS の `ffconf.h`・`FSConfig.h`・`FSImpl`、SD / SD_MMC のブロックデバイス。
-  - ライブラリをまたぐ部品（SPI の `ch32rv_spi_claim.h`、Wire の `softwire_*.h`・`TwoWire.h`、`CH32RVSPIPeripheralOps`）。
-  - オブジェクトの具体的なクラス名（`CH32RVSerialDMSeq` / `DMDATA` / `SDI` / `SoftUSB`、`CH32RVTwoWire`、`UpdateClass`、
-    `CH32RVCan`、`CH32RVUsbPdSource`、`NetworkEthernet` / `Manager` / `Mdns`）。
 - [ ] リリース候補の版で、常駐ベンチの全台・全試験を流す。WireSkein の NG と unchecked を全部見る。
 - [ ] 依存の版を確かめる（`npx arduino-sketch-tool check . --recursive`、ch32rv、ch32rv-toolchain、wireskein、oep-client-python、pytest-embedded-*）。
 - [ ] Windows・macOS・Linux で、公開の index から IDE 2 に入れて例を書き込むまでを手で通す（CI の例のビルドと install-test は通っている）。
