@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32RVAdcStream: `beginInterleaved(pin, CH32RVAdcStream::Slow)` - the slow interleaved mode, a sample every 14 ADC clocks (one ADC's fastest rate) each sampled for 13.5 clocks instead of 1.5.
+- (JA) CH32RVAdcStream: `beginInterleaved(pin, CH32RVAdcStream::Slow)` を足した。遅い交互変換で、14 ADC クロックごとに 1 サンプル（1 つの ADC の最速）、サンプル時間は 1.5 でなく 13.5 クロック。
 - (EN) CH32RVAdcStream: `setDiscontinuous(n)` makes each timer tick or trigger edge convert the next `n` of the pins instead of all of them.
 - (JA) CH32RVAdcStream: `setDiscontinuous(n)` を足した。タイマーの 1 回やトリガの 1 エッジで、全部の端子でなく次の `n` 本を変換する。
 - (EN) CH32RVAdcInjected: `setAutoInjection(true)` converts the round right after every regular conversion (each `analogRead()`, each stream sample), with no start of its own.

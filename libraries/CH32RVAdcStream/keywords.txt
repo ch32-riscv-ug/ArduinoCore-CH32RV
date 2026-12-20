@@ -19,6 +19,8 @@ startTimer	KEYWORD2
 onRound	KEYWORD2
 setAutoInjection	KEYWORD2
 setDiscontinuous	KEYWORD2
+Fast	LITERAL1
+Slow	LITERAL1
 rounds	KEYWORD2
 simultaneous	KEYWORD2
 beginInterleaved	KEYWORD2

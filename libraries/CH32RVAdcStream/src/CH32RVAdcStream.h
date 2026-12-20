@@ -109,10 +109,16 @@ public:
      * channel (the two may not sample one channel at once). */
     bool simultaneous(const pin_size_t *pins2, uint8_t count);
     bool simultaneous(pin_size_t pin2) { return simultaneous(&pin2, 1); }
-    /* ADC2 and ADC1 in turn on `pin`, free-running, at twice begin()'s
-     * fastest rate (sampleRate()). False without a second ADC or when the pin
-     * is no input of both. */
-    bool beginInterleaved(pin_size_t pin);
+    /* beginInterleaved()'s two forms (the ADC's fast and slow interleaved
+     * modes). */
+    enum Interleave : uint8_t { Fast, Slow };
+    /* ADC2 and ADC1 in turn on `pin`, free-running. Fast: at the shortest
+     * sample time, twice begin()'s fastest rate. Slow: a sample every 14 ADC
+     * clocks - begin()'s fastest rate - each sampled for 13.5 clocks instead
+     * of 1.5, for a source that charges the ADC slowly. sampleRate() says
+     * which. False without a second ADC, when the pin is no input of both,
+     * or (Slow) where the series has no slow interleaved mode. */
+    bool beginInterleaved(pin_size_t pin, Interleave speed = Fast);
     /* Stops a capture, frees the timer or the trigger pad, and gives the ADC
      * back to analogRead(). */
     void end();
@@ -180,6 +186,7 @@ private:
     enum : uint8_t { DUAL_OFF, DUAL_SIMULTANEOUS, DUAL_INTERLEAVED };
 #ifdef CH32RV_ADC_DUALMOD_SHIFT
     uint8_t _dual = DUAL_OFF;
+    bool _slow = false;                 /* DUAL_INTERLEAVED in the slow mode */
     uint8_t _channels2[MAX_PINS] = {};
 #else
     static constexpr uint8_t _dual = DUAL_OFF;   /* one ADC: every dual branch folds away */

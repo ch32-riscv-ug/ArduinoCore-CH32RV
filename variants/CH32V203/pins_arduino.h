@@ -338,6 +338,8 @@ static const uint8_t A15 = PIN_A15;
 #define CH32RV_ADC_DUAL_REGULAR_SIMULTANEOUS 6u
 #define CH32RV_ADC_DUAL_FAST_INTERLEAVED 7u
 #define CH32RV_ADC_DUAL_INJECTED_SIMULTANEOUS 5u
+#define CH32RV_ADC_DUAL_SLOW_INTERLEAVED 8u
+#define CH32RV_ADC_DUAL_ALTERNATE_TRIGGER 9u
 #endif
 
 /* ---- USART pins (device-data; one route per USART, chosen for

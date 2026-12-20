@@ -76,6 +76,7 @@ adc.simultaneous(i, 1);            // ADC2: PA2 を同じ瞬間に
 adc.startContinuous(buf, 256);     // buf: ADC1 の PA1, ADC2 の PA2, ADC1 の PA1, ...
 
 adc.beginInterleaved(PA4);         // ADC2 と ADC1 が交互に PA4 を: 1 つの ADC の 2 倍の速さ
+adc.beginInterleaved(PA4, CH32RVAdcStream::Slow);   // 1 つの ADC の最速で、1 回 13.5 クロックのサンプル
 ```
 
 ADC2 のある系列（V30x、V4x7、X305 / X315、H41x、V203 の ADC が 2 つの部品。variant の `CH32RV_ADC_DUALMOD_SHIFT`）で使えます。V203 は部品によって ADC が 1 つなので、ボードのメニューで部品を選んだときだけ使えます（ANY では false）。
@@ -84,7 +85,8 @@ ADC2 のある系列（V30x、V4x7、X305 / X315、H41x、V203 の ADC が 2 つ
 同じチャネルを両方で同時に変換することはできません（RM の禁止）。X305 / X315 の ADC2 は自分の端子だけです。
 `beginInterleaved()` は 1 本の端子を最短のサンプル時間で交互に変換し、`readBuffer()` の半分は時刻の順に並びます
 （X305 / X315 は両方の ADC が届く端子が無いので false）。ウォッチドッグは ADC1 の値だけを見ます。
-注入変換・交互トリガ・遅い交互変換はまだありません。`simultaneous()` / `beginInterleaved()` を呼ぶスケッチだけにリンクされます。
+`beginInterleaved(pin, CH32RVAdcStream::Slow)` は 7 でなく 14 ADC クロックごとに 1 サンプル（1 つの ADC の最速）で、
+サンプル時間は 1.5 でなく 13.5 クロックです。ADC をゆっくり充電する信号源向けです。`simultaneous()` / `beginInterleaved()` を呼ぶスケッチだけにリンクされます。
 
 ## 注入変換（CH32RVAdcInjected）
 

@@ -182,7 +182,13 @@ bool CH32RVAdcStream::startContinuous(uint16_t *buffer, uint16_t samples)
     ch32rv_irq_enable(CH32RV_ADC_DMA_IRQN);
     dualControl(DUAL_START);
     if (!triggerControl(TRIGGER_START)) {
-        ch32rv_adc_go(ch32rv_adc_arm());
+        uint32_t mode = ch32rv_adc_arm();
+#ifdef CH32RV_ADC_DUAL_SLOW_INTERLEAVED
+        if (_slow) {
+            mode &= ~CH32RV_ADC_CTLR2_CONT;  /* the manual: no CONT in slow interleaved, it goes on by itself */
+        }
+#endif
+        ch32rv_adc_go(mode);
     }
     return true;
 }

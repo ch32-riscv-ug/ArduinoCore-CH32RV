@@ -16,7 +16,7 @@
  *                             DAC2's; ADC1 on DAC1's pad free-running (hz 0) or on a timer at hz, ADC2 on DAC2's
  *                             pad with it; one half of 256 values: ADCDUAL 1 <rounds a second> <ADC1 mean> <min>
  *                             <max> <ADC2 mean> <min> <max>
- *   adcdual i <hz>            interleaved: CH32RVDac plays 0, 4095 on DAC1 at hz (a square of hz / 2), both ADCs in
+ *   adcdual i <hz> [s]        interleaved (s: beginInterleaved()'s Slow, else Fast): CH32RVDac plays 0, 4095 on DAC1 at hz (a square of hz / 2), both ADCs in
  *                             turn on its pad; one half of 1024 samples cut at mid-scale (with hysteresis) into runs
  *                             high and low: ADCDUAL 1 <samples a second> <runs> <shortest> <longest> (the whole
  *                             runs: not the first and the last) <free-running rate of one ADC at the same step>
@@ -89,7 +89,8 @@ static void dualReply(char **argv, int argc)
             adc.end();
             return;
         }
-    } else if (argv[1][0] == 'i' && argc == 3) {
+    } else if (argv[1][0] == 'i' && (argc == 3 || argc == 4)) {
+        const CH32RVAdcStream::Interleave speed = argc == 4 && argv[3][0] == 's' ? CH32RVAdcStream::Slow : CH32RVAdcStream::Fast;
         /* One ADC alone at the step interleaving takes, for comparison. */
         uint32_t single = 0;
         if (adc.begin(CH32RV_DAC1_PIN, 0xFFFFFFFFu)) {
@@ -100,7 +101,7 @@ static void dualReply(char **argv, int argc)
         CH32RVDac dac(1);
         bool ok = dac.begin() && dac.play(square, 2, (uint32_t)atol(argv[2]));
         delay(2);
-        ok = ok && adc.beginInterleaved(CH32RV_DAC1_PIN) && adc.startContinuous(dualBuf, 1024);
+        ok = ok && adc.beginInterleaved(CH32RV_DAC1_PIN, speed) && adc.startContinuous(dualBuf, 1024);
         const uint16_t *half = ok ? dualHalf(adc) : nullptr;
         if (half) {
             int state = half[0] >= 2048, run = 0, runs = 0, shortest = 0x7FFF, longest = 0, edges = 0;

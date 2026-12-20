@@ -77,6 +77,7 @@ adc.simultaneous(i, 1);            // ADC2: PA2 at the same moment
 adc.startContinuous(buf, 256);     // buf: ADC1's PA1, ADC2's PA2, ADC1's PA1, ...
 
 adc.beginInterleaved(PA4);         // ADC2 and ADC1 in turn on PA4: twice one ADC's rate
+adc.beginInterleaved(PA4, CH32RVAdcStream::Slow);   // one ADC's fastest rate, each sampled 13.5 clocks
 ```
 
 On the series with an ADC2 (V30x, V4x7, X305 / X315, H41x, and the V203 parts with two ADCs; the variant's `CH32RV_ADC_DUALMOD_SHIFT`). Some V203 parts have one ADC, so there it needs the part chosen in the board menu (false for ANY).
@@ -84,8 +85,9 @@ On the series with an ADC2 (V30x, V4x7, X305 / X315, H41x, and the V203 parts wi
 trigger as ADC1's pin i. A round holds ADC1's pin 0, ADC2's pin 0, ADC1's pin 1, ...; `sampleRate()` counts rounds.
 The two cannot convert one channel at once (the manual forbids it); on X305 / X315 ADC2 has its own pads only.
 `beginInterleaved()` converts one pad in turn at the shortest sample time, and `readBuffer()`'s half comes in time
-order (false on X305 / X315: no pad reaches both ADCs). The watchdog sees ADC1's values only. Injected, alternate
-trigger and slow interleaved modes are not there yet. Linked only
+order (false on X305 / X315: no pad reaches both ADCs). `beginInterleaved(pin, CH32RVAdcStream::Slow)` takes a sample
+every 14 ADC clocks instead of 7 - one ADC's fastest rate - each sampled for 13.5 clocks instead of 1.5, for a source
+that charges the ADC slowly. The watchdog sees ADC1's values only. Linked only
 into a sketch that calls `simultaneous()` or `beginInterleaved()`.
 
 ## Injected group (CH32RVAdcInjected)

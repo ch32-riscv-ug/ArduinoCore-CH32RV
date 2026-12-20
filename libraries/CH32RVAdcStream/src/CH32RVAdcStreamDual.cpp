@@ -61,8 +61,14 @@ bool CH32RVAdcStream::simultaneous(const pin_size_t *pins2, uint8_t count)
     return true;
 }
 
-bool CH32RVAdcStream::beginInterleaved(pin_size_t pin)
+bool CH32RVAdcStream::beginInterleaved(pin_size_t pin, Interleave speed)
 {
+#if defined(CH32RV_PIN_TO_ADC_INSTANCE) || !defined(CH32RV_ADC_DUAL_SLOW_INTERLEAVED)
+    if (speed == Slow) {
+        log_e("CH32RVAdcStream: no slow interleaved mode on this series");
+        return false;
+    }
+#endif
 #ifdef CH32RV_PIN_TO_ADC_INSTANCE
     (void)pin;
     log_e("CH32RVAdcStream: no interleaved mode on this series (no pad reaches both ADCs)");
@@ -82,7 +88,15 @@ bool CH32RVAdcStream::beginInterleaved(pin_size_t pin)
     ch32rv_adc2_begin();
     _channels2[0] = _channels[0];
     _dual = DUAL_INTERLEAVED;
-    _rate *= 2u;
+    /* Fast: a sample every 7 ADC clocks, twice one ADC's 14 at 1.5 + 12.5.
+     * Slow: every 14, the sample time 13.5 (step 2; the manual asks for under
+     * 14 clocks). */
+    _slow = speed == Slow;
+    if (_slow) {
+        _step = 2;
+    } else {
+        _rate *= 2u;
+    }
     configure(_step);
     return true;
 #endif
@@ -128,6 +142,9 @@ void CH32RVAdcStream::dualControl(uint8_t op)
         CH32RV_ADC_RSQR1_AT(CH32RV_ADC2_BASE) = (uint32_t)(_count - 1u) << 20;
         CH32RV_ADC_CTLR1_AT(CH32RV_ADC2_BASE) = (_count > 1 ? CH32RV_ADC_CTLR1_SCAN : 0u) | CH32RV_ADC_CTLR1_RESET;
         const uint32_t mode = _dual == DUAL_SIMULTANEOUS ? CH32RV_ADC_DUAL_REGULAR_SIMULTANEOUS
+#ifdef CH32RV_ADC_DUAL_SLOW_INTERLEAVED
+                              : _slow ? CH32RV_ADC_DUAL_SLOW_INTERLEAVED
+#endif
                                                          : CH32RV_ADC_DUAL_FAST_INTERLEAVED;
         CH32RV_ADC_CTLR1 = (CH32RV_ADC_CTLR1 & ~(0xFu << CH32RV_ADC_DUALMOD_SHIFT)) |
                            (mode << CH32RV_ADC_DUALMOD_SHIFT);
@@ -136,7 +153,7 @@ void CH32RVAdcStream::dualControl(uint8_t op)
     case DUAL_START:
         /* Waiting for ADC1's start; free-running, it goes on by itself as
          * ADC1 does. */
-        adc2_restart(CH32RV_ADC_CTLR2_DMA | (_trigger == 0 ? CH32RV_ADC_CTLR2_CONT : 0u));
+        adc2_restart(CH32RV_ADC_CTLR2_DMA | (_trigger == 0 && !_slow ? CH32RV_ADC_CTLR2_CONT : 0u));
         break;
     case DUAL_STOP:
         adc2_restart(0);
@@ -147,6 +164,7 @@ void CH32RVAdcStream::dualControl(uint8_t op)
         CH32RV_ADC_RSQR1_AT(CH32RV_ADC2_BASE) = 0;
         ADC2_RSQR2 = 0;
         _dual = DUAL_OFF;
+        _slow = false;
         break;
     }
 }
@@ -160,9 +178,10 @@ bool CH32RVAdcStream::simultaneous(const pin_size_t *pins2, uint8_t count)
     return false;
 }
 
-bool CH32RVAdcStream::beginInterleaved(pin_size_t pin)
+bool CH32RVAdcStream::beginInterleaved(pin_size_t pin, Interleave speed)
 {
     (void)pin;
+    (void)speed;
     return false;
 }
 
