@@ -3,8 +3,10 @@
 #include "internal/ch32rv_fault_probe.h"
 
 /* 1 while the access below may fault; the handler clears it and steps over
- * the access. */
-volatile uint32_t ch32rv_fault_skip;
+ * the access. `used` and default visibility: the handler's assembly names it,
+ * which LTO does not see (with -fvisibility=hidden it left the symbol
+ * undefined: ld.lld "undefined hidden symbol"). */
+__attribute__((used, visibility("default"))) volatile uint32_t ch32rv_fault_skip;
 
 /* A load or store access fault (mcause 5 / 7) while armed: disarm, step over
  * the 4-byte access, return. Any other exception goes on to the Stack Check

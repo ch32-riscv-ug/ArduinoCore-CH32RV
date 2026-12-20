@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) `ch32rv_pmp.h`: `ch32rv_pmp_protect(addr, size, allow)`, `ch32rv_pmp_unprotect()` and `ch32rv_pmp_free()` - a range the sketch may only read, or not touch, held by the PMP (X035 / X033, L103, V30x, V4x7, H41x; up to 3 ranges, 1 beside the Stack Check guard); interrupt handlers too with `CH32RV_PMP_LOCK`.
+- (JA) `ch32rv_pmp.h` を足した。`ch32rv_pmp_protect(addr, size, allow)`・`ch32rv_pmp_unprotect()`・`ch32rv_pmp_free()` で、スケッチからは読むだけ・触れない範囲を PMP で作る（X035 / X033・L103・V30x・V4x7・H41x。3 つまで、Stack Check のガードと一緒なら 1 つ）。`CH32RV_PMP_LOCK` で割り込みの処理も縛る。
 - (EN) CH32V407 / V467 build with the B extension (Zba, Zbb, Zbs: -march rv32imac_zicsr_b), through ch32rv-toolchain 23.1.8-2, whose runtimes table now takes it; the other series build byte for byte as with 23.1.8-1.
 - (JA) CH32V407 / V467 を B 拡張（Zba・Zbb・Zbs。-march rv32imac_zicsr_b）でビルドするようにした。ランタイムの対応表がそれを受け付ける ch32rv-toolchain 23.1.8-2 を使う。ほかの系列のビルドは 23.1.8-1 とバイト単位で同じ。
 - (EN) CH32RVAdcStream: `setMovingAverage(window)`, `movingAverage()` and `onAverageOutside(low, high, callback)` - M030's ADC averaging every conversion in hardware (a first-order average from 0, window 32 .. 1024), with a callback from the ADC's interrupt when it leaves a range.

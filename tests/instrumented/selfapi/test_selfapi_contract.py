@@ -515,6 +515,23 @@ def test_option_data(dut, ready, record_property):
     assert after == was, f"DATA1 {after:#x} after putting back {was:#x}"
 
 
+def test_pmp(dut, ready, record_property):
+    """ch32rv_pmp.h on a 64-byte buffer (each access through ch32rv_fault_probe): protect(READ) - a load reads, a store
+    is refused; unprotect() - the store lands; protect(0) - a load is refused. Then 8-byte ranges until protect() says
+    false - as many as ch32rv_pmp_free() said (3, 1 with the Stack Check guard); unprotecting the first moves the others
+    down and the last still refuses; all unprotected, every word reads and free() is back."""
+    m = ask(dut, "pmp", rb"PMP (NONE|(\d+) (\d) (\d) (\d) (\d) (\d) (\d) (\d) (\d+) (\d) (\d))")
+    if m.group(1) == b"NONE":
+        pytest.skip("n/a: no PMP on this core")
+    free0, p1, r1, w1, u1, w2, p2, r2, taken, shift, all_ = (int(m.group(k)) for k in range(2, 13))
+    record_property("pmp", json.dumps(dict(free=free0, taken=taken)))
+    steps = dict(protect_read=p1, load=r1, store_refused=w1, unprotect=u1, store_after=w2, protect_none=p2,
+                 load_refused=r2, shift=shift, all_back=all_)
+    wrong = [k for k, v in steps.items() if not v]
+    assert not wrong, f"wrong: {', '.join(wrong)}"
+    assert taken == free0, f"{taken} ranges taken, ch32rv_pmp_free() said {free0}"
+
+
 def test_adc_average(dut, ready, record_property):
     """CH32RVAdcStream's moving average (M030): settled on a 0 V pad, then the stream's conversions pointed at the
     console's TX pad (idle high, its pad untouched) and back at the 0 V one. Window 32: the average settles within 32

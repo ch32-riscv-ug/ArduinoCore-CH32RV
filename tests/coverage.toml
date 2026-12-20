@@ -881,11 +881,11 @@ any_of = ["CMP_WAKE"]
 also = ["CH32V205", "CH32L103", "CH32M103"]
 
 [[item]]
-id = "pmp"                  # PMP (memory protection)
+id = "pmp"                  # PMP (memory protection): ch32rv_pmp_protect() through the ecall entry, faults caught by ch32rv_fault_probe
+test = "selfapi::test_pmp"
 scope = "series"
 any_of = ["PMP"]
-also = ["CH32V203", "CH32V208", "CH32V303", "CH32V305", "CH32V307", "CH32V317", "CH32V407", "CH32V467", "CH32L103", "CH32X035", "CH32H415", "CH32H416", "CH32H417"]
-missing = ["CH32H415", "CH32H416", "CH32H417", "CH32L103", "CH32V203", "CH32V208", "CH32V303", "CH32V305", "CH32V307", "CH32V317", "CH32V407", "CH32V467", "CH32X035"]
+also = ["CH32V203", "CH32V208", "CH32V303", "CH32V305", "CH32V307", "CH32V317", "CH32V407", "CH32V467", "CH32L103", "CH32X033", "CH32X035", "CH32H415", "CH32H416", "CH32H417"]
 
 [[item]]
 id = "dma-api"              # the public DMA API (memory to memory, double buffer, to a peripheral)

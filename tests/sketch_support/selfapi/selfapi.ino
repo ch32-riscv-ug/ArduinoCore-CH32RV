@@ -54,6 +54,10 @@
  *   opa <+> <-> <out>         OPA1 open loop on those pins, + and - driven as GPIOs (<-> g<gain>: beginPga()):
  *                             OPA <begun 1/0> <out with + high> <out with + low> (analogRead() of the output)
  *   cmppads                   CH32RVComparator CMP1's pads: CMPPADS <role>:<pin> ... (0 +, 1 -, 2 output), CMPPADS NONE
+ *   pmp                       ch32rv_pmp.h on a 64-byte buffer, each access through ch32rv_fault_probe: PMP <free>
+ *                             <protect READ> <load there> <store there refused> <unprotect> <store after> <protect 0>
+ *                             <load refused> <ranges taken, 8 bytes each, until false> <after unprotecting the first:
+ *                             it reads, the last still refuses> <all unprotected: every one reads>; PMP NONE without
  *   adcavg                    M030's moving average (CH32RVAdcStream): a stream begun on PA8 (ch7, 0 V on the motor
  *                             board), setMovingAverage(32) settled there, onAverageOutside(1000, 3000) counting each
  *                             side; its sequence then pointed at ch4 (PB6, the console's TX, idle high; the pad left
@@ -90,6 +94,8 @@
 #include <CH32RVTimer.h>
 #include "bench_console.h"
 #include <ch32rv_option.h>
+#include <ch32rv_pmp.h>
+#include "internal/ch32rv_fault_probe.h"
 #include <ch32rv_crc.h>
 #include <ch32rv_priority.h>
 #include <internal/ch32rv_vector.h>
@@ -1928,6 +1934,46 @@ static void reply(char *command)
 #else
         CONSOLE.printf("CMPTIM NONE\r\nCMPBRK NONE\r\n");
 #endif
+#endif
+    } else if (!strcmp(argv[0], "pmp")) {
+#if defined(CH32RV_IRQN_Ecall_U_Mode)
+        alignas(64) static volatile uint32_t buf[16];
+        const uint8_t free0 = ch32rv_pmp_free();
+        if (!free0) {
+            CONSOLE.printf("PMP NONE\r\n");
+            return;
+        }
+        buf[0] = 0x1234u;
+        uint32_t v = 0;
+        const bool p1 = ch32rv_pmp_protect(buf, 64, CH32RV_PMP_READ);
+        const bool r1 = ch32rv_fault_probe_load((uint32_t)(uintptr_t)&buf[0], &v) && v == 0x1234u;
+        const bool w1 = !ch32rv_fault_probe_store((uint32_t)(uintptr_t)&buf[1], 5u);
+        const bool u1 = ch32rv_pmp_unprotect(buf);
+        const bool w2 = ch32rv_fault_probe_store((uint32_t)(uintptr_t)&buf[1], 5u) && buf[1] == 5u;
+        const bool p2 = ch32rv_pmp_protect(buf, 64, 0);
+        const bool r2 = !ch32rv_fault_probe_load((uint32_t)(uintptr_t)&buf[0], &v);
+        ch32rv_pmp_unprotect(buf);
+        /* 8-byte ranges, two words each, until protect() says false */
+        unsigned taken = 0;
+        while (taken < 8u && ch32rv_pmp_protect(&buf[2u * taken], 8, 0)) {
+            taken++;
+        }
+        bool shift = taken > 0u;
+        if (taken) {
+            ch32rv_pmp_unprotect(&buf[0]);
+            shift = ch32rv_fault_probe_load((uint32_t)(uintptr_t)&buf[0], &v) &&
+                    (taken == 1u || !ch32rv_fault_probe_load((uint32_t)(uintptr_t)&buf[2u * (taken - 1u)], &v));
+        }
+        for (unsigned i = 1; i < taken; i++) {
+            ch32rv_pmp_unprotect(&buf[2u * i]);
+        }
+        bool all = ch32rv_pmp_free() == free0;
+        for (unsigned i = 0; i < 16u; i++) {
+            all = ch32rv_fault_probe_load((uint32_t)(uintptr_t)&buf[i], &v) && all;
+        }
+        CONSOLE.printf("PMP %u %d %d %d %d %d %d %d %u %d %d\r\n", free0, p1, r1, w1, u1, w2, p2, r2, taken, shift, all);
+#else
+        CONSOLE.printf("PMP NONE\r\n");
 #endif
     } else if (!strcmp(argv[0], "adcavg")) {
 #if defined(CH32RV_ADC_AVERAGE)
