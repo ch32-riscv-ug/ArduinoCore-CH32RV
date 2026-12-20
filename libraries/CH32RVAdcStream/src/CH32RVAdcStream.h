@@ -94,6 +94,14 @@ public:
     {
         return ch32rv_adc_pin_trigger_valid(pin) && ch32rv_adc_pin_trigger_mode_ok((uint8_t)edge);
     }
+    /* Each trigger converts the next `n` of the begun pins instead of all of
+     * them (the ADC's discontinuous mode), 1 .. the pin count; 0 turns it
+     * off. After beginTimer() or beginExternal(), before startContinuous();
+     * false for a free-running begin() (no triggers to step by) or with
+     * ADC2. The buffer holds the pins in the same order; a round takes the
+     * pin count / n triggers, rounded up, and sampleRate() stays the
+     * triggers'. */
+    bool setDiscontinuous(uint8_t n);
     /* ADC2 alongside ADC1 (dual mode): pins2[i] at the same moment as the
      * begun pin i, `count` the begun pin count. After begin(), beginTimer()
      * or beginExternal(); before startContinuous(). False without a second
@@ -190,6 +198,7 @@ private:
     uint32_t _rate = 0;
     bool _begun = false, _running = false;
     uint8_t _trigger = 0;               /* 0 free-running, 1 a timer, 2 a pad */
+    uint8_t _disc = 0;                  /* setDiscontinuous()'s CTLR1 bits 11.. (DISCEN, DISCNUM) >> 11, 0 off */
     pin_size_t _triggerPin = 0;
     uint16_t *_buf = nullptr;
     uint16_t _samples = 0;

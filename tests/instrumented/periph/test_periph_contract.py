@@ -413,6 +413,45 @@ def test_adc_stream(dut, oep_host, ws_run, record_property):
     assert not wrong, " | ".join(wrong)
 
 
+def test_adc_discontinuous(dut, oep_host, record_property):
+    """periph.adc-discontinuous: CH32RVAdcStream.beginTimer() on two labelled ADC pads at 2 kHz, the probe holding the
+    first low and the second high, with setDiscontinuous(0) and then (1). Off, every tick converts both: the rounds
+    (conversions()) over the DUT's own micros() within 1 % + 2 of sampleRate(); with 1, a tick converts one pin, so a
+    round takes two ticks - half that. Either way the buffer still holds the two in order: the first's values under a
+    quarter of full scale, the second's over three quarters. Skipped where the periph build leaves atimer out."""
+    from oep_client import core
+    from oep_client.fixture import Gpio
+    case = settings(__file__)
+    ready(dut, case)
+    built(dut, "atimer")
+    found = adc_pads(dut, oep_host, case, 2)
+    if len(found) < 2:
+        pytest.skip("fewer than two labelled <port>@<pad> lines are ADC channels")
+    (a, _), (b, _) = found
+    record_property("lines", f"{a['pad']} {b['pad']}")
+    host = oep_host.host
+    gpio = Gpio(host)
+    core.plan_apply(host, [(gpio.fn, 1, a["channel"]), (gpio.fn, 1, b["channel"])])
+    full = int(ask(dut, f"adc {a['pin']}", rb"ADC (\d+) (\d+) (\d+)").group(2))
+    results = {}
+    try:
+        gpio.set([(a["channel"], Gpio.OUTPUT_LOW), (b["channel"], Gpio.OUTPUT_HIGH)])
+        time.sleep(0.02)
+        for n, ticks in ((0, 1), (1, 2)):
+            m = ask(dut, f"adisc 2000 {n} {a['pin']} {b['pin']}", rb"ADISC" + rb" (\d+)" * 8, timeout=10)
+            ok, rate, rounds, us, alo, ahi, blo, bhi = (int(x) for x in m.groups())
+            results[n] = dict(rate=rate, rounds=rounds, us=us, a=[alo, ahi], b=[blo, bhi])
+            assert ok, f"beginTimer(), setDiscontinuous({n}) or startContinuous() refused"
+            want = rate / ticks * us / 1e6
+            assert abs(rounds - want) <= want * 0.01 + 2, f"setDiscontinuous({n}): {rounds} rounds in {us} us at {rate} Hz"
+            assert ahi < full // 4, f"setDiscontinuous({n}): the low pad read up to {ahi} of {full}"
+            assert blo > full * 3 // 4, f"setDiscontinuous({n}): the high pad read down to {blo} of {full}"
+    finally:
+        record_property("discontinuous", json.dumps(results))
+        gpio.set([(a["channel"], Gpio.INPUT), (b["channel"], Gpio.INPUT)])
+        core.plan_release(host, [gpio.fn])
+
+
 def test_adc_injected(dut, oep_host, record_property):
     """periph.adc-injected: CH32RVAdcInjected on a labelled ADC pad the probe's GPIO holds low, then high. convert()
     (a software round) and the timer's rounds read under a quarter / over three quarters of full scale; the timer

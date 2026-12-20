@@ -45,6 +45,7 @@ ADC1 の DMA が DMA1 のチャネル 1 につながる系列です（ch32-devic
 | `beginTimer(pin, rate)` / `beginTimer(pins, count, rate)` | 1 秒に `rate` 回のタイマーの刻みごとに 1 巡。ADC1 の端子でない、トリガのタイマーに空きが無い、レートが 0 かタイマーの届かない値なら false |
 | `beginExternal(pin, triggerPin, edge[, maxRate])` / `beginExternal(pins, count, triggerPin, edge[, maxRate])` | `triggerPin` の縁ごとに 1 巡。トリガの端子でなければ false |
 | `isExternalTriggerPin(pin)` | その端子がこの石で `beginExternal()` のトリガになれるか |
+| `setDiscontinuous(n)` | 1 回のトリガで、全部の端子でなく次の `n` 本を変換する（ADC の不連続モード）。0 で戻す。`beginTimer()` / `beginExternal()` の後、`startContinuous()` の前。休まず回す `begin()` と ADC2 の併用では false。バッファの並びは同じで、1 回分は端子の数 / `n`（切り上げ）回のトリガ。`sampleRate()` はトリガの数のまま |
 | `conversions()` / `triggerTimer()` | `startContinuous()` からの巡の数。`beginTimer()` が取ったタイマー（番号） |
 | `startContinuous(buffer, samples)` | `buffer` は `samples` の 2 倍の長さ。前半と後半を交互に埋める |
 | `startContinuous(buf0, buf1, samples)` | CH32RVHsAdc と同じ形。buf1 は buf0 の直後に続くこと（1 本の配列の前半と後半） |

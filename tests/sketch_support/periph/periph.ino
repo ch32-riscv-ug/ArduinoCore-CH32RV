@@ -12,6 +12,9 @@
  *   acaps <pin>               ACAPS <ADC channel of the pad, or -1>
  *   ares <pin> <bits> <ref>   analogReference(ref) and analogReadResolution(bits), one analogRead(), the
  *                             width put back: ARES <reading> <the ADC's own bits>
+ *   adisc <rate> <n> <pin a> <pin b>  CH32RVAdcStream.beginTimer() on pins a, b at rate, setDiscontinuous(n), for
+ *                            200 ms: ADISC <ok> <sampleRate()> <rounds> <their us> <a's min> <a's max> <b's min>
+ *                            <b's max> (over one half)
  *   inj <pin>                CH32RVAdcInjected on the pin: INJ <begun> <convert()'s value> <startTimer(1000) ok> <rate>
  *                            <rounds in the 500 ms after> <their us> <the last round's value> <the ADC's bits>
  *                            <setAutoInjection(true) ok> <rounds over 8 analogRead()s> <their last value>
@@ -972,11 +975,37 @@ static void reply(char *command)
         const int inj_in = 0;
 #endif
         CONSOLE.printf("HAS %d %d %d %d\r\n", atimer_in, aext_in, acont_in, inj_in);
-    } else if (!strcmp(argv[0], "atimer") && argc == 4) {
 #if PERIPH_ATIMER
+    } else if (!strcmp(argv[0], "atimer") && argc == 4) {
         atimer((uint32_t)bench_long(argv[1], nullptr, 10), (uint32_t)bench_long(argv[2], nullptr, 10), (pin_size_t)(int)bench_long(argv[3], nullptr, 10));
-#else
-        CONSOLE.printf("ATIMER 0\r\n");
+#endif
+#if PERIPH_ATIMER
+    } else if (!strcmp(argv[0], "adisc") && argc == 5) {
+        const pin_size_t pins[2] = {(pin_size_t)(int)bench_long(argv[3], nullptr, 10), (pin_size_t)(int)bench_long(argv[4], nullptr, 10)};
+        static uint16_t dbuf[2 * 32];
+        const bool ok = stream.beginTimer(pins, 2, (uint32_t)bench_long(argv[1], nullptr, 10)) &&
+                        stream.setDiscontinuous((uint8_t)bench_long(argv[2], nullptr, 10)) && stream.startContinuous(dbuf, 32);
+        uint32_t rounds = 0, us = 0;
+        uint16_t lo[2] = {0xFFFF, 0xFFFF}, hi[2] = {0, 0};
+        if (ok) {
+            delay(20);
+            const uint32_t c0 = stream.conversions(), t0 = micros();
+            delay(200);
+            rounds = stream.conversions() - c0;
+            us = micros() - t0;
+            const uint16_t *half = nullptr;
+            for (uint32_t w = millis(); !half && millis() - w < 500;) {
+                half = stream.readBuffer();
+            }
+            for (uint16_t i = 0; half && i < 32; i++) {
+                lo[i & 1] = half[i] < lo[i & 1] ? half[i] : lo[i & 1];
+                hi[i & 1] = half[i] > hi[i & 1] ? half[i] : hi[i & 1];
+            }
+        }
+        const uint32_t rate = stream.sampleRate();
+        stream.end();
+        CONSOLE.printf("ADISC %d %lu %lu %lu %u %u %u %u\r\n", ok ? 1 : 0, (unsigned long)rate, (unsigned long)rounds,
+                       (unsigned long)us, lo[0], hi[0], lo[1], hi[1]);
 #endif
     } else if (!strcmp(argv[0], "tcaps") && argc == 2) {
 #if PERIPH_AEXT
@@ -1011,11 +1040,9 @@ static void reply(char *command)
         ext_running = false;
 #endif
         CONSOLE.printf("AEXTSTOP\r\n");
-    } else if (!strcmp(argv[0], "acont") && argc == 5) {
 #if PERIPH_ACONT
+    } else if (!strcmp(argv[0], "acont") && argc == 5) {
         acont((uint32_t)bench_long(argv[1], nullptr, 10), (uint32_t)bench_long(argv[2], nullptr, 10), (uint32_t)bench_long(argv[3], nullptr, 10), (pin_size_t)(int)bench_long(argv[4], nullptr, 10));
-#else
-        CONSOLE.printf("ACONT 0\r\n");
 #endif
     } else if (!strcmp(argv[0], "awd") && argc == 3) {
 #if defined(NUM_ANALOG_INPUTS)
@@ -1034,8 +1061,8 @@ static void reply(char *command)
 #else
         CONSOLE.printf("AWD 0 0 0\r\n");
 #endif
-    } else if (!strcmp(argv[0], "inj") && argc == 2) {
 #if PERIPH_INJ
+    } else if (!strcmp(argv[0], "inj") && argc == 2) {
         /* the injected group: one round by software, then rounds at 1 kHz from a timer for 500 ms */
         static CH32RVAdcInjected inj;
         const pin_size_t pin = (pin_size_t)(int)bench_long(argv[1], nullptr, 10);
@@ -1071,8 +1098,6 @@ static void reply(char *command)
         CONSOLE.printf("INJ %d %u %d %lu %lu %lu %u %d %d %lu %u %d %u %d %u\r\n", ok ? 1 : 0, v, timed ? 1 : 0,
                        (unsigned long)rate, (unsigned long)rounds, (unsigned long)us, last, CH32RV_ADC_BITS,
                        autoOn ? 1 : 0, (unsigned long)autoRounds, autoLast, sconv ? 1 : 0, sv, econv ? 1 : 0, ev);
-#else
-        CONSOLE.printf("INJ 0\r\n");   /* not built (HAS says so first) */
 #endif
     } else if (!strcmp(argv[0], "astream") && argc >= 4) {
 #if defined(NUM_ANALOG_INPUTS)

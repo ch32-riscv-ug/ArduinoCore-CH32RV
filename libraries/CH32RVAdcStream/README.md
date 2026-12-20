@@ -45,6 +45,7 @@ On the families whose ADC1 DMA request is DMA1 channel 1 (ch32-device-data dma.c
 | `beginTimer(pin, rate)` / `beginTimer(pins, count, rate)` | One round per timer tick at `rate` a second. False when a pin is no ADC1 input, no trigger timer is free, or the rate is 0 or out of the timers' reach |
 | `beginExternal(pin, triggerPin, edge[, maxRate])` / `beginExternal(pins, count, triggerPin, edge[, maxRate])` | One round per edge of `triggerPin`. False when it is no trigger pad |
 | `isExternalTriggerPin(pin)` | Whether the pin can be `beginExternal()`'s trigger on this part |
+| `setDiscontinuous(n)` | Each trigger converts the next `n` of the pins instead of all (the ADC's discontinuous mode); 0 off. After `beginTimer()` / `beginExternal()`, before `startContinuous()`; false free-running or with ADC2. The buffer keeps the pins' order; a round takes the pin count / `n` triggers (rounded up), `sampleRate()` stays the triggers' |
 | `conversions()` / `triggerTimer()` | Rounds since `startContinuous()`; the timer `beginTimer()` took (its number) |
 | `startContinuous(buffer, samples)` | `buffer` holds 2 x `samples`; the halves are filled in turn |
 | `startContinuous(buf0, buf1, samples)` | CH32RVHsAdc's form; buf1 has to follow buf0 directly (two halves of one array) |

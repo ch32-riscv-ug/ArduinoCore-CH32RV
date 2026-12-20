@@ -94,7 +94,7 @@ bool CH32RVAdcStream::configure(uint8_t step)
     CH32RV_ADC_RSQR3 = sq;
     CH32RV_ADC_RSQR2 = 0;
     CH32RV_ADC_RSQR1 = (uint32_t)(_count - 1u) << 20;
-    CH32RV_ADC_CTLR1 = ch32rv_adc_ctlr1_with(_count > 1 ? CH32RV_ADC_CTLR1_SCAN : 0u);
+    CH32RV_ADC_CTLR1 = ch32rv_adc_ctlr1_with((_count > 1 ? CH32RV_ADC_CTLR1_SCAN : 0u) | (uint32_t)_disc << 11);
     watchdogApply();
     dualControl(DUAL_CONFIGURE);
     return true;
@@ -118,9 +118,21 @@ uint32_t CH32RVAdcStream::measure(uint8_t step)
     return (uint32_t)((uint64_t)(n2 - n1) * 1000000u / (dt2 - dt1) / _count);
 }
 
+bool CH32RVAdcStream::setDiscontinuous(uint8_t n)
+{
+    if (!_begun || _running || _trigger == 0 || _dual || n > _count) {
+        log_e("CH32RVAdcStream: setDiscontinuous() takes 0 .. the pin count, after beginTimer() or beginExternal()");
+        return false;
+    }
+    _disc = n ? (uint8_t)(1u | (n - 1u) << 2) : 0u;   /* DISCEN (bit 11), DISCNUM n - 1 (13..15) */
+    configure(_step);
+    return true;
+}
+
 void CH32RVAdcStream::end()
 {
     stop();
+    _disc = 0;
     triggerControl(TRIGGER_END);
     if (!_begun) {
         return;

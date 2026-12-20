@@ -28,7 +28,7 @@ static void adc2_restart(uint32_t extra)
 
 bool CH32RVAdcStream::simultaneous(const pin_size_t *pins2, uint8_t count)
 {
-    if (!_begun || _running || !pins2 || count != _count) {
+    if (!_begun || _running || !pins2 || count != _count || _disc) {
         return false;
     }
     uint8_t channels[MAX_PINS];
