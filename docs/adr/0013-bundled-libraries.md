@@ -17,7 +17,8 @@ General sensor and display drivers are not bundled.
 USB (CH32RVUsbDevice / CH32RVUsbHost / CH32RVUsbPd) and the IP stack (Network / NetworkClientSecure) are bundled. They
 use the core's services (run from `loop()` / `delay()`), the variant's generated data (clock enables, IRQ numbers) and
 `ch32rv_registers.h` directly, so they fall under 2 and 3. The file system (`libraries/FS`, FatFs) is bundled too, so
-that USB MSC and SD storage use the same API ([File system](../dev/filesystem.md)).
+that USB MSC and SD storage use the same API ([File system](../dev/filesystem.md)). HTTPClient and WebServer give
+ESP32's de facto standard API over the IP stack, so they fall under 1 and are bundled.
 
 The Arduino IDE lists the examples under libraries, so the core API's examples live in `libraries/CH32RV/examples/`.
 Each bundled library has a README, examples and `keywords.txt`, and explains its own terms of use.

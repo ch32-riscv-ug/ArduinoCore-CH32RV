@@ -59,7 +59,8 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 7. USB の NCM(デバイス): `CH32RVUsbDeviceNet` に EspUsbDevice と同じ呼び出しがあり、中身は Network ライブラリの `NetworkUsbNcm`。usb-peer-net の test_usb_peer_net_ip で、ARP・ping・UDP を V205・X315・H417。
 8. Ethernet の MAC のドライバ。H417(下の「Ethernet(H417)」)、V307、V407、V208、V203RB は実機で通る。V467、V317 はビルドまで(下の「ほかの系列」)。
 9. 段 3: mDNS と SNTP(lwIP の apps。PC で試験)。
-   - HTTP サーバー、MQTT / HTTP のクライアントは、**自前では作らず、Arduino で広く使われている既存のライブラリを使ってもらいます**。
+   - HTTP は、ESP32 と同じ API の [HTTPClient](../../libraries/HTTPClient/README.ja.md) と [WebServer](../../libraries/WebServer/README.ja.md) を同梱します（このコアのために書いたもので、ESP32 のコードは含まない）。PC の tap の試験は `tests/unit/network/test_http_host.py`、実機は case `eth-http`（tests/instrumented/eth/test_eth_http.py。Ethernet で、GET の CRC・chunked・POST と、サーバーの道・404・待機中の接続）です。
+   - MQTT は同梱しません。外部のライブラリを使ってもらいます。
    - 次のライブラリが、手を入れずに `NetworkClient` / `NetworkClientSecure` / `NetworkServer` の上で動くことを、PC 上で確かめました。
 
      | ライブラリ | 役目 | 確かめたこと |

@@ -451,6 +451,14 @@ also = ["CH32V208", "CH32V203RBT6"]   # the 10M MAC: its clock enable is not nam
 not_on = ["CH32V208CBU6"]            # the QFN48 V208 has no Ethernet (libraries/Network/src/NetworkEthernet.h)
 
 [[item]]
+id = "eth-http"             # the bundled HTTPClient (GET with a length and chunked, POST) and WebServer on ETH
+test = "eth-http"
+scope = "once"
+any_of = ["ETH_MAC", "ETH"]
+also = ["CH32V208", "CH32V203RBT6"]
+not_on = ["CH32V208CBU6"]
+
+[[item]]
 id = "eth-libs"             # PubSubClient, ArduinoMqttClient, ArduinoHttpClient, aWOT unchanged on ETH
 test = "eth-libs"
 scope = "once"

@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) New libraries HTTPClient and WebServer, with ESP32's API, written for this core over the Network library: GET / POST / PUT / PATCH with headers, Basic authentication, redirects, chunked bodies, connection reuse, and HTTPS by handing a NetworkClientSecure to `begin(client, url)`; a server of `on()` routes with `UriBraces` path arguments, query and form arguments, Basic authentication, CORS and chunked answers, one request at a time from `handleClient()`. Examples BasicHttpClient and HelloServer.
+- (JA) 新しいライブラリ HTTPClient と WebServer を足した。API は ESP32 と同じで、このコアのために Network ライブラリの上で書いた。GET / POST / PUT / PATCH とヘッダー・Basic 認証・リダイレクト・chunked・接続の再利用、`begin(client, url)` に NetworkClientSecure を渡す HTTPS。サーバーは `on()` の道と `UriBraces` のパスの引数・クエリとフォームの引数・Basic 認証・CORS・chunked の答えで、要求は `handleClient()` から 1 度に 1 つ。例 BasicHttpClient・HelloServer。
 - (EN) I2S: `beginSlaveOf(master, slot_mask)` runs CH32H417's other SAI block on the master's SCK and FS (the SAI's synchronous mode) - one bus, two data lines, each block its own direction; `master.end()` ends the slave first.
 - (JA) I2S: `beginSlaveOf(master, slot_mask)` で、CH32H417 の SAI のもう一方のブロックを主の SCK と FS で動かす（SAI の同期モード）。1 つのバスに 2 本のデータ線、向きはブロックごと。`master.end()` は従を先に止める。
 - (EN) New library CH32RVDvp: a camera sensor's frames through the DVP (V307 / V317, V407 / V467, H41x) - `begin(width, height, bits)` for 8 / 10 / 12 data lines, `captureFrame()` / `captureAsync()` with `onFrame()`, `setPins()` and `setPolarity()`; rows land in RAM by the DVP's DMA. Example DvpFrameInfo.

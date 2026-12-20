@@ -14,6 +14,7 @@ Start with a small example, confirm wiring and I/O, then combine functions. Ever
 | Hardware SPI | [SPI](../../libraries/SPI/examples/SPILoopback/README.md) | SPILoopback → SpiFlashId, SpiAsyncDisplay / SpiDisplayTinyGFX (an ST7789 display) |
 | Ethernet, TCP / UDP, HTTP, mDNS, NTP | [Network](../../libraries/Network/README.md) | EthernetStatus → TcpEchoServer / UdpEcho → HttpGet → MdnsWebServer / NetworkTime |
 | HTTPS (TLS, certificate checked) | [NetworkClientSecure](../../libraries/NetworkClientSecure/examples/HttpsGet/README.md) | HttpGet → HttpsGet |
+| HTTP client and web server (ESP32's API) | [HTTPClient](../../libraries/HTTPClient/README.md), [WebServer](../../libraries/WebServer/README.md) | BasicHttpClient, HelloServer |
 | Files on FAT (RAM disk, shared with a PC over USB) | [FS](../../libraries/FS/README.md) | RamDisk → MSCFileSystem (CH32RVUsbDevice) |
 | SD cards (SPI, SDIO) | [SD](../../libraries/SD/README.md), [SD_MMC](../../libraries/SD_MMC/README.md) | CardInfo |
 | SPI slave | [CH32RVSPISlave](../../libraries/CH32RVSPISlave/README.md) | SPISlaveSelfTest |

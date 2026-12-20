@@ -26,18 +26,22 @@ TLS = REPO / "libraries/NetworkClientSecure/src"
 API = ["String", "IPAddress", "Print", "Stream", "Common"]
 
 
-def build(out: pathlib.Path) -> pathlib.Path:
+def build(out: pathlib.Path, app: pathlib.Path = HERE / "app.cpp", extra_libs=()) -> pathlib.Path:
+    """The sketch `app` on the Network library (and NetworkClientSecure), plus the
+    bundled libraries named in extra_libs (their src/*.cpp), for the host."""
     cc, cxx = shutil.which("gcc"), shutil.which("g++")
     if not cc or not cxx:
         pytest.skip("no host gcc / g++")
+    extra = [REPO / "libraries" / name / "src" for name in extra_libs]
     flags = ["-g", "-O1", "-fsanitize=address,undefined", "-DNETWORK_HOST_TEST",
-             f"-I{HERE / 'host'}", f"-I{REPO / 'cores/arduino'}", f"-I{LIB}", f"-I{TLS}"]
+             f"-I{HERE / 'host'}", f"-I{REPO / 'cores/arduino'}", f"-I{LIB}", f"-I{TLS}", *[f"-I{d}" for d in extra]]
     objects = []
     c_sources = sorted((LIB / "lwip-src").rglob("*.c")) + sorted((TLS / "mbedtls-src").glob("*.c")) + [
         HERE / "host/link.c", REPO / "cores/arduino/itoa.c", REPO / "cores/arduino/dtostrf.c",
         REPO / "cores/arduino/ch32rv_service.c", REPO / "cores/arduino/ch32rv_format.c"]
     # NetworkUsbHost.cpp is the glue to CH32RVUsbHost (another library, the controller's): nothing of it runs here
-    cxx_sources = (sorted(p for p in LIB.glob("*.cpp") if p.name != "NetworkUsbHost.cpp") + sorted(TLS.glob("*.cpp")) + sorted((HERE / "host").glob("*.cpp")) + [HERE / "app.cpp"]
+    cxx_sources = (sorted(p for p in LIB.glob("*.cpp") if p.name != "NetworkUsbHost.cpp") + sorted(TLS.glob("*.cpp")) + sorted((HERE / "host").glob("*.cpp")) + [app]
+                   + [p for d in extra for p in sorted(d.glob("*.cpp"))]
                    + [REPO / f"cores/arduino/api/{name}.cpp" for name in API]
                    + [REPO / "cores/arduino/ch32rv_printf.cpp"])   # Print::printFloat's text
     # Mbed TLS's configuration checks: compile-time only, built here so a bad

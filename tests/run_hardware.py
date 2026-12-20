@@ -52,6 +52,7 @@ MODULES = {
     "usb-upload": TESTS / "instrumented/usb/test_usb_upload.py",
     "eth": TESTS / "instrumented/eth/test_eth_contract.py",
     "eth-libs": TESTS / "instrumented/eth/test_eth_libs.py",
+    "eth-http": TESTS / "instrumented/eth/test_eth_http.py",
     "logic": TESTS / "instrumented/logic/test_logic_contract.py",
     "logicout": TESTS / "instrumented/logicout/test_logic_output.py",
     "pd": TESTS / "instrumented/pd/test_pd_contract.py",
@@ -161,6 +162,7 @@ SKETCHES = {
     "usb-ss-iso": TESTS / "sketch_support/usb_ss_iso/usb_ss_iso.ino",
     "eth": TESTS / "sketch_support/eth/eth.ino",
     "eth-libs": TESTS / "sketch_support/eth_libs/eth_libs.ino",
+    "eth-http": TESTS / "sketch_support/eth_http/eth_http.ino",
     "logic": TESTS / "sketch_support/logic/logic.ino",
     "logicout": TESTS / "sketch_support/logicout/logicout.ino",
     "pd": TESTS / "sketch_support/pd/pd.ino",
@@ -527,7 +529,7 @@ def stage_case(work, name, case, target):
         target = dict(target, gpio_keep_off=places.gpio_keep_off(target["chip"]))
     if case == "selfsys":
         target = dict(target, selfsys_pins=places.gpio_pads(target["chip"]))
-    if case in ("eth", "eth-libs"):
+    if case in ("eth", "eth-libs", "eth-http"):
         clocked = places.ethernet_clock(target["fqbn"])
         if clocked:
             target = dict(target, fqbn=clocked[0], f_cpu=clocked[1])

@@ -188,7 +188,8 @@
   - V317 の実機。
   - V307 のチップのリビジョン 0x20 の回避策。
   - 対象の系列の USB デバイスのドライバで NCM を実機で確かめる。
-  - HTTP サーバー、MQTT / HTTP のクライアント。
+  - MQTT: ユーザーの TinyMQ（外部ライブラリ）が出たら、例（版は sketch.yaml）と eth の実機の case に足す。
+  - eth-http を V208 で流す（V407・H417 は通った）。
 - [ ] V307 の eth の試験のスケッチの HTTPS は、224k_96k でも 192k_128k でもメモリーが足りない。
   - 収めるなら `MBEDTLS_SSL_IN_CONTENT_LEN` の縮小と max_fragment_length。
   - 深いスタックを使うライブラリが出たら、TLS と同じ `ch32rv_heap_stack_margin` を使う。
@@ -227,9 +228,8 @@
   - `PeripheralRoutes`（`setPins()` / `setRoute()` で選べる経路と不正な組み合わせ。配線が要る）。
   - `HostGamepad`・`HostComposite`（ハブ越しの複数機器）・`EthernetDhcp`（固定 IP / DHCP、切断と再接続）。
 - [ ] 応用の候補:
-  - HTTP 取得・小さな Web サーバー・テレメトリー（ESP32 の HTTPClient / WebServer、EVT の MQTT を参考に）。
+  - テレメトリー（MQTT。TinyMQ が出てから）。
   - ETH↔UART 中継、audio 録音、カメラ（DVP）の表示。
-  - HTTP / MQTT のライブラリの採用とメモリ・接続復旧を先に確かめる。
 - [ ] API と組にする例の候補（EVT・ESP にあって例が無いもの。ドライバや API の採否を先に決める）:
   - ADC のハードの連携: タイマのトリガ、injected、analog watchdog、dual。
   - DAC のタイマ同期・DMA。

@@ -80,8 +80,11 @@ Found in the trial implementation.
 8. Ethernet MAC drivers. H417 ("Ethernet (H417)" below), V307, V407, V208 and V203RB pass on hardware. V467 and V317 are
    build-only ("Other series" below).
 9. Level 3: mDNS and SNTP (lwIP's apps; tested on a PC).
-   - HTTP servers and MQTT / HTTP clients are **not written here; users use the existing libraries widely used with
-     Arduino**.
+   - For HTTP, [HTTPClient](../../libraries/HTTPClient/README.md) and [WebServer](../../libraries/WebServer/README.md)
+     with ESP32's API are bundled (written for this core, holding none of ESP32's code). The PC tap test is
+     `tests/unit/network/test_http_host.py`; on hardware, case `eth-http` (tests/instrumented/eth/test_eth_http.py:
+     over Ethernet, a GET's CRC, chunked, POST, and the server's routes, 404 and an idle connection).
+   - MQTT is not bundled; users use an external library.
    - The following libraries were confirmed on a PC to work unmodified on `NetworkClient` / `NetworkClientSecure` /
      `NetworkServer`.
 

@@ -1,0 +1,46 @@
+#######################################
+# HTTPClient keyword highlighting
+#######################################
+
+HTTPClient	KEYWORD1
+
+begin	KEYWORD2
+end	KEYWORD2
+connected	KEYWORD2
+setReuse	KEYWORD2
+setUserAgent	KEYWORD2
+setAuthorization	KEYWORD2
+setAuthorizationType	KEYWORD2
+setConnectTimeout	KEYWORD2
+setTimeout	KEYWORD2
+setFollowRedirects	KEYWORD2
+setRedirectLimit	KEYWORD2
+useHTTP10	KEYWORD2
+setURL	KEYWORD2
+GET	KEYWORD2
+POST	KEYWORD2
+PUT	KEYWORD2
+PATCH	KEYWORD2
+sendRequest	KEYWORD2
+addHeader	KEYWORD2
+collectHeaders	KEYWORD2
+header	KEYWORD2
+headerName	KEYWORD2
+headers	KEYWORD2
+hasHeader	KEYWORD2
+getSize	KEYWORD2
+getLocation	KEYWORD2
+getStream	KEYWORD2
+getStreamPtr	KEYWORD2
+writeToStream	KEYWORD2
+getString	KEYWORD2
+getTransferEncoding	KEYWORD2
+errorToString	KEYWORD2
+
+HTTP_CODE_OK	LITERAL1
+HTTP_CODE_NOT_FOUND	LITERAL1
+HTTPC_DISABLE_FOLLOW_REDIRECTS	LITERAL1
+HTTPC_STRICT_FOLLOW_REDIRECTS	LITERAL1
+HTTPC_FORCE_FOLLOW_REDIRECTS	LITERAL1
+HTTPC_TE_IDENTITY	LITERAL1
+HTTPC_TE_CHUNKED	LITERAL1

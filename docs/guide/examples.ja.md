@@ -15,6 +15,7 @@
 | ハードウェア SPI | [SPI](../../libraries/SPI/examples/SPILoopback/README.ja.md) | SPILoopback → SpiFlashId、SpiAsyncDisplay / SpiDisplayTinyGFX（ST7789 の表示器） |
 | Ethernet、TCP / UDP、HTTP、mDNS、NTP | [Network](../../libraries/Network/README.ja.md) | EthernetStatus → TcpEchoServer / UdpEcho → HttpGet → MdnsWebServer / NetworkTime |
 | HTTPS（TLS、証明書を確かめる） | [NetworkClientSecure](../../libraries/NetworkClientSecure/examples/HttpsGet/README.ja.md) | HttpGet → HttpsGet |
+| HTTP クライアントと Web サーバー（ESP32 の API） | [HTTPClient](../../libraries/HTTPClient/README.ja.md)、[WebServer](../../libraries/WebServer/README.ja.md) | BasicHttpClient、HelloServer |
 | FAT 上のファイル（RAM ディスク、USB で PC と共有） | [FS](../../libraries/FS/README.ja.md) | RamDisk → MSCFileSystem（CH32RVUsbDevice） |
 | SD カード（SPI、SDIO） | [SD](../../libraries/SD/README.ja.md)、[SD_MMC](../../libraries/SD_MMC/README.ja.md) | CardInfo |
 | SPI のスレーブ | [CH32RVSPISlave](../../libraries/CH32RVSPISlave/README.ja.md) | SPISlaveSelfTest |
