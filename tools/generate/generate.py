@@ -2052,7 +2052,11 @@ ADC_BUFFER_FAMILIES = {"CH32V006", "CH32V20x", "CH32V205", "CH32V307",
 # converts the internal VDDA / 2 channel and adds 2048 minus that to every
 # result. CH32L103 read VDDA / 2 as 1426 instead of 2048 without it (measured
 # 2026-10-15) - every pad about 620 counts low. Channel 18 there
-# (ADC_Channel_CalInternal). Not in device-data.
+# (ADC_Channel_CalInternal). Not in device-data. V20x / V30x's EVT has a
+# Get_CalibrationValue() of another kind (2048 minus ADC_RDATAR read after
+# each CAL), which those families leave out: on V203C8T6 it gave +584..+617
+# and on V307 +1728, while the raw Vrefint already put VDD at 3.36 / 3.19 V
+# on 3.3 V boards (with the offset 2.4 / 2.6 V).
 ADC_OFFSET_CAL_CHANNEL = {"CH32L103": 18}
 
 # Families whose calibration needs the EVT's ADC_FIFO_Cmd() first: it sets bit

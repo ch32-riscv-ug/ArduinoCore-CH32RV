@@ -217,8 +217,6 @@
 
 ## デバッグの出力
 
-- [ ] [oep] に DMSeq の仕様の文面を頼む。
-  - 文面の中身: D、host の要件（閉じたらすぐ答えをやめる、答えの間隔を判定の 100 ms より十分短く）。
 - [ ] Arduino IDE 2 で Monitor Source が効かない（上流 arduino/arduino-ide#2988）。
   - 回避は docs/guide/debug-output.ja.md に書いてある。上流が直したら外す。
 
@@ -277,8 +275,6 @@
 
 - [ ] X305 / X315 の Wire（プルアップの配線が要る）と、既定以外の route。
 - [ ] X315・M030 で I2C が実際に通信できるか（FREQ を 60 / 48 で頭打ちにしている。ベンチに線が無い）。
-- [ ] V20x / V30x の ADC の工場校正値（EVT の Get_CalibrationValue）。
-  - V307 では値が 1728 で、当てると VDD が 2.64 V になり不自然。外部の電圧計と照らして決める（マニュアル試験）。
 - [ ] L103 の ADC の `analogRead()` と `analogReadCalibrated()` の値を実機で見る。
 - [ ] L103 / M103・V205 の lightSleep() は停止モード 1 で入る。
   - モード 3（LPDS=1）は FLASH_LP を設定しないと戻らない。
