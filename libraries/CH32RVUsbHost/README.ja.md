@@ -226,7 +226,7 @@ hub に個別電源制御の実装がない場合もあります。
 | `onKeyboard()` / `setKeyboardLayout()` / `setKeyboardLeds()` | キー入力、文字配列、Lock LED（`getKeyboardNumLock()` などで今の状態）。HID の機器が使えるかは `hidReady()`。キーがレポートのどこにあるかは、レポート記述子から読む（キーの配列: ブートの形とたいていの 6 キーのもの、または NKRO のビットマップ）。ErrorRollOver のレポートでは前の状態のまま |
 | `onKeyboardState()` / `addKeyboardStateListener()` | 状態が変わったレポートごとのキーボード全体。ブートも NKRO も 256 キーの表で渡す（`CH32RVUsbHostKeyboardState`: `bitmap`・`changedBitmap`・`isDown()` / `wasPressed()` / `wasReleased()`。修飾キーは E0〜E7 のキー） |
 | `keyboardUsesBitmapReport()` | キーボードが NKRO のビットマップで報告するか |
-| `onMouse()` / `onGamepad()` | descriptor を解析した入力 |
+| `onMouse()` / `onGamepad()` | descriptor を解析した入力。ゲームパッドは `fields` / `fieldCount`（`CH32RVUsbHostHIDFieldValue`: `usagePage`・`usage`・`value`・`logicalMin` / `logicalMax`・`bitOffset` / `bitSize`・`flags`、EspUsbHost と同じ）で、その報告の入力フィールドを値付きで渡す |
 | `onConsumerControl()` / `onSystemControl()` | メディア・システム usage |
 | `onHIDInput()` / `onHIDVendorInput()` / `onHIDReportDescriptor()` | 生入力、vendor入力、report descriptor |
 | `sendHIDReport()` / `getHIDReport()` | interface・type・report ID を指定する report 転送 |
@@ -234,7 +234,7 @@ hub に個別電源制御の実装がない場合もあります。
 | `sendSetProtocol()` | boot/report protocol の切替 |
 
 キーボードの `ascii=0` は、そのキーが ASCII 文字にならない場合にも使います。raw usage と pressed/released を
-使えば文字以外のキーも処理できます。ゲームパッドの独自配置は、生の report と descriptor で確認します。
+使えば文字以外のキーも処理できます。ゲームパッドは、報告の並びがパッドごとに違っても、`fields` の usage（Generic Desktop の 0x30〜0x35 が軸、0x39 がハット、Button のページがボタン）で読めます（例 [HostGamepad](examples/HostGamepad/README.ja.md)）。持つフィールドは全部のゲームパッドを合わせて `CH32RV_USB_HOST_HID_FIELDS`（48、1 つ 24 バイト）までで、超える記述子は先頭から持ちます。この表は `onGamepad()` か `addGamepadListener()` を呼ぶスケッチにだけ入ります。
 
 ### USB シリアル
 

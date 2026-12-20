@@ -72,6 +72,7 @@ See the [library API](../README.md) and [peer tests](../../../tests/peer/usb/REA
 | [Mouse](Mouse/README.md) | UART inspection of USB mouse relative movement, wheel and button bitmap. |
 | [HostHidReports](HostHidReports/README.md) | Gamepad, media-key and system-key reports, each with the device it came from. |
 | [HostComposite](HostComposite/README.md) | Keyboard, mouse, media and system keys at once, from one composite device or several behind a hub, each tagged with its device and interface. |
+| [HostGamepad](HostGamepad/README.md) | A gamepad's sticks, hat and buttons, read by the usages of the fields decoded from its descriptor. |
 | [HostHubDevices](HostHubDevices/README.md) | The tree of devices behind a hub, listed on each connection and disconnection. |
 | [USBSerial](USBSerial/README.md) | A bidirectional UART-console bridge to a CDC-ACM device or supported USB-UART adapter. |
 | [VendorBulk](VendorBulk/README.md) | A vendor bulk interface bridge: UART input to bulk OUT, and received bulk IN shown as hex. |

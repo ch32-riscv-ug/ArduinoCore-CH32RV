@@ -102,7 +102,7 @@
  * Events: H CONNECTED <addr> <vid> <pid> <product> / H DISCONNECTED <addr>
  * <vid> <pid> / H KEY <p|r> <keycode> <ascii> / H MOUSE <x> <y> <wheel>
  * <buttons> / H CONSUMER <usage> <p|r> / H HIDVIN <hex> / H MIDI <cin>
- * <status> <d1> <d2> / H GAMEPAD <report hex> / H SYSTEM <usage> <p|r> /
+ * <status> <d1> <d2> / H GAMEPAD <report hex> F<fields> [R<first min>..<max>] [<page>:<usage>=<value> for each non-zero field] / H SYSTEM <usage> <p|r> /
  * H HIDIN <itf> <report hex> (with hidraw 1) / H CARD <in|out> / H WAKEUP <n> (onRemoteWakeup()). */
 #include <Arduino.h>
 #include <CH32RV.h>
@@ -1250,6 +1250,25 @@ void setup()
     usb.onGamepad([](const CH32RVUsbHostGamepadEvent &e) {
         CONSOLE.print("H GAMEPAD ");
         hex(e.reportData, e.reportLength);
+        /* The decoded fields: how many, the first one's range, then each non-zero one as page:usage=value (hex:hex=dec). */
+        CONSOLE.print(" F");
+        CONSOLE.print((unsigned)e.fieldCount);
+        if (e.fieldCount) {
+            CONSOLE.print(" R");
+            CONSOLE.print(e.fields[0].logicalMin);
+            CONSOLE.print("..");
+            CONSOLE.print(e.fields[0].logicalMax);
+        }
+        for (size_t i = 0; i < e.fieldCount; i++) {
+            if (e.fields[i].value) {
+                CONSOLE.print(' ');
+                CONSOLE.print(e.fields[i].usagePage, HEX);
+                CONSOLE.print(':');
+                CONSOLE.print(e.fields[i].usage, HEX);
+                CONSOLE.print('=');
+                CONSOLE.print(e.fields[i].value);
+            }
+        }
         CONSOLE.println();
     });
     usb.onSystemControl([](const CH32RVUsbHostSystemControlEvent &e) {

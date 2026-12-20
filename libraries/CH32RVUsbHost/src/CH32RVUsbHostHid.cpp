@@ -9,6 +9,11 @@
 
 #if CH32RV_USB_HOST_STACK
 
+void (*ch32rv_usb_host_hid_fields_parse)(uint8_t slot, const uint8_t *descriptor, uint16_t length);
+size_t (*ch32rv_usb_host_hid_fields_decode)(uint8_t slot, uint8_t reportId, const uint8_t *body, size_t length,
+                                            const CH32RVUsbHostHIDFieldValue **fields);
+void (*ch32rv_usb_host_hid_fields_drop)(uint8_t slot);
+
 namespace {
 
 #define HID_INTERFACES 4
@@ -438,6 +443,9 @@ void report(uint8_t daddr, uint8_t idx, const uint8_t *raw, uint16_t rawLength)
         if (gamepad_cb_set && changed) {
             CH32RVUsbHostGamepadEvent e;
             fill_common(e, h, raw, rawLength, body, len);
+            if (ch32rv_usb_host_hid_fields_decode) {
+                e.fieldCount = ch32rv_usb_host_hid_fields_decode(idx, ids ? raw[0] : 0, body, len, &e.fields);
+            }
             e.changed = true;
             gamepad_cb(e);
         }
@@ -717,6 +725,15 @@ void hid_configured(uint8_t daddr, uint8_t itf)
     }
     memset(h.lastKeyMap, 0, sizeof h.lastKeyMap);
     ch32rvUsbHostParseMouseReportLayout(desc, got, h.mouse);
+    if (ch32rv_usb_host_hid_fields_parse) {
+        for (uint8_t r = 0; r < h.reportCount; r++) {
+            if (h.reports[r].usage_page == HID_PAGE_DESKTOP &&
+                (h.reports[r].usage == HID_USAGE_GAMEPAD || h.reports[r].usage == HID_USAGE_JOYSTICK)) {
+                ch32rv_usb_host_hid_fields_parse((uint8_t)idx, desc, got);
+                break;
+            }
+        }
+    }
     if (!ch32rv_usb_host_connected(daddr)) {
         return;
     }
@@ -790,6 +807,9 @@ void hid_detach(uint8_t daddr)
 {
     for (HidItf &h : hids) {
         if (h.daddr == daddr) {
+            if (ch32rv_usb_host_hid_fields_drop) {
+                ch32rv_usb_host_hid_fields_drop((uint8_t)(&h - hids));
+            }
             memset(&h, 0, sizeof h);
         }
     }
@@ -842,7 +862,11 @@ bool CH32RVUsbHost::keyboardUsesBitmapReport(uint8_t address) const
 void CH32RVUsbHost::onMouse(MouseCallback cb) { ch32rv_usb_host_mouse_set(cb); }
 void CH32RVUsbHost::onConsumerControl(ConsumerControlCallback cb) { ch32rv_usb_host_consumer_set(cb); }
 void CH32RVUsbHost::onSystemControl(SystemControlCallback cb) { ch32rv_usb_host_system_set(cb); }
-void CH32RVUsbHost::onGamepad(GamepadCallback cb) { ch32rv_usb_host_gamepad_set(cb); }
+void CH32RVUsbHost::onGamepad(GamepadCallback cb)
+{
+    ch32rv_usb_host_hid_fields_enable();
+    ch32rv_usb_host_gamepad_set(cb);
+}
 void CH32RVUsbHost::onHIDVendorInput(HIDVendorInputCallback cb) { vendor_cb = cb; vendor_cb_set = static_cast<bool>(cb); }
 void CH32RVUsbHost::onHIDInput(HIDInputCallback cb) { input_cb = cb; input_cb_set = static_cast<bool>(cb); }
 void CH32RVUsbHost::onHIDReportDescriptor(HIDReportDescriptorCallback cb) { descriptor_cb = cb; descriptor_cb_set = static_cast<bool>(cb); }

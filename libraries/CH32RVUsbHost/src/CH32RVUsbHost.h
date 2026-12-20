@@ -149,6 +149,12 @@ struct CH32RVUsbHostConfig {
 /* 10-byte header + a short APDU response; on a high-speed host also more than a packet (the ring) */
 #define CH32RV_USB_HOST_CCID_BUFFER_SIZE (CH32RV_USB_HOST_MAX_PACKET > 64 ? 2 * CH32RV_USB_HOST_MAX_PACKET : 272)
 #define CH32RV_USB_HOST_HID_REPORTS 8               /* report IDs remembered per HID interface */
+/* The input fields kept for onGamepad()'s `fields`, all gamepads together
+ * (24 bytes each, only in a sketch that calls onGamepad() or
+ * addGamepadListener()); a descriptor with more keeps its first ones. */
+#ifndef CH32RV_USB_HOST_HID_FIELDS
+#define CH32RV_USB_HOST_HID_FIELDS 48
+#endif
 
 enum class CH32RVUsbHostError : uint8_t {
     None = 0,
@@ -288,8 +294,26 @@ struct CH32RVUsbHostSystemControlEvent : CH32RVUsbHostHIDReportData {
     bool pressed = false, released = false;
 };
 
+/* One input field of a HID report, its value taken from the report as its
+ * descriptor says (EspUsbHostHIDFieldValue): bitOffset counts from the
+ * report's body (after the report ID); flags are the Input item's
+ * (bit 0 constant, bit 1 variable, bit 2 relative ...). */
+struct CH32RVUsbHostHIDFieldValue {
+    uint8_t reportId = 0;
+    uint16_t usagePage = 0;
+    uint16_t usage = 0;
+    int32_t value = 0;
+    int32_t logicalMin = 0;
+    int32_t logicalMax = 0;
+    uint16_t bitOffset = 0;
+    uint8_t bitSize = 0;
+    uint8_t flags = 0;
+};
+
 struct CH32RVUsbHostGamepadEvent : CH32RVUsbHostHIDReportData {
     uint8_t address = 0, interfaceNumber = 0;
+    const CH32RVUsbHostHIDFieldValue *fields = nullptr;   /* this report's input fields, decoded */
+    size_t fieldCount = 0;
     bool changed = false;
 };
 

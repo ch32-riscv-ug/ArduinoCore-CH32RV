@@ -87,6 +87,15 @@ struct CH32RVUsbHostGroup {
 };
 void ch32rv_usb_host_join(CH32RVUsbHostGroup &group);
 
+/* onGamepad()'s fields (CH32RVUsbHostHidFields.cpp, linked by the calls that
+ * register a gamepad callback): set by _enable(), null otherwise. `slot` is
+ * the HID interface's index. */
+extern void (*ch32rv_usb_host_hid_fields_parse)(uint8_t slot, const uint8_t *descriptor, uint16_t length);
+extern size_t (*ch32rv_usb_host_hid_fields_decode)(uint8_t slot, uint8_t reportId, const uint8_t *body, size_t length,
+                                                   const CH32RVUsbHostHIDFieldValue **fields);
+extern void (*ch32rv_usb_host_hid_fields_drop)(uint8_t slot);
+void ch32rv_usb_host_hid_fields_enable();
+
 /* Interfaces a group took, so getInterfaces() can say "claimed". */
 void ch32rv_usb_host_mark_claimed(uint8_t daddr, uint8_t itf);
 

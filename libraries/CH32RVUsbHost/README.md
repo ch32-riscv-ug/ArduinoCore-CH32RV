@@ -287,7 +287,7 @@ own VBUS, and a hub may not implement per-port power.
 | `onKeyboard()` / `setKeyboardLayout()` / `setKeyboardLeds()` | Keys, the character layout, the Lock LEDs (`getKeyboardNumLock()` and the like read them back). `hidReady()` says a HID device is mounted. The keys' place in the report is learned from the report descriptor: a key array (the boot layout and most 6-key keyboards) or an NKRO bitmap; a report of ErrorRollOver keeps the last state |
 | `onKeyboardState()` / `addKeyboardStateListener()` | The whole keyboard after each report that changed it, boot and NKRO alike as one 256-key map (`CH32RVUsbHostKeyboardState`: `bitmap`, `changedBitmap`, `isDown()` / `wasPressed()` / `wasReleased()`; the modifiers are keys E0 .. E7) |
 | `keyboardUsesBitmapReport()` | Whether the keyboard reports an NKRO bitmap |
-| `onMouse()` / `onGamepad()` | Input decoded from the descriptor |
+| `onMouse()` / `onGamepad()` | Input decoded from the descriptor. A gamepad's event carries the report's input fields with their values in `fields` / `fieldCount` (`CH32RVUsbHostHIDFieldValue`: `usagePage`, `usage`, `value`, `logicalMin` / `logicalMax`, `bitOffset` / `bitSize`, `flags`, as EspUsbHost's) |
 | `onConsumerControl()` / `onSystemControl()` | Media and system usages |
 | `onHIDInput()` / `onHIDVendorInput()` / `onHIDReportDescriptor()` | Raw input, vendor input, the report descriptor |
 | `sendHIDReport()` / `getHIDReport()` | Report transfers naming the interface, type and report ID |
@@ -296,7 +296,12 @@ own VBUS, and a hub may not implement per-port power.
 
 A keyboard event's `ascii=0` also means a key that has no ASCII character;
 the raw usage and pressed / released handle keys other than characters. A
-gamepad's own layout is checked through the raw report and the descriptor.
+gamepad is read by the usages in `fields` (Generic Desktop 0x30 .. 0x35 the
+axes, 0x39 the hat, the Button page the buttons) whatever its report's layout
+(example [HostGamepad](examples/HostGamepad/README.md)). The fields kept are
+`CH32RV_USB_HOST_HID_FIELDS` (48, 24 bytes each) for all gamepads together; a
+descriptor with more keeps its first ones. The table is linked only into a
+sketch that calls `onGamepad()` or `addGamepadListener()`.
 
 ### USB serial
 

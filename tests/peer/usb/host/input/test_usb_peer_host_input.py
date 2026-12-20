@@ -47,8 +47,9 @@ def test_usb_peer_host_input(dut, peers):
 
     # Gamepad (x, y, z, rz, rx, ry, hat, 32 buttons), then all zero.
     device(peer, "gamepad 5 -3 9", rb"GAMEPAD 1")
-    dut.expect(rb"H GAMEPAD 05fd000000000009000000", timeout=5)
-    dut.expect(rb"H GAMEPAD 0000000000000000000000", timeout=5)
+    # The fields from the descriptor: 6 axes (-127..127), the hat, 32 buttons; x 5, y -3, buttons 1 and 4.
+    dut.expect(rb"H GAMEPAD 05fd000000000009000000 F39 R-127\.\.127 1:30=5 1:31=-3 9:1=1 9:4=1\r?\n", timeout=5)
+    dut.expect(rb"H GAMEPAD 0000000000000000000000 F39 R-127\.\.127\r?\n", timeout=5)
     # System control: selector 2 is Usage 0x82, System Sleep.
     device(peer, "system 2", rb"SYSTEM 1")
     dut.expect(rb"H SYSTEM 130 p", timeout=5)
@@ -156,7 +157,7 @@ def test_usb_peer_host_listeners(dut, peers):
     dut.expect(rb"H KEY p 4 ", timeout=5)
     dut.expect(rb"H LKEY p 4", timeout=2)
     device(peer, "gamepad 5 -3 9", rb"GAMEPAD 1")
-    dut.expect(rb"H GAMEPAD 05fd000000000009000000", timeout=5)
+    dut.expect(rb"H GAMEPAD 05fd000000000009000000 F39", timeout=5)
     dut.expect(rb"H LGAMEPAD 05fd000000000009000000", timeout=2)
     device(peer, "system 2", rb"SYSTEM 1")
     dut.expect(rb"H SYSTEM 130 p", timeout=5)

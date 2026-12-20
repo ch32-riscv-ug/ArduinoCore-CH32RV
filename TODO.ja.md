@@ -225,7 +225,6 @@
   - 第 2 弾: ボタン、可変抵抗と PWM、USB の再接続時の中立、ゲームパッドの軸を PC の確認画面で。
 - [ ] まだ無い例:
   - `PeripheralRoutes`（`setPins()` / `setRoute()` で選べる経路と不正な組み合わせ。配線が要る）。
-  - `HostGamepad`: EspUsbHost の `onGamepad` が渡す解析済みの `fields`（usage・値・範囲）が CH32RVUsbHost に無い。足すかを試作して決めてから例にする。
 - [ ] 応用の候補:
   - ETH↔UART 中継、audio 録音、カメラ（DVP）の表示。
 - [ ] API と組にする例の候補（EVT・ESP にあって例が無いもの。ドライバや API の採否を先に決める）:

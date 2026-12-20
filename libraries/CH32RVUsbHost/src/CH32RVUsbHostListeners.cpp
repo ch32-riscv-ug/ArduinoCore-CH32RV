@@ -24,6 +24,7 @@
 #define CH32RV_HOST_SLOT_DECL(name, Type)                                                          \
     extern void (*ch32rv_usb_host_##name##_primary)(const CH32RVUsbHost::Type &c);                 \
     CH32RVUsbHost::Type ch32rv_usb_host_##name##_take(const CH32RVUsbHost::Type &fanout);
+void ch32rv_usb_host_hid_fields_enable();   /* CH32RVUsbHostHidFields.cpp */
 CH32RV_HOST_SLOT_DECL(keyboard, KeyboardCallback)
 CH32RV_HOST_SLOT_DECL(keyboard_state, KeyboardStateCallback)
 CH32RV_HOST_SLOT_DECL(mouse, MouseCallback)
@@ -159,6 +160,7 @@ CH32RVUsbHostListenerId CH32RVUsbHost::addSystemControlListener(SystemControlCal
 
 CH32RVUsbHostListenerId CH32RVUsbHost::addGamepadListener(GamepadCallback callback)
 {
+    ch32rv_usb_host_hid_fields_enable();
     return add<GamepadCallback, gamepad, CH32RVUsbHostGamepadEvent>(callback, ch32rv_usb_host_gamepad_take,
                                                                     &ch32rv_usb_host_gamepad_primary);
 }
