@@ -4,7 +4,7 @@
 // ja: 配線と操作: README.ja.md。
 
 /* requires: I2C1 */
-/* libraries: U8g2 (2.36.19) */
+/* libraries: U8g2 */
 
 #include <Wire.h>
 #include <U8g2lib.h>

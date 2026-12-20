@@ -4,7 +4,7 @@
 // ja: 配線と操作: README.ja.md。
 
 /* requires: I2C1 */
-/* libraries: TinyGFX (1.0.0) */
+/* libraries: TinyGFX */
 
 #include <Wire.h>
 // en: Text with TinyGFX's text classes (its examples OledText and OledText16): built-in fonts, each character sent

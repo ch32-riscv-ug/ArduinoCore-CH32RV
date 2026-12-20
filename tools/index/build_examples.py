@@ -129,9 +129,9 @@ def main() -> int:
         todo = [(p, f) for p, f in ps.items() if p in wanted]
         if not todo:
             continue
-        # The third-party libraries the example declares (/* libraries: Name (version) */, which its profiles carry):
+        # The third-party libraries the example names (/* libraries: Name */, their versions in its sketch.yaml):
         # the build here is the work tree's platform by -b, not the profile, so they are installed into this
-        # sketchbook first, at the declared version.
+        # sketchbook first, at the pinned version.
         for lib in declared_libraries(example):
             if lib in installed:
                 continue

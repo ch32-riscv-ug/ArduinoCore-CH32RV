@@ -75,10 +75,12 @@ behaviour guarantee, see [test coverage](test-coverage.md).
   full and so on.
 - Product board templates (`libraries/CH32RV/examples/08.Boards/*`) build only for that board through the `board:`
   declaration. Add more boards in the same form.
-- An example using a library not bundled with the core declares its name and version, like
-  `/* libraries: U8g2 (2.36.19) */`. It goes into each profile's `libraries:`, and arduino-cli installs that version
-  before building (IDE, `build_examples.py` and CI alike). Versions are pinned; to raise one, build and check before
-  changing the declaration. CI's bulk build (`build_examples.py`) builds the working tree's core with `-b`, so the
-  declared version is installed into that workspace before building. Failing on warnings (`--fail-on-warning`) does not
+- An example using a library not bundled with the core names it in its `.ino`, like `/* libraries: U8g2 */`. The
+  version lives only in the example's `sketch.yaml`, under `libraries:` (`- U8g2 (2.36.19)`), and the generator makes
+  every profile carry the same one. For a newly used library, write `- Name (version)` under one profile and generate
+  again. arduino-cli installs that version before building (IDE, `build_examples.py` and CI alike). To raise a version,
+  edit it in every profile of `sketch.yaml` (or let `arduino-sketch-tool check` raise it) and build to check. CI's bulk build
+  (`build_examples.py`) builds the working tree's core with `-b`, so that version is installed into that workspace
+  before building. Failing on warnings (`--fail-on-warning`) does not
   count warnings inside external libraries installed that way (such as U8g2 2.36.19's `u8x8_d_st7301.c`; only its author
   can fix them). Warnings in the core and the bundled libraries still fail.

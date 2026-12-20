@@ -176,9 +176,12 @@ def requirements(src: pathlib.Path) -> dict:
 def libraries(src: pathlib.Path) -> list:
     """Third-party libraries an example uses, as profile entries ("U8g2 (2.36.19)").
 
-    `/* libraries: U8g2 (2.36.19), Other Lib (1.2.3) */` in the .ino: arduino-cli
-    installs a profile's `libraries:` before it compiles, so an example built from
-    its sketch.yaml (the IDE, build_examples.py, CI) gets the pinned version.
+    The .ino names them, `/* libraries: U8g2, Other Lib */`; their versions live
+    in the example's sketch.yaml alone (any profile's `libraries:`, the same in
+    every profile), where arduino-cli installs them from before it compiles and
+    where `arduino-sketch-tool check` raises them. A library the .ino names that
+    no profile pins yet is an error: write `- Name (version)` under one profile's
+    `libraries:` and generate again, which copies it to every profile.
     """
     ino = src / f"{src.name}.ino"
     if not ino.exists():
@@ -186,12 +189,21 @@ def libraries(src: pathlib.Path) -> list:
     match = re.search(r"^\s*(?:/\*|\*)\s*libraries:\s*([^*\n]+)", ino.read_text(encoding="utf-8"), re.M)
     if not match:
         return []
+    pinned: dict = {}
+    yaml = src / "sketch.yaml"
+    if yaml.is_file():
+        for name, version in re.findall(r"^\s+- ([A-Za-z0-9_. -]+?) \(([0-9][0-9A-Za-z.+-]*)\)\s*$",
+                                        yaml.read_text(encoding="utf-8"), re.M):
+            if pinned.setdefault(name, version) != version:
+                raise ValueError(f"{yaml}: {name} pinned at both {pinned[name]} and {version}")
     out = []
-    for item in match.group(1).split(","):
-        item = item.strip()
-        if not re.fullmatch(r"[A-Za-z0-9_. -]+ \([0-9][0-9A-Za-z.+-]*\)", item):
-            raise ValueError(f"{ino}: library {item!r} is not 'Name (version)'")
-        out.append(item)
+    for name in match.group(1).split(","):
+        name = name.strip()
+        if not re.fullmatch(r"[A-Za-z0-9_. -]+", name):
+            raise ValueError(f"{ino}: library {name!r} is not a bare name (the version goes in sketch.yaml)")
+        if name not in pinned:
+            raise ValueError(f"{ino}: {name} has no version in {yaml.name}; add '- {name} (version)' under a profile's libraries:")
+        out.append(f"{name} ({pinned[name]})")
     return out
 
 
