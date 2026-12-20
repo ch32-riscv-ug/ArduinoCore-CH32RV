@@ -62,9 +62,9 @@ host は `B` を 1 回送り、デバイスが消えて同じ位置にブート�
 
 ## host の道具
 
-- ch32rv の `monitor --source hid [--port VID:PID|<HID のパス>]`（同梱の版に入るまでは作業中）。`--port` を省くと上の usage を
-  持つ 1 台を探す。パスは hidapi の示すもの（Linux なら `/dev/hidrawN`）。`CH32RV_HID_STATS` で poll と失敗の数、
-  `CH32RV_HID_TRACE` でフレームを出す。IDE の Serial Monitor（pluggable monitor）にはまだ出ない。
+- ch32rv の `monitor --source hid [--port VID:PID|<HID のパス>]`。`--port` を省くと上の usage を持つ 1 台を探す。パスは
+  hidapi の示すもの（Linux なら `/dev/hidrawN`）。`CH32RV_HID_STATS` で poll と失敗の数、`CH32RV_HID_TRACE` でフレームを出す。
+- IDE では `ch32rv-hid://<USB の位置>` の口に出て、Serial Monitor で HID シリアルを読み書きできる。
 - Linux では hidraw を開く権限が要ります。ch32rv の udev の規則（`doctor --emit-udev`）は、VID:PID ではなく上の usage で
   `uaccess` を付けます。hidraw が開けないとき（規則が無い）は、USB の node から HID の interface をカーネルから外し、class の
   制御要求で同じことをします（node の権限が要る）。ch32rv はそのとき Ctrl-C / SIGTERM でループを終え、ドライバーを戻してから

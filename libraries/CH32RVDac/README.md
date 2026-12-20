@@ -35,3 +35,7 @@ dac.write(2048);                   // a plain value again (the wave stops)
 - `play()` uses the variant's `CH32RV_DACn_DMA` channel (DMA2 ch3 / ch4 on V30x / V4x7, DMAMUX on H41x) while it plays.
 - With `triangle()`, `noise()` and `play()` the two channels each run on their own timer; `playBoth()` changes both together.
 - On a series without a DAC every function returns false.
+
+## Examples
+
+- [DacWaves](examples/DacWaves/README.md): DAC1 gives a 1 kHz sine (DMA), its own triangle and noise, two seconds each.

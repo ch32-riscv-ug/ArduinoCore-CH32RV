@@ -47,3 +47,7 @@ without CAN (V00x, X035 ...) the header defines nothing.
 
 On H417 the receive FIFO's output has to be waited for after it is released, or the same frame is read twice (the
 library waits); the FIFO also keeps its frames through the initialisation mode, so `begin()` lets them go.
+
+## Examples
+
+- [CANLoopback](examples/CANLoopback/README.md): Checks the controller with no bus: in loopback and silent mode a frame sent comes back.

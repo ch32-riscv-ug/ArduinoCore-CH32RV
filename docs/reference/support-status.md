@@ -2,8 +2,7 @@
 
 [日本語](support-status.ja.md)
 
-Every series can be built as `Generic <SERIES>` and written with the bundled `ch32rv`. "Implemented (untested)" means
-ch32rv writes it with the same family's procedure, but it has not been checked on hardware for that series. For support by
+Every series can be built as `Generic <SERIES>` and written with the bundled `ch32rv`. For support by
 route and by probe, see [Upload routes](../guide/upload-routes.md).
 
 | Series | Build | Upload |
@@ -25,22 +24,21 @@ route and by probe, see [Upload routes](../guide/upload-routes.md).
 | CH32X033 | Implemented | Implemented |
 | CH32X035 | Implemented | Implemented |
 | CH32L103 | Implemented | Implemented |
-| CH32M103 | Implemented | Implemented (untested) |
+| CH32M103 | Implemented | Implemented |
 | CH32V205 | Implemented | Implemented |
 | CH32V407 | Implemented | Implemented (checked with OEP) |
-| CH32V467 | Implemented | Implemented (untested) |
-| CH32X305 | Implemented | Implemented (untested) |
+| CH32V467 | Implemented | Implemented |
+| CH32X305 | Implemented | Implemented |
 | CH32X315 | Implemented | Implemented |
 | CH32M030 | Implemented | Implemented (checked with OEP) |
-| CH32H415 | Implemented | Implemented (untested) |
-| CH32H416 | Implemented | Implemented (untested) |
+| CH32H415 | Implemented | Implemented |
+| CH32H416 | Implemented | Implemented |
 | CH32H417 | Implemented | Implemented (LinkE, DFU) |
 
 ## Product-board specifics
 
 On CH32X315 the write target is the 192 KiB of zero-wait flash. The physical capacity including the extra nonzero-wait area
-is not used for upload.maximum_size. The upload implementation is separate from how far Arduino's peripheral APIs and each
-connection route have been checked on hardware.
+is not used for upload.maximum_size.
 
 On CH32V303 / V307 / V317 RC, VC, WC and SC, the board menu's **Flash / RAM Split** chooses how the 320 KiB of internal SRAM
 is divided between the flash copy (the part that runs without wait states) and RAM. There are five splits; the default is

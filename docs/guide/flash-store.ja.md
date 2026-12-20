@@ -8,8 +8,8 @@
 
 **長く残したいデータは、外部に保存するのが推奨です。**
 
-- SD カード（SPI）: ファイルとして残せます。FAT に何を使うかは [ファイルシステム(要件と比較)](../dev/filesystem.ja.md) で検討しています。
-- I2C の EEPROM: 1 バイト単位で書き換えられ、寿命も長い部品です（例は TODO の `I2CEeprom`）。
+- SD カード（SPI、SDIO）: [SD ライブラリ](../../libraries/SD/README.ja.md)で FAT のファイルとして残せます。FatFs を選んだ理由は [ファイルシステム](../dev/filesystem.ja.md) にあります。
+- I2C の EEPROM: 1 バイト単位で書き換えられ、寿命も長い部品です（例は [I2CEeprom](../../libraries/Wire/examples/I2CEeprom/README.ja.md)）。
 
 内蔵のフラッシュに書くこともできますが、次の制約があるので、**上級者向けの選択肢**とします。
 

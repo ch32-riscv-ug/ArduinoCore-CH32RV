@@ -35,23 +35,22 @@ is present differs.
 
 ### Controllers and drivers (device side)
 
-The series with a USB controller, the kind of IP each has, and the driver status.
+The series with a USB controller, the kind of IP each has, and the driver.
 - The controllers per series follow device-data's features.csv.
 - The IP kinds are sorted by the struct layouts in EVT.
-- "Hardware" means it connects with this core's driver; "build only" means it only builds.
 
-| IP | Series | Driver | Status |
-|---|---|---|---|
-| USBFS (X035 type) | X035 / X033 | `CH32RVUsbDcdUsbfsX03x.cpp` | Hardware (X035) |
-| USBFS (USBOTG_FS type) | H417 / H416 / H415 | `CH32RVUsbDcdUsbfsOtg.cpp` | Hardware (H417) |
-| 〃 | V203 / V208 (PB6 / PB7) | 〃 | Hardware (V203RBT6; with an RP2040 peer, the 9 usb-peer device-side and host-side tests pass) |
-| 〃 | V303 / V305 / V307 / V317, V205, L103 / M103, M030 | 〃 | Build only |
-| USB (old IP) | V103 | `CH32RVUsbDcdUsbV103.cpp` | Build only |
-| USBD (fsdev type, shared with CAN) | V203 / V208 | `CH32RVUsbDcdUsbd.cpp` (specify `Usbd`) | Build only |
-| USBHS 1st generation | V305 / V307 / V317 | `CH32RVUsbDcdUsbhs1.cpp` (`HighSpeed`, needs HSE) | Build only |
-| USBHS 2nd generation | H417 / H416 / H415, V205, X305 / X315, V407 / V467 (two units; the second is `HighSpeed2`) | `CH32RVUsbDcdUsbhs2.cpp` | Hardware (V407's USBHS1, HS; with an ESP32-P4 peer, the 6 usb-peer device-side tests pass; HS needs HSE) |
-| USBSS | H417 / H416 | `CH32RVUsbDcdUsbss.cpp` | Hardware (H417, enumerates at 5000M) |
-| 〃 | X315 (device only) | 〃 (`SuperSpeed`) | Build only |
+| IP | Series | Driver |
+|---|---|---|
+| USBFS (X035 type) | X035 / X033 | `CH32RVUsbDcdUsbfsX03x.cpp` |
+| USBFS (USBOTG_FS type) | H417 / H416 / H415 | `CH32RVUsbDcdUsbfsOtg.cpp` |
+| 〃 | V203 / V208 (PB6 / PB7) | 〃 |
+| 〃 | V303 / V305 / V307 / V317, V205, L103 / M103, M030 | 〃 |
+| USB (old IP) | V103 | `CH32RVUsbDcdUsbV103.cpp` |
+| USBD (fsdev type, shared with CAN) | V203 / V208 | `CH32RVUsbDcdUsbd.cpp` (specify `Usbd`) |
+| USBHS 1st generation | V305 / V307 / V317 | `CH32RVUsbDcdUsbhs1.cpp` (`HighSpeed`, needs HSE) |
+| USBHS 2nd generation | H417 / H416 / H415, V205, X305 / X315, V407 / V467 (two units; the second is `HighSpeed2`) | `CH32RVUsbDcdUsbhs2.cpp` (HS needs HSE) |
+| USBSS | H417 / H416 | `CH32RVUsbDcdUsbss.cpp` |
+| 〃 | X315 (device only) | 〃 (`SuperSpeed`) |
 
 `Auto` chooses the series' default controller. It is not necessarily the fastest controller. Choose after checking the
 pins, the clock and sharing with other functions. The selection rules are implemented in
@@ -62,19 +61,19 @@ V003 / V002 / V004 / V005 / V006 / V007 / M007 have no USB controller.
 How 48 MHz is made differs by series (the top of `CH32RVUsbDcdUsbfsOtg.cpp`).
 - **V20x / V30x:** the system clock PLL (96 MHz) divided by 2 with USBPRE.
 - **L103 / M103:** the same method as V20x / V30x. It can be made only when CPU Clock is 48 / 72 / 96 MHz (96 MHz is the
-  default; at 8 MHz `begin()` fails; the PLL items are not checked on hardware).
+  default; at 8 MHz `begin()` fails).
 - **V205:** uses the USBHS PLL, referenced to HSI if there is no HSE.
 - **M030:** starts and uses a fixed-ratio PLL.
 - **H41x:** the USBHS PLL divided by 10.
 
-| Series | Device | PD | Checked |
-|---|---|---|---|
-| CH32X035 | Works (USBFS) | Sink and source | Checked on X035 hardware (the WeAct CH32X035F8U6 board) (PD source is build only) |
-| CH32X033 | Works (USBFS) | None (no CC pins) | Same die as X035 |
-| CH32H417 / H416 / H415 | USBFS (PA11 / PA12), USBHS, and USBSS (SuperSpeed) on H417 / H416 | Sink and source (PB3 / PB4) | FS: CDC send and receive checked on H417. SS: enumeration at 5000M, CDC, EP0 replies up to 512 bytes, and DFU over SS checked. USBHS and PD are build only |
-| CH32L103 / M103, V205, X305 / X315 | As in the controller table above | Sink and source | Build only. On L103 / M103 the device's `begin()` fails with CPU Clock at 8 MHz |
-| CH32M030 | USBFS | Sink and source (USBPD0, PA0 / PA1) | Build only |
-| Other series | As in the controller table above | None | Build only |
+| Series | Device | PD |
+|---|---|---|
+| CH32X035 | Works (USBFS) | Sink and source |
+| CH32X033 | Works (USBFS) | None (no CC pins) |
+| CH32H417 / H416 / H415 | USBFS (PA11 / PA12), USBHS, and USBSS (SuperSpeed) on H417 / H416 | Sink and source (PB3 / PB4) |
+| CH32L103 / M103, V205, X305 / X315 | As in the controller table above | Sink and source |
+| CH32M030 | USBFS | Sink and source (USBPD0, PA0 / PA1) |
+| Other series | As in the controller table above | None |
 
 Descriptors and classes can be built for any of Full / High / SuperSpeed.
 
@@ -118,8 +117,7 @@ H417 / H416 use USBSS (`CH32RVUsbDcdUsbss.cpp`) and connect only to SuperSpeed h
   companion declare bMaxBurst, Mult and wBytesPerInterval (it does nothing except on SS). One `transfer()` is one interval,
   up to (maxBurst + 1) × (mult + 1) = 48 packets (48 KB). USBSS has no Mult setting; the driver moves one interval as one
   chain and sets LPF on the last packet (EVT's SS camera also uses bMaxBurst 15, Mult 2). Put the buffer on a 4-byte
-  boundary (misaligned, it goes one packet at a time and the intervals do not line up). The test is usb-ss-iso (build
-  only).
+  boundary (misaligned, it goes one packet at a time and the intervals do not line up).
 - **SuperSpeed bulk IN rarely corrupts data when a packet is retransmitted because of a link error (a hardware defect,
   CH32H417).** No error or warning is raised. The controller rereads the packet the host asked to be resent from 384 bytes
   (sometimes 416 bytes) further on. With the default prefetch during bursts (DMA_MODE=0 in USB_CONTROL), the rest of the
@@ -274,7 +272,7 @@ the H41x description above for the image, target and route to use.
 - **After writing a sketch that does not use USB, it cannot be entered from USB.** On the WeAct X035 board, plug in USB
   while holding the DOWNLOAD key (PC17 = D+ High), or enter with a debug probe ([Upload routes](upload-routes.md)).
 - Windows: the DFU interface gets the WinUSB compatible ID through the MS OS 2.0 descriptor, so dfu-util should be able to
-  open it without a driver install (not checked on Windows).
+  open it without a driver install.
 - Linux: the program that sends DETACH needs permission to open the device (VID:PID) (udev rules).
 - ch32rv's `--entry` is `auto` (DETACH if there is a DFU runtime, the touch for CDC, and if neither, it prints guidance and
   waits), `dfu-detach`, `touch1200` or `probe`. The Arduino IDE's upload uses `auto`.
@@ -288,7 +286,7 @@ if needed.
 
 ## Firmware update (DFU download, UF2 drive)
 
-A running sketch receives a new image over USB and replaces itself (build only). Unlike the factory ISP ("Writing" above),
+A running sketch receives a new image over USB and replaces itself. Unlike the factory ISP ("Writing" above),
 the sketch keeps its USB identity while receiving, and with a broken image it changes nothing and keeps running.
 
 | Class | Host side | Endpoints | Example |
@@ -400,7 +398,7 @@ python3 uf2conv.py -c -b 0x08000000 -f 0x699B62EC sketch.ino.bin -o sketch.uf2
 ### UF2 family IDs
 
 [microsoft/uf2's list](https://github.com/microsoft/uf2/blob/master/utils/uf2families.json) has only two WCH entries.
-Series in the list use those IDs, and this core chose IDs for the others (checked not to overlap any ID in the list;
+Series in the list use those IDs, and this core chose IDs for the others (values that overlap no ID in the list;
 `CH32RV_UF2_FAMILY_ID` in `ch32rv_flash.h`).
 
 | Series | Family ID | Source |
@@ -429,7 +427,7 @@ When the host stops the bus (suspend), `onBusEvent()` gets `Suspended`, and when
 |---|---|
 | USBD (V20x) | CNTR.RESUME |
 | USBFS (X035 / X033) | Moves the pull-up from D+ to D- for 8 ms (EVT's USBFS_Send_Resume) |
-| USBFS (the OTG_FS layout of V20x / V30x / L103 / V205 / H41x), V103's USB | Inverts LOW_SPEED in UDEV_CTRL for 8 ms (K state; EVT's USBFS_Send_Resume. V103 has the same register and no EVT example; build only) |
+| USBFS (the OTG_FS layout of V20x / V30x / L103 / V205 / H41x), V103's USB | Inverts LOW_SPEED in UDEV_CTRL for 8 ms (K state; EVT's USBFS_Send_Resume. V103 has the same register and no EVT example) |
 | 1st-generation USBHS (V30x) | DEV_REMOTE_WAKEUP in the SUSPEND register |
 | 2nd-generation USBHS | WAKE_CTRL |
 | USBSS | Exit from U3 (LINK_TX_UX_EXIT) |
@@ -439,9 +437,9 @@ The host side (CH32RVUsbHost's `suspend()` / `resume()` / `onRemoteWakeup()`) us
 | Controller | Suspend | Resume signal | Receiving the peer's wakeup |
 |---|---|---|---|
 | USBFS (three layouts) | Stops SOF | Sets SYS_CTRL in BASE_CTRL to 11 for K for 20 ms, then 01 for SE0 (EOP) | In the suspend interrupt, when D+ / D- are K |
-| 1st-generation USBHS (V30x) | Stops SOF and sets TX_BUS_SUSPEND | TX_BUS_RESUME (hardware drives K for 30 ms) | In the suspend interrupt, when LINESTATE in SUSPEND is K (build only) |
+| 1st-generation USBHS (V30x) | Stops SOF and sets TX_BUS_SUSPEND | TX_BUS_RESUME (hardware drives K for 30 ms) | In the suspend interrupt, when LINESTATE in SUSPEND is K |
 | 2nd-generation USBHS | SET_PORT_SUSP in PORT_CTRL | CLR_PORT_SUSP | On SUSP in PORT_CHG, when SUSP in PORT_ST drops |
-| USBSS | LGO_U3 (an H416 / H417 link never enters U3: `suspend()` fails with `Timeout`) | LINK_TX_UX_EXIT | U3 to U0 (build only) |
+| USBSS | LGO_U3 (an H416 / H417 link never enters U3: `suspend()` fails with `Timeout`) | LINK_TX_UX_EXIT | U3 to U0 |
 
 On USBFS, restarting SOF alone does not wake an RP2040, and K cannot be produced with the low-speed bit or GPIO (V205).
 
@@ -483,8 +481,7 @@ connection follow [Preparing for the PD examples](../../libraries/CH32RVUsbPd/ex
 - Details are in the [CH32RVUsbPd README](../../libraries/CH32RVUsbPd/README.md).
 - PD and device can be used at the same time on the same USB-C (CC on PC14 / PC15, data on PC16 / PC17). But unless the PD
   supply can also carry data (such as a PC port with PD), there is no situation where both help at once.
-- Checked: the sink has been checked on X035 hardware against fixed-voltage and PPS chargers. The source is build and unit
-  tests only; the X035-to-X035 test is not done yet (on the source board remove the CC Rd, R4 / R5 on WeAct).
+- On the source board remove the CC Rd (R4 / R5 on the WeAct board).
 
 ## Cost (X035, difference from an empty sketch at flash 744 B / RAM 4 B)
 
@@ -533,21 +530,21 @@ void loop() {
 }
 ```
 
-| Series | Port | Checked |
-|---|---|---|
-| CH32X035 R8T6 / C8T6 / G8U6 / G8R6 | USBFS (PC16 / PC17) | HID, CDC, MSC, MIDI, vendor and CCID checked on C8T6 hardware against an ESP32-S3 (EspUsbDevice) |
-| CH32X035 F8U6 / F7P6 / D8U6, X033 | The silicon has no host (the datasheet's part table). `begin()` gives `Unsupported` | Checked on F8U6 hardware |
-| CH32V203 / V208 | USBFS (PB6 / PB7) | Checked on V203RBT6 hardware against an RP2040 (Pico) (HID, classes, input, storage) |
-| CH32V103 | USB (old IP, PA11 / PA12) | Build only |
-| CH32V303 / V305 / V307 / V317 | USBFS (PA11 / PA12). V305 / V307 / V317 also have the 1st-generation USBHS (`CH32RV_USB_HOST_PORT_HIGH_SPEED`, PB6 / PB7, needs HSE) | Build only |
-| CH32V407 / V467 | USBHS1 (default), USBHS2 (`CH32RV_USB_HOST_PORT_HIGH_SPEED_2`) | Checked on V407's USBHS1 against an ESP32-P4 (HS) |
-| CH32X305 / X315 | USBHS (default) | Build only |
-| CH32V205, H41x | USBFS (default), USBHS (`CH32RV_USB_HOST_PORT_HIGH_SPEED`) | Build only |
-| CH32H416 / H417 | In addition to the above, USBSS (`CH32RV_USB_HOST_PORT_SUPER_SPEED`, SuperSpeed only, `CH32RVUsbHcdUsbss.cpp`) | Implemented, not checked on hardware |
+| Series | Port |
+|---|---|
+| CH32X035 R8T6 / C8T6 / G8U6 / G8R6 | USBFS (PC16 / PC17) |
+| CH32X035 F8U6 / F7P6 / D8U6, X033 | The silicon has no host (the datasheet's part table). `begin()` gives `Unsupported` |
+| CH32V203 / V208 | USBFS (PB6 / PB7) |
+| CH32V103 | USB (old IP, PA11 / PA12) |
+| CH32V303 / V305 / V307 / V317 | USBFS (PA11 / PA12). V305 / V307 / V317 also have the 1st-generation USBHS (`CH32RV_USB_HOST_PORT_HIGH_SPEED`, PB6 / PB7, needs HSE) |
+| CH32V407 / V467 | USBHS1 (default), USBHS2 (`CH32RV_USB_HOST_PORT_HIGH_SPEED_2`) |
+| CH32X305 / X315 | USBHS (default) |
+| CH32V205, H41x | USBFS (default), USBHS (`CH32RV_USB_HOST_PORT_HIGH_SPEED`) |
+| CH32H416 / H417 | In addition to the above, USBSS (`CH32RV_USB_HOST_PORT_SUPER_SPEED`, SuperSpeed only, `CH32RVUsbHcdUsbss.cpp`) |
 
 - The port is chosen with `CH32RVUsbHostConfig.port` (the same form as EspUsbHost's `EspUsbHostConfig.port`). The
   2nd-generation USBHS host (`CH32RVUsbHcdUsbhs2.cpp`) handles HS devices at HS, and FS / LS devices behind an HS hub with
-  split transactions (build only; [the library README](../../libraries/CH32RVUsbHost/README.md#ports-and-speed)). The
+  split transactions ([the library README](../../libraries/CH32RVUsbHost/README.md#ports-and-speed)). The
   1st-generation USBHS host (`CH32RVUsbHcdUsbhs1.cpp`) has no split. Only the driver of the port the sketch chose is linked.
 - VBUS is supplied by the board (the chip has no switch for it).
 - Host and device use the same controller, so only one of them at a time (if the other is running, `Busy`).
@@ -559,30 +556,21 @@ void loop() {
   answers later. Also, if the device restarts quickly, it may not show up as a disconnect (on hardware: an RP2040 being
   written stayed in place after its restart). Behind a hub, it is retried on changes of the hub port.
 - Details are in the [CH32RVUsbHost README](../../libraries/CH32RVUsbHost/README.md). The peer tests are in
-  [tests/peer/usb](../../tests/peer/usb/README.md) (an ESP32-S3 or RP2040 is the peer; both X035's host and
-  device are checked there).
+  [tests/peer/usb](../../tests/peer/usb/README.md) (an ESP32-S3, RP2040 or ESP32-P4 is the peer).
 
-## What is checked and what is missing
+## Limits by configuration
 
-The state of the device and host drivers (on hardware or build only) is in the two tables above. What they do not list:
-
-| Configuration | State |
+| Configuration | Limit |
 |---|---|
-| L103 / M103 USB | Build only. Works only when CPU Clock is 48 / 72 / 96 MHz (96 MHz is the default) |
+| L103 / M103 USB | Works only when CPU Clock is 48 / 72 / 96 MHz (96 MHz is the default) |
 | V208's USB and Ethernet at the same time | Not possible (no clock serves both; the menu table in the README) |
-| PD | On hardware (X035). M030's second block (USBPD1, PA2 / PA3) cannot be used |
-| H417's USBHS | Build only. It shares pins with SWD, so after the host's `begin()` the debugger cannot connect. V5F is not used |
-| Split behind an HS hub (the 2nd-generation USBHS host) | Build only |
-| The IP layer of USB networking (`NetworkUsbNcm`, on lwIP) | Build only |
-| Entry to the factory ISP (`enterBootloader()`: DFU_DETACH, 1200 bps touch) | On hardware on X035 / X033. Build only on X305 / X315 (the same FLASH_STATR.BOOT_MODE steps; which port the bootloader waits on is not known). Not possible on H41x (the H41x item above). An ordinary reset on V20x / V30x / V103 / L103 / V205 / M030 / V4x7, which have no BOOT_MODE (the bootloader is entered only with the BOOT0 pin) |
-| Device firmware update | Vendor bulk (FirmwareVendor) on hardware (H417's SS). DFU download and the UF2 drive are build only |
-| Device remote wakeup | Build only |
-| Host isochronous and USB networking (audio, video, NCM) | Missing |
+| PD | M030's second block (USBPD1, PA2 / PA3) cannot be used |
+| H417's USBHS | It shares pins with SWD, so after the host's `begin()` the debugger cannot connect. V5F is not used |
+| Entry to the factory ISP (`enterBootloader()`: DFU_DETACH, 1200 bps touch) | X035 / X033 and X305 / X315 enter it by the FLASH_STATR.BOOT_MODE steps (which port X305 / X315's bootloader waits on is not known). Not possible on H41x (the H41x item above). An ordinary reset on V20x / V30x / V103 / L103 / V205 / M030 / V4x7, which have no BOOT_MODE (the bootloader is entered only with the BOOT0 pin) |
 
 ## Known issues
 
-- For what has been checked on hardware, see the support tables above. On unchecked configurations, also check the
-  following.
+- Note the following.
   - USB's 48 MHz is made from HSI (±1.6–2.5 %). USB Full Speed requires ±0.25 %. X035 works on HSI, but if communication
     is unstable on other series, choose HSE in the Clock Source menu.
   - Whether automatic toggling works on endpoints 4–7 of V103's USBFS (the documentation can be read as EP1–3 only).

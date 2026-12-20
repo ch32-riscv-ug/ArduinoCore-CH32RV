@@ -29,7 +29,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | Stop mode 3 (LPDS=1, FLASH_LP) | L103/M103, V205 | 2 | One-off→auto | Ammeter, probe | — |
 | External VDD12 supply and low-power Stop | H417, X315 | 2 | One-off | A board with an external 1.2 V supply (manual) | EVT PWR/VDD12_ExternPower, VDD12_ExternPowerInStopLP |
 | Over-voltage protection (OVP) settings | M030 | 2 | One-off | Variable supply (close to a destructive test; a dedicated chip) | EVT CH32M030 PWR/PWR_OVP |
-| Option bytes (read protection, write protection, START_MODE, STANDYRST/STOPRST, USARTDLEN and others, PORCTR, RST_PIN_SEL, CFGCANM) | All 12 families | 2 | Auto | Self (read back). Protection erases flash when removed, so a dedicated chip | — |
+| Option bytes' read and write protection (USER's bits are implemented by `ch32rv_option_user_set()`, DATA0/DATA1 by `ch32rv_option_data_set()`) | All 12 families | 2 | Auto | Self (read back). Protection erases flash when removed, so a dedicated chip | — |
 | Flash ECC diagnostics | M030 | 2 | Auto | Self | EVT CH32M030 FLASH/FLASH_ECC |
 | BootAsUser (giving the BOOT area to the user) | V003, V006, X035 | Not built. It adds only 1920 bytes (about 12 % on V003), and removes the factory bootloader (USB / UART ISP, UIAPduino's HID): writing only through a debugger, no data in the BOOT area, and on V003 calls to and from the BOOT area cost about 1 µs each. When 16 KB is tight, use a larger chip such as V006 | — | — | EVT FLASH/BootAsUser |
 | ADC and I2C clock ranges (series that cannot divide the bus) | X315, H417, M030 | 2 | Auto | Probe (I2C's SCL) | — |
@@ -45,7 +45,6 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
-| Timer DMA bursts (to several registers, DMACFGR) | Every series | 2 | Auto | Probe | EVT TIM/TIM_DMA |
 | Capturing the ADC with a timer (TIM/ADC_Capture) | M030 | 2 | Auto | Probe | EVT CH32M030 TIM/ADC_Capture |
 | SLTIM (V006's small timer)'s DMA (the ADC trigger is in CH32RVAdcInjected's startTimer()) | V006, V007, M007 | 2 | Auto | Probe | EVT CH32V006 TIM/SLTIM_DMA, ADC/SLTIM_Trigger |
 
@@ -53,19 +52,17 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
-| ADC auto-injection and discontinuous mode | Every series | 2 | Auto | Probe | libraries/CH32RVAdcStream |
-| ADC dual alternate trigger and slow interleave | V20x, V30x, V4x7, X3x5, H41x | 2 | Auto | Self (read the two DAC outputs) | — |
 | ADC PGA (input amplifier) | L103, V205, H417 | 2 | One-off | External voltage source (accuracy is a manual test) | EVT ADC/ADC_PGA |
 | ADC fast conversion | L103 | 2 | Auto | Probe | EVT CH32L103 ADC/ADC_FastConvent |
 | X315's ADC cascade, scan output and injected alternation | X305/X315 | 2 | Auto | Probe | EVT CH32X315 ADC/ADC_Cascade, ADC_ScanOut, ADC_InjeAlter |
 | 384 channels with an external CH448 | X305/X315 | 2 | One-off | A CH448 board | — |
-| ADC factory calibration values (Get_CalibrationValue) | V20x, V30x | 2 | One-off | External voltmeter (manual) | — |
+| ADC factory calibration values (Get_CalibrationValue) | V20x, V30x | Decided: not built. This family's EVT value is another kind, made from a reading after calibration: +584..+617 on V203C8T6 and +1728 on V307, large enough that a 3.3 V board's VDD reads 2.4-2.6 V with it (3.2-3.4 V from Vrefint without it). L103's correction by VDDA / 2 is implemented | — | — | — |
 | External temperature channel | V103, V20x, V30x | 2 | One-off | A temperature sensor board | EVT ADC/Temperature_External_channel |
 | M030's OPA (current sensing for the motor stage; the other series are implemented in CH32RVOpamp) | M030 | 2 | Auto | Self (drive + / - with GPIO, read the output with the ADC) | libraries/CH32RVOpamp |
 | The rest of the comparator (CH32RVComparator implements pins, read(), hysteresis, H41x's internal reference, the output's target and waking): V205's DAC, M030 | V205, M030 | 2 | Auto | Probe | libraries/CH32RVComparator |
 | TouchKey thresholds and events | TouchKey series | 2 | One-off→auto | Manual (a finger), or a fixture where the probe switches a capacitance | — |
 | The rest of HSADC | H41x | 2 | Auto | Probe (the resident bench has no line; TODO) | — |
-| DFSDM clock-loss detection, injected conversion, parallel input, DMA | H417 | 2 | One-off→auto | A PDM microphone or ΣΔ modulator, or the probe outputting PDM | — |
+| DFSDM clock-loss detection, the watchdog's fast filter, break outputs to the timers, injected conversion, parallel input, DMA, detector callbacks | H417 | 2 | One-off→auto | A PDM microphone or ΣΔ modulator, or the probe outputting PDM | — |
 | M030's QII, ISP, ISINK, ISOURCE (current sensing, DC-DC adjustment) | M030 | 2 | One-off | Motor board (M030 pins are never driven as outputs) | — |
 
 ## Serial buses (UART, I2C, SPI, CAN, I2S and others)
@@ -145,8 +142,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
-| The rest of the public DMA API (transfers to peripherals, double buffering) | Every series | 2 | Auto | Self | — |
-| GPHA interrupts and watermarks, non-waiting calls | H417 | 2 | Auto | Self (memory to memory) | libraries/CH32RVGpha |
+| GPHA watermarks (non-waiting calls and `onDone()` at the end are implemented) | H417 | 2 | Auto | Self (memory to memory) | libraries/CH32RVGpha |
 | SerDes (1.5 Gbps) | H417 | 2 | Auto | A second H417 and differential lines | — |
 | The rest of UHSIF (slave mode, output, external clock, 24 bit, control line output) | H41x | 2 | One-off→auto | An external master (FPGA) or a second unit, probe | — |
 | The rest of CH32RVLogicCapture (a deep ring for UHSIF, external clock, 8/32 bit, output) | Every series | 2 | Auto | Probe | — |
@@ -186,4 +182,4 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | A DFU bootloader of our own in user flash (for series with only BOOT0) | V20x, V30x, V103, L103, V205, M030, V4x7 | 2 | Auto | PC | — |
 | Upload routes not yet checked (for reference; the implementation exists) | V002/V004/V005/V007/M007/V208/V303/V305/V317/M103/X033/X305/V467/H415/H416 | 2 | One-off | Each chip | — |
 
-100 rows in all (including the BLE exclusion).
+93 rows in all (including the BLE exclusion).

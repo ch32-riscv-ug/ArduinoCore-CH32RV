@@ -274,3 +274,5 @@ compile.
 - [I2CRegisterRead](examples/I2CRegisterRead/README.md): Select and read registers, checking write errors and short replies.
 - [I2CSlaveRegister](examples/I2CSlaveRegister/README.md): Expose a small register map with short interrupt callbacks.
 - [I2CTimeoutRecovery](examples/I2CTimeoutRecovery/README.md): Distinguish NACK from timeout and explicitly request bus recovery.
+- [I2CEeprom](examples/I2CEeprom/README.md): a 24C02-style EEPROM written by pages, the write cycle waited by ACK polling, read back.
+- [SoftI2CRegisterRead](examples/SoftI2CRegisterRead/README.md): a register read on any two pins with `SoftWire`.

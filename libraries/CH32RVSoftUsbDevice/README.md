@@ -44,10 +44,10 @@ sketch without the serial calls `SoftUsbDevice.begin()`.
   PD4, D-'s pull-up from PD5), the one [rv003usb's bootloaders](../../bootloaders/rv003usb/README.md) take.
   `CH32RV_SOFTUSB_DEFAULT_DP` / `_DM` / `_DPU` in build_opt.h change it. On a package without PD3 and the like, call
   `setPins()` first.
-- Boards it talks to a host on: the UIAPduino (V003, PD3 / PD4, D-'s pull-up fixed) and the WeAct CH32V006F8U6
+- Example boards: the UIAPduino (V003, PD3 / PD4, D-'s pull-up fixed) and the WeAct CH32V006F8U6
   CoreBoard (V006, the default pins;
   [WeActCH32V006F8U6Basic](../CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.md)). M007, V002, V004, V005 and
-  V007 are built only (the V006's receiver and transmitter).
+  V007 use the V006's receiver and transmitter.
 - SerialSoftUSB owns the EXTI 7..0 vector. `attachInterrupt()` on another pin of it still works: the USB interrupt hands
   those lines to the core's dispatch when it ends (late by the USB work).
 - The USB ids default to pid.codes' test pair (`1209:0001`). A product names its own with `begin(vid, pid)`.

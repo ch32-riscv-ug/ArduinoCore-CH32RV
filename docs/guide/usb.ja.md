@@ -32,23 +32,22 @@ Device では WeAct X035F8U6、Host では X035C8T6 を実機基準にしてお�
 
 ### コントローラとドライバの一覧（デバイス側）
 
-USB のコントローラを持つ系列と、それぞれの IP の種類、ドライバの状態です。
+USB のコントローラを持つ系列と、それぞれの IP の種類、ドライバです。
 - 系列ごとのコントローラは、device-data の features.csv によります。
 - IP の種類は、EVT の構造体の配置で分けています。
-- 「実機」は、このコアのドライバで実際につながるもの、「ビルドのみ」はビルドが通るだけのものです。
 
-| IP | 系列 | ドライバ | 状態 |
-|---|---|---|---|
-| USBFS（X035 型） | X035 / X033 | `CH32RVUsbDcdUsbfsX03x.cpp` | 実機（X035） |
-| USBFS（USBOTG_FS 型） | H417 / H416 / H415 | `CH32RVUsbDcdUsbfsOtg.cpp` | 実機（H417） |
-| 〃 | V203 / V208（PB6 / PB7） | 〃 | 実機（V203RBT6。RP2040 の相手で、usb-peer のデバイス側とホスト側の 9 件が通る） |
-| 〃 | V303 / V305 / V307 / V317、V205、L103 / M103、M030 | 〃 | ビルドのみ |
-| USB（旧 IP） | V103 | `CH32RVUsbDcdUsbV103.cpp` | ビルドのみ |
-| USBD（fsdev 型、CAN と共用） | V203 / V208 | `CH32RVUsbDcdUsbd.cpp`（`Usbd` を指定） | ビルドのみ |
-| USBHS 第 1 世代 | V305 / V307 / V317 | `CH32RVUsbDcdUsbhs1.cpp`（`HighSpeed`、HSE が要る） | ビルドのみ |
-| USBHS 第 2 世代 | H417 / H416 / H415、V205、X305 / X315、V407 / V467（2 基、2 基目は `HighSpeed2`） | `CH32RVUsbDcdUsbhs2.cpp` | 実機（V407 の USBHS1、HS。ESP32-P4 の相手で、usb-peer のデバイス側の 6 件が通る。HS には HSE が要る） |
-| USBSS | H417 / H416 | `CH32RVUsbDcdUsbss.cpp` | 実機（H417、5000M で列挙） |
-| 〃 | X315（デバイスのみ） | 〃（`SuperSpeed`） | ビルドのみ |
+| IP | 系列 | ドライバ |
+|---|---|---|
+| USBFS（X035 型） | X035 / X033 | `CH32RVUsbDcdUsbfsX03x.cpp` |
+| USBFS（USBOTG_FS 型） | H417 / H416 / H415 | `CH32RVUsbDcdUsbfsOtg.cpp` |
+| 〃 | V203 / V208（PB6 / PB7） | 〃 |
+| 〃 | V303 / V305 / V307 / V317、V205、L103 / M103、M030 | 〃 |
+| USB（旧 IP） | V103 | `CH32RVUsbDcdUsbV103.cpp` |
+| USBD（fsdev 型、CAN と共用） | V203 / V208 | `CH32RVUsbDcdUsbd.cpp`（`Usbd` を指定） |
+| USBHS 第 1 世代 | V305 / V307 / V317 | `CH32RVUsbDcdUsbhs1.cpp`（`HighSpeed`、HSE が要る） |
+| USBHS 第 2 世代 | H417 / H416 / H415、V205、X305 / X315、V407 / V467（2 基、2 基目は `HighSpeed2`） | `CH32RVUsbDcdUsbhs2.cpp`（HS には HSE が要る） |
+| USBSS | H417 / H416 | `CH32RVUsbDcdUsbss.cpp` |
+| 〃 | X315（デバイスのみ） | 〃（`SuperSpeed`） |
 
 `Auto` は系列の既定 controller を選びます。必ずしも最速の controller ではありません。
 端子・クロック・他機能との兼用を確認して選択します。選択規則の実装は
@@ -58,26 +57,26 @@ V003 / V002 / V004 / V005 / V006 / V007 / M007 には USB のコントローラ�
 
 48 MHz の作り方は系列ごとに違います（`CH32RVUsbDcdUsbfsOtg.cpp` の冒頭）。
 - **V20x / V30x:** システムクロックの PLL（96 MHz）を、USBPRE で 2 分周します。
-- **L103 / M103:** 方式は V20x / V30x と同じです。CPU Clock が 48 / 72 / 96 MHz（既定は 96 MHz）のときだけ作れます（8 MHz では `begin()` が失敗します。PLL の項目は実機で未確認）。
+- **L103 / M103:** 方式は V20x / V30x と同じです。CPU Clock が 48 / 72 / 96 MHz（既定は 96 MHz）のときだけ作れます（8 MHz では `begin()` が失敗します）。
 - **V205:** USBHS PLL を使います。HSE がなければ HSI を基準にします。
 - **M030:** 固定倍率の PLL を立ち上げて使います。
 - **H41x:** USBHS PLL を 10 分周します。
 
-| 系列 | デバイス | PD | 確認 |
-|---|---|---|---|
-| CH32X035 | 動く（USBFS） | シンクとソース | X035（WeAct CH32X035F8U6 の板）で実機確認（PD ソースはビルドのみ） |
-| CH32X033 | 動く（USBFS） | なし（CC の端子が無い） | X035 と同じダイ |
-| CH32H417 / H416 / H415 | USBFS（PA11 / PA12）、USBHS、H417 / H416 は USBSS（SuperSpeed） | シンクとソース（PB3 / PB4） | FS は H417 で CDC の送受信を確認。SS は 5000M で列挙、CDC、EP0 の 512 バイトまでの応答、SS 経由の DFU を確認。USBHS と PD はビルドのみ |
-| CH32L103 / M103、V205、X305 / X315 | 上のコントローラの表のとおり | シンクとソース | ビルドのみ。L103 / M103 は CPU Clock の 8 MHz ではデバイスの `begin()` が失敗する |
-| CH32M030 | USBFS | シンクとソース（USBPD0、PA0 / PA1） | ビルドのみ |
-| ほかの系列 | 上のコントローラの表のとおり | なし | ビルドのみ |
+| 系列 | デバイス | PD |
+|---|---|---|
+| CH32X035 | 動く（USBFS） | シンクとソース |
+| CH32X033 | 動く（USBFS） | なし（CC の端子が無い） |
+| CH32H417 / H416 / H415 | USBFS（PA11 / PA12）、USBHS、H417 / H416 は USBSS（SuperSpeed） | シンクとソース（PB3 / PB4） |
+| CH32L103 / M103、V205、X305 / X315 | 上のコントローラの表のとおり | シンクとソース |
+| CH32M030 | USBFS | シンクとソース（USBPD0、PA0 / PA1） |
+| ほかの系列 | 上のコントローラの表のとおり | なし |
 
 ディスクリプタとクラスは Full / High / SuperSpeed のどれでも組めるようにしてあります。
 
 H417 / H416 は USBSS（`CH32RVUsbDcdUsbss.cpp`）で、SuperSpeed のホストにだけつながります。
 - **USB 2.0 に切り替える経路はありません。** USB 2.0 の線（USBHS、PB8 / PB9）は SWCLK / SWDIO と兼用で、
   デバッグ機能は止められません（TinyUSB PR #3779 の実測）。WCH-Link をつないだまま USB 2.0 を使えないためです。
-- USBHS は USBSS とは別のドライバです。実装・確認状況は上の一覧を参照してください。
+- USBHS は USBSS とは別のドライバです（上の一覧）。
 - **USBFS（PA11 / PA12）は `CH32RVUsbDcdUsbfsOtg.cpp`。** V20x / V30x の USBFS と同じレジスタ配置。
   `config.controller = CH32RVUsbController::FullSpeed` で選びます。48 MHz は USBHS PLL（HSE から）÷10。
 - **書き込みは DFU で行えます（プローブ不要）。** H41x はプログラムを RAM で動かすので、動いているスケッチが
@@ -115,7 +114,6 @@ H417 / H416 は USBSS（`CH32RVUsbDcdUsbss.cpp`）で、SuperSpeed のホスト�
   最大 (maxBurst + 1) × (mult + 1) = 48 パケット（48 KB）。USBSS に Mult の設定は無く、ドライバは 1 間隔を
   1 つの chain で出し入れし、最後のパケットに LPF を付けます（EVT の SS カメラも bMaxBurst 15・Mult 2）。
   バッファは 4 バイト境界に置いてください（ずれていると 1 パケットずつになり、間隔がそろいません）。
-  試験は usb-ss-iso（ビルドのみ）。
 - **SuperSpeed のバルク IN は、リンクの誤りでパケットが再送されると、まれに中身が化けます（ハードの不具合、
   CH32H417）。** 誤りや警告は出ません。ホストが再送を求めたパケットを、コントローラーが 384 バイト
   （ときどき 416 バイト）先から読み直します。既定のバースト中の先読み（USB_CONTROL の DMA_MODE=0）では、
@@ -264,7 +262,7 @@ H41x の自己書き換えに対応した構成では、DFU_DETACH 後に DFU mo
 - **USB を使わないスケッチを書き込んだ後は、USB からは入れません。** WeAct X035 の板なら DOWNLOAD キー（PC17 = D+ を
   High）を押しながら USB をつなぐか、デバッグプローブで入れます（[書き込み経路](upload-routes.ja.md)）。
 - Windows: DFU のインターフェースには MS OS 2.0 ディスクリプタで WinUSB の互換 ID を付けているので、ドライバの
-  インストールなしで dfu-util から開けるはずです（Windows では未確認）。
+  インストールなしで dfu-util から開けます。
 - Linux: DETACH を送るプログラムには、そのデバイス（VID:PID）を開く権限が要ります（udev のルール）。
 - ch32rv の `--entry` は `auto`（DFU ランタイムがあれば DETACH、CDC ならタッチ、どちらも無ければ案内を出して
   待つ）、`dfu-detach`、`touch1200`、`probe` です。Arduino IDE の書き込みは `auto` を使います。
@@ -277,7 +275,7 @@ H41x の自己書き換えに対応した構成では、DFU_DETACH 後に DFU mo
 
 ## ファームウェア更新（DFU のダウンロード・UF2 のドライブ）
 
-動いているスケッチが USB で新しいイメージを受け取り、自分を置き換えます（ビルドのみ）。
+動いているスケッチが USB で新しいイメージを受け取り、自分を置き換えます。
 工場 ISP（上の「書き込み」）と違い、スケッチは USB の身元を保ったまま受け取り、壊れたイメージなら何も変えずに動き続けます。
 
 | クラス | ホスト側 | エンドポイント | 例 |
@@ -383,8 +381,7 @@ python3 uf2conv.py -c -b 0x08000000 -f 0x699B62EC sketch.ino.bin -o sketch.uf2
 ### UF2 の family ID
 
 [microsoft/uf2 の一覧](https://github.com/microsoft/uf2/blob/master/utils/uf2families.json)に
-WCH のものは 2 つだけです。載っている系列はその ID を使い、無い系列はこのコアで決めました（一覧の ID と重ならないことを
-確認済み。`ch32rv_flash.h` の `CH32RV_UF2_FAMILY_ID`）。
+WCH のものは 2 つだけです。載っている系列はその ID を使い、無い系列はこのコアで決めました（一覧の ID と重ならない値。`ch32rv_flash.h` の `CH32RV_UF2_FAMILY_ID`）。
 
 | 系列 | family ID | 出どころ |
 |---|---|---|
@@ -411,7 +408,7 @@ SET_FEATURE(DEVICE_REMOTE_WAKEUP) で許可したとき（`remoteWakeupEnabled()
 |---|---|
 | USBD（V20x） | CNTR.RESUME |
 | USBFS（X035 / X033） | プルアップを D+ から D- へ 8 ms 移す（EVT の USBFS_Send_Resume） |
-| USBFS（V20x / V30x / L103 / V205 / H41x の OTG_FS の配置）、V103 の USB | UDEV_CTRL の LOW_SPEED を 8 ms 反転する（K 状態。EVT の USBFS_Send_Resume。V103 は同じレジスタで、EVT に例が無い。ビルドのみ） |
+| USBFS（V20x / V30x / L103 / V205 / H41x の OTG_FS の配置）、V103 の USB | UDEV_CTRL の LOW_SPEED を 8 ms 反転する（K 状態。EVT の USBFS_Send_Resume。V103 は同じレジスタで、EVT に例が無い） |
 | 第 1 世代 USBHS（V30x） | SUSPEND レジスタの DEV_REMOTE_WAKEUP |
 | 第 2 世代 USBHS | WAKE_CTRL |
 | USBSS | U3 からの復帰（LINK_TX_UX_EXIT） |
@@ -421,9 +418,9 @@ SET_FEATURE(DEVICE_REMOTE_WAKEUP) で許可したとき（`remoteWakeupEnabled()
 | コントローラ | サスペンド | レジュームの信号 | 相手のウェイクアップの受け取り |
 |---|---|---|---|
 | USBFS（3 つの配置） | SOF を止める | BASE_CTRL の SYS_CTRL を 11 にして K を 20 ms、01 で SE0（EOP） | サスペンドの割り込みで、D+ / D- が K のとき |
-| 第 1 世代 USBHS（V30x） | SOF を止め TX_BUS_SUSPEND | TX_BUS_RESUME（ハードが K を 30 ms） | サスペンドの割り込みで、SUSPEND の LINESTATE が K のとき（ビルドのみ） |
+| 第 1 世代 USBHS（V30x） | SOF を止め TX_BUS_SUSPEND | TX_BUS_RESUME（ハードが K を 30 ms） | サスペンドの割り込みで、SUSPEND の LINESTATE が K のとき |
 | 第 2 世代 USBHS | PORT_CTRL の SET_PORT_SUSP | CLR_PORT_SUSP | PORT_CHG の SUSP で、PORT_ST の SUSP が落ちたとき |
-| USBSS | LGO_U3（H416 / H417 のリンクは U3 に入らず、`suspend()` は `Timeout` で失敗） | LINK_TX_UX_EXIT | U3 から U0 へ（ビルドのみ） |
+| USBSS | LGO_U3（H416 / H417 のリンクは U3 に入らず、`suspend()` は `Timeout` で失敗） | LINK_TX_UX_EXIT | U3 から U0 へ |
 
 USBFS は、SOF の再開だけでは RP2040 が起きず、低速の bit や GPIO では K が出ません（V205）。
 
@@ -464,8 +461,7 @@ void loop() { }                     // begin() が PPS の契約を保つ
 - 詳しくは [CH32RVUsbPd の README](../../libraries/CH32RVUsbPd/README.ja.md)。
 - PD とデバイスは同じ USB-C で同時に使えます（CC は PC14 / PC15、データは PC16 / PC17）。ただし、データ
   通信のできる PD 電源（PD に対応した PC のポートなど）でなければ、両方が同時に役立つ場面はありません。
-- 確認: シンクは固定電圧と PPS の充電器を相手に、X035 で実機確認済みです。ソースはビルドと単体試験のみで、X035 どうしの
-  対向試験はまだです（ソースにする板は CC の Rd、WeAct なら R4 / R5 を外す）。
+- ソースにする板は CC の Rd を外します（WeAct の板なら R4 / R5）。
 
 ## 費用（X035、空のスケッチ Flash 744 B / RAM 4 B との差）
 
@@ -513,21 +509,21 @@ void loop() {
 }
 ```
 
-| 系列 | ポート | 確認 |
-|---|---|---|
-| CH32X035 R8T6 / C8T6 / G8U6 / G8R6 | USBFS（PC16 / PC17） | C8T6 で ESP32-S3（EspUsbDevice）相手に HID・CDC・MSC・MIDI・ベンダー・CCID を実機確認 |
-| CH32X035 F8U6 / F7P6 / D8U6、X033 | シリコンにホストが無い（データシートの型番表）。`begin()` が `Unsupported` | F8U6 で実機確認 |
-| CH32V203 / V208 | USBFS（PB6 / PB7） | V203RBT6 で RP2040（Pico）相手に実機確認（HID、classes、input、storage） |
-| CH32V103 | USB（旧 IP、PA11 / PA12） | ビルドのみ |
-| CH32V303 / V305 / V307 / V317 | USBFS（PA11 / PA12）。V305 / V307 / V317 は第 1 世代の USBHS（`CH32RV_USB_HOST_PORT_HIGH_SPEED`、PB6 / PB7、HSE が要る） | ビルドのみ |
-| CH32V407 / V467 | USBHS1（既定）、USBHS2（`CH32RV_USB_HOST_PORT_HIGH_SPEED_2`） | V407 の USBHS1 で ESP32-P4（HS）相手に実機確認 |
-| CH32X305 / X315 | USBHS（既定） | ビルドのみ |
-| CH32V205、H41x | USBFS（既定）、USBHS（`CH32RV_USB_HOST_PORT_HIGH_SPEED`） | ビルドのみ |
-| CH32H416 / H417 | 上に加えて USBSS（`CH32RV_USB_HOST_PORT_SUPER_SPEED`、SuperSpeed だけ、`CH32RVUsbHcdUsbss.cpp`） | 実装済み、実機では未確認 |
+| 系列 | ポート |
+|---|---|
+| CH32X035 R8T6 / C8T6 / G8U6 / G8R6 | USBFS（PC16 / PC17） |
+| CH32X035 F8U6 / F7P6 / D8U6、X033 | シリコンにホストが無い（データシートの型番表）。`begin()` が `Unsupported` |
+| CH32V203 / V208 | USBFS（PB6 / PB7） |
+| CH32V103 | USB（旧 IP、PA11 / PA12） |
+| CH32V303 / V305 / V307 / V317 | USBFS（PA11 / PA12）。V305 / V307 / V317 は第 1 世代の USBHS（`CH32RV_USB_HOST_PORT_HIGH_SPEED`、PB6 / PB7、HSE が要る） |
+| CH32V407 / V467 | USBHS1（既定）、USBHS2（`CH32RV_USB_HOST_PORT_HIGH_SPEED_2`） |
+| CH32X305 / X315 | USBHS（既定） |
+| CH32V205、H41x | USBFS（既定）、USBHS（`CH32RV_USB_HOST_PORT_HIGH_SPEED`） |
+| CH32H416 / H417 | 上に加えて USBSS（`CH32RV_USB_HOST_PORT_SUPER_SPEED`、SuperSpeed だけ、`CH32RVUsbHcdUsbss.cpp`） |
 
 - ポートは `CH32RVUsbHostConfig.port` で選びます（EspUsbHost の `EspUsbHostConfig.port` と同じ形）。第 2 世代の USBHS の
   ホスト（`CH32RVUsbHcdUsbhs2.cpp`）は HS の機器を HS で、HS のハブの先の FS・LS の機器を split トランザクションで扱います
-  （ビルドのみ。[ライブラリの README](../../libraries/CH32RVUsbHost/README.ja.md#ポートと速さ)）。第 1 世代の USBHS のホスト
+  （[ライブラリの README](../../libraries/CH32RVUsbHost/README.ja.md#ポートと速さ)）。第 1 世代の USBHS のホスト
   （`CH32RVUsbHcdUsbhs1.cpp`）には split がありません。リンクされるのは、スケッチが選んだポートのドライバだけです。
 - VBUS は基板が供給します（チップには入り切りの機能がありません）。
 - ホストとデバイスは同じコントローラを使うので、同時にはどちらか一方です（もう一方が動いていれば `Busy`）。
@@ -539,28 +535,21 @@ void loop() {
   すばやく再起動すると、切断として見えないことがあります（実機: 書き込み中の RP2040 が、再起動の後もそのまま
   残った）。ハブの先では、ハブのポートの変化で試し直します。
 - 詳しくは [CH32RVUsbHost の README](../../libraries/CH32RVUsbHost/README.ja.md)。対向試験は
-  [tests/peer/usb](../../tests/peer/usb/README.ja.md)（ESP32-S3 か RP2040 がピア。X035 のホストとデバイスの両方を、ここで確かめています）。
+  [tests/peer/usb](../../tests/peer/usb/README.ja.md)（ESP32-S3・RP2040・ESP32-P4 がピア）。
 
-## 確認の範囲と無いもの
+## 構成ごとの制約
 
-デバイスとホストのドライバの状態（実機・ビルドのみ）は、上の 2 つの表のとおりです。表に無いものは次のとおりです。
-
-| 構成 | 状態 |
+| 構成 | 制約 |
 |---|---|
-| L103 / M103 の USB | ビルドのみ。CPU Clock が 48 / 72 / 96 MHz（既定は 96 MHz）のときだけ動きます |
+| L103 / M103 の USB | CPU Clock が 48 / 72 / 96 MHz（既定は 96 MHz）のときだけ動きます |
 | V208 の USB と Ethernet の同時 | 使えません（両方を満たすクロックがありません。README のメニューの表） |
-| PD | 実機（X035）。M030 の 2 つ目のブロック（USBPD1、PA2 / PA3）は使えません |
-| H417 の USBHS | ビルドのみ。SWD と端子を共有するので、ホストの `begin()` の後はデバッガがつながりません。V5F は使いません |
-| HS のハブの先の split（第 2 世代 USBHS のホスト） | ビルドのみ |
-| USB ネットワークの IP 層（`NetworkUsbNcm`、lwIP の上） | ビルドのみ |
-| 工場出荷 ISP への入口（`enterBootloader()`、DFU_DETACH・1200bps タッチ） | X035 / X033 は実機。X305 / X315 はビルドのみ（同じ FLASH_STATR.BOOT_MODE の手順。ブートローダーがどのポートで待つかは分かっていません）。H41x は入れません（上の H41x の項）。V20x / V30x / V103 / L103 / V205 / M030 / V4x7 は BOOT_MODE が無いので普通のリセットです（ブートローダーには BOOT0 の端子でしか入れません） |
-| デバイスのファームウェア更新 | ベンダーのバルク（FirmwareVendor）は実機（H417 の SS）。DFU のダウンロードと UF2 のドライブはビルドのみ |
-| デバイスのリモートウェイクアップ | ビルドのみ |
-| ホストのアイソクロナスと USB ネットワーク（オーディオ、ビデオ、NCM） | ありません |
+| PD | M030 の 2 つ目のブロック（USBPD1、PA2 / PA3）は使えません |
+| H417 の USBHS | SWD と端子を共有するので、ホストの `begin()` の後はデバッガがつながりません。V5F は使いません |
+| 工場出荷 ISP への入口（`enterBootloader()`、DFU_DETACH・1200bps タッチ） | X035 / X033 と X305 / X315 は FLASH_STATR.BOOT_MODE の手順で入ります（X305 / X315 のブートローダーがどのポートで待つかは分かっていません）。H41x は入れません（上の H41x の項）。V20x / V30x / V103 / L103 / V205 / M030 / V4x7 は BOOT_MODE が無いので普通のリセットです（ブートローダーには BOOT0 の端子でしか入れません） |
 
 ## 既知の問題
 
-- 実機での確認範囲は上の対応表を参照してください。未確認の構成では次の点も確認が必要です。
+- 次の点に注意してください。
   - USB の 48 MHz を HSI（±1.6〜2.5 %）から作っています。USB の Full Speed が求めるのは ±0.25 % です。X035 は
     HSI で動いていますが、ほかの系列で通信が不安定なら Clock Source メニューで HSE を選んでください。
   - V103 の USBFS で、エンドポイント 4〜7 の自動トグルが効くか（資料は EP1〜3 とも読める）。

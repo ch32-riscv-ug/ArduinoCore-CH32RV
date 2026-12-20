@@ -83,3 +83,7 @@ card's 50 MHz. Both are within the specification; the difference is the dividers
 
 Size (the CardInfo example, clang): DMA, high speed and the MMC widths are about 1.3 KB of text (V307, V407, H417).
 A sketch without SD_MMC carries none of it.
+
+## Examples
+
+- [CardInfo](examples/CardInfo/README.md): The SDIO card's type and size, a file written and read back, the root listed, 256 KB timed each way.

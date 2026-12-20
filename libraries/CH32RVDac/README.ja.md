@@ -36,3 +36,7 @@ dac.write(2048);                   // 普通の値に戻す（波形は止まる
   再生中だけ使います。
 - `triangle()`・`noise()`・`play()` では、2 つのチャネルはそれぞれ別のタイマーで動きます。同時に変えたいときは `playBoth()` を使います。
 - DAC の無い系列では、どの関数も false を返します。
+
+## 例
+
+- [DacWaves](examples/DacWaves/README.ja.md): DAC1 が 1 kHz の正弦波（DMA）・DAC 自身の三角波・ノイズを 2 秒ずつ順に出します。

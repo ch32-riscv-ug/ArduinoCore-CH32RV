@@ -46,3 +46,7 @@ begins the bus); `cardType()`, `blocks()` (the same as `blockCount()`) and
   programming and then asks its status (CMD13), so a write the card took but
   could not program fails.
 - Any `SPIClass`: a hardware SPI or a SoftSPI.
+
+## Examples
+
+- [CardInfo](examples/CardInfo/README.md): The card's type and size, a file written and read back, the root listed, 256 KB timed each way.

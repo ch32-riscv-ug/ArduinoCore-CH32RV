@@ -26,7 +26,7 @@
 | 停止モード 3（LPDS=1、FLASH_LP） | L103/M103、V205 | 2 | 単発→自動 | 電流計、プローブ | — |
 | VDD12 の外部給電・低消費の Stop | H417、X315 | 2 | 単発 | 外部 1.2 V 電源の板（手作業） | EVT PWR/VDD12_ExternPower・VDD12_ExternPowerInStopLP |
 | 過電圧保護（OVP）の設定 | M030 | 2 | 単発 | 可変電源（壊す試験に近い。専用チップ） | EVT CH32M030 PWR/PWR_OVP |
-| オプションバイト（読み出し保護・書き込み保護・START_MODE・STANDYRST/STOPRST・USARTDLEN 等・PORCTR・RST_PIN_SEL・CFGCANM） | 全 12 family | 2 | 自動 | 自己（読み戻し）。保護は解くとフラッシュが消えるので専用チップ | — |
+| オプションバイトの読み出し保護・書き込み保護（USER のビットは `ch32rv_option_user_set()`、DATA0/DATA1 は `ch32rv_option_data_set()` で実装済み） | 全 12 family | 2 | 自動 | 自己（読み戻し）。保護は解くとフラッシュが消えるので専用チップ | — |
 | フラッシュの ECC の診断 | M030 | 2 | 自動 | 自己 | EVT CH32M030 FLASH/FLASH_ECC |
 | BootAsUser（BOOT 域をユーザーに） | V003、V006、X035 | 作らない。増えるのは 1920 バイト（V003 で約 12 %）だけで、工場のブートローダー（USB / UART の ISP、UIAPduino の HID）が消え、書き込みはデバッガだけ、BOOT 域にデータは置けず、V003 では BOOT 域との呼び出しに 1 回約 1 µs かかる。16 KB が苦しいときは V006 などの大きい石を使う | — | — | EVT FLASH/BootAsUser |
 | ADC・I2C のクロック範囲（バスを分周できない系列） | X315、H417、M030 | 2 | 自動 | プローブ（I2C の SCL） | — |
@@ -42,7 +42,6 @@
 
 | 機能 | 系列 | 優先 | 試験 | 要るもの | 出発点 |
 |---|---|---|---|---|---|
-| タイマーの DMA バースト（複数のレジスタへ、DMACFGR） | 全系列 | 2 | 自動 | プローブ | EVT TIM/TIM_DMA |
 | ADC をタイマーで捕捉（TIM/ADC_Capture） | M030 | 2 | 自動 | プローブ | EVT CH32M030 TIM/ADC_Capture |
 | SLTIM（V006 の小さいタイマー）の DMA（ADC トリガは CH32RVAdcInjected の startTimer() で実装済み） | V006・V007・M007 | 2 | 自動 | プローブ | EVT CH32V006 TIM/SLTIM_DMA, ADC/SLTIM_Trigger |
 
@@ -50,19 +49,17 @@
 
 | 機能 | 系列 | 優先 | 試験 | 要るもの | 出発点 |
 |---|---|---|---|---|---|
-| ADC の自動注入・不連続モード | 全系列 | 2 | 自動 | プローブ | libraries/CH32RVAdcStream |
-| ADC デュアルの交互トリガ・遅い交互 | V20x、V30x、V4x7、X3x5、H41x | 2 | 自動 | 自己（DAC の 2 本を読む） | — |
 | ADC の PGA（入力増幅） | L103、V205、H417 | 2 | 単発 | 外部の電圧源（精度はマニュアル試験） | EVT ADC/ADC_PGA |
 | ADC の高速変換 | L103 | 2 | 自動 | プローブ | EVT CH32L103 ADC/ADC_FastConvent |
 | X315 の ADC の縦続・走査出力・注入の交互 | X305/X315 | 2 | 自動 | プローブ | EVT CH32X315 ADC/ADC_Cascade・ADC_ScanOut・ADC_InjeAlter |
 | 外付け CH448 で 384 チャネル | X305/X315 | 2 | 単発 | CH448 の板 | — |
-| ADC の工場校正値（Get_CalibrationValue） | V20x、V30x | 2 | 単発 | 外部の電圧計（マニュアル） | — |
+| ADC の工場校正値（Get_CalibrationValue） | V20x、V30x | 決定済み: 作らない。この系列の EVT の値は校正のあとの読みから作る別のもので、V203C8T6 で +584〜+617、V307 で +1728 と大きく、足すと 3.3 V の板の VDD が 2.4〜2.6 V に読める（足さない Vrefint では 3.2〜3.4 V）。L103 の VDDA / 2 による補正は実装済み | — | — | — |
 | 外部の温度チャネル | V103、V20x、V30x | 2 | 単発 | 温度センサの板 | EVT ADC/Temperature_External_channel |
 | M030 の OPA（モーター段の電流検出。ほかの系列は CH32RVOpamp で実装済み） | M030 | 2 | 自動 | 自己（+ / - を GPIO で駆動、出力を ADC） | libraries/CH32RVOpamp |
 | コンパレータの残り（CH32RVComparator で端子・read()・ヒステリシス・H41x の内部基準・出力の行き先・起床は実装済み）: V205 の DAC、M030 | V205、M030 | 2 | 自動 | プローブ | libraries/CH32RVComparator |
 | TouchKey のしきい値・イベント | TouchKey の系列 | 2 | 単発→自動 | 手作業（指）か、プローブで容量を切り替える治具 | — |
 | HSADC の残り | H41x | 2 | 自動 | プローブ（常駐ベンチに線が無い。TODO） | — |
-| DFSDM のクロック断の検出・注入変換・並列入力・DMA | H417 | 2 | 単発→自動 | PDM マイクか ΣΔ 変調器、またはプローブが PDM を出す | — |
+| DFSDM のクロック断の検出・ウォッチドッグの速いフィルター・タイマーへのブレーク出力・注入変換・並列入力・DMA・検出のコールバック | H417 | 2 | 単発→自動 | PDM マイクか ΣΔ 変調器、またはプローブが PDM を出す | — |
 | M030 の QII・ISP・ISINK・ISOURCE（電流検出・DC-DC 調整） | M030 | 2 | 単発 | モーター基板（M030 は端子を出力にしない約束） | — |
 
 ## シリアルバス（UART・I2C・SPI・CAN・I2S など）
@@ -142,8 +139,7 @@
 
 | 機能 | 系列 | 優先 | 試験 | 要るもの | 出発点 |
 |---|---|---|---|---|---|
-| DMA の公開 API の残り（周辺への転送、ダブルバッファ） | 全系列 | 2 | 自動 | 自己 | — |
-| GPHA の割り込み・ウォーターマーク、待たない呼び出し | H417 | 2 | 自動 | 自己（メモリ間） | libraries/CH32RVGpha |
+| GPHA のウォーターマーク（待たない呼び出しと終わりの `onDone()` は実装済み） | H417 | 2 | 自動 | 自己（メモリ間） | libraries/CH32RVGpha |
 | SerDes（1.5 Gbps） | H417 | 2 | 自動 | 2 台目の H417 と差動の線 | — |
 | UHSIF の残り（スレーブのモード、出力、外部クロック、24 bit、制御線の出力） | H41x | 2 | 単発→自動 | 外のマスター（FPGA）か 2 台目、プローブ | — |
 | CH32RVLogicCapture の残り（UHSIF の深いリング、外部クロック、8/32 bit、出力） | 全系列 | 2 | 自動 | プローブ | — |
@@ -183,4 +179,4 @@
 | user flash に置く自前の DFU bootloader（BOOT0 だけの系列向け） | V20x、V30x、V103、L103、V205、M030、V4x7 | 2 | 自動 | PC | — |
 | 書き込み経路の未確認（参考。実装はある） | V002/V004/V005/V007/M007/V208/V303/V305/V317/M103/X033/X305/V467/H415/H416 | 2 | 単発 | 各石 | — |
 
-計 100 行（BLE の除外を含む）。
+計 93 行（BLE の除外を含む）。

@@ -1,0 +1,15 @@
+CH32RVLogicCapture	KEYWORD1
+CH32RVLogicUhsif	KEYWORD1
+begin	KEYWORD2
+end	KEYWORD2
+captureBurst	KEYWORD2
+startContinuous	KEYWORD2
+startRing	KEYWORD2
+stop	KEYWORD2
+sampleRate	KEYWORD2
+samplesWritten	KEYWORD2
+halfFilled	KEYWORD2
+halvesFilled	KEYWORD2
+blockSamples	KEYWORD2
+blockOverruns	KEYWORD2
+overruns	KEYWORD2

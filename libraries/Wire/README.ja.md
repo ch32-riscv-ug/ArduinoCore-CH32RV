@@ -207,3 +207,5 @@ Adafruit_Something device(&bus);
 - [I2CRegisterRead](examples/I2CRegisterRead/README.ja.md): レジスタを選んで読み、書き込みエラーと受信長を確認します。
 - [I2CSlaveRegister](examples/I2CSlaveRegister/README.ja.md): 短い割り込みcallbackで小さなレジスタを公開します。
 - [I2CTimeoutRecovery](examples/I2CTimeoutRecovery/README.ja.md): NACKとtimeoutを区別し、明示的な操作でバスを復旧します。
+- [I2CEeprom](examples/I2CEeprom/README.ja.md): 24C02型のEEPROMにページ単位で書き、ACKのポーリングで書き込み時間を待って読み戻します。
+- [SoftI2CRegisterRead](examples/SoftI2CRegisterRead/README.ja.md): `SoftWire`で、どの2本の端子でもレジスタを読みます。

@@ -81,3 +81,7 @@ high speed を試し、SD の high speed を 40 MHz（ESP の分周）で動か�
 
 大きさ（CardInfo の例、clang）: DMA・high speed・MMC の幅の分は、text で約 1.3 KB です（V307・V407・H417）。
 SD_MMC を使わないスケッチには入りません。
+
+## 例
+
+- [CardInfo](examples/CardInfo/README.ja.md): SDIO のカードの種類と大きさ、ファイルの書き込みと読み戻し、ルートの一覧、256 KB の書き込みと読み出しの時間。

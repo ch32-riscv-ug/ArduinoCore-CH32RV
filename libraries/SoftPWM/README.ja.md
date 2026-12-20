@@ -28,3 +28,11 @@ void setup() {
 - 割り込みは `SOFTPWM_FREQ x 256` 回/秒（60 Hz で 15.4 kHz）。縁は割り込みの遅れ（数 µs、ほかの割り込みの間はもっと）だけ動きます。
 - 元のライブラリとの違い: 端子の引数は `int8_t` ではなく `int`（このコアでは PC0 以降の番号が 128 以上）。`SoftPWMBegin()` は bool を返す。
 - ハードの PWM（`analogWrite()`）が使える端子では、そちらの方が正確で CPU を使いません。
+
+## 試験
+
+signals::test_soft_pwm: 2 本で 25 % と 75 %。60 Hz と duty を WireSkein で判定します。
+
+## 例
+
+- [SoftPWMFade](examples/SoftPWMFade/README.ja.md): どの端子でも LED を明るく・暗くします。

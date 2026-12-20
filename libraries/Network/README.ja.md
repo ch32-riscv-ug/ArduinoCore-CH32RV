@@ -13,7 +13,7 @@ lwIP の上の IPv4 のネットワークです。API は ESP32 の Arduino コ�
 - Ethernet（`ETH`）は、MAC を持つ系列です: CH32V208、V203RB、V307 / V317、V407 / V467、H415〜H417。
 - CH32V307 と CH32V208 は内蔵の 10 Mbit/s の PHY でそのまま動きます。CH32V407 は 200 MHz で 45 Mbit/s、TLS 1.3 です。CH32V208 は CPU Clock を `60MHz` にします（TLS は入りません）。
 - USB の NCM(`NetworkUsbNcm`、`CH32RVUsbDeviceNet` の `beginNetwork()` など)は、USB デバイスのある全系列で使えます。MAC の無い系列（X035、L103、V205、X315 など）は小さい設定（`NETWORK_LWIP_TINY`: TCP の MSS 536、pbuf 4 個、送信のヒープ 1.6 KB、TCP 3 本）で、64 KB / 20 KB の石に入ります（例の UsbNcmNetwork で Flash 約 58 KB、RAM 約 14.6 KB）。
-- 例: [EthernetStatus](examples/EthernetStatus/README.ja.md)、[EthernetDhcp](examples/EthernetDhcp/README.ja.md)（DHCP と固定アドレスの切り替え）、[TcpEchoServer](examples/TcpEchoServer/README.ja.md)、[UdpEcho](examples/UdpEcho/README.ja.md)、[HttpGet](examples/HttpGet/README.ja.md)、[MdnsWebServer](examples/MdnsWebServer/README.ja.md)、[NetworkTime](examples/NetworkTime/README.ja.md)、USB の NCM の [UsbNcmNetwork](examples/UsbNcmNetwork/README.ja.md)。
+- 例: [EthernetStatus](examples/EthernetStatus/README.ja.md)、[EthernetDhcp](examples/EthernetDhcp/README.ja.md)（DHCP と固定アドレスの切り替え）、[TcpEchoServer](examples/TcpEchoServer/README.ja.md)、[UdpEcho](examples/UdpEcho/README.ja.md)、[HttpGet](examples/HttpGet/README.ja.md)、[MdnsWebServer](examples/MdnsWebServer/README.ja.md)、[NetworkTime](examples/NetworkTime/README.ja.md)、USB の NCM の [UsbNcmNetwork](examples/UsbNcmNetwork/README.ja.md)、USB ホストで NCM / ECM の機器につなぐ [UsbHostNetwork](examples/UsbHostNetwork/README.ja.md)。
 
 ## 使い方
 

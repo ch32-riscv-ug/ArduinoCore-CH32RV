@@ -38,3 +38,7 @@ That is down to how the hardware behaves:
 - It works in 32 bytes: three blocks write four, the fourth a copy of the third.
 - Block by block, CTR takes the counter once, at the key expansion, and does not count it. So CTR on that path is ECB
   on the counter, XORed by the CPU.
+
+## Examples
+
+- [EcdcAes](examples/EcdcAes/README.md): FIPS-197's example block encrypted and decrypted with AES-128, then a message in CTR.

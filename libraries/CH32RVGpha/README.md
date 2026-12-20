@@ -61,3 +61,7 @@ series without the GPHA.
 
 Tests: selfapi's `test_gpha` (each mode against the CPU's own reckoning; the Async forms against the waiting ones, a
 160 x 120 `fillAsync()` with `onDone()`, `pause()` / `resume()`, `abort()`), with CPU Core V5F and V3F.
+
+## Examples
+
+- [GphaSpeed](examples/GphaSpeed/README.md): A 160 x 120 frame filled and a picture copied into it, by the GPHA and by the CPU, timed.

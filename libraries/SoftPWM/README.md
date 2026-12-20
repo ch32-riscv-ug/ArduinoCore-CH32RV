@@ -32,3 +32,7 @@ void setup() {
 ## Test
 
 signals::test_soft_pwm: 25 % and 75 % on two lines, 60 Hz and the duty judged by WireSkein.
+
+## Examples
+
+- [SoftPWMFade](examples/SoftPWMFade/README.md): An LED on any pin fading up and down.

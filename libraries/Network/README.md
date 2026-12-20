@@ -13,7 +13,7 @@ Before `begin()`, `ETH` takes `setMacAddress(mac)` (by default a locally adminis
 - Ethernet (`ETH`) is for the series with a MAC: CH32V208, V203RB, V307/V317, V407/V467, H415-H417.
 - The built-in 10 Mbit/s PHY of CH32V307 and CH32V208 works directly; a CH32V407 reaches 45 Mbit/s and TLS 1.3 at 200 MHz. On CH32V208 choose CPU Clock `60MHz`; it has no room for TLS.
 - USB NCM (`NetworkUsbNcm`, `beginNetwork()` of `CH32RVUsbDeviceNet` ...) works on every series with a USB device. The series without a MAC (X035, L103, V205, X315 ...) get a small profile (`NETWORK_LWIP_TINY`: TCP MSS 536, 4 pbufs, 1.6 KB of transmit heap, 3 TCP connections) that fits a 64 KB / 20 KB part (the UsbNcmNetwork example: about 58 KB of flash, 14.6 KB of RAM).
-- Examples: [EthernetStatus](examples/EthernetStatus/README.md), [EthernetDhcp](examples/EthernetDhcp/README.md) (DHCP and a fixed address), [TcpEchoServer](examples/TcpEchoServer/README.md), [UdpEcho](examples/UdpEcho/README.md), [HttpGet](examples/HttpGet/README.md), [MdnsWebServer](examples/MdnsWebServer/README.md), [NetworkTime](examples/NetworkTime/README.md), and [UsbNcmNetwork](examples/UsbNcmNetwork/README.md) over USB NCM.
+- Examples: [EthernetStatus](examples/EthernetStatus/README.md), [EthernetDhcp](examples/EthernetDhcp/README.md) (DHCP and a fixed address), [TcpEchoServer](examples/TcpEchoServer/README.md), [UdpEcho](examples/UdpEcho/README.md), [HttpGet](examples/HttpGet/README.md), [MdnsWebServer](examples/MdnsWebServer/README.md), [NetworkTime](examples/NetworkTime/README.md), [UsbNcmNetwork](examples/UsbNcmNetwork/README.md) over USB NCM, and [UsbHostNetwork](examples/UsbHostNetwork/README.md) as the USB host of an NCM / ECM device.
 
 ## Usage
 

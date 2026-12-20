@@ -1,0 +1,9 @@
+CH32RVHsAdc	KEYWORD1
+begin	KEYWORD2
+end	KEYWORD2
+read	KEYWORD2
+sampleRate	KEYWORD2
+startContinuous	KEYWORD2
+stop	KEYWORD2
+buffersFilled	KEYWORD2
+overruns	KEYWORD2

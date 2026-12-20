@@ -73,7 +73,7 @@ NOTE = {
         "Priorities with `ch32rv_irq_set_priority()` in `ch32rv_priority.h` (PFIC's IPRIOR, the same byte as WCH's "
         "`NVIC_SetPriority()`). 4 interrupt levels on V30x and M030, 8 on H41x's V5F, 2 elsewhere. The core writes no "
         "priorities and leaves its own interrupts at 0 (most urgent). The core's interrupts preempt lowered ones (the "
-        "contract is in the CH32RV README). VTF and vectors in RAM are not implemented",
+        "contract is in the CH32RV README). VTF (entered without the vector table fetch, faster) is `ch32rv_irq_set_fast()`, a handler attached at run time `ch32rv_irq_attach()` (the vector table is not copied to RAM)",
     "RCC (クロック)":
         "HSI (and PLL from HSI). Chosen at build time with the CPU Clock menu (the entries list what works there; read "
         "with `getCpuFrequencyMhz()`/`getApbFrequency()`; no API changes it while running). Defaults: V103 72 MHz, "
@@ -156,8 +156,8 @@ NOTE = {
         "route and leaves it Low. TIM4/5, used by tone/Servo, are excluded (`CH32RV_PWM_TIMER_MASK`). The user timer "
         "API (`timerBegin()`/`timerAlarm()` and others, the arduino-esp32 3.x shape, `CH32RVHwTimer.h`) and the Ticker "
         "library (arduino-esp32's API) take a whole timer. Timer management covers TIM1-12 (V30x's TIM8-10, V4x7's TIM8, "
-        "H41x's TIM8-12). Input capture and encoders are CH32RVTimerInput (library). ETR and DMA bursts are not "
-        "implemented. CH32RVLogicCapture (capturing a port with TIM+DMA) is on every series",
+        "H41x's TIM8-12). Input capture and encoders are CH32RVTimerInput (library). The ETR as an external clock is "
+        "CH32RVTimerInput's `CH32RVPulseCounter`, DMA bursts (DMACFGR) go through `CH32RVDma`'s `beginRequest()`. CH32RVLogicCapture (capturing a port with TIM+DMA) is on every series",
     "LPTIM":
         "L103 and H41x. Counts on LSI/LSE even during lightSleep() and wakes through its wake-up line. Pin edge counting "
         "(asynchronous, without a clock), encoder, PWM",
@@ -183,7 +183,7 @@ NOTE = {
         "POSIX (localtime_r/mktime). Alarms with `CH32RV.setAlarm(time_t or struct tm, callback)` (once, from the "
         "interrupt, 1 s resolution) and `enableAlarmWakeup()` (ends sleep), sharing the register with sleep's alarm. "
         "X305/X315 have no BDCTLR; RTCEN/RTCSEL are in RTC_CTLRL and the alarm is EXTI line 20. LSE with the RTC Clock "
-        "menu (falls back to LSI if it does not start; X305/X315 have no LSE). Calibration is not supported",
+        "menu (falls back to LSI if it does not start; X305/X315 have no LSE). Calibration is `CH32RV.setRtcCalibration(ppm)`, output on the TAMPER pin `setRtcOutput()`",
     "BKP (バックアップレジスタ)":
         "16-bit words read and written by index (from 0). DR1-DR4 belong to the core (the RTC mark, the divider, the "
         "settimeofday() offset), so DR5 onward are exposed: 6 words on V103, V205 and L103/M103; 6 or 38 on V20x, V30x "
@@ -215,8 +215,8 @@ NOTE = {
         "X035/V205 the PIOC SRAM's 4 KiB is freed only in sketches that use it",
     "HSADC (高速ADC)": "H415/H416/H417. Continuous capture with DMA, streamed over USB (HsAdcStream)",
     "DFSDM (ΣΔフィルタ)":
-        "PDM microphones, ΣΔ modulator input. sinc filters, two filters, CKOUT/CKIN. Watchdog, detection, injected "
-        "conversion and DMA are not supported",
+        "PDM microphones, ΣΔ modulator input. sinc filters, two filters, CKOUT/CKIN. Watchdog, extremes and short-circuit detection "
+        "(polled). Clock-absence detection, injected conversion, parallel input and DMA are not supported",
     "USB (FS device/host)":
         "Our own stack. Device on X035/X033, H417, V103, V20x (USBFS and USBD), V30x, V205, L103/M103, M030 (controllers "
         "and drivers are listed in docs/guide/usb.md). L103/M103 and V20x/V30x only when CPU Clock is a frequency USB "
@@ -309,18 +309,31 @@ NOTE = {
         "Free-running continuous conversion received in a two-sided DMA buffer (1-6 channels, every series). Timer "
         "trigger (`beginTimer()`: a free timer among the series' trigger sources, TRGO or compare; the period is exact "
         "and can be slower than free running allows) and pin edge trigger (`beginExternal()`: bit 11's pin on most "
-        "series, bit 12 on X305/X315, PD3/PC2 on V00x, PA14/PB6 on M030), `conversions()`. arduino-esp32's "
-        "`analogContinuous()` (timer driven, averaged per frame) is in the core too. Injected conversion is not "
-        "implemented",
-    "ADC デュアル": "Simultaneous and interleaved conversion on ADC1 and ADC2",
+        "series, bit 12 on X305/X315, PD3/PC2 on V00x, PA14/PB6 on M030), `conversions()`, discontinuous mode "
+        "(`setDiscontinuous()`), M030's moving average (`setMovingAverage()`). arduino-esp32's `analogContinuous()` "
+        "(timer driven, averaged per frame) is in the core too. Injected conversion is `CH32RVAdcInjected` (up to 4 "
+        "pins, started by a timer or software, auto-injection)",
+    "ADC アナログウォッチドッグ":
+        "`setWatchdog(low, high, pinIndex)`: a flag (`watchdogTripped()`) when a converted value leaves the range. "
+        "Compared in hardware, nothing to do per sample",
+    "ADC デュアル":
+        "The series with an ADC2 (V203 parts with a second ADC, V30x, V4x7, X305/X315, H41x). `CH32RVAdcStream`: "
+        "`simultaneous()`, `beginInterleaved(pin, Fast/Slow)` (taking turns, twice the free-running rate). "
+        "`CH32RVAdcInjected`: `simultaneous()` (injected simultaneous), `alternate()` (alternate trigger)",
     "コンパレータ":
         "The comparator (CMP) inside the OPA. Pins given, read(), attachInterrupt on the output pin, hysteresis, H41x's "
-        "internal reference. Among V00x only V007/M007. Break, wake-up, timer input and M030 are not yet",
+        "internal reference, `setOutputTarget()` (to a timer's capture, a break input, the LPTIM), `setWakeupEdge()` (wake "
+        "from sleep; V205, L103, M103). Among V00x only V007/M007. V205's DAC as the - input and M030 are not yet",
     "PVD (電圧検出)":
         "A callback when VDD drops below the threshold (the datasheet's typical falling value, 4-8 steps per series). "
         "Wake from sleep with `enableExtiLineWakeup(CH32RV_EXTI_PVD)`. Not supported on H41x (no PVD interrupt) or on "
         "V004/V007/M007 (device-data has no steps)",
-    "MCO (クロック出力)": "Outputs a clock on a pin. Also useful for measuring the clock on the bench",
+    "MCO (クロック出力)":
+        "Outputs a clock (SYSCLK, HSI, HSE, PLL and the others the series offers) on the pin `CH32RV_MCO_PIN`. Also "
+        "useful for measuring the clock on the bench. False on parts with no MCO pin (X033, M103 and others)",
+    "PMP (メモリ保護)":
+        "Ranges the sketch's code (user mode) may only read or not touch (the NAPOT form, up to 3, 1 with the Stack "
+        "Check guard). False on V203, whose V4B has none",
     "HSE (外部水晶)":
         "`clocksrc=crystal` makes the same CPU Clock frequency from the crystal the EVT assumes (V00x 24 MHz; "
         "V103/V20x/V205/V30x/L103/M030 8 MHz; X305/X315 20 MHz; V407/V467 25 MHz; V208 32 MHz; Y1 in the EVT schematics "
@@ -342,7 +355,8 @@ NOTE = {
         "about 150 ms",
     "LVDS": "V205. Its use is unconfirmed (asked of ch32-device-data)",
     "オプションバイト":
-        "Read protection, making the NRST pin a GPIO and so on. Overlaps the scope of the upload tool (ch32rv)",
+        "USER's bits (the reset pin, the watchdog, where it starts and so on; written, then a reset) and DATA0/DATA1. "
+        "Read and write protection are not yet",
 }
 
 INTRO = [

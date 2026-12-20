@@ -63,10 +63,10 @@ again only if the device is still there after about a second.
 
 ## Host tools
 
-- ch32rv's `monitor --source hid [--port VID:PID|<HID path>]` (in progress until it is in the bundled version). Without
-  `--port` it looks for the one device with the usage above. The path is hidapi's (`/dev/hidrawN` on Linux).
-  `CH32RV_HID_STATS` prints the polls and failures, `CH32RV_HID_TRACE` the frames. It is not in the IDE's Serial
-  Monitor (pluggable monitor) yet.
+- ch32rv's `monitor --source hid [--port VID:PID|<HID path>]`. Without `--port` it looks for the one device with the
+  usage above. The path is hidapi's (`/dev/hidrawN` on Linux). `CH32RV_HID_STATS` prints the polls and failures,
+  `CH32RV_HID_TRACE` the frames.
+- In the IDE the device is the port `ch32rv-hid://<USB position>`, and its Serial Monitor reads and writes the HID serial.
 - On Linux the hidraw node needs permission. ch32rv's udev rule (`doctor --emit-udev`) gives `uaccess` by the usage
   above, not by VID:PID. Where the hidraw node does not open (no rule), ch32rv detaches the HID interface from the
   kernel on the USB node and sends the same class control requests (the node needs permission); it then ends its loop

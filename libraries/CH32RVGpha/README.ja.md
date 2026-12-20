@@ -58,3 +58,7 @@ while (gpha.busy()) { /* ほかの仕事 */ }                       // または
 
 試験: selfapi の `test_gpha`（各モードを CPU の計算と比べる。Async の形を待つ形と比べ、160 x 120 の `fillAsync()` と `onDone()`、
 `pause()` / `resume()`、`abort()`）。CPU Core が V5F と V3F の両方で。
+
+## 例
+
+- [GphaSpeed](examples/GphaSpeed/README.ja.md): 160 x 120 の画面の塗りつぶしと絵の写しを、GPHA と CPU で比べます。

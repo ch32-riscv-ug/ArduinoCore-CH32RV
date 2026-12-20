@@ -1,5 +1,7 @@
 // en: Fade an LED up and down on any pin, by software PWM (SoftPWM).
 // ja: どの端子でも、ソフトウェアの PWM で LED を明るく・暗くする（SoftPWM）。
+// en: Wiring and operation: README.md.
+// ja: 配線と操作: README.ja.md。
 
 #include <SoftPWM.h>
 

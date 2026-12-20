@@ -316,3 +316,5 @@ SPI.endTransaction();                                              // high once 
 - [SpiFlashId](examples/SpiFlashId/README.md): Read an external SPI Flash JEDEC ID without erase or programming.
 - [SpiAsyncDisplay](examples/SpiAsyncDisplay/README.md): an ST7789 display drawn while `transferAsync()` sends; LVGL's flush too.
 - [SpiDisplayTinyGFX](examples/SpiDisplayTinyGFX/README.md): an ST7789 display drawn with TinyGFX; no frame buffer, little RAM.
+- [SoftSpiDevice](examples/SoftSpiDevice/README.md): an SPI Flash's JEDEC ID read on any pins with `SoftSPI`.
+- [SpiSharedBus](examples/SpiSharedBus/README.md): two devices on one SPI, each with its own CS, speed and mode by `beginTransaction()`.

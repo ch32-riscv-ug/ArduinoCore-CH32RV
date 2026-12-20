@@ -8,9 +8,9 @@ How a sketch can write data to the internal code flash and keep it.
 
 **For data you want to keep for a long time, external storage is recommended.**
 
-- SD card (SPI): data can be kept as files. What to use for FAT is discussed in
-  [File systems (requirements and comparison)](../dev/filesystem.md).
-- I2C EEPROM: a part that can be rewritten byte by byte and lasts long (the example is `I2CEeprom` in TODO).
+- SD card (SPI, SDIO): data can be kept as FAT files through the [SD library](../../libraries/SD/README.md).
+  Why FatFs was chosen is in [File systems](../dev/filesystem.md).
+- I2C EEPROM: a part that can be rewritten byte by byte and lasts long (the example is [I2CEeprom](../../libraries/Wire/examples/I2CEeprom/README.md)).
 
 You can also write to the internal flash, but it has the following constraints, so it is treated as **an option for
 advanced users**.

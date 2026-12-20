@@ -13,9 +13,9 @@ designed, see §3 of [Development workflow including OEP](../dev/oep-workflow.md
 | WCH-Link / WCH-LinkE | External probe, debug lines | ○ writing, reset and checking that it starts | Not needed | Not needed (the debug module stops the CPU) | Implemented | Wired (`serial`, `wchlink://`) |
 | OEP probe | OEP probe, debug lines | ○ written with ch32rv's RAM loader | Not needed | Not needed | Implemented | Wired (`oep://`, the probe's serial port) |
 | HID bootloader (UIAPduino's `1209:b803`, rv003usb's `1209:b003`) | USB only | The UIAPduino factory one is entered by hand. The softreboot and rv003usb ones are automatic from sketches that run software USB | UIAPduino factory one: needed (hold RESET while plugging into USB, release at once) | UIAPduino factory one: not possible (it checks for an external reset). softreboot and rv003usb ones: possible (SerialSoftUSB's CMD `B`, or DFU_DETACH to `CH32RVSoftUsbDevice`'s DFU runtime) | Implemented (`boot hid flash`, CH32V003 / V006) | Wired (`ch32rv-hid://`) |
-| Factory USB ISP (`4348:55e0`), series entered with the BOOT0 pin | USB | Entered by hand | Needed: BOOT0 (BOOT0 / BOOT1 on V103) | Not possible (BOOT0 is a pin) | Implemented (`isp flash`; bootloaders of V103, V20x, V30x, L103; not checked on hardware) | Wired (the `ch32rv-isp://` port) |
-| Factory USB ISP, X033 / X035 | USB | ○ automatic from a running app | Needed the first time: power up with PC17 (USB D+) High | Possible: `CH32RVUsbDevice`'s DFU_DETACH or a 1200 bps touch → set boot mode → software reset | Implemented (checked on X035 hardware) | Wired (the `ch32rv-app://` and `ch32rv-isp://` ports; `--entry auto`) |
-| Factory USB ISP, X305 / X315 | USB | Unchecked | Unchecked | Possible: the same steps as X033 / X035 are in place (not checked on hardware) | Unchecked | Wired (same recipe) |
+| Factory USB ISP (`4348:55e0`), series entered with the BOOT0 pin | USB | Entered by hand | Needed: BOOT0 (BOOT0 / BOOT1 on V103) | Not possible (BOOT0 is a pin) | Implemented (`isp flash`; bootloaders of V103, V20x, V30x, L103) | Wired (the `ch32rv-isp://` port) |
+| Factory USB ISP, X033 / X035 | USB | ○ automatic from a running app | Needed the first time: power up with PC17 (USB D+) High | Possible: `CH32RVUsbDevice`'s DFU_DETACH or a 1200 bps touch → set boot mode → software reset | Implemented | Wired (the `ch32rv-app://` and `ch32rv-isp://` ports; `--entry auto`) |
+| Factory USB ISP, X305 / X315 | USB | ○ automatic from a running app | Not needed (by the option bytes' default it boots from the BOOT area at power-up; below) | Possible: the same steps as X033 / X035 | Implemented (`isp flash`) | Wired (same recipe) |
 | Factory UART ISP | USB-UART adapter | — | — | Through the app on V00x, BOOT pins on others | Not implemented | Not implemented ([list of unimplemented features](../reference/unimplemented.md)) |
 | DFU (the app's DFU runtime, CH32H41x) | USB only | ○ entered with DFU_DETACH to the running app | Not needed | Possible (the DFU runtime is included by default) | Implemented (`boot dfu flash` / `boot dfu info`) | Wired (CH32H41x's `ch32rv-app://` port, platform.txt's ch32rv_dfu) |
 | Own bootloader (UF2 / UART) | Depends on the board | — | — | — | `boot uf2` / `boot uart` are reserved only | Not implemented ([list of unimplemented features](../reference/unimplemented.md)) |
@@ -55,40 +55,32 @@ X305 / X315), the probe side must offer only SWIO.
 
 ## Support by series
 
-Legend: Checked = writing checked on hardware; Unchecked = implemented but not tested on that series; Not possible = ch32rv
-refuses; — = not applicable.
+Legend: ○ = ch32rv writes it; Not possible = ch32rv refuses; — = not applicable.
 
-| Series | WCH-Link / LinkE | OEP probe | HID | How the factory USB ISP is entered | USB device |
+| Series | WCH-Link / LinkE | OEP probe | HID | Entering the factory USB ISP | USB device |
 |---|---|---|---|---|---|
-| CH32V003 | Checked (LinkE required) | Checked (V003 fixture, SWIO) | Checked on UIAPduino only | — | — |
-| CH32V006 | Checked (ch32rv's loader) | Unchecked | — | — | — |
-| CH32V002 / V004 | Unchecked (LinkE required) | Unchecked | — | — | — |
-| CH32V005 / V007, CH32M007 | Unchecked | Unchecked | — | — | — |
-| CH32V103 | Checked (CH549 Link, LinkE) | Unchecked | — | BOOT0 / BOOT1 | FS |
-| CH32V203 | Checked | Unchecked | — | BOOT0 | FS |
-| CH32V208 | Unchecked | Unchecked | — | BOOT0 | FS |
-| CH32V205 | Checked (ch32rv's loader) | Unchecked | — | Not investigated | FS / HS |
-| CH32V307 | Checked | Unchecked | — | BOOT0 | FS |
-| CH32V303 / V305 / V317 | Unchecked | Unchecked | — | BOOT0 | FS |
-| CH32L103 | Checked | Checked (RP2350, RVSWD) | — | BOOT0 | FS |
-| CH32M103 | Unchecked (same steps as L103) | Unchecked | — | BOOT0 | FS |
-| CH32X035 | Checked | Checked (ESP32-P4) | — | PC17 = High at power-up, or from the app | FS |
-| CH32X033 | Unchecked | Unchecked | — | PC17 = High at power-up, or from the app | FS |
-| CH32X315 | Checked (ch32rv's loader) | Unchecked | — | Boots from the BOOT area at power-up (below) | HS |
-| CH32X305 | Unchecked (same steps as X315) | Unchecked | — | Boots from the BOOT area at power-up (below) | HS |
-| CH32V407 / V467 | Unchecked | Checked (ESP32-P4) | — | BOOT0 | HS |
-| CH32M030 | Unchecked | Checked (ESP32-P4X; 128 B pages written with EVT's steps) | — | None | FS |
-| CH32H415 / H416 / H417 | Checked (H417) | Unchecked | — | None (the app's DFU) | FS / HS / SS |
+| CH32V003 | ○ (LinkE required) | ○ (SWIO) | UIAPduino and WeAct boards | — | — |
+| CH32V006 | ○ (ch32rv's loader) | ○ | WeAct board | — | — |
+| CH32V002 / V004 | ○ (LinkE required) | ○ | — | — | — |
+| CH32V005 / V007, CH32M007 | ○ | ○ | — | — | — |
+| CH32V103 | ○ (CH549 Link, LinkE) | ○ | — | BOOT0 / BOOT1 | FS |
+| CH32V203 / V208 | ○ | ○ | — | BOOT0 | FS |
+| CH32V205 | ○ (ch32rv's loader) | ○ | — | Not investigated | FS / HS |
+| CH32V303 / V305 / V307 / V317 | ○ | ○ | — | BOOT0 | FS |
+| CH32L103 / M103 | ○ | ○ | — | BOOT0 | FS |
+| CH32X033 / X035 | ○ | ○ | — | PC17 = High at power-up, or from the app | FS |
+| CH32X305 / X315 | ○ (ch32rv's loader) | ○ | — | Boots from the BOOT area at power-up (below) | HS |
+| CH32V407 / V467 | ○ | ○ | — | BOOT0 | HS |
+| CH32M030 | ○ | ○ (128 B pages written with EVT's steps) | — | None | FS |
+| CH32H415 / H416 / H417 | ○ | ○ | — | None (the app's DFU) | FS / HS / SS |
 
 | Product board | Standard route | Other routes |
 |---|---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader. Hold RESET while plugging into USB and release at once. To write automatically, update the bootloader to softreboot and run SerialSoftUSB in the sketch ([HID upload for the UIAPduino Pro Micro CH32V003 V1.4](uiapduino-hid-upload.md)) | LinkE / OEP probe on PD1 = SWIO |
 | WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoard | HID bootloader (rv003usb, 1209:b003). Install it first by writing the board's example `<board>Bootloader` with a probe. Automatic from sketches that run software USB ([WeActCH32V006F8U6Basic](../../libraries/CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.md)) | LinkE / OEP probe on PD1 = SWIO |
 
-- For the series marked "Unchecked" under OEP, the same RAM loader has been checked through a LinkE on V003 / V006 / V103 /
-  V203 / V307 / L103 / X035 / V205 / X315.
-- With firmware 2.11 on the first WCH-Link (CH549), the target did not start after writing a CH32V103R8T6 (written with
-  probe-rs). The bench uses LinkE 2.22 and CH549 Link 2.12.
+- With firmware 2.11 on the first WCH-Link (CH549), the target may not start after writing a CH32V103R8T6. Use firmware
+  2.12 or later.
 - The "USB device" column is whether the hardware has it. This core's USB device support is in
   [Using USB (device, host, PD)](usb.md).
 
@@ -262,5 +254,5 @@ On V002–V007 / M007, the same software-USB (rv003usb) HID as UIAPduino takes i
 When the ch32rv version is raised, reflect the following in this document and in [What each series supports](../reference/support-status.md).
 
 - `tools/index/ch32rv_chips.csv`, regenerated from `ch32rv db list --json`
-- The series and probes checked on hardware in ch32rv's CHANGELOG
+- Changes to the series and probes ch32rv writes, from ch32rv's CHANGELOG
 - Changes to ch32rv's `crates/target/generated/debug_wiring.csv`

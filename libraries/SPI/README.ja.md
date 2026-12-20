@@ -285,3 +285,5 @@ SPI.endTransaction();                                              // 最後のb
 - [SpiFlashId](examples/SpiFlashId/README.ja.md): 外部SPI Flashを消去・書き換えせずJEDEC IDを読みます。
 - [SpiAsyncDisplay](examples/SpiAsyncDisplay/README.ja.md): `transferAsync()`で送る間に描く、ST7789の表示器。LVGLのflushでの使い方も。
 - [SpiDisplayTinyGFX](examples/SpiDisplayTinyGFX/README.ja.md): TinyGFXで描く、ST7789の表示器。フレームバッファなしでRAMが少ない。
+- [SoftSpiDevice](examples/SoftSpiDevice/README.ja.md): `SoftSPI`で、どの端子でもSPI FlashのJEDEC IDを読みます。
+- [SpiSharedBus](examples/SpiSharedBus/README.ja.md): 1本のSPIに2つの機器。CS・速さ・モードを機器ごとに`beginTransaction()`で。

@@ -41,9 +41,9 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
   PD3 / PD4）、ライブラリの既定の順に決まります。既定は rv003usb の配線（D+ PD3、D- PD4、D- のプルアップを PD5 から）で、
   [rv003usb のブートローダー](../../bootloaders/rv003usb/README.ja.md) と同じです。build_opt.h の `CH32RV_SOFTUSB_DEFAULT_DP` /
   `_DM` / `_DPU` で変えられます。PD3 などが無い package では、`setPins()` を先に呼びます。
-- host との通信が動く板: UIAPduino（V003、PD3 / PD4、D- のプルアップは固定）と WeAct CH32V006F8U6 CoreBoard（V006、既定の端子。
+- 板の例: UIAPduino（V003、PD3 / PD4、D- のプルアップは固定）と WeAct CH32V006F8U6 CoreBoard（V006、既定の端子。
   [WeActCH32V006F8U6Basic](../CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.ja.md)）。M007・V002・V004・V005・V007 は
-  ビルドのみ（V006 と同じ受信・送信の処理）。
+  V006 と同じ受信・送信の処理です。
 - EXTI の 7..0 のベクタを SerialSoftUSB が持ちます。同じベクタのほかの端子の `attachInterrupt()` は、USB の割り込みの終わりに
   コアの配りへ渡すので使えます（USB の処理の分だけ遅れます）。
 - USB の ID は既定で pid.codes の試験用（`1209:0001`）です。製品では自分の ID を `begin(vid, pid)` で渡してください。

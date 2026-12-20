@@ -117,3 +117,7 @@ docs/dev/filesystem.ja.md):
 | CH32V003, reading only | +6.1 KB | +1.3 KB |
 
 RAM includes the sketch's 512-byte test buffer.
+
+## Examples
+
+- [RamDisk](examples/RamDisk/README.md): A FAT volume in RAM: formatted, files written and appended, listed and read back.

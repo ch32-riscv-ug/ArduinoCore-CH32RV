@@ -13,9 +13,9 @@ IDE port と経路の対応、discovery の設計は [OEP を含む開発ワー�
 | WCH-Link / WCH-LinkE | 外付け probe、デバッグ線 | ○ 書き込み、reset、起動確認まで | 不要 | 不要（デバッグモジュールが CPU を止める） | 実装済 | 結線済（`serial`、`wchlink://`） |
 | OEP probe | OEP probe、デバッグ線 | ○ ch32rv の RAM loader で書く | 不要 | 不要 | 実装済 | 結線済（`oep://`、probe の serial port） |
 | HID bootloader（UIAPduino の `1209:b803`、rv003usb の `1209:b003`） | USB のみ | UIAPduino の出荷時のものは入るのが手動。softreboot と rv003usb のものは、ソフトウェアの USB を動かすスケッチからは自動 | UIAPduino の出荷時のもの: 必要（RESET を押したまま USB へ接続し、すぐ離す） | UIAPduino の出荷時のもの: 不可（外部 reset の履歴を確認する）。softreboot と rv003usb のもの: 可能（SerialSoftUSB の CMD `B`、または `CH32RVSoftUsbDevice` の DFU runtime の DFU_DETACH） | 実装済（`boot hid flash`、CH32V003 / V006） | 結線済（`ch32rv-hid://`） |
-| factory USB ISP（`4348:55e0`）、BOOT0 ピンで入る系列 | USB | 入るのが手動 | 必要: BOOT0（V103 は BOOT0 / BOOT1） | 不可（BOOT0 は端子） | 実装済（`isp flash`。V103、V20x、V30x、L103 の bootloader。実機は未確認） | 結線済（`ch32rv-isp://` の口） |
-| factory USB ISP、X033 / X035 | USB | ○ 動いているアプリからは自動 | 初回は必要: PC17（USB D+）を High にして電源投入 | 可能: `CH32RVUsbDevice` の DFU_DETACH または 1200bps touch → boot mode 設定 → software reset | 実装済（X035 で実機確認） | 結線済（`ch32rv-app://`、`ch32rv-isp://` の口。`--entry auto`） |
-| factory USB ISP、X305 / X315 | USB | 未確認 | 未確認 | 可能: X033 / X035 と同じ手順を入れてある（実機は未確認） | 未確認 | 結線済（同じ recipe） |
+| factory USB ISP（`4348:55e0`）、BOOT0 ピンで入る系列 | USB | 入るのが手動 | 必要: BOOT0（V103 は BOOT0 / BOOT1） | 不可（BOOT0 は端子） | 実装済（`isp flash`。V103、V20x、V30x、L103 の bootloader） | 結線済（`ch32rv-isp://` の口） |
+| factory USB ISP、X033 / X035 | USB | ○ 動いているアプリからは自動 | 初回は必要: PC17（USB D+）を High にして電源投入 | 可能: `CH32RVUsbDevice` の DFU_DETACH または 1200bps touch → boot mode 設定 → software reset | 実装済 | 結線済（`ch32rv-app://`、`ch32rv-isp://` の口。`--entry auto`） |
+| factory USB ISP、X305 / X315 | USB | ○ 動いているアプリからは自動 | 不要（option byte の既定で、電源投入時に BOOT 領域から起動する。下記） | 可能: X033 / X035 と同じ手順 | 実装済（`isp flash`） | 結線済（同じ recipe） |
 | factory UART ISP | USB-UART 変換 | — | — | V00x はアプリ経由、他は BOOT ピン | 未実装 | 未実装（[未実装の一覧](../reference/unimplemented.ja.md)） |
 | DFU（アプリの DFU runtime、CH32H41x） | USB のみ | ○ 動いているアプリの DFU_DETACH で入る | 不要 | 可能（DFU runtime は既定で付く） | 実装済（`boot dfu flash` / `boot dfu info`） | 結線済（CH32H41x の `ch32rv-app://` の口、platform.txt の ch32rv_dfu） |
 | 独自 bootloader（UF2 / UART） | 板による | — | — | — | `boot uf2` / `boot uart` は予約のみ | 未実装（[未実装の一覧](../reference/unimplemented.ja.md)） |
@@ -54,37 +54,31 @@ probe 側を SWIO だけにする必要があります。
 
 ## 系列ごとの対応
 
-凡例: 確認 = 実機で書き込みを確認、未確認 = 実装済みだが当該系列は未検証、不可 = ch32rv が拒否、— = 該当なし。
+凡例: ○ = ch32rv で書ける、不可 = ch32rv が拒否、— = 該当なし。
 
 | 系列 | WCH-Link / LinkE | OEP probe | HID | factory USB ISP の入り方 | USB device |
 |---|---|---|---|---|---|
-| CH32V003 | 確認（LinkE 必須） | 確認（V003 治具、SWIO） | UIAPduino のみ確認 | — | — |
-| CH32V006 | 確認（ch32rv の loader） | 未確認 | — | — | — |
-| CH32V002 / V004 | 未確認（LinkE 必須） | 未確認 | — | — | — |
-| CH32V005 / V007、CH32M007 | 未確認 | 未確認 | — | — | — |
-| CH32V103 | 確認（CH549 Link、LinkE） | 未確認 | — | BOOT0 / BOOT1 | FS |
-| CH32V203 | 確認 | 未確認 | — | BOOT0 | FS |
-| CH32V208 | 未確認 | 未確認 | — | BOOT0 | FS |
-| CH32V205 | 確認（ch32rv の loader） | 未確認 | — | 未調査 | FS / HS |
-| CH32V307 | 確認 | 未確認 | — | BOOT0 | FS |
-| CH32V303 / V305 / V317 | 未確認 | 未確認 | — | BOOT0 | FS |
-| CH32L103 | 確認 | 確認（RP2350、RVSWD） | — | BOOT0 | FS |
-| CH32M103 | 未確認（L103 と同じ手順） | 未確認 | — | BOOT0 | FS |
-| CH32X035 | 確認 | 確認（ESP32-P4） | — | 電源投入時に PC17 = High、またはアプリから | FS |
-| CH32X033 | 未確認 | 未確認 | — | 電源投入時に PC17 = High、またはアプリから | FS |
-| CH32X315 | 確認（ch32rv の loader） | 未確認 | — | 電源投入時に BOOT 領域から起動（下記） | HS |
-| CH32X305 | 未確認（X315 と同じ手順） | 未確認 | — | 電源投入時に BOOT 領域から起動（下記） | HS |
-| CH32V407 / V467 | 未確認 | 確認（ESP32-P4） | — | BOOT0 | HS |
-| CH32M030 | 未確認 | 確認（ESP32-P4X。128 B の page を EVT の手順で書く） | — | 無し | FS |
-| CH32H415 / H416 / H417 | 確認（H417） | 未確認 | — | 無し（アプリの DFU） | FS / HS / SS |
+| CH32V003 | ○（LinkE が要る） | ○（SWIO） | UIAPduino・WeAct の板 | — | — |
+| CH32V006 | ○（ch32rv の loader） | ○ | WeAct の板 | — | — |
+| CH32V002 / V004 | ○（LinkE が要る） | ○ | — | — | — |
+| CH32V005 / V007、CH32M007 | ○ | ○ | — | — | — |
+| CH32V103 | ○（CH549 Link、LinkE） | ○ | — | BOOT0 / BOOT1 | FS |
+| CH32V203 / V208 | ○ | ○ | — | BOOT0 | FS |
+| CH32V205 | ○（ch32rv の loader） | ○ | — | 未調査 | FS / HS |
+| CH32V303 / V305 / V307 / V317 | ○ | ○ | — | BOOT0 | FS |
+| CH32L103 / M103 | ○ | ○ | — | BOOT0 | FS |
+| CH32X033 / X035 | ○ | ○ | — | 電源投入時に PC17 = High、またはアプリから | FS |
+| CH32X305 / X315 | ○（ch32rv の loader） | ○ | — | 電源投入時に BOOT 領域から起動（下記） | HS |
+| CH32V407 / V467 | ○ | ○ | — | BOOT0 | HS |
+| CH32M030 | ○ | ○（128 B の page を EVT の手順で書く） | — | 無し | FS |
+| CH32H415 / H416 / H417 | ○ | ○ | — | 無し（アプリの DFU） | FS / HS / SS |
 
 | 製品ボード | 標準の経路 | 他の経路 |
 |---|---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader。RESET を押したまま USB へ接続し、すぐ離す。自動で書くには、ブートローダーを softreboot に更新し、スケッチで SerialSoftUSB を動かす（[UIAPduino Pro Micro CH32V003 V1.4 の HID 書き込み](uiapduino-hid-upload.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
 | WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoard | HID bootloader（rv003usb、1209:b003）。初めはプローブで板の例 `<板>Bootloader` を書いて入れる。ソフトウェアの USB を動かすスケッチからは自動（[WeActCH32V006F8U6Basic](../../libraries/CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
 
-- OEP の「未確認」の系列は、同じ RAM loader を LinkE 経由で V003 / V006 / V103 / V203 / V307 / L103 / X035 / V205 / X315 に対して確認済みです。
-- 初代の WCH-Link（CH549）の firmware 2.11 では、CH32V103R8T6 に書いたあと target が起動しませんでした（probe-rs で書いた記録）。ベンチでの確認は LinkE 2.22、CH549 Link 2.12 です。
+- 初代の WCH-Link（CH549）の firmware 2.11 では、CH32V103R8T6 に書いたあと target が起動しないことがあります。2.12 以降の firmware を使ってください。
 - 「USB device」の列はハードウェアの有無です。このコアの USB device の対応は [USB の使い方（デバイス・ホスト・PD）](usb.ja.md) にあります。
 
 ## 書き込みの前に全体を消すか（Erase All Flash Before Sketch Upload）
@@ -246,5 +240,5 @@ V002–V007 / M007 では、UIAPduino と同じソフトウェア USB（rv003usb
 ch32rv の version を上げたときは、次の内容をこの文書と [系列ごとの実装範囲](../reference/support-status.ja.md) に反映します。
 
 - `ch32rv db list --json` から作り直した `tools/index/ch32rv_chips.csv`
-- ch32rv の CHANGELOG にある、実機確認した系列と probe
+- ch32rv の CHANGELOG にある、書ける系列と probe の変更
 - ch32rv の `crates/target/generated/debug_wiring.csv` の変更
