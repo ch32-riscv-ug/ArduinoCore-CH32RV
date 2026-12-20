@@ -47,6 +47,13 @@ public:
     /* ADC2's pins beside ADC1's (dual mode); false without a second ADC, for
      * a pin that is no ADC2 input, or one of ADC1's channel at the same place. */
     bool simultaneous(const pin_size_t *pins2, uint8_t count);
+    /* ADC2's group beside ADC1's, the two taking the starts in turn (the
+     * alternate trigger mode): ADC1's round on one start - convert()'s or the
+     * timer's tick - ADC2's on the next. value() and convert() hold both as
+     * after simultaneous() (convert() starts twice); the callback gets the
+     * round just done, ADC1's values or ADC2's (count of them). False as
+     * simultaneous() is, or where the two ADCs have separate interrupts. */
+    bool alternate(const pin_size_t *pins2, uint8_t count);
     void end();
 
     /* One round now (software start), waited for: the values into `out`
@@ -76,11 +83,12 @@ public:
 private:
     friend struct CH32RVAdcInjectedIrq;   /* the ADC's interrupt, CH32RVAdcInjected.cpp */
     void service();
+    bool pair(const pin_size_t *pins2, uint8_t count, uint8_t how);
     const CH32RVTimerOwner _owner = {this, nullptr, nullptr};
     CH32RVTimerLease _lease = {};
     uint8_t _channels[4] = {};
     uint8_t _count = 0;
-    bool _dual = false;
+    uint8_t _dual = 0;                  /* 0 ADC1 alone, 1 simultaneous(), 2 alternate() */
     bool _begun = false;
     bool _auto = false;
     uint32_t _rate = 0;

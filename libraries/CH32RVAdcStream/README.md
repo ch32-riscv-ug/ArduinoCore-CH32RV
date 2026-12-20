@@ -114,7 +114,10 @@ adc_triggers.csv: a timer's TRGO or a channel's compare); `rate()` says the rate
 `simultaneous(pins2, count)` after `begin()` adds ADC2's injected group, converting `pins2[i]` at the same moment
 as ADC1's pin i (dual injected simultaneous). A round then holds ADC1's `count` values, then ADC2's `count` - in `convert()`,
 `value()` and the callback (`2 * count` values). Not together with a dual `CH32RVAdcStream` (both set the same mode
-field).
+field). `alternate(pins2, count)` instead makes the two take the starts in turn (the alternate trigger mode): ADC1's
+round on one start - `convert()`'s or the timer's tick - ADC2's on the next, so a timer at `hz` gives each ADC
+`hz / 2` rounds. `value()` and `convert()` (which starts twice) hold both as above; the callback gets the round just
+done, ADC1's `count` values or ADC2's.
 
 `setAutoInjection(true)` after `begin()` converts the round right after every regular conversion instead - each
 `analogRead()`, each of a stream's samples - with no start of its own, so the regular pin and the injected pins are

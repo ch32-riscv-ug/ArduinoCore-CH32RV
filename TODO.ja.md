@@ -139,7 +139,14 @@
       列 16・17・16・17・16・17）は SWSTART ごとに 1 つずつ順に変換された（1727, 1463, 1723, 1458, 1724, 1462）が、EOC は列の最後の
       6 つ目でだけ立ち、途中の 5 回は立たなかった。不連続を公開するなら、1 回ごとの終わりは EOC で待てず、DMA か時間で取る作りになる。
       flash は試作のスケッチ全体で 1676 B（analogRead の初期化を含む）。公開の形（CH32RVAdcStream に足すか別のクラスか）は決める必要あり。
-    - 推奨案（12-20、合意待ち）: 自動注入は CH32RVAdcInjected に `setAutoInjection(bool)`（通常の変換の後に注入が続く）。
+    - 12-20 済（推奨案の 4 つ）: `CH32RVAdcInjected::setAutoInjection(bool)`、`CH32RVAdcStream::setDiscontinuous(n)`、
+      `beginInterleaved(pin, Slow)`、`CH32RVAdcInjected::alternate(pins2, count)`。試験は periph の inj（自動注入 8 回、
+      間を 50 µs 空けて）と adc-discontinuous（2 本、1 回分が半分の速さ）、analog の adc-dual（遅い交互: H417 3.58 MS/s、
+      V407 1.79 MS/s）と adc-injected-dual（交互: 8 回の convert で 16 回分）。分かったこと: 遅い交互は CONT なしで 1 回の
+      起動から続く。X035 は注入の割り込みが 10 µs ほど遅れることがあり、続けての読みでは 2 回分が 1 回にまとまる（README に制約）。
+      ついでに既存の不具合: ストリームの設定と終わりが ADC1 の CTLR1 / CTLR2 を丸ごと書き、先に始めた注入グループを止めていた（直した）。
+      残り: 平均（M030）、工場校正値、SLTIM のトリガ（V006）、TIM の捕捉（M030）。
+    - 推奨案（12-20、合意済み・上で実装）: 自動注入は CH32RVAdcInjected に `setAutoInjection(bool)`（通常の変換の後に注入が続く）。
       不連続は CH32RVAdcStream に `setDiscontinuous(n)`（トリガごとに n 個。1 回ごとの終わりは EOC で取れないので DMA の
       ストリームの上だけで提供）。デュアルの交互トリガ・遅い交互は、今の `beginInterleaved(pin)` に速さの引数
       （Fast / Slow）と、注入の `simultaneous()` の隣に交互トリガを足す（同時と高速の交互はもう V20x〜H41x で動く）。

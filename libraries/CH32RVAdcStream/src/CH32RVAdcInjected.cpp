@@ -46,6 +46,23 @@ extern "C" void ch32rv_adc_injected_irq(void)
 
 void CH32RVAdcInjected::service()
 {
+#if defined(CH32RV_ADC_DUAL_ALTERNATE_TRIGGER)
+    if (_dual == 2 && (CH32RV_ADC_STATR_AT(CH32RV_ADC2_BASE) & STATR_JEOC)) {
+        /* ADC2's turn */
+        for (uint8_t i = 0; i < _count; i++) {
+            _values[_count + i] = (uint16_t)ADC2_JDR(i);
+        }
+        CH32RV_ADC_STATR_AT(CH32RV_ADC2_BASE) = ~STATR_JEOC;
+        _rounds = _rounds + 1u;
+        if (_callback) {
+            uint16_t v[4];
+            for (uint8_t i = 0; i < _count; i++) {
+                v[i] = _values[_count + i];
+            }
+            _callback(v, _count);
+        }
+    }
+#endif
     if (!(CH32RV_ADC_STATR & STATR_JEOC)) {
         return;
     }
@@ -55,7 +72,7 @@ void CH32RVAdcInjected::service()
         _values[i] = v[i];
     }
 #if defined(CH32RV_ADC_DUAL_INJECTED_SIMULTANEOUS)
-    if (_dual) {
+    if (_dual == 1) {
         /* ADC2 converted at the same moment and ends with ADC1 (the groups are the same length) */
         for (uint8_t i = 0; i < _count; i++) {
             v[_count + i] = (uint16_t)ADC2_JDR(i);
@@ -67,7 +84,7 @@ void CH32RVAdcInjected::service()
     CH32RV_ADC_STATR = ~STATR_JEOC;
     _rounds = _rounds + 1u;
     if (_callback) {
-        _callback(v, (uint8_t)(_dual ? 2u * _count : _count));
+        _callback(v, (uint8_t)(_dual == 1 ? 2u * _count : _count));
     }
 }
 
@@ -123,7 +140,29 @@ bool CH32RVAdcInjected::begin(const pin_size_t *pins, uint8_t count)
 bool CH32RVAdcInjected::simultaneous(const pin_size_t *pins2, uint8_t count)
 {
 #if defined(INJECTED_READY) && defined(CH32RV_ADC_DUAL_INJECTED_SIMULTANEOUS)
-    if (!_begun || !pins2 || count != _count || ch32rv_timer_lease_valid(&_lease)) {
+    return pair(pins2, count, 1);
+#else
+    (void)pins2;
+    (void)count;
+    return false;
+#endif
+}
+
+bool CH32RVAdcInjected::alternate(const pin_size_t *pins2, uint8_t count)
+{
+#if defined(INJECTED_READY) && defined(CH32RV_ADC_DUAL_ALTERNATE_TRIGGER) && defined(CH32RV_IRQN_ADC1_2)
+    return pair(pins2, count, 2);
+#else
+    (void)pins2;
+    (void)count;
+    return false;
+#endif
+}
+
+bool CH32RVAdcInjected::pair(const pin_size_t *pins2, uint8_t count, uint8_t how)
+{
+#if defined(INJECTED_READY) && defined(CH32RV_ADC_DUAL_INJECTED_SIMULTANEOUS)
+    if (!_begun || _dual || _auto || !pins2 || count != _count || ch32rv_timer_lease_valid(&_lease)) {
         return false;
     }
     uint8_t channels[4];
@@ -159,13 +198,21 @@ bool CH32RVAdcInjected::simultaneous(const pin_size_t *pins2, uint8_t count)
                                             (uint32_t)CH32RV_ADC_JSWSTART_VALUE << CH32RV_ADC_JEXTSEL_SHIFT |
                                             CTLR2_JEXTTRIG;
     CH32RV_ADC_STATR_AT(CH32RV_ADC2_BASE) = ~STATR_JEOC;
-    CH32RV_ADC_CTLR1 = (CH32RV_ADC_CTLR1 & ~(0xFu << CH32RV_ADC_DUALMOD_SHIFT)) |
-                       (CH32RV_ADC_DUAL_INJECTED_SIMULTANEOUS << CH32RV_ADC_DUALMOD_SHIFT);
-    _dual = true;
+    uint32_t mode = CH32RV_ADC_DUAL_INJECTED_SIMULTANEOUS;
+#if defined(CH32RV_ADC_DUAL_ALTERNATE_TRIGGER)
+    if (how == 2) {
+        /* ADC2's rounds end on its own JEOC: its interrupt on (the shared ADC1_2 vector) */
+        CH32RV_ADC_CTLR1_AT(CH32RV_ADC2_BASE) |= CTLR1_JEOCIE;
+        mode = CH32RV_ADC_DUAL_ALTERNATE_TRIGGER;
+    }
+#endif
+    CH32RV_ADC_CTLR1 = (CH32RV_ADC_CTLR1 & ~(0xFu << CH32RV_ADC_DUALMOD_SHIFT)) | (mode << CH32RV_ADC_DUALMOD_SHIFT);
+    _dual = how;
     return true;
 #else
     (void)pins2;
     (void)count;
+    (void)how;
     return false;
 #endif
 }
@@ -179,9 +226,9 @@ void CH32RVAdcInjected::end()
 #if defined(INJECTED_READY) && defined(CH32RV_ADC_DUAL_INJECTED_SIMULTANEOUS)
     if (_dual) {
         CH32RV_ADC_CTLR1 &= ~(0xFu << CH32RV_ADC_DUALMOD_SHIFT);
-        CH32RV_ADC_CTLR1_AT(CH32RV_ADC2_BASE) &= ~CTLR1_SCAN;
+        CH32RV_ADC_CTLR1_AT(CH32RV_ADC2_BASE) &= ~(CTLR1_SCAN | CTLR1_JEOCIE);
         CH32RV_ADC_CTLR2_AT(CH32RV_ADC2_BASE) &= ~CTLR2_JEXTTRIG;
-        _dual = false;
+        _dual = 0;
     }
 #endif
 #if defined(INJECTED_READY)
@@ -223,12 +270,15 @@ bool CH32RVAdcInjected::convert(uint16_t *out)
     if (!_begun || _auto || ch32rv_timer_lease_valid(&_lease)) {
         return false;
     }
-    const uint32_t before = _rounds;
-    CH32RV_ADC_CTLR2 |= CTLR2_JSWSTART;
-    const uint32_t t0 = micros();
-    while (_rounds == before) {
-        if (micros() - t0 > 10000u) {
-            return false;
+    /* alternate(): two starts, ADC1's round and ADC2's */
+    for (uint8_t start = 0; start < (_dual == 2 ? 2u : 1u); start++) {
+        const uint32_t before = _rounds;
+        CH32RV_ADC_CTLR2 |= CTLR2_JSWSTART;
+        const uint32_t t0 = micros();
+        while (_rounds == before) {
+            if (micros() - t0 > 10000u) {
+                return false;
+            }
         }
     }
     for (uint8_t i = 0; out && i < (_dual ? 2u * _count : _count); i++) {

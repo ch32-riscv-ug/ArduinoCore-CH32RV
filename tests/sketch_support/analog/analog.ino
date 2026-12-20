@@ -26,9 +26,10 @@
  *                             read by ADC1 and ADC2 simultaneously, free-running, 256 rounds: DACBOTH <1> <rounds>
  *                             <rounds whose sum is off 4095 by more than 400> <DAC1 min> <max> <DAC2 min> <max>
  *                             (DACBOTH 0 when refused or no half came)
- *   injdual <v1> <v2>         CH32RVAdcInjected with simultaneous(): DAC1 holds v1, DAC2 v2 (analogWrite, 12 bits);
+ *   injdual <v1> <v2> [a]     CH32RVAdcInjected with simultaneous() (a: alternate()): DAC1 holds v1, DAC2 v2 (analogWrite, 12 bits);
  *                             ADC1's injected group on DAC1's pad and ADC2's on DAC2's, eight convert()s:
- *                             INJDUAL 1 <ADC1 mean> <min> <max> <ADC2 mean> <min> <max> (INJDUAL 0 when refused) */
+ *                             INJDUAL 1 <ADC1 mean> <min> <max> <ADC2 mean> <min> <max> <rounds()> (INJDUAL 0 when
+ *                             refused) */
 #include <Arduino.h>
 #include <CH32RV.h>
 #include "bench_console.h"
@@ -130,7 +131,7 @@ static void dualReply(char **argv, int argc)
     CONSOLE.printf("ADCDUAL 0\r\n");
 }
 
-static void injReply(int v1, int v2)
+static void injReply(int v1, int v2, bool alt)
 {
     analogWriteResolution(12);
     analogWrite(CH32RV_DAC1_PIN, v1);
@@ -138,7 +139,7 @@ static void injReply(int v1, int v2)
     delay(2);
     CH32RVAdcInjected inj;
     const pin_size_t one = CH32RV_DAC1_PIN, two = CH32RV_DAC2_PIN;
-    bool ok = inj.begin(&one, 1) && inj.simultaneous(&two, 1);
+    bool ok = inj.begin(&one, 1) && (alt ? inj.alternate(&two, 1) : inj.simultaneous(&two, 1));
     uint32_t sum[2] = {0, 0};
     int lo[2] = {0x7FFF, 0x7FFF}, hi[2] = {0, 0};
     for (int k = 0; ok && k < 8; k++) {
@@ -150,13 +151,14 @@ static void injReply(int v1, int v2)
             hi[j] = out[j] > hi[j] ? out[j] : hi[j];
         }
     }
+    const uint32_t rounds = inj.rounds();
     inj.end();
     if (!ok) {
         CONSOLE.printf("INJDUAL 0\r\n");
         return;
     }
-    CONSOLE.printf("INJDUAL 1 %lu %d %d %lu %d %d\r\n", (unsigned long)(sum[0] / 8u), lo[0], hi[0],
-                       (unsigned long)(sum[1] / 8u), lo[1], hi[1]);
+    CONSOLE.printf("INJDUAL 1 %lu %d %d %lu %d %d %lu\r\n", (unsigned long)(sum[0] / 8u), lo[0], hi[0],
+                       (unsigned long)(sum[1] / 8u), lo[1], hi[1], (unsigned long)rounds);
 }
 
 static void bothReply(uint32_t hz)
@@ -288,8 +290,8 @@ static void reply(char *command)
 #if defined(ANALOG_DUAL)
     } else if (!strcmp(argv[0], "adcdual") && argc >= 3) {
         dualReply(argv, argc);
-    } else if (!strcmp(argv[0], "injdual") && argc == 3) {
-        injReply(atoi(argv[1]), atoi(argv[2]));
+    } else if (!strcmp(argv[0], "injdual") && (argc == 3 || argc == 4)) {
+        injReply(atoi(argv[1]), atoi(argv[2]), argc == 4 && argv[3][0] == 'a');
     } else if (!strcmp(argv[0], "dacboth") && argc == 2) {
         bothReply((uint32_t)atol(argv[1]));
 #endif

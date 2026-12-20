@@ -23,4 +23,5 @@ Fast	LITERAL1
 Slow	LITERAL1
 rounds	KEYWORD2
 simultaneous	KEYWORD2
+alternate	KEYWORD2
 beginInterleaved	KEYWORD2
