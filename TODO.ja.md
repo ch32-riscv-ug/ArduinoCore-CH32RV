@@ -188,7 +188,6 @@
   - V317 の実機。
   - V307 のチップのリビジョン 0x20 の回避策。
   - 対象の系列の USB デバイスのドライバで NCM を実機で確かめる。
-  - eth-http を V208 で流す（V407・H417 は通った）。
 - [ ] V307 の eth の試験のスケッチの HTTPS は、224k_96k でも 192k_128k でもメモリーが足りない。
   - 収めるなら `MBEDTLS_SSL_IN_CONTENT_LEN` の縮小と max_fragment_length。
   - 深いスタックを使うライブラリが出たら、TLS と同じ `ch32rv_heap_stack_margin` を使う。
