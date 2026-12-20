@@ -75,149 +75,19 @@
   ほぼリンクが落ちて学習し直したとき。1 ビットの変更で誤りが 0 になるものは両側とも無く、良い状態でも 1〜12 個残る。
   意味の分からない複数ビットの組み合わせの探索は時間がかかりすぎるので、ここで止める（12-19、目標の「時間がかかりすぎるものは
   除外」）。残る手: 学習の状態を学習の直後に見分ける指標（PHY の 0x08 の上位バイトなど）が見つかれば、悪い状態で学習し直す。
-- [x] 2. rp2040:rp2040 6.5.0（Pico のピアの 5 つ）。12-19: 6.5.0 と同梱の Adafruit TinyUSB 3.8.0 に上げた。パッチは設定と MSC の
-  失敗の段だけ（RP2040 のポートの差し替えは 3.8.0 に入っている）。3.8.0 は tuh_mount_cb の来ないデバイス（媒体の無い MSC）に
-  tuh_umount_cb を出さないので、device/peer_pico は tuh_connected() でも去ったのを見る。x035c8t6-pico で Pico の 12 ケース PASS。
-- [x] 3. 公開 API の一覧の残り: 公開と決めたのに README に名前の無い 76（`python3 tools/docs/api_inventory.py`。下の 1. の項）
-  12-19: 0 にした（USB の型は各 README に表、内部の補助は public-api の「内部のもの」、HostPort.h と SPI の周辺モードのフックは src/internal/。道具が `return` の中の呼び出しを宣言と数えていたのを直した）。
 - [ ] 4. 未実装の残りを順に（各項目の詳しいことは未実装の一覧）:
-  - [x] 4.1 DMA の公開 API の残り（周辺への転送、ダブルバッファ）
-    - 12-20 済: CH32RVDma に `beginRequest(line)`・`startCircular()` / `startOnce()`・`onHalf()`・`halvesFilled()` を入れた（推奨案のとおり、
-      line はバリアントの CH32RV_<周辺>_DMA_<要求>。H41x は DMAMUX をつなぐ）。dst は周辺のレジスタも受けるよう volatile。
-      `wait()` は循環では待たない（終わらないので）。GPIO の出力は CH32RVLogicOutput が既にあるので足していない。
-      selfapi の test_dma_request: TIM2 の更新 10 kHz で別のタイマーの CNT を 64 半語の輪へ。startOnce の刻みが全部ちょうど
-      （V203 14400・H417 10000・X035/V006 4800 カウント）、50 ms の循環で halves 15 = onHalf + onDone、タイマーの DMA バースト
-      （DMACFGR、DMAADR への startOnce で更新ごとに CH1〜CH3CVR）も表どおり。V203・H417・X035・V006K8U6 で PASS。
-      V003 は selfapi が 16 KB に入らないので dmareq だけ外した（ライブラリの増分は LTO で消え、V003 の大きさは変わらない）。
-    - 12-20 試作（scratchpad のスケッチ、レジスタだけ、本体は触らない）: V203（5-1）で TIM2 の更新の要求（DMA1 CH2）が TIM3 の CNT を
-      64 個の輪（16 ビット、CIRC・MINC）に写し、半分（HTIF）と全部（TCIF）の印を loop で数えた。72437 周で半分と全部が同じ数、
-      どの半分の 32 個も間隔がちょうど 1000 カウント（半分の境目も 1000）。周辺から→メモリ、時間の決まった取り込み、ダブルバッファが
-      今の部品（ch32rv_dma_line_t・claim）の上で組める。大きさは、レジスタの設定と印の処理で flash 512 B 未満（試験用の写しを含む）、
-      RAM は輪の分だけ。公開の形（タイマーを指すか要求の線を指すか、半分ごとの callback か poll か、メモリ→周辺の GPIO 出力を含めるか）は
-      決める必要があり、この結果を添えて案を出す。
-    - 推奨案（12-20、合意済み・上で実装）: CH32RVDma に周辺の要求を指す形を足す。`beginRequest(<要求の名前>)`（device-data の要求の表から
-      作る列挙。TIM2_UP など）→ `startCircular(dst, src, count, width)`（向きは番地で決まる: 周辺→メモリ・メモリ→周辺）、
-      `onHalf(cb)` / `onDone(cb)`（今の onDone と同じ形）と `halvesFilled()`（CH32RVLogicCapture と同じ名前の poll）。
-      GPIO の出力（メモリ→OUTDR / BSHR）も同じ関数で、4.3 のタイマーの DMA バーストも dst を DMAADR にするだけで乗る。
-      理由: 部品（ch32rv_dma_line_t・claim）も名前も既存のまま、要求の線を直接指すのでタイマー以外（ADC・USART など）も使える。
-  - [ ] 4.2 【12-20 合意待ち: SPISlave の DMA は枝 spislave-dma（+1.4 KB）。I2C の DMA は待たない Wire と一緒。NSS・上限は速いマスター待ち】I2C の DMA、SPI の受信だけ（RXONLY）、CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック）
-    - 12-20 RXONLY の試作（scratchpad、レジスタで、本体は触らない）: V203（5-1）の SPI1、SCK 4.5 MHz（PCLK2 72 MHz の 1/16）で 4096 B。
-      RXONLY は 7283 µs で線の速さそのまま（理論 7282 µs）、OVR 0、止めた後の余分なバイト 0（RM の順: 最後から 2 つ目の RXNE の後で
-      SPE を落とす）。今の transferBytes(nullptr, buf, n) は 8535 µs（線の 85 %）。得は CPU で 15 %、MOSI の端子が空くこと。
-      注意: クロックは止まらないので、CPU が遅れると OVR でバイトを落とす（この速さでは起きない。速い SCK では DMA と組む前提）。
-      公開の形（SPI.receive(buf, n) のような関数か、transferBytes の out=null を内部で RXONLY にするか）を決めてから入れる。
-    - 12-20 済: `readBytes(in, n)` を入れた（libraries/SPI/src/SPIRead.cpp）。transferBytes(nullptr) は変えず、16 バイトから
-      transferAsync の全二重 DMA（0xFF を送る）で受けて待つ。RXONLY は入れない: DMA では止める瞬間を CPU が見られず相手に余分な
-      クロックが出る（STM32 HAL も受信だけを送受信＋ダミーで回す）。V003 は試験スケッチが 16 B はみ出すのでスケッチの r だけ外した（BLK 2。コアの readBytes はある）。
-      spi の test_spi_block（r を足した）が V203・H417・X035・V003（r を外して）で PASS、softspi も V203 で PASS。
-      残り: I2C の DMA は待たない Wire の API と一緒に。CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック）。
-    - 12-20 CH32RVSPISlave の DMA を試作した（ローカルの枝 spislave-dma、main には入れていない）: MSBFIRST で積まれた転送は、選ばれて
-      いない間に SPI の受信・送信の DMA を構え（rx が無ければ 1 バイトの捨て場、tx が無ければ埋め草を MINC なしで）、どちらかが
-      尽きたら（DMA の完了の割り込み、ch32rv_irq_attach）その側を今のバイトの割り込みに戻して、埋め草と size より先のバイトの数えを続ける。
-      LSBFIRST（ソフトで反転）・何も積まれていない CS・DMA のチャンネルが他に取られた SPI は今の割り込みのまま。API は変えない。
-      spi の test_spi_slave（`sq` の返事に受信の DMA が構えたかを足した）が V203・X035・H417 で PASS（MSB は DMA、LSB は割り込み:
-      101010101。8 バイト積んで 10 クロックも長さ 10・埋め草が正しい）。費用: V006K8U6 で +1376 B（ch32rv_irq_attach の仕組み約 430 B、
-      restart の DMA の準備 222 B、完了の処理 128 B、表 112 B など）。V003 の spi のスケッチは 660 B はみ出す（今は残り 356 B）。
-      DMA の 2 チャンネルを begin() から end() まで持つので、同じチャンネルの別の要求（V203 の USART3 の DMA など）とは先に取った方が使う。
-      判断が要る（要合意）: 1.4 KB と 2 チャンネルに見合うか。得は 1 バイトごとの割り込みが無くなること（CPU と、速いクロックでの
-      オーバーランの余裕）で、750 kHz より上の効き目は今の配線（プローブの spi-controller が上限 750 kHz）では測れない。
-      推奨: 入れる（割り込みのままでは 1 バイトごとに割り込みが要り、速いマスターで詰まる見込み。どこで詰まるかは未測定）。V003 の spi のスケッチは試験の段を分けて収める。
-      ハードの NSS は、CS の端子が SPI の NSS の端子のときに SSI の切り替えを省ける（CS が落ちてから最初のクロックまでの待ちが要らなくなる）が、
-      転送の終わりを知るのに EXTI は残るので得は待ちの短縮だけ。上限クロックの測りは速いマスター（配線か [oep] の dedicated GPIO）待ち。
-    - 推奨案（12-20、合意済み・上で実装）: `transferBytes(nullptr, out, n)` は変えない（SD など読みの間に MOSI の 0xFF を要る相手が壊れる）。
-      別に `readBytes(out, n)` を writeBytes と対で足す（MOSI の値は決めない）。ハードの SPI は RXONLY と受信の DMA、ほかの
-      クラスと DMA が取れないときは今の 0xFF の転送。注意: 同期の今の転送は 1 バイトずつ読むので割り込みでも落とさないが、
-      RXONLY はクロックが止まらず CPU だけでは割り込みで OVR になる。DMA でも止めるのが遅れて相手に余分なクロックが出る
-      （RM の手順は最後から 2 つ目の RXNE で SPE を落とす。DMA ではその瞬間を CPU が見られない）。FIFO を持つ相手で 1〜数バイト
-      進むことになるので、README に書くか、最後の 2 バイトを CPU で受ける形にする（試作で確かめる）。I2C の DMA は、Wire の
-      呼び出しが待つ形なので CPU の得が無く、待たない Wire の API を作るときに一緒に入れる。
-  - [x] 4.3 EXTI のイベントモード、タイマーの DMA バースト（DMACFGR）
-    - 12-20 EXTI のイベントモードを測った: 起床に使う形（enablePinWakeup）はすでにあり、今は EXTI の割り込みで起こしている。
-      lightSleep のピン起床とタイマー起床の差は V003 +116 B、X035 +176 B、V203 +232 B。うち割り込みの入口（EXTIx_IRQHandler_dispatch）は
-      V203 で 74 B と共通部分 28 B で、残りは端子と EXTI の設定（イベントモードでも要る）。イベントモードに替えて減るのは 100 B 前後で、
-      どの端子で起きたか（ch32rv_exti_seen）が分からなくなる（getWakeupCause の端子の判定を端子の読みに替える要あり）。
-      推奨: ピン起床の中身は替えない。イベントモードを使う価値があるのは「割り込みなしで端子を待つ」公開の関数を足すときだけで、
-      それは API の形の判断（ESP32 にも相当が無い）。
-    - 12-20 済: `CH32RV.waitForPin(pin, mode, timeout_ms)` を入れた（cores/arduino/ch32rv_pin_wait.c、EXTI の配線は
-      wiring_interrupts.c の ch32rv_exti_lines を attachInterrupt と共用）。分かったこと: CH32 の INTFR は INTENR が 0 だとエッジを
-      記録しない（STM32 と違う。EVENR だけでは WFE は起きても判定できず 2 s のタイムアウト）ので、INTENR も立ててベクタは触らない。
-      V103 は SysTick で WFE が終わらず、タイムアウトが来ないうえ millis() も止まったので起きたまま待つ。エッジからの遅れは V203 で
-      1 µs 以内（1 MS/s の取り込み。lightSleep のピン起床は 359 µs）。system の test_sleep に 2 区間（FALLING・100 ms のタイムアウト）を
-      足し、V003・V006K8U6・V103・V203・X035・H417 で PASS。M030・L103・V407・V307・X315・V002・M007 はビルドのみ。
-      ついでに既存の残り: disableWakeup() が起床の端子の EXTI の線（INTENR・エッジ）を残していたので戻すようにした。
-      タイマーの DMA バーストは 4.1 の `startOnce()` で DMAADR へ書く形で組める（selfapi の test_dma_request で確かめた）。
-    - 推奨案（12-20、合意済み・上で実装）: ピン起床はそのまま（イベントモードに替えても約 100 B で、起床の端子が分からなくなる）。
-      イベントモードは「割り込みなしで端子を待つ」`CH32RV.waitForPin(pin, mode, timeout_ms)`（WFE で待つ。lightSleep より浅く、
-      戻りはすぐ）として足す。用途は割り込みを使わない電池の待ち。
-    - 12-20 タイマーの DMA バーストの試作（V203 の 5-1、レジスタで、配線なし）: TIM2 の DMACFGR を DBA CH1CVR・DBL 3 回、DMA1 CH2 を
-      メモリ→DMAADR（16 ビット、MINC）にして、更新（1 ms ごと）のたびに CH1〜CH3CVR を表の 3 つ組で書き換えた。16 回の更新とも
-      3 つのレジスタが表どおり（100/200/300、101/202/303 …）、終わりに CNTR 0。更新 1 回で DMA の要求が 3 回出る（バーストの動き）。
-      試作のスケッチ全体で flash 1464 B。PWM の 3 相を 1 回の DMA で更新する用途（4.1 の DMA の公開の形と一緒に決める）。
-  - [ ] 4.4 【12-20 合意待ち: M030 の平均の API 案。TIM の捕捉はモーター用の形、工場校正値は電圧計で除外】ADC: 自動注入・不連続、デュアルの交互、平均（M030・L103）、工場校正値（V20x・V30x）、SLTIM のトリガ（V006）、TIM の捕捉（M030）。残りは M030 の平均の API（要合意、下に案）と TIM の捕捉（モーター用の形を決める）
-    - 12-20 自動注入と不連続の試作（scratchpad、レジスタで、本体は触らない。V203 の 5-1、内部の温度 16 と Vrefint 17 だけで配線なし）:
-      JAUTO は 1 回の SWSTART で通常（16: 1724）と注入（17: 1460）の両方が変換され、EOC・JEOC とも立った。不連続（DISCEN、DISCNUM 0、
-      列 16・17・16・17・16・17）は SWSTART ごとに 1 つずつ順に変換された（1727, 1463, 1723, 1458, 1724, 1462）が、EOC は列の最後の
-      6 つ目でだけ立ち、途中の 5 回は立たなかった。不連続を公開するなら、1 回ごとの終わりは EOC で待てず、DMA か時間で取る作りになる。
-      flash は試作のスケッチ全体で 1676 B（analogRead の初期化を含む）。公開の形（CH32RVAdcStream に足すか別のクラスか）は決める必要あり。
-    - 12-20 済（推奨案の 4 つ）: `CH32RVAdcInjected::setAutoInjection(bool)`、`CH32RVAdcStream::setDiscontinuous(n)`、
-      `beginInterleaved(pin, Slow)`、`CH32RVAdcInjected::alternate(pins2, count)`。試験は periph の inj（自動注入 8 回、
-      間を 50 µs 空けて）と adc-discontinuous（2 本、1 回分が半分の速さ）、analog の adc-dual（遅い交互: H417 3.58 MS/s、
-      V407 1.79 MS/s）と adc-injected-dual（交互: 8 回の convert で 16 回分）。分かったこと: 遅い交互は CONT なしで 1 回の
-      起動から続く。X035 は注入の割り込みが 10 µs ほど遅れることがあり、続けての読みでは 2 回分が 1 回にまとまる（README に制約）。
-      ついでに既存の不具合: ストリームの設定と終わりが ADC1 の CTLR1 / CTLR2 を丸ごと書き、先に始めた注入グループを止めていた（直した）。
-      残り: 平均（M030）、工場校正値、SLTIM のトリガ（V006）、TIM の捕捉（M030）。
-    - 12-20 済: SLTIM のトリガ。V006 / V007 / M007 の `startTimer(hz)` は、HCLK / hz が 16 ビットに入れば簡易タイマー（SLTM、TIM3。
-      RM 13 章: プリスケーラ無し、比較 4 つ、レジスタの並びが別）の CC1 で起動する（API は変えない。TIM1・TIM2 が空く）。
-      生成器が CH32RV_SLTIM_BASE と CH32RV_ADC_JSLTIM を出す。periph の adc-injected に SLTIM が数えているかの欄を足し、
-      V006K8U6 で 500 ms に 500 回（rate 1000）で PASS、V203 は欄が 2（無し）で PASS。
-      工場校正値は外部の電圧計との照合が要る（ADC の精度はマニュアル試験）ので、この項目からは外す。
-    - 推奨案（12-20、合意済み・上で実装）: 自動注入は CH32RVAdcInjected に `setAutoInjection(bool)`（通常の変換の後に注入が続く）。
-      不連続は CH32RVAdcStream に `setDiscontinuous(n)`（トリガごとに n 個。1 回ごとの終わりは EOC で取れないので DMA の
-      ストリームの上だけで提供）。デュアルの交互トリガ・遅い交互は、今の `beginInterleaved(pin)` に速さの引数
-      （Fast / Slow）と、注入の `simultaneous()` の隣に交互トリガを足す（同時と高速の交互はもう V20x〜H41x で動く）。
-    - 12-20 デュアルの試作（V203 の 5-1、レジスタで。ADC2 は PA1 をプルで固定、配線なし）: 同時（DUALMOD 0110）は ADC1 の SWSTART
-      1 回で両方が変換され、ADC1 の RDATAR の上半分に ADC2 の値（プルアップ 4095・プルダウン 0）、下半分に ADC1 の Vrefint（1462）。
-      高速の交互（0111、連続）は 2 ms で ADC1 1712 回 + ADC2 1713 回で、ADC1 だけ（1714 回）の倍の速さ（合わせて約 1.71 MS/s）。
-      ADC2 の初期化（クロック・校正）はコアに無いので、公開するなら CH32RVAdcStream などに ADC2 の立ち上げを足す形。
-    - 12-20 平均の L103 の分を調べた: L103 の RM の ADC に平均の仕組みは無く、EVT の Internal_Temperature が読みをソフトで平均しているだけ
-      （ハードの機能ではないので L103 は対象から外れる。M030 の分は製品のモーター基板の台なので試していない）。工場校正値（V20x・V30x）は
-      下の「V20x / V30x の ADC の校正値」の項目のとおり、外部の電圧計と照らして決める（ADC の精度はマニュアル試験）。
-    - 12-20 M030 の平均の試作（selfapi に一時のコマンド、コミットしない。端子のモードは変えず ADC のレジスタだけ。信号は PB6 = ch4
-      （M030 自身の UART TX、空きで 4095）と 0 を読む ch7）: CTLR3 の AVG_EN を立てると AVGDR は 0 から始まり、変換ごとに
-      `avg += (x - avg) >> (5 + AVG_K)`（窓 W = 32〜1024）の 1 次の指数平均になる（箱型の移動平均ではない。4095 から 0 へ切り替えて
-      W 回後に約 37 % 残る: W=32 で 3546 → 1274）。状態は 12 ビットで切り捨てなので、上りは x − avg < W で止まり、下りは x に届く。
-      一定の入力での定常値は 4095 → 4096 − W（W=32: 4064、1024: 3072）、1966 → 下から 1938（W=32）〜946（W=1024）、上から 1967〜1968。
-      つまり読みは真の値より最大 W − 1 カウント低く、どちらから来たかで変わる。AVG_EN を落とすと AVGDR は 0 になり、立て直すと 0 から。
-      窓は全部の通常の変換に掛かる（チャンネルを区別しない）。閾値（AVGTR）の OF / DF は今の値、OVIF / DNIF は残り、STATR に ~(3 << 16) を
-      書くと消える（EVT の ADC_ClearFlag と同じ）。
-      API の推奨案（要合意）: 1 本の端子を回し続ける CH32RVAdcStream に `setMovingAverage(window)`（32〜1024、2 の累乗）と
-      `movingAverage()`（AVGDR）、`onAverageOutside(low, high, cb)`（AVG_OVIE / AVG_DNIE）。README に「指数平均・上りは最大 W − 1 低い・
-      有効にした直後は 0 から」を書く。analogRead() には掛けない（チャンネルを区別しないので、別の端子の読みが混ざる）。
-    - 12-20 M030 の TIM の捕捉（EVT TIM/ADC_Capture）を読んだ: ADC の多チャンネル比較（CTLR1 MULT_CMPEN、CTLR3 CH_SAVE・RDR_POLL）の
-      結果が変わった瞬間を TIM1 が TI1F_ED（TIM_CapEdgeADC_Cmd）で捕捉する、センサーレスのモーターの逆起電力のゼロクロス用の機能。
-      モーター用の API の形（比較のチャンネル・閾値・捕捉の受け取り方）を決める必要があるので、この項目からは外す。決まれば M030 の台でも
-      端子を動かさずに試せる（PB6 の UART TX を比較の信号にして、送信の縁を捕捉する）。
-  - [ ] 4.5 【12-20 合意待ち: DATA と PMP の案。保護・M030 の ECC は専用チップで除外】コアの部品: ~~V103 の VTF~~（12-19 済み: 4 つの枠、上位 4 ビットは共有。同時に V103 の ch32rv_irq_attach() がリンクされたベクタを断るように直した。v103 Link と x035c8t6-pico で selfapi PASS）、PMP、M030 のフラッシュの ECC、オプションバイトの読み書き（保護は専用チップで、事前に聞く）
-    - 12-20 オプションバイトの読み書きの測りは済んでいる（下の「フラッシュ」の節の記録）: DATA0・DATA1 をスケッチから書くのは 10 系列で効き
-      （書く時間 1.2〜34 ms、OBR にはリセットで入る）、USER は ch32rv_option_user() / ch32rv_option_user_set() がコアにある
-      （M030 の番地と H417 の fence を 12-10 に直した）。残りは DATA の公開の関数の形と、保護（専用チップで事前に聞く）。
-      M030 のフラッシュの ECC は誤りを作る（同じ語を 2 回書く）試験で石を傷めるので、製品のモーター基板では行わない（専用チップ）。
-    - 12-20 PMP を測った: X035（x035c8t6-pico）をデバッガで止めて pmpaddr0..15 に全部 1 を書いて読み返すと、0〜3 だけが書けて（0x3fffffff）、
-      4 から先は 0 のまま。項目は 4 つ。Stack Check のメニューのガード（ch32rv_stack.c）がすでに 0〜2 を使い（TOR の 2 つと全体を許す
-      NAPOT。ロック付きでリセットまで外れない）、残りは 1 つ。スケッチはこの系列ではユーザーモードで走るので、PMP の CSR に直接触れない
-      （公開するなら M モードへの入口が要る）。公開の API にするなら「Stack Check と合わせて 1 つの領域」か「Stack Check と排他」かの判断が要る。
-    - 12-20 残りの案（要合意。本体は変えていない）:
-      - DATA0・DATA1: ch32rv_option.h に `uint8_t ch32rv_option_data(uint8_t index)`（0 / 1、オプションバイトの今の値）と
-        `bool ch32rv_option_data_set(uint8_t index, uint8_t value)`（ほかの 7 つの半語はそのまま、補数も書く、リセットしない）。
-        書き換えの部分は ch32rv_option_user.c の rewrite() から「消して書く」だけを分けて共有する（M030 の 16 バイトの高速ページ・
-        H41x の fence もそのまま使える）。同じ値なら書かない、読み出し保護なら false。消す回数が増えるのでループで呼ばない旨を書く。
-        V103 は書いた直後の読みがリセットまで古い値（試作で測った）なので、戻り値は書き込みの完了で返し、README にその制約を書く。
-        試験は selfapi で DATA1 に書いて読み、0xFF に戻す（10 系列は試作で効いた。M030 は 16 バイトの書き方を USER で確かめ済み）。
-      - PMP: 推奨は「Stack Check の残りの項目を使う」形で、`ch32rv_pmp_protect(addr, size, flags)` が空きの項目（X035 で 1 つ）に
-        NAPOT の領域を置き、空きが無ければ false。スケッチが U モードで走る系列では crt0 の ecall の入口から M モードで書く。
-        Stack Check と排他にすると、ガードとどちらかを選ばせることになり、守りたい物が 2 つになるだけで得が無い。
-      - 保護（読み出し・書き込み）と M030 のフラッシュの ECC（同じ語を 2 回書いて誤りを作る）は石を傷める・戻しにくい試験なので、
-        専用チップで、事前に聞いてから（ベンチの石では行わない）。
+  - [ ] 4.2 【除外: 速いマスターか待たない Wire が要る】I2C の DMA、CH32RVSPISlave のハードの NSS と上限クロック
+    - I2C の DMA は、Wire の呼び出しが待つ形なので CPU の得が無い。待たない Wire の API を作るときに一緒に入れる。
+    - CH32RVSPISlave のハードの NSS は、CS の端子が SPI の NSS の端子のときに SSI の切り替えを省ける（CS が落ちてから最初のクロック
+      までの待ちが要らなくなる）が、転送の終わりを知るのに EXTI は残るので得は待ちの短縮だけ。上限クロックの測りは速いマスター
+      （配線か [oep] の dedicated GPIO）待ち。今のプローブの spi-controller は上限 750 kHz。
+  - [ ] 4.4 【除外: モーター用の API の形を決める】ADC: M030 の TIM の捕捉
+    - EVT TIM/ADC_Capture: ADC の多チャンネル比較（CTLR1 MULT_CMPEN、CTLR3 CH_SAVE・RDR_POLL）の結果が変わった瞬間を TIM1 が
+      TI1F_ED（TIM_CapEdgeADC_Cmd）で捕捉する、センサーレスのモーターの逆起電力のゼロクロス用の機能。比較のチャンネル・閾値・捕捉の
+      受け取り方を決める必要がある。決まれば M030 の台でも端子を動かさずに試せる（PB6 の UART TX を比較の信号にして、送信の縁を捕捉する）。
+    - 工場校正値（V20x・V30x）は下の「V20x / V30x の ADC の校正値」の項目（外部の電圧計と照らすマニュアル試験）。
+  - [ ] 4.5 【除外: 専用チップで、事前に聞いてから】読み出し・書き込みの保護、M030 のフラッシュの ECC
+    - どちらも石を傷める・戻しにくい試験（ECC は同じ語を 2 回書いて誤りを作る）なので、ベンチの石では行わない。
   - [ ] 4.6 【12-20 除外: 電源の入れ直しと ISP を見る経路が要る】工場 ISP への入口（H41x、BOOT_MODE の無い系列）、user flash の DFU ブートローダー
     - 12-20 これまでの記録を照らした（docs/dev/h417-bench.ja.md の「UART ISP に入れるか」）: H417 は FLASH_STATR に BOOT_MODE があり、
       立ててシステムリセットすると BOOT 域を通る（STATR 0x9000 → 0xF000）が、ISP には留まらずアプリが起動する（USB ISP は電源投入時の
@@ -232,91 +102,20 @@
       リセット・停止するレジスタは無い。PFIC_WAKEIP0 の IP_RELOAD0 は電源投入・リセット・深い休止からの起床で V3F の PC を決めるだけ。
       今のコア（ch32rv_v3f.c、crt0 の待ちのループ）は関数が戻ると V3F が待ちに戻る協調の形で、走っている関数を外から止める手段は
       割り込み（IPC）で V3F に戻らせる形しか無い。止める API を作るならその形（協調か割り込みで戻すか）を決める必要あり。
-  - [ ] 4.8 【12-20 除外: 配線（USB 2.0 の対向・USBD の口・USBHS2）と 2 デバイスの設計の判断】USB: USBSS の U1/U2/U3、V20x の USBD と USBFS の同時、V407 の 2 デバイス、~~EspUsbDevice との差~~（12-20 済み）、ホストの UVC の制御（12-20: EspUsbHost にも制御・静止画の API が無く、合わせる元が無い。API の形から決める）
+  - [ ] 4.8 【12-20 除外: 配線（USB 2.0 の対向・USBD の口・USBHS2）と 2 デバイスの設計の判断】USB: USBSS の U1/U2/U3、V20x の USBD と USBFS の同時、V407 の 2 デバイス、ホストの UVC の制御（12-20: EspUsbHost にも制御・静止画の API が無く、合わせる元が無い。API の形から決める）
     - 12-20 V20x の USBD を実機で試した（v203rbt6-ch549、CDC を config.controller = Usbd で）: begin() は成功し、USBD の CNTR は 0x9c08
       （FSUSP: バスが黙っていて休止）、DADDR 0x0080（番地が付かない）、PC に新しい機器は出ない。この板の PA11 / PA12 はホストに
       つながっておらず（USBFS の PB6 / PB7 は Pico）、USBD の列挙も USBD と USBFS の同時も今の配線では確かめられない
       （文書の「ビルドのみ」のまま）。V407 の 2 デバイスも USBHS2（PB6 / PB7）の先が記録に無く同じ。どちらも、ライブラリが
       1 スケッチ 1 デバイスなので、2 つ目の CH32RVUsbDevice を持てる形にする設計の判断も要る。
-  - [x] 4.9 GPHA の割り込み・待たない呼び出し、V407 のベクトル拡張（RVV）、B 拡張の -march
-    - 12-20 済: CH32RVGpha に `fillAsync` / `copyAsync` / `blendAsync`、`busy()`、`wait()`、`onDone()`、`pause()` / `resume()`、`abort()` を
-      入れた（TCIE・CEIE と ch32rv_irq_attach、SUSP、ABORT）。仕事の途中はほかの呼び出しを false で断る。selfapi の test_gpha に
-      Async と待つ形の比較、160x120 の fillAsync と onDone 1 回、pause 中は busy・最後の画素が未書き・wait と fill が false、
-      resume で終わる、abort で onDone 無しを足し、H417 の V5F・V3F で PASS。
-    - 12-20 済: RVV は `ch32rv_vector.h` の `CH32RV_VECTOR`（関数単位の target("arch=+zve64x,+zvl64b,+zvbb")）にした。案の multilib と
-      -march の拡大はやめた: -march に zve64x を足すと、-O2 では自動ベクトル化を切っても構造体の写し・memset がベクトル命令に
-      なり（cp 3・memset 3 命令）、割り込みの中のコードがベクトルレジスタを壊しうるので「割り込みでは使わない」が成り立たない。
-      関数単位なら、ほかは（構造体の写しも）スカラーのままで、ツールチェーンの変更も要らない。selfapi の test_vector
-      （vlenb 8、vadd 1024 語・vrev8 64 語が正しい、100 回で 5138 → 995 µs、20 kHz の割り込みの下で 50 ms の 1793 周が全部正しい）が
-      V407 で PASS、V467 はビルドのみ。
-      12-20 済: B 拡張は ch32rv-toolchain 23.1.8-2（multilib.yaml だけの変更）で V407 / V467 の -march を rv32imac_zicsr_b にした。
-      selfapi に B の命令 120 個、v407weu6-yd-p4 で selfapi・system PASS。V203 の selfapi は 23.1.8-1 とバイト単位で同じ。
-    - 12-20 GPHA の試作（scratchpad、レジスタで、本体は触らない。h417qeu6-pico、240x160 RGB565 の塗りつぶし 76.8 KB）:
-      待つ形で 386 µs。START を書いた後の戻りは 1 µs 未満で、終わるまでに CPU は空のループを 12833 回回せた。TCIE と
-      ch32rv_irq_attach(CH32RV_IRQN_GPHA) で終わりの割り込みが 1 回だけ来た（開始から 387 µs、ISR は TCIF だけ）。行の水位（LWR 80、
-      TWIE）は 196 µs で 1 回来た。NLR は設定した値のまま読めて、残りの行数は分からない。SUSP で 500 µs 止めると TCIF は立たず、
-      続きを書くと正しく終わった（計 886 µs = 386 + 500）。CPU の memcpy（16 KB × 8）と同時に走らせると、GPHA は 386 → 385 µs で変わらず、
-      CPU の側が 164 → 183 µs（+12 %）。待たない形を公開するなら、start / busy / wait と終わりのコールバック（割り込みで呼ぶ）、
-      SUSP の pause / resume が作れる。形（ESP32 の esp_lcd / PPA の非同期に寄せるか）は決める必要あり。
-    - 推奨案（12-20、合意済み・上で実装。RVV は関数単位の属性に変えた）: CH32RVDma と同じ名前にそろえる: `fillAsync` / `copyAsync` / `blendAsync`、`busy()`、`wait()`、
-      `onDone(cb)`、`pause()` / `resume()`（SUSP）。ESP の PPA には寄せない（コアの中の DMA と同じ名前のほうが覚える数が少ない）。
-      RVV は ch32rv-toolchain に V407 の multilib（imac + b + zve64x + zvl64b）を頼み、V407 だけ -march を広げる。割り込みの
-      中ではベクトルを使わない（コンパイラにベクトル化させない属性を割り込みの入口に付ける）ので、保存は増やさない。
-    - 12-20 V407 の RVV（v407weu6-yd-p4、デバッガと試作のスケッチ。本体は触らない）: misa は 0x40b01107（A・B・C・I・M・U・V・X、F なし）、
-      vlenb 8（VLEN 64）、mstatus.VS は起動時 3（CH32RV_MSTATUS_INIT 0x688）。デバイスデータの QingKe V3V（RV32IMACB+Zve64x_zvbb）と一致。
-      インラインの asm（.option arch, +zve64x, +zvbb）で RVV 1.0 の命令がそのまま動いた: vl は e32 m1 で 2、e8 m8 で 64、e64 m1 で 1、
-      e64 の加算・vrev8・vandn とも正しい。速さ（100 回、待ちなしの域）: 4096 B の写しは memcpy 16.8 → 5.4 µs、int32 × 1024 の加算は
-      51.3 → 9.9 µs、総和は 30.8 → 4.5 µs。待ちのある域（0x80000、CH32RV_FLASH_FAR_CONST に置いた機械語）でも RVV が正しく動いた
-      （写し 54.5 µs、同じ域のスカラーのバイト写しは 2.79 ms）。errata の v407-nonzero-wait-rvv（ロット番号の条件の石だけ）は、この石は
-      条件を満たす側。B 拡張（Zba・Zbb・Zbs・Zbc の各 1 命令）も正しく動いたが、ビルドの -march は rv32imac_zicsr のまま。
-      コンパイラ側: -march に zve32x を足すと、ツールチェーンの multilib に合う組が無くリンクで落ちる（-lc 等が見つからない）。
-      自動ベクトル化は zvl64b まで付けたときだけ効く（-Os で 7 命令、-O2 で 13 命令）。使うには ch32rv-toolchain の multilib に
-      V407 の組（imac + b + zve64x + zvl64b）が要り、割り込みの中でベクトルを使うときの保存の扱いも決める必要あり。
-  - [ ] 4.10 【12-20 合意待ち: コンパレータ・DVP・SAI の同期の案。ほかは機材が要るので除外】機材待ちの実装（PD の DRP・Swap・未実装メッセージ、コンパレータ・OPA の残り、CAN の TTCAN・FD、SAI、I3C、SWPMI、FSMC、DVP、Ethernet の残りなど）
+  - [ ] 4.10 【除外: 機材が要る】機材待ちの実装（PD の DRP・Swap・未実装メッセージ、OPA の残り、CAN の TTCAN・FD、SAI の AC'97、I3C、SWPMI、FSMC、Ethernet の残りなど）
     - 12-20 に今のベンチの記録（run_hardware の places）と照らした:
       PD の DRP・Swap は 2 台の CC どうしの配線が要る（pd を記録に持つ台は 0。下の「USB PD の配線」の項目）。CAN の TTCAN・FD は
       トランシーバーと相手、I3C・SWPMI は相手の 2 台目、FSMC は外部メモリ、外付け SPI Ethernet は W5500 などの板が要り、どの台の記録にも無い。
       M030 の OPA は入力を GPIO で駆動する試験で、M030 の端子を出力にしない決まりに当たる（製品のモーター基板）。
-      今の配線で試せるのは、コンパレータの残り（ブレーキ・起床・TIM 入力）、SAI の AC'97・同期（プローブで取り込み）、DVP（プローブが
-      PCLK・データを出す。端子の数が要る）で、どれも新しい公開 API なので、試作と測定を出して合意を取ってから。
-    - 12-20 コンパレータのブレーキ・TIM 入力の試作（scratchpad、本体は触らない。h417qeu6-pico、配線なし。+ は PB0 を自分の GPIO で
-      駆動、- は内部の 1/2 VDD33A）: MODE 0100 で TIM2_CH4 の捕捉にそのまま入り、PB0 の 400 µs 周期で 6 回とも 400〜401 カウント
-      （TIM2 は 1 カウント 1 µs）。MODE 1111（出力なし）では捕捉に届かない。MODE 0001 で TIM1_BKIN: + が低い間は MOE が立ったまま
-      BIF なし、+ を上げると BIF が立って MOE が落ちた（BDTR 0xb000 → 0x3000）。内部の基準は 1/4・1/2・3/4 とも + の高低で 1 / 0。
-      注意: H417 の PB0・PB1 は VIO18 の側で、vio18 のメニューを付けないと高が約 1.3 V（ADC で 1620/4095、プルアップでも同じ）になり、
-      1/2・3/4 の基準とは比べられない（1/4 だけ 1）。試験の FQBN は vio18=3v3 を付けているので selfapi は通っている。
-      公開するなら CH32RVComparator に出力の行き先（TIM の CH4・ブレーキ・LPTIM）を選ぶ関数を足す形。
-    - 12-20 コンパレータの起床の試作（l103c8t6-pico、+ は PA2 をプローブの GPIO で駆動、- は PB1 を低に保持、出力 PB0）:
-      コアにある CH32RV_EXTI_COMP_WAKEUP（EXTI22）を attachExtiLine / enableExtiLineWakeup で使い、lightSleep() で眠らせた。
-      WKUP_MD 00 ではプローブの立ち上がりで起きず 3 秒のタイマーで起きた（コールバック 0 回）。WKUP_MD 10（立ち上がり）では
-      立ち上がりで起き、getWakeupCause() は ExtiLine、コールバック 1 回。足りないのは WKUP_MD（CTLR2 の 25:24）を設定する口だけ
-      （CH32RVComparator に起床の縁を選ぶ関数）。X035 の CMP には起床の欄が無い（device-data の opa_cmp_registers）。
-    - 12-20 DVP の試作（h417qeu6-pico、vio18=3v3、レジスタで）: プローブの gpio の 1 回の set（110 組、2.2 ms）で PCLK（PA6）・
-      HSYNC（PA4）・VSYNC（PA5 AF11）・D3（PF5）・D7（PD15）を叩いて 2 行 x 8 列を送り、配線の無い D0・D1・D2・D4・D5・D6 は
-      プルで固定（0x25）。8 ビット・スナップショット・DMA で受けて、IFR 0x17（開始・行・フレーム終わり・停止）、ROW_CNT 2、
-      16 バイトとも期待どおり（25 2d a5 ad の繰り返し。D3・D7 の変化とプルの値の両方）。行ごとに BUF0 / BUF1 を交互に使い、
-      各行は 32 バイトの塊で書かれて残りは 0 で埋まった（行の幅を 32 の倍数にしない限り、バッファは行あたり 32 バイトの切り上げが要る）。
-      PCLK は µs 単位の遅いものでも取れる。公開の形（ESP32 の esp_camera に寄せるか）とセンサーの設定（SCCB）は決める必要あり。
-    - 12-20 SAI の同期と AC'97 の試作（h417qeu6-pico、vio18=3v3、レジスタで。B は主の送信で SCK_B PF8・SD_B PA13、A は SD_A PD6）:
-      同期（A を SYNCEN 01 の従の送信）: B が止まっている間 A の FIFO は 1 語だけ減って（FLTH 5 → 4、シフトレジスタへ）止まり、
-      B を動かすと 200 ms で A・B とも 1652 語ずつ（8260 語/秒 = fs 4130 Hz × 2 スロット）でアンダーランなし。B を一度動かした後は、
-      B の SAIEN を落としても（CFGR1 を残す・0 にする・従にする・分周を戻す、どれでも）A は 5 ms で FIFO を空にしてアンダーランを立てた
-      （そのとき SCK_B の端子は 40 回の標本とも 0 で止まっている）。ライブラリにするなら止める順は A（従）が先。
-      AC'97（B を PRTCFG 10 の主の送信）: SR に CNRDY（相手のコーデックの準備ができていない）が立ち、FIFO の消費は SLOTEN を 2 つにしても
-      13 全部にしても 200 ms で 335・336 語と変わらなかった。コーデックの SDI（タグの準備のビット）が無いと中身の確かめにならない。
-      今の配線では FS（FS_A・FS_B とも）がプローブに出ておらず、WireSkein はデータを解けない（既存の test_sai も SCK の周波数だけ）。
-      AC'97 の確かめには FS と SDI の線（またはコーデック）が要る。
-    - 12-20 まとめと推奨案（要合意。本体は変えていない）: 今の配線で試せた 3 つは、どれも動きを確かめ済みで、残りは公開の形だけ。
-      - コンパレータ: CH32RVComparator に `setOutputTarget(Timer2Ch4 / Timer1Break / Lptim / None)`（MODE の値は系列の表から生成）と
-        `setWakeupEdge(RISING / FALLING / CHANGE / 0)`（L103 の WKUP_MD。欄の無い X035 などは false）を足す。起床は既存の
-        enableExtiLineWakeup の線（CH32RV_EXTI_COMP_WAKEUP）を中で使うので、スケッチは lightSleep() を呼ぶだけ。
-      - DVP: ESP32 の esp_camera には寄せず（センサーの設定の SCCB まで抱えるので大きい）、受け側だけの CH32RVDvp を
-        `begin(width, height, bits)`・`captureFrame(buf)` / `captureAsync()`・`onFrame()` で出す。行の幅は 32 バイトの切り上げを
-        関数で返す（試作で分かった BUF の書き方）。センサーの初期化は例のスケッチ側（Wire で SCCB）。
-      - SAI: 同期（従のブロック）は今の SAI ライブラリに `beginSlaveOf(block)` を足し、止める順（従が先）を end() の中で守る。
-        AC'97 は FS と SDI の線（またはコーデック）が無いと中身を確かめられないので、配線ができるまで入れない。
-      機材が要るもの（PD の DRP・Swap、CAN の TTCAN・FD、I3C、SWPMI、FSMC、外付け Ethernet、M030 の OPA）は上の照合のとおり、
-      どの台の記録にも相手が無いので、この項目からは外す。
+    - SAI の AC'97（B を PRTCFG 10 の主の送信、h417qeu6-pico）: SR に CNRDY（相手のコーデックの準備ができていない）が立ち、FIFO の
+      消費は SLOTEN を 2 つにしても 13 全部にしても 200 ms で 335・336 語と変わらなかった。コーデックの SDI（タグの準備のビット）が
+      無いと中身の確かめにならず、今の配線では FS（FS_A・FS_B とも）もプローブに出ていない。FS と SDI の線（またはコーデック）が要る。
 - [ ] 5. 【12-20 除外: 残りは 1. と同じ SS の線の誤りだけ】ベンチで残っている不具合（下の「テスト計画」の節: nanoH417 の SD、I2C の線など）
   12-19 の全台試験（--combo all、scratchpad の full-20261219）: V003 の spi / softspi / periph が 16 KB に入っていなかった（v0.34.0 のコアでも同じ）。試験のスケッチの strtol / strtoul / atoi を bench_console.h の bench_ulong / bench_long にし、SoftSPI の周辺モードの transfer() を列の転送に寄せて直した（spi は残り 4 B、periph は 44 B）。V003 signals の PWM の NG 3 件は wireskein 0.1.1 の判定の誤り（[wireskein] の 634788e1 で直っていて未リリース。リリースされたら上げて流し直す）。DHCP の単体試験は 30 回ずつで落ちない。
   続き（同日）: 全体試験の FAIL 33 を全部調べた。コアの不具合 2 件を直した: attachInterrupt() の EXTI のベクタが weak 同士でリンクしだいで既定の処理になり、最初のエッジで止まっていた（selfapi 5 台・H417 の spi / softspi の周辺モード）。H41x の lightSleep() の 1 秒未満の WFI が、共有の PFIC_SCTLR に V3F が立てた SLEEPDEEP で stop になり、走っている LPTIM のカウントが戻って即座に起きていた（H417 periph の lptim）。試験側の 5 件を直した: uart の受信エラー（ホストの往復の遅れ）、selfcheck の pwm（割り込みと標本の重なり）、spi の周辺モード（コンソールの SysTick の 26 µs で SCK を落とす。割り込みを止める）、usb-peer-input の LED（EspUsbHost が自分で LED を送る）、V103 Link の ENVIRONMENT_ERROR（.env の part）。V407 signals の 600 秒切れは流し直すと PASS（ログが無かったので faulthandler_timeout でスタックを残すようにした）。X035 signals の timerPulseIn のずれ（±6 µs、36 回に 3 回）は、2 チャンネルの TIM3 で捕捉を使わずソフトの pulseIn() に落ちていたのが原因で、直した。UIA hid は 3 回流し直して PASS（1 回だけの列挙の失敗。次に起きたらバスの 1209 の機器がエラーに出る）。V103 Link は全 12 件 PASS。L103 の ADC は、校正の前に FLASH の隠しビットを立てていなかったのが原因で、直した。残り: wireskein 0.1.1 の判定の誤り（V003 signals の PWM は 0.1.2 で PASS。pioc の DMX は 0.1.2 でも X035・V205・H417 で「nothing decoded」。Rust の verify にバスを指定しないプロトコルの確かめが無い wireskein の不足で、WIRESKEIN_RUST=none の判定では 3 台とも 3 ok。DUT は正しい。[wireskein] の main で直り、次のリリースで上げて流し直す）、H417 usb-peer-firmware・nano の sd と SS の usb-peer（既知の項目）。→ 12-20: H417 の usb-peer-firmware は 3 回とも PASS（全台試験の 07:49 の失敗は、先頭まで乱数の前の試験で、95e1cf76 で直っていた）。pioc の DMX は wireskein の Rust の verify の不足（DUT は正しい、次のリリース待ち）。nano の sd は同じ日に (b) で直した。→ 同日 wireskein 0.1.3 で pioc の DMX が 3 台とも PASS。残りは SS の usb-peer（H417 同士のリンクの誤り、止めた項目）。
@@ -330,9 +129,6 @@
 12-18 ユーザー: 版 1 でも互換は約束しない。下の項目は版 1 の前に一度やっておくことの記録で、名前や既定値を版 1 までに固める必要はない。
 
 ### 1. 名前と既定値
-- [x] boards.txt のメニューとボードの id・表示名を見直した（2026-12-01）。直したのは parseFloat の Auto（「Auto: as Floating Point」）と
-  VIO18 の既定（「Keep chip strap」）。ほかは今の形が正しい: Erase / unprotect は arduino-esp32 と同じ id と表示、Floating Point は
-  リンクされる大きさの順、CPU Clock の「USB untested」は確かめていないことの表示、ボードの id は汎用が系列名・製品が板の名前と版。
 - [ ] 公開 API の一覧を作り、見直す（`CH32RV.*`、`setPins()`、`releaseDebugPins()`、`digitalPinToName()`、同梱ライブラリのクラスと
   メソッド。ESP32 にそろえたものは向きが正しいか）。
   2026-12-02 の下調べ（`python3 tools/docs/api_inventory.py`）: src/ の直下のヘッダーにあって README に名前の無いものが 135。
@@ -407,70 +203,12 @@
     `CH32RVCan`、`CH32RVUsbPdSource`、Network の `NetworkEthernet` / `Manager` / `Mdns`）。README はオブジェクト名（`USBPDSource`、
     `ETH`、`MDNS` …）や `usb.networkInterface()` の型として書いている。CH32RV の `ch32rv_hsem_take()` などは public-api の表の
     `ch32rv_hsem_*()` に入る。中身の書き漏れは見つからなかった。
-- [x] 利用者が使う `CH32RV_*` のマクロを見直した（2026-12-01）: 公開の範囲は docs/reference/public-api.ja.md の表で決まる（internal/ の
-  ヘッダーにあっても表のものは公開）と書き直し、案内していた `CH32RV_INTERRUPT` と `CH32RV_EXTI_<名前>` を表に足した。レジスタの
-  マクロは CH32RV の README の「逃げ道」（内部）のまま。ヘッダーとライブラリの名前の一覧はまだ。
-- [x] 配布の名前: packager（`ch32-riscv-ug`）、tool（`ch32rv`、`ch32rv-toolchain`）、index の URL、リポジトリの名前。12-18 ユーザー: 今のまま。
-- [x] 既定値の見直し: Optimize・Floating Point・Stack などのメニューの既定、USB の製品名の既定。12-18 ユーザー: 今のまま。
-  2026-12-02 の下調べ（変える案は無い。残すかはユーザーが決める）: Optimize は `oz`（LTO で flash 9〜24% 減、速さは同じ。X035）、
-  Floating Point は `float_printf`（double より 2〜2.5 KB 小さく、%f が出る）、Stack は RAM の 1/16（512 B〜4 KB、H41x 16 KB。
-  2 KB で壊れた例あり）、Stack Check は off（確保を超えてヒープの上で動いていたスケッチがリセットするようになるため）、CPU Clock は
-  動く中で一番速い項目（V00x は 12-01 に 48 MHz へ）。USB の製品名は品番（ANY は系列名）で、IDE のポートの一覧と by-id に石が出る。
-  VID:PID は pid.codes の試験用 1209:0001（製品には使えない、と header と README に書いてある）。SerialSoftUSB も同じ 1209:0001 で、
-  専用の PID は決めない（2026-12-02 ユーザー: 普通の USB デバイスと同じ扱い、利用者が begin(vid, pid) で任意に設定）。ホスト側は
-  HID の usage（0xFF32 / 0x52）で見つける。
-  - 既定の端子は品ごとになっていた（2026-12-01 に確認）。品を選ぶと、その品に出ていない USART は外れ（ABSENT）、Serial は次の
-    USART に移る（X035F8U6 は USART1 が外れ、Serial は USART2 の PA2/PA3）。系列の既定の経路が出ていない品は、同じ規則で自分の
-    既定を持つか、何も無い。何も無いのは、全二重の経路がデバッグの端子にしか無い品だけ（V002D4U6・V005D6U6・V006D8U7 の USART1
-    は SWIO の PD1 だけ、X035F8U6 の USART3 は SWD の PC18/PC19 だけ）。そこでは begin() に端子の指定が要り、無ければログに出る。
 
 ### 2. 方針の判断（ユーザー）
-- [x] 未実装の機能（docs/reference/unimplemented.ja.md、優先 1 が 47 件）のうち、正式版に入れるものと後の版に回すものを決める。
-  12-18 ユーザー: 今の機材で実装できるものは全部、順に作る（優先 1 は suspend / resume の試験だけが残り、ほかは優先 2）。
-  順番と進み具合は「未実装の実装の順番」の節。
-- [x] 範囲の判断が要る項目（RTOS の port、EVT / SPL 互換、ベンダ IDE 互換、CH32F、無線 SoC、汎用ドライバの同梱、EVT のバイナリの
-  ライブラリ相当）: 12-18 ユーザー、今は足さない。要望や必要が出たら個別に見直す。docs/unimplemented の印を「対象外（今は足さない）」に。
-- [x] 下書きの ADR（0015 の per-instance メニュー）: 12-18 ユーザー、確定する（docs/adr/0015-per-instance-menus.ja.md を書いた）。下書きのファイルが無い（番号だけ参照）ので、今の実装
-  （pin_usart1〜10 / pin_i2c1〜2 / pin_spi1〜3、Auto・Disable・固定の端子・Software）どおりに書き起こす。互換は約束しない。
-  ほかの ADR も今の実装と合っているか読み直す。
-- [x] 正式版で互換を約束する範囲: 12-18 ユーザー、何も約束しない（API・メニューの id・FQBN・文書の動きのどれも）。1.0.0 はユーザーが
-  出してよいと判断したときに出す。
 
 ### 3. 品質の確認
 - [ ] リリース候補の版で、常駐ベンチの全台・全部の試験を流す（「Clang だけにする」の節の「リリースの版で、もう一度全部の系列を
   流す」と同じ）。WireSkein の NG と unchecked を全部見る。
-- [x] 残っている揺れを、直すか既知の問題として文書に書くかを決める: V006 の timerPulseIn（-49、12-02 に直した）、V006 の SoftSPI の先頭のビット（12-02 に直した）、
-  DHCP の試験、ユニット試験の流し直すと通る失敗、P4X の I2C の相手が 1 ビット早い件（[oep] 待ち）、X035 の S3 の host-media。
-  → 12-20 に見直して閉じる: V006 の 2 件と uart・pwm_timer は直した。P4X の I2C（今のプローブで出ない）と X035 の S3 の host-media は
-  それぞれの項目で閉じた。v003f4p6 の signals は wireskein 0.1.3 で 11 PASS。DHCP・lossy_link・pulseInLong の 1 回は再現せず、
-  文書に書く既知の問題は残っていない（次に出たら下の取り方で取る）。
-  - V006 の uart の test_uart_formats: 1 Mbaud 8N1 で 16 バイトのうち 1 バイトを取りこぼす（48 MHz、2026-12-01 に 2 回中 1 回で再現。
-    線の上は正しい）。**原因を測った**: 試験のコンソールの SerialDMSeq の 1 ms ごとの見回り（SysTick の割り込みの中）が、host が
-    読んでいる間は毎回 26.6 µs（host がいないと 3 µs）CPU を握る。内訳は返事の処理 4.2・次のバイトの取り出し 8.8・フレームを作って
-    置く（CRC-8 を含む）13.1 µs で、DATA0 / DATA1 の読み書きはどれも約 0.1 µs と速い（命令の数そのもの、約 500 命令）。
-    割り込みはどれも優先度 0 で入れ子にならないので、その間 USART の受信（バッファ 1 バイト、1 Mbaud で 10 µs ごと）が待たされる。
-    pump・post・crc8 を RAM に置くと 19.5 µs、-O2 でも 25.5 µs で、1 バイトの時間を超える。
-    **直した（2026-12-02、b742aaeb）**: コアが SysTick を一番遅いレベルに置く（ESP32 の FreeRTOS の tick と同じ）。millis() と
-    micros() はカウンターから読む（tick が待たされても進む）。tick の更新は割り込みに対して不可分。DMSeq・SDI・DMDATA の
-    見回りは、割り込まれた見回りがあれば呼び出しの側は手を出さない。V006 の 1 Mbaud × 40 回で 0 回（変更前 8 回）。
-    V006・V003・X035 で runtime・system・selfsys・console-dmdata・console-sdi・uart が合格。InterruptPriority の例は、
-    2 つ目の速いタイマーで入れ子を見せる形に書き直した（V006 で level 0 は 0 回、level 1 は 46 回）。V103（HPE なし）・
-    V307（4 レベル）・H417 でも同じ試験が合格。
-  - V006 の signals::test_pwm_timer の center-aligned で、切り替えの瞬間の半端なパルスが 2 個（許容 1）だった件は直した
-    （2026-12-02）。attach() がプリロードを入れてから比較値 0 を書いていたので、走っているタイマーでは前の使い方の比較値が
-    次の更新まで残っていた。順を入れ替えて、V006・X035 の signals が合格。
-  - v003f4p6 の signals で、PWM・servo・timer input の周期が約 1.3% 短い（986 µs / 1000、2026-12-02。11-25 は 0.3%）。HSI の
-    ずれで、データシートの -1.2〜+1.6%（0〜70℃）の中。試験の側を直した: timer input は DUT の時間の進み（micros() とホストの時計）を
-    基準に判定、servo は幅の 3% を許容に足す。残る test_pwm・test_pwm_route・test_pwm_complementary は、WireSkein の duty の判定が
-    公称の周期を基準にしているため（High 740 µs / 987 µs で比は合っている）。[wireskein] に送った（2026-12-02）。
-    [wireskein] が main で直した（634788e1、周期ごとの duty で判定）。0.1.1 の後の版が出たら上げて、v003f4p6 の signals を流し直す。
-  - v003f4p6 の signals::test_pulse_in で、pulseInLong(HIGH) の 1 kHz が 1 回だけ 265 µs（期待 253.5 ± 6.6）だった（2026-12-02、
-    core-20261202T073950Z-bc266dd6）。同じ回の pulseIn と、すぐ後の流し直し（075245Z）は 253 µs。測る PWM はプローブが出し、
-    DUT は micros() のループで読むだけなので、PWM の lease の変更とは関係しない。ループの途中に割り込みが 1 回入ったと見るが、
-    どの割り込みかは未確認。再び出たら、そのときの割り込み（SysTick・コンソール）を調べる。
-  - ユニット試験の例: `unit/network/test_network_host.py::test_lossy_link[4]`（パケットの欠けと入れ替わりを模した線で TCP）。
-    2026-12-01 の全体の実行で 1 回落ち、その後の 11 回は通った。2026-12-02 に DHCP の 2 つと lossy_link を全出力つきで 15 回（60 件）流して全部通り、再現しない。1 回の時間が 1〜7 分とばらつき、ほかのセッションのビルドで
-    PC が重いときの時間切れとみる。落ちたときの詳しい出力は残っていない（次に落ちたら -x と全出力で取る）。
 - [ ] 依存の版を確かめる（`arduino-sketch-tool check`、ch32rv、ch32rv-toolchain、wireskein、oep-client-python、pytest-embedded-*）。
   2026-12-02: pytest-embedded / -serial を 2.11.1 に上げた（151a5950）。ほかの Python の依存は最新。sketch.yaml のライブラリ（U8g2・
   EspUsbDevice・EspUsbHost・RTT Stream・Adafruit の 3 つ）と esp32:esp32 4.0.0 は最新。**rp2040:rp2040 は 6.3.2 で、最新は 6.4.0**
@@ -497,63 +235,6 @@
 ### 4. インストールと文書
 - [ ] Windows・macOS・Linux で、公開の index から IDE 2 に入れて、例を書き込むまでを手で一度通す（CI の install-test に加えて）。
   Linux の udev（post_install と `ch32rv doctor --emit-udev`）の案内も通す。
-- [x] README の入口（インストール → 最初の書き込み → 困ったとき）を、初めての人の目で読み直す。
-  → 12-20 に読み直した: リンク・例のパス・UART の既定の端子（V003 PD5/PD6、V203・V307 PA9/PA10、X035 PB10/PB11）・udev の手順は
-  合っていた。Generic で Blink を書き込んだときの #error が arduino-cli の指定しか示さず、例の端子も V003 に無い PC13 だったので、
-  README と同じ「先頭に #define LED_BUILTIN PA1」を先に示すようにした（PA1 は全系列にある）。
-  2026-12-02: インストールの次に「最初の書き込み」の節が無かったので足した（ボード・プローブと線・Blink・モニター・困ったときへ）。
-  Generic のボードは LED_BUILTIN が無く Blink がそのままでは止まるので、`#define LED_BUILTIN PA1`（全 27 の variant にある端子。
-  V003 と X035 でビルドを確かめた）を書いた。ほかの人の目での読み直しは残す。
-- [x] 困ったときの節を作る（2026-12-02、docs/guide/troubleshooting.ja.md。README と docs の一覧から）: 読み出し保護（Remove Read Protection Before Sketch Upload）、BOOT キーと WAIT_FOR_BOOT、BOOT の間は
-  ch32rv-app の口が無いこと、Linux の権限（udev）、デバッグの端子を手放したあとの戻し方、出荷時に保護された板（PPVision CH32X035）。
-- [x] 英訳の対のずれを確かめる（`python3 tools/docs/pairdiff.py .`）。2026-12-02: 21 の対で差が出たが、全部がコードの中の訳した
-  言葉（`<bytes>` と `<バイト数>` など）か、日本語版を正とする tests/TEST_PLAN.md の英語の要約で、中身のずれは無い。
-- [x] ライセンス: 同梱しているベンダーのコード（EVT 由来のヘッダーなど）と外部のコードの表記と、LICENSE / NOTICE を確かめる。
-  2026-12-02: WCH の著作権表示のあるファイルは無い（EVT 由来のコードは書き直して入れていない）。外部のコードは ArduinoCore-API・
-  FatFs・lwIP・Mbed TLS・TinyUSB 由来の CDC の手順・rv003usb で、全部 README の表にある。lwIP と Mbed TLS の公開ヘッダーの場所
-  （lwip/・netif/・mbedtls/・psa/・tf-psa-crypto/・extras/mbedtls-config-check/）を表に足した。vendor の 4 つの検証（fatfs・
-  lwip・mbedtls の --check、check_api_sync）は一致。配布のアーカイブには各ライセンスのファイルと LICENSE、bootloaders/ が入る
-  （gen_index の build_archive で確かめた）。
-- [x] CHANGELOG の正式版の節（何を約束するか、前の版からの移行の注意）を書く。12-18 ユーザー: 何も約束しないので、約束の節は書かない。
-- [x] 文書のリンクをそろえる（2026-12-04 ユーザー）: 日本語版から日本語版へのリンクが無い（英語版や README.md に飛ぶ）、
-  対の版へのリンク（`[English](README.md)` / `[日本語](README.ja.md)`）が無い文書がある、文書によってリンクの書き方が違う
-  （相対パスの深さ、`../../README.ja.md` と見出しへのリンク、表の中と箇条書きの中、コードの `` ` `` で囲むか）。決めること: 書き方の
-  規則（docs/ の規則の文書に 1 つ）と、それを確かめる道具（tools/docs に、リンク切れ・言葉の違う版への飛び先・対のリンクの有無を
-  見る検査。unit test に入れる）。まとめて直す。
-  → 2026-12-08: 規則は docs/dev/link-rules.ja.md、検査は tools/docs/check_links.py（`--fix` で言語の違う版へのリンクを向け直す）と
-  tests/unit/test_doc_links.py。直す前: リンク切れ 6（SerialSoftUSB の改名の取りこぼし）、言語の取り違え 1、対の版へのリンクが
-  無い 22 本（ライブラリの README）。全部直して 0。
-- [x] 文書に検証の経緯と日付を書かない（2026-12-04 ユーザー）: 「どちらも実機で動作を確かめています」「〜で確かめた」のような
-  確かめた・確かめていないの表記と、「（2026-10-14）」のような日付をやめる。利用者向けの文書（README、docs、例の README、
-  ライブラリの README、コードのコメントの利用者向けの部分）は、今の動きと制約だけを書く。確かめた経緯は CHANGELOG・TODO・
-  コミット・tests/ の文書に置く。全体を洗って直す（`grep` で「確かめ」「実機」「20[0-9][0-9]-[01][0-9]-」を拾う。数は多い）。
-  未確認で使い方に効くもの（「この系列はビルドだけ」など）は、確かめた・確かめないの言い方でなく、対応の表の印などで示す。
-  → 12-20 洗い直した: 利用者向けの文書（README・docs・ライブラリと例の README）に残っていた日付は例の出力と初期値だけ。経緯の
-  言い方は usb の「確かめていない構成」の節（表に替えた。文が表と食い違っていた所も直した）、hid-serial の速さ、chip-caveats・
-  memory の 2 か所を直した。残りは対応表の確認／未確認の印と、アプリが中で確かめる動作の説明。
-  済（2026-12-08）: ルートの README、libraries/ のライブラリと例の README、bootloaders/、docs/ の利用者向けの文書（usb・chip-caveats・
-  upload-routes・flash-store・printf-float・debug-output・sketch-guide・support-status・small-sketch・logging）。flash-store と
-  printf-float の確かめた記録は tests/instrumented/flash/MEASUREMENTS.ja.md と tests/unit/printf-float-checks.ja.md へ。ソフト USB の測定の記録は
-  tests/instrumented/softusb/MEASUREMENTS へ移した。残り: docs/ の設計・測定の記録（filesystem・flash-raw・h417-*・network-stack・toolchain など。下の docs/ の整理で開発者向けへ）、
-  （peripheral-support は 12-17 に済: 生成器の備考から日付と確かめた記録を外し、生成器を文書のリンクの形と V103 の OpenHarmony に合わせた）、
-  （対応の表の「確かめた」の列は 12-17 に印にした: UsbHost は「対向試験 ●」、UsbPd は「実機 ●」）、（README の試験の説明は 12-17 に tests/instrumented/LIBRARIES.ja.md へ移した: 12 ライブラリの「試験」「Tests」の節）、コードのコメント（12-17: 公開ヘッダーに日付は無い。同梱の mbedtls の 2 か所だけ。
-  internal/ と .c の 201 か所は開発者向けのメモとして残す）。例のコメントと README の日付も外した。残りは docs/ の設計・測定の記録で、下の docs/ の整理と一緒に。
-- [x] docs/ の整理（2026-12-04 ユーザー）: 必要な情報に内容を組み直し、数を減らしてまとめる。今は 1 つの話題が複数の文書に
-  分かれ、作業の記録に近い文書（設計の検討・測定の記録・計画）と利用者向けの文書が同じ場所に並ぶ。決めること: 利用者向けの
-  構成（はじめに・ボード・書き込み・機能ごとの使い方・困ったとき・リファレンス）と、開発者向けの文書の置き場（docs/dev/ など、
-  または tests/・TODO へ移す）。英語版も整える（今は日本語だけの文書が多い。対の版を作り、pairdiff で対のずれを見る）。
-  （12-17: 利用者向けの 17 本に英語版を作った。困ったとき・書き込み経路・系列ごとの実装範囲・注意点・USB・デバッグ出力・ログ・GDB・UIAPduino・スケッチの組み立て方・メモリ・小さくする・Flash 使用量・printf・フラッシュへの保存・公開 API・docs/README。訳すときに経緯（版の「から」、コミット、日付、TinyUSB・newlib・GCC の頃との比べ）を日本語版からも外した。英語のページのリンクは英語版へ付け替え、check_links は全部 0。残りの日本語だけ: peripheral-support（生成器が日本語だけを出す。英語は生成器に英語の表の文字列が要る）、examples-build-rules、保守者向けの全部（下の整理で置き場を決めてから）。）
-  上の 2 つ（リンクの規則、経緯と日付を書かない）と一緒に進める。
-  12-18 ユーザー: 開発者向けも全部英語版を作る。その前に構成をゼロベースで見直し、上位の文書から読む順序が分かるように書き直してよい。
-  12-18 済: docs/ を guide/（使いかた、読む順）・reference/（引く表）・dev/（コアの開発）・adr/ に分け、docs/README を上から読む順にした。
-  docs/ の全部・tests/ の全部（README・BENCH・BENCH-WIRING・RECORDS・peer/usb・LIBRARIES・小さい README・測定の記録）・tools の
-  README に英語版。peripheral-support と BENCH-WIRING は生成器が両方の言語を書く（訳の無い行で止まる）。日本語だけに残すのは
-  TODO.ja.md（作業のメモ）だけ。消したもの: peripheral-plan（unimplemented へ）、vs-ch32-hal・unused-peripherals（注意点と
-  parallel-capture へ）、FEATURE_CANDIDATES（10 月の採否の記録。未実装の一覧と project-scope が引き継いだ）。訳しながら直した
-  既存の不具合: 対応表の CAN が未実装・V103 が眠らない、CDC の書き込みの時間切れの既定（250 ms）、V203RB の状態、
-  tests/README の xPack の取得と共通ロックの記述、periph の試験・coverage・BENCH が CAN・I2S・QSPI を未実装としていた、
-  RECORDS・peer/usb が CH32RV の相手に isochronous・NCM が無いとしていた（CH32RV_PEER_LACKS は空）、tools/index の
-  tools_xpack_gcc.json。
 
 ## 要望（2026-11-30 ユーザー）
 
@@ -569,39 +250,6 @@
   - [ ] ユーザーの Windows で V003 の受信を測り直す（エッジの受信の後）。壊れた SETUP は STALL で返し、普段は遅くなるだけ
     （SerialSoftUSB は ch32rv がやり直し、データ段はフレームの CRC で見つけて送り直し）。ただし列挙の要求（SET_CONFIGURATION など
     データ段の無いもの）に当たると失敗になり、Linux は再試行しないので構成なしで残る。Windows では認識の失敗になりうる。
-  - [x] V006 の softusb-hid が、まれにレポート記述子の GET_DESCRIPTOR で STALL（EPIPE）になる。2026-12-09 に、割り込み側の
-    スタックを減らした変更の前と後を交互に 30 回ずつ流して、どちらも 1 回ずつ起きた（変更前 38 回中 1 回、変更後 42 回中 1 回）。
-    前からある症状。壊れた SETUP への STALL と見ているが、エッジの受信の echo の 2858 組では 0 回だったので、列挙の直後（カーネルの
-    ドライバーを外した直後）に多いのかを確かめる。8-1 ではまだ見ていない。
-    → 12-20 に v006f8u6-407f（今のコア、softusb-hid の像）で、PC からレポート記述子の GET_DESCRIPTOR を条件を変えて送った。
-    割り込み IN の読みなし 2000 回・読みながら 2000 回・カーネルのドライバーの付け外しの直後 300 回・バスのリセットで列挙し直した
-    直後 350 回（うち 200 回は待ちなしで BOS と MS OS 2.0 を先に読む、試験と同じ順）・ハブの口の電源を切り入れたコールドスタートの
-    直後 60 回、計 4710 回で STALL 0。12-09 の 2 回は同じ日のエッジの受信の前の像で、壊れた SETUP がベンチで 0 になったのと
-    同じ原因と見る。閉じる（8-1 は 8-1 の softusb-upload で見る）。
-  - [x] 8-1（UIAPduino）で、Upload Using Programmer（`ch32rv flash … --reset run --probe oep://…`、`--before` なし＝既定の
-    reset-halt）がよく落ちる。原因は書く前のリセット: V003 が USB から外れてつなぎ直す間に書き込みが壊れる（[oep] が特定）。
-    2026-12-09 に IDE の経路で交互に 5 回ずつ: 既定は 3 回失敗（verify-mismatch 2、write_block fault 0x03 1）、通った 2 回も
-    33.7 s で 94 ページを書き直し。`--before halt` は 5 回とも 3.1〜3.2 s・書き直し 0。ただし halt で固定すると V006 では
-    ホストがリセットを繰り返して口の電源を切り直すので、レシピでは直さない。ch32rv 2424e47 の `--before auto`（既定）が、
-    ハードの USB が列挙済みならその場で止め、ソフト USB なら D- を Low に保って書く。IDE の経路（レシピは変えず）で 8-1 は
-    6 回とも 3.1〜3.2 s・書き直し 0、V006・X035 も通った。ch32rv の次の版が出たら同梱して、8-1 の softusb-upload で確かめる。
-    → 12-20: 同梱の ch32rv 0.65.0（--before auto 入り）で 8-1 の softusb-upload を 3 回: プローブの書き込みは 3.01〜3.05 s・
-    書き直し 0・verified、3 回とも PASS。
-  - [x] rv003usb のブートローダーが V006 で SET を約 24 % 送り直す件（t0 の不具合とは別）。普段は書き込みが遅いだけだが、次を確かめる:
-    壊れたデータが ACK されて書かれる道が無いか（rv003usb が CRC を見てから ACK するか、ch32rv が書いた後に読み比べるか）、
-    送り直しが重なって host が諦め、書き込みが失敗する条件（ハブ・PC）。疑い: SYNC から決まった位置で読む受信の幅
-    （V006 は D- と D+ の時刻のずれで幅が動く。コアはエッジの受信で解決した）。
-    → 12-20 に v006f8u6-407f（BOOT 領域は出荷の rv003usb-v006-led-pc4、MD5 19c1d0fd を読んで確認）で測った（usbmon で制御転送を数える）。
-    - 送り直しの正体: SET_REPORT（0x03aa）の失敗（-32、0.5〜5 ms で返る）が 1 回の書き込みで 15〜20 %（36 ページ、約 680 回）。
-      長さに比例し、48 B 10 %・72 B 16 %・128 B 24 % で、DATA の 8 バイトのパケットあたり約 1.7 %。IN（GET_REPORT 128 B）は 1 % 未満。
-    - 壊れたデータが書かれる道は無い: rv003usb は DATA の CRC が合わないと ACK せず捨てる（rv003usb.S の crc_for_tokens_would_be_bad_maybe_data）。
-      ch32rv 0.63.0 は書いた後に読み比べる（「verified」）。2 つの像を交互に 10 回書いて 10 回とも verified。
-    - rv003usb の受信の待ち（data_crc の VOOXDELAY、出荷は 3 個）を 2 個・4 個にした版を xPack GCC 14.3 で作って入れ替えても
-      13〜19 % で変わらない（出荷の像は同じ手順で MD5 まで一致。測った後に元の像へ戻して読み比べた）。
-    - 同じ板・同じ配線で、コアのソフト USB（SerialSoftUSB、エッジの受信）は SET_REPORT 64 B を 440 回で失敗 0。原因は rv003usb の
-      V006 での受信（SYNC から決まった位置で読む形）で、配線や PC ではない。
-    直すのは rv003usb の受信をエッジの形に書き換えるか、ブートローダーを自前に替えるかで、どちらも下の「UIAPduino のブートローダーを
-    入れ替えられるように」の項目の中で扱う。書き込みは今も確実に通る（遅いだけ）ので、この項目は閉じる。
   - 8-1 で 1 回、プローブで書き直した直後の列挙で SET_CONFIGURATION が STALL（kernel: can't set config #1, error -32）になり、
     構成なしのまま残った（Linux は再試行しない）。壊れた SETUP に STALL を返す 12-03 の対策が、データ段の無い要求では失敗として
     返る形。2026-12-09 のエッジの受信で、ベンチの壊れた SETUP は 0 になった（下の V006 の受信の項）。再現が出ないか見るだけ。
@@ -619,13 +267,6 @@
   - 試作は返事の後すぐ再起動し、host には要求の失敗（Pipe / err 31）が返る。採るなら状態ステージの後に再起動する。
   - 別件: ENTRY=5 の Echo を書いた直後・リセット後に 1 回ずつ HidUsb の Code 10（約 75 回中 2 回、再現せず）。
 - [ ] **ANY の flash の大きさと内蔵フラッシュの raw の前提（2026-12-08 ユーザー、調査だけ。どうするかは未定）。**
-  - [x] ch32rv に RAM の確認を足す（2026-12-09 ユーザーの方向。[ch32rv] に依頼済み）: 像の ALLOC の section が石の RAM
-    （chip ID から DB）の外にあるときだけ、書く前にエラー。確約が取れない場合は通す（RAM の分け方を option bytes で変える系列は
-    選べる最大と比べる、DB の知らない領域・RAM の大きさが無い石・HID の経路は確かめない）。入ったら V006（62K/8K 用の像と ANY）と
-    ramsplit の系列で確かめる。
-    → ch32rv 0.55.0 で入った。12-20 に 0.63.0 で確かめた: v006f8u6-407f に .stack を 16 KiB の位置へずらした ELF は書く前に exit 2
-    （「linked for 16 KiB of RAM … has at most 8 KiB」）、元の ELF（62K/8K 用）と ANY（16K/4K）の像は書けた。V407WEU6 の
-    ramsplit=512k_200k（RAM が最大の選択）の像も書けた。
   - 2026-12-09 ユーザー: 「既定ならどの型番にも載る」は死守しない。CH32V006 は 9 型番のうち F4U6 だけ 16K/4K（ほかは 62K/8K）で、
     ANY がこの 1 つで 1/4 になる。ANY のほかに代表値の項目（COMMON。値が変わるのは V006・V103・V203）を置く案も見たが、
     ANY は今のままにし、WeAct の V003・V006 を個別のボードにした（2026-12-09 ユーザー）。
@@ -660,15 +301,6 @@
   - ch32rv（0.53.0、[ch32rv] の回答）: コードの大きさは WCH-Link・OEP・HID で石の flash と比べて断る（ISP は X035 だけ、DFU は無し）。
     保存の区画と RAM の側は比べない。
 
-- [x] ライブラリのログの残り（黙って false / 0 を返して戻る所）: 内部の部品の関数（端子ごとの試し、制御要求の答え、送り待ち）は、公開の
-  入口がまとめて理由を出すので入れていない。公開の関数で足りない所が見つかったら足す。済（2026-12-01）: コアの周辺、同梱の全ライブラリの
-  begin() と公開の入口（Network・USB Device / Host / PD・CH32RV* の全部）。失敗の理由が分かる文にし、普通に起きる失敗は Verbose にする。
-  2026-12-02: begin / attach / start / setPins / connect の名前の公開の関数で、ログなしに false を返す所を機械的に洗い出し（約 80 か所）、
-  外側の入口が理由を出していないものに足した（上の CHANGELOG の行）。残りは、ピンの版がまとめて出す pad の版の重ね、系列に無いときの空の
-  実装、`_error` を持つ Update。問い合わせ（available() など）と write() の 0 はログにしない。
-  2026-12-20: 11 月からの変更を同じ形で洗い直した（begin / attach / start / setPins / connect / open / mount の名前は、残りがすべて
-  pad の版の重ねか系列に無いときの空の実装で、外側か内側が理由を出していた）。設定の関数（set*）で引数を黙って断る 9 か所に足した。
-  送る関数（send* / write*）の false は、相手の都合で普通に起きるのでログにしない。
 - [ ] **V003 などでソフトウェア USB をアプリでも使う（独自実装、2026-11-30 ユーザー）。** UIAPduino のように USB を GPIO で
   ビットバングする板で、スケッチの実行中も USB を動かす。rv003usb は使わず、コアの独自実装にする。ch32rv と連携して
   次の 2 つをする:
@@ -679,23 +311,6 @@
   ブートローダーの約束事）、費用（flash / RAM / CPU 時間、V003 の 16 KB に入るか）、USB の割り込みとほかの処理の両立
   （タイミングに厳しいビットバング）、対象の系列（USB の無い V00x / M030 / V103 など）と板の配線（D+ / D- のピンとプルアップ）。
   ch32rv 側の discovery / monitor / upload の対応は [ch32rv] と進める。
-  - [x] ソフト USB の HID のクラス（2026-12-04 ユーザー: キーボード、マウス、ゲームパッドなど。CH32RVUsbDevice とどこまで
-    似た使い方にできるか）。CH32RVUsbDevice の HID は `CH32RVUsbDeviceHidKeyboard`（write / tapKey / tapUsage / pressUsage /
-    releaseAll / setLayout / ledState / enableNkro）、`HidMouse`（move / wheel / click / press / release）、`HidGamepad`（6 軸、
-    ハット、32 ボタン。send / sendReport）、`HidConsumerControl`、`HidSystemControl`、`HidVendor`、`HidCustom`。まず測ること・
-    決めること:
-    - Low Speed の制約: 割り込み転送のパケットは 8 バイトまで、間隔は 10 ms 以上。ブートプロトコルのキーボード（8 バイト）と
-      マウス（3〜4 バイト）は 1 パケットに入る。ゲームパッドの 6 軸・32 ボタン（CH32RVUsbDevice の報告）は 8 バイトを超えるので、
-      複数パケットに分けるか、LS 用に小さい報告（例: 4 軸・16 ボタン・ハット）にするかを、Windows / Linux / macOS が受けるかで決める。
-    - 今の SerialSoftUSB は EP0 の Feature 報告だけで、割り込み IN のエンドポイントが無い（試作の段階では EP1 IN を動かした:
-      2026-12-01 の rv003usb 相当の試作）。入力の HID には IN のエンドポイントと、そのトグルと NAK の扱いが要る。
-    - 複合デバイス: HID シリアル（ch32rv の monitor / CMD `B` の自動書き込み）を残したまま、キーボードなどを同じデバイスに
-      足せるか（インターフェース 2 つ、記述子の大きさ）。残せないと自動の書き込みが無くなる。
-    - 形: CH32RVUsbDevice の `device` に部品を足す形（`CH32RVUsbDeviceHidKeyboard keyboard(device);` → `device.begin()`）に
-      そろえるか、SerialSoftUSB の 1 つのオブジェクトに寄せるか。クラスの関数名（write・tapKey・move・click・send）は
-      CH32RVUsbDevice と同じにし、キーボードの配列の表（setLayout）は共通にできるかを見る。違いは README に表で出す。
-    - 費用: V003 の flash 16 KB・RAM 2 KB に、SerialSoftUSB と一緒に入るか（クラスごとの flash・RAM を測る）。
-    - 試験: ホストの PC で、hid の入力として届くか（evdev / hidraw で読む）。ベンチの UIAPduino（8-1）で自動にできる。
   - [x] ソフト USB のクラスの構造を見直す（2026-12-04 ユーザー: `CH32RVSoftUsbDevice` のような土台のクラスがあり、その上に
     SerialSoftUSB が乗る形のほうが好ましいかも）。今の SerialSoftUSB は、デバイス（ビットバングの送受信、EP0、記述子、HSI の
     合わせ、CMD `B`）と HID シリアルのフレームが 1 つのオブジェクトにまとまっている。CH32RVUsbDevice の形（`CH32RVUsbDevice`
@@ -771,47 +386,9 @@
       ベンチの V006（oep://152a3f44e820407f/v006f8u6-407f、USB は 3-3.3.3.2）で: ソフト USB の受信・列挙・monitor（echo）が V006 で
       初めて動いた、CMD B → b003 → アプリ、電源投入（ブートローダーを素通り）でアプリ。8-1 で上流そのままの V003 の像も CMD B → b003
       → 書き込みが通る（RMVF 入りのアプリでも）。
-      - [x] ch32rv の `boot hid flash` が V006 のブートローダーで flash に書けない（「167 sector(s) changed, verified」と出るのに、
-        プローブで読むと 11176 B のうち 8031 B が 0xFF。同じ像なら 0 sector で動いて見える）。WRITE64_FLASH が V003 の 64 B ページの
-        手順で、V006 は 256 B。2026-12-08 [ch32rv] に報告。[ch32rv] が直した（chip id から DB でページの大きさを決め、ページごとに
-        1 回消して 64 B ずつ書き、ページ全体を照合。V006 で 8 回ともプローブの読み比べで一致、未リリース）。リリースされたら同梱を
-        上げて V006 の HID 書き込みを試す（文書には制約を書かない: ユーザー「解決されるまでリリースはしません」）。2026-12-08
-        b769e39 の事前ビルドで確認: V006 の HID 4 回・プローブ、8-1 の HID 4 回、ベンチの hid・softusb・softusb-hid・runtime が通る。
-        V006 で読み戻しの書き直し（1〜2 ページ）が 4 回中 3 回出たのを [ch32rv] に報告。
-        → ch32rv 0.52.0 で解決（消去・STRT の後の 10 ms、EVT と同じページの書き方、XOR の鍵）。同梱を 0.52.0 にし、--chip は
-        CH32V006F8U6。2026-12-08 確認: V006 のプローブ・HID 6 回（書き直し 0、読み戻し一致）・ブートローダを書き込む、8-1 の
-        hid / softusb（1905 B/s）/ HID の 6 ケース / runtime が PASS。
       - [ ] WeAct V003 のボタン版（上流の bootloader/ に BTN PD7・SOFT_REBOOT、TIMEOUT_PWR 0 で 1916 / 1916 B）: 8-1 では CMD B の後
         ブートローダーに入ってすぐアプリへ戻った（-32 の列挙の失敗を挟む。8-1 は NRST 有効・D- のプルアップ固定で条件が違う）。WeAct の
         V003 板が無いので詰められず、像は置かずに上流そのままを使う。像と差分は scratchpad の ext/rv003usb/weact_v003。
-      - [x] ベンチ: V006 の台でも softusb / softusb-hid の試験が走るよう、place.py に WeAct の板（台帳の board 名）を足す。
-        → 2026-12-08: 記録 weact:CH32V00xFxUx-CoreBoard-V1.0（[oep] と合わせた、part CH32V006F8U6）。試験のスケッチは PD5 で D- を
-        プルアップし、USB のシリアル番号をビルド ID にして試験がそれで DUT を選ぶ（8-1 と同時に流しても取り違えない）。V006 で
-        runtime と softusb の 7 ケースが PASS。
-      - [x] rv003usb のブートローダーも基板だけで書けるように（2026-12-08 ユーザー）: UIAPduinoBootloader を CH32RVSoftUsbDevice の
-        例 SoftUsbBootloader にまとめた（石ごとの像、板ごとの既定、ほかの板は IMAGE の名指し、option bytes は確かめるだけ）。
-        8-1 で softreboot ⇄ rv003usb の V003、V006 で LED PC4 ⇄ オリジナルを入れ替えて読み戻しが一致。8-1 は前からの癖どおり、
-        アプリの BOOT 領域の書き込みがプローブでつなぐまで効かないことがある（1 回目は効かず、プローブのリセットの後に効いた）。
-      - [x] ベンチの試験が V006 の option bytes の reset-pin を NRST に戻していた（BENCH_MENUS の resetpin=reset）。記録に
-        options resetpin=gpio を足し、option bytes を reset-pin=off に戻した。
-      - [x] 2026-12-08 ユーザー: WeAct の板は素直な DevBoard なので独立のボードを外す（UIAPduino はシルクの番号を振り直すので
-        独立のまま）。WEACT_V006F8U6 / WEACT_V003F4U6 と variant、`bootloader.prepare` を削除。ソフト USB の既定の端子を
-        ライブラリ側に（`CH32RV_SOFTUSB_DEFAULT_DP` / `DM` / `DPU` = PD3 / PD4 / PD5、rv003usb の配線。順は setPins()、板の
-        PIN_USB_*、既定）。ブートローダーは例 SoftUsbBootloader をプローブで書いて入れる（既定の像は石の rv003usb のもの、
-        option bytes は確かめて知らせるだけ）。板の例 08.Boards/WeActCH32V00xCoreBoard。
-        START_MODE・RST_MODE の出荷時の値は boot・NRST（V006）。start-mode=user でも、アプリの頼み（BOOT_MODE + ソフトリセット）で
-        BOOT 領域に入れることを V006・8-1 で確かめた（各 3 回）。start-mode はメニューにしない（ADR-0017 の規則 4 のまま）。
-      - [x] 自動書き込みの受け口を SoftUsbDevice へ（2026-12-08 ユーザー）: DFU ランタイム（`CH32RV`、エンドポイントなし、
-        BOS と MS OS 2.0 で WinUSB、bcdUSB 2.01）を begin() が最後に足す。DFU_DETACH で今までの再起動。V003 で flash +528 B・
-        RAM +16 B。V006（Keyboard だけ、SerialSoftUSB + Keyboard を含む）・8-1 で DETACH → ブートローダー 0.4〜0.6 秒、
-        ベンチの softusb 系 7 ケースと hid が通る。HID の report にベンダーの collection を足す案は、report ID を 1 つ使うと
-        全部の report に要るので採らなかった。SerialSoftUSB の CMD `B` はユーザーの指示で互換を考えずに削除。
-      - [x] [ch32rv] の DFU の経路（2026-12-08 依頼。ch32rv 0.53.0 で入り、同梱した。V006・8-1 で discovery・書き込み・monitor を確認）: ソフト USB の板を ch32rv-hid の口
-        1 つにまとめ、boot hid flash が DFU_DETACH で入れる。入るまでリリースしない。入ったら同梱を上げ、ベンチに
-        DFU_DETACH からの書き込みの case を足す。
-      - [x] ベンチの case softusb-upload（2026-12-08）: probe で書いた softusb の echo へ、arduino-cli が `ch32rv-hid://<位置>` に
-        書き込む。同じ位置にブートローダー（8-1 は 1209:b803、V006 は 1209:b003）が出て、書き込み後にスケッチが戻り echo が通る。
-        V006・8-1 で 13 回中 12 回通り、書き込みは 3.6〜5.0 秒。echo の部品は softusb_link.py にまとめ softusb と共用。
       - [ ] softusb-upload の 1 回目（2 枚を続けて流した 8-1）で、arduino-cli が discovery の 10 秒を待っても `ch32rv-hid://3-2.4.2`
         を見つけず「port not found」（work/hardware-results/core-20261208T081743Z-06380551）。その後の 12 回は再現しない。
         また出たら discovery の出力を取って [ch32rv] へ。
@@ -832,23 +409,6 @@
         名指しすれば開ける。SoftUsbBootloader と SoftUsbEcho の V006、同じ日の前には開けた）。再現を取って [ch32rv] へ。
         12-20: ch32rv 0.65.0・softusb-test の像（72f109b61a1a、hidraw12）で 25 回続けて開き、25 回とも開けた（再現しない）。
         また出たら、そのときの /sys/class/hidraw の対応と ch32rv の出力を取って [ch32rv] へ。
-      - [x] V006 のソフト USB の受信が V003 より弱い: softusb の echo が 1179・1303 B/s で転送の失敗 20・25 回（V003 は約 1800 B/s・
-        0〜4 回）。0xFF・0x7F の 64 B の SET も V006 で失敗が多め（300 回中 2〜4、V003 は 0〜2）。V00x の受信のループ（RAM・クロック・
-        GPIO の読み方の違い）を、WireSkein の USB の解読で崩れる所を見て詰める。
-        2026-12-09: 送信側の原因を 1 つ直した（語の切れ目のエッジが V006 で 8 サイクル遅れ、Windows では DATA の約 3 割が
-        ACK されず列挙できなかった。D- の TIM2 の入力キャプチャで見つけた。修正後 Windows で列挙 10/10・echo 一致）。上の
-        echo の速さと失敗の数を測り直して、受信の弱さが残るかを見る。
-        2026-12-09 に受信を作り直した。原因は 2 つ。(1) 標本の受信は SYNC から 32 サイクルごとに D- を読むが、使える幅が約
-        8 サイクル（V003 は SY0=58、V006 は 62 が最良）しかなかった。J↔K で上がる線が先に動き（SE1 が 9〜18 サイクル）、
-        V006 では D- の時刻が D+ に対してずれる。(2) タスクが OUT の待ち行列の頭を 2 回読み、その間に割り込みが入れた SET の
-        最後のチャンクを「古い要求のもの」として捨てていた（frame の約 17 % が失われ、送り直し）。直し: 線の変化ごとに SysTick
-        で時刻を取り、前の変化からの時間をセルに丸めてビットにする（落ちる側の線で時刻を取る。語の切れ目の後の最初の監視で
-        もう落ちていた辺は前の辺 + 32 とし、遅れが 0 の続きで積もらないようにした）。待ち行列の頭は 1 回だけ読み、捨てるのは
-        今の要求より古い番号のときだけ。20 000 B の echo（host3.py、SET/GET 2858 組）: 古い受信器＋待ち行列の直しは EPIPE
-        14〜55 回、エッジの受信は V003（8-1）・V006 とも 0 回・取りこぼし 0、1.46〜2.0 KB/s。余裕（試しに nop を足す）: 1 辺
-        ごとの道で 4 サイクルまで誤り 0（8 で V003 に EPIPE）。highcode は V003 で 584 → 816 B（RAM・flash +232 B）。ベンチの
-        softusb 系 8 試験が両方の板で通った。
-        10-2 の口の電源を切っても、Pico の線からの回り込みで V006 が POR にならないことがある（アプリが止まった状態で残った）。
     - 作らないと決めた: 報告 ID でまとめる共有の HID インターフェース（CH32RVUsbDevice の既定の形）は、報告 ID の 1 バイトで
       キーボードが 9 バイトになり低速の 1 パケットに入らない。NKRO は 29 バイト。`HidVendor` は SerialSoftUSB が同じ役。
   - **SerialSoftUSB（実験的）としてコアに入れた（2026-12-01、c1d14e73）**: UIAPduino 用、64 バイトの Feature 報告のフレーム
@@ -1086,10 +646,6 @@
 一覧と優先の案・試験の種類は [未実装の機能](docs/reference/unimplemented.ja.md)（184 行: 優先 1 が 47、2 が 126、範囲の判断が
 10、除外 1）。確かめる機材が無いものも先に実装し、試験と配線の案を用意して「配線待ち」にする。
 
-- [x] 優先の案をユーザーと決める。12-18 ユーザー: 今できるものは全部、順に作る。範囲の判断が要るもの（RTOS の port など）は 12-18 に「今は足さない」と決まった（上の節）。
-  RTOS（12-18 に状況を調べた）: 入れない方針のまま（ユーザーも同意）。Zephyr は V003 を含む小さい石にも対応しており、小さい石が外れるわけでは
-  ない（llext を使う ArduinoCore-zephyr の形だけが入らない）。Zephyr の上で作り直さない理由は、作り直しの費用と、今の機能が同じ大きさで収まるか
-  分からないこと。
 
 ## テスト計画
 
@@ -1105,13 +661,6 @@
   自己検査（selfcheck・selfbus・selfsys）は別の表。place.py は同じ相手の 2 つ目の口を not_chosen に書く。
   TEST_PLAN・tests/README・docs/test-coverage の古い記述（2026-11-05 の実機待ちの表、「新 suite では未整備」の列など）。
   残り:
-  - [x] USB の項目に controller（full_speed …）と対向（S3 / P4 / Pico / PC）の軸。junit に record_property で残し、
-    coverage の欄を分ける。同じ相手の口が複数ある記録で、口ごとに case を流す。→ 2026-11-20: coverage.py に「USB, by controller
-    and peer」の表を足した（places.json の記録から、case が流れた口の `<controller> -> <peer>`、ハブと SS だけの線も）。残り:
-    同じ相手の口が複数ある記録で口ごとに case を流すこと → 2026-12-02: 入れた。2 本目以降の口（ホスト向け・ピア向けそれぞれ）は
-    `<台>-<口>` の台として解決し、その種類の case だけを流す（place.usb_more_ports、resolve の usb_port、coverage は台の選んだ口）。
-    単体試験で確かめた。そういう記録の台はまだ無く、実機では未。（2026-12-02: 軸の表と口ごとの流しの両方が入ったので閉じる。2 つ目の口を持つ
-    記録ができたら、最初の流しで確かめる。）
   - [ ] 計画にあって試験の無い契約: USB のコアとの共存（何との共存かを決めてから）。STALL の解除と相手のリセット後の
     再通信は 2026-11-20 に usb-ss-iso::test_usb_vendor_halt・test_usb_vendor_after_reset（PC の libusb、H417 の SS）を足して
     通った。FS / HS の DCD は PC につながる口が無く未確認（ピアの Pico / P4 にはホストの CLEAR_FEATURE とポートのリセットの
@@ -1133,23 +682,6 @@
 port_lines で除くように）。流し直して通ったもの（1 回だけの失敗）: V003 uart（IrDA / multiprocessor）、V006 selfapi の VTF
 （81 対 80）、V205 / X035 signals、X035 softwire、V203RB usb-peer-host-input。
 
-- [x] **L103 の ADC が 0 V で約 1550 を読む**（l103c8t6-pico）: selfsys の adc_pads で、DUT 自身が出力 Low にした端子が全部
-  1523〜1587（PA4 は 1190）、High は 4095。selfapi の millivolts（2069 mV at 1、0 at 0）・opamp も同じ原因に見える。2 回とも
-  再現。ADC の CTLR1 / CTLR2・ADCPRE・校正の値を実機で読む。
-  → 2026-11-21 の実機の調べ（scratchpad のスケッチ）: コードの退行ではない。同じ EVT の板で adc_pads が通った 11-19 の版
-  （ad1e2cd）のコアでも、今は同じ形で落ちる。プローブは端子を駆動していない（浮かせて 0、プルアップで 1）。TSVREFE・BUFEN・
-  CFG の FIFO_EN（EVT の例は入れる）・CPU 48 MHz・ADCPRE /2〜/8 のどれでも直らない。読みは「直前の変換の値＋今の入力」のように
-  見える（Low の読み = 直前の ch17 の値、ch18 の VDDA/2 ≒ ch17 の値＋2048、High は 4095 で頭打ち）。ADC を切り入れして校正し直すと、
-  0・11・2048・4095 に張り付く。CFG（0x50）は 0。端子をアナログのモードにして analogRead() すれば Low は 0 と読めるが、
-  analogReadVref() は 237〜3041 とばらつく。11-19 から 11-20 のあいだに、板かチップの状態が変わったとみる。
-  → 同じ日の続き: 足されているのは「直前の値」ではなく、校正（CAL）が書く一定のオフセットだった。TSVREFE を切った ch17（0 V）も
-  約 1500 と読み、全チャンネルが「入力＋約 1500」。CAL をかけ直すたびにオフセットが変わり（1558 → 1175 → 1330）、RSTCAL だけでは
-  消えない。ハブ 7 の port 3（3-2.3 の 3、プローブごと）を切り入れしても同じ。このチップの ADC の校正が壊れたとみる。
-  コアは直さない。別の L103 で、同じ試験が通るかを確かめる（ユーザーにチップの交換を相談）。
-  → 2026-12-19 解決: チップは壊れていなかった。EVT の ADC_FIFO_Cmd() が校正の前に FLASH の文書に無いワード 0x4002202C の bit 9
-  （「offset calibration」、鍵と 0x40022034 の bit 29 の錠の奥）を立てていて、コアはそれをしていなかった。立ててから校正すると
-  0 V が 8〜12、ch18 の VDDA/2 が 2041、VREFINT が 1538。立てないと校正のたびに +530〜+1550 のオフセット。コアが校正の前に立てる
-  ようにした（L103 / M103、generate.py の ADC_FLASH_OFFSET_CAL）。l103c8t6-pico の selfsys・periph・selfapi が PASS。
 - [ ] **M030**: run_hardware を `--env-file tests/.env` なしで起動し、defect が効かないまま logic が PA7（板が保持している
   端子）に PWM を数秒出した（2026-11-21）。基板の確認待ち。正しい記録で流し直すかは確認の後に決める。
   12-20: 起動の穴は塞いだ。run_hardware が自分で tests/.env を読み、環境に無いキーだけを補う（uv の --env-file と同じ読み。
@@ -1163,22 +695,6 @@ H417 の 2 台（2026-11-21、646c1824、h417qeu6-pico と nanoH417）: PASS 51�
 analog（PA4 / PA5 の線の揺れ、DAC2 の幅）、signals::test_complementary（break の resume()、上の既知）、usb-peer-firmware
 （UF2 が 141 ブロック中 0、下の既知の項目の 4 回目）は既知のまま。新しく見えたもの:
 
-- [x] **nanoH417 の sd のカードが応答しなくなった**: 全体の実行では SDIO の 6 件が通り、最後の test_sd_spi（SoftSPI）で
-  「カードが応答しない」。その後は SDIO も 400 kHz・1 ビットのカードの初期化から通らない（内蔵 LinkE の口を 3 秒・10 秒切って
-  も同じ。VIO18 は PWR_CTLR=0x0E00 で 3.3 V）。11-17 は同じ順で全部通った。カードの抜き差しをユーザーに頼む。
-  → 2026-12-02 に流し直した: 1 回目は SDIO の 6 件が通り test_sd_spi だけ落ち、2 回目からは全部落ちる（11-17 の形と同じ）。
-  試験の fresh_card は LinkE の口を切り入れしてカードを SD / SPI のどちらでもない初めの状態に戻す作りだが、口を 5 秒・30 秒
-  切っても戻らない。今は LinkE の口がカードの電源を切れていない（板がほかの線から給電されている疑い。同じハブの 3-2.2.2 と
-  .3 は OEP のプローブ）。SD の側の誤りでなく、カードの電源の経路の問題とみる。板の給電の経路を確かめるか、カードの抜き差しが要る。
-  → 2026-12-19 原因が分かった: カードの電源は回路図（wuxx/nanoCH32H417 の hardware/nanoCH32H417-v1.0.pdf）で VDDIO = 3V3
-  （R2 0 Ω、U2 ME6211 の LDO、入力は 5V）。DUT からは切れない。5V には SS の Type-A の VBUS も直結で、A–A のケーブルの先の
-  相手（oep://80f1b2d80946/h417qeu6-h417、プローブはハブ 3-2.2 の p3）の板から給電されている。今の作りどおり p1 だけ切ると
-  SDIO の後の test_sd_spi が落ちる（12-19 の全体試験と今日）。p1 と p3 を同時に 15 秒切ると、SPI に入ったままだったカードが戻り
-  SDIO の 6 件が通った（その後の SPI は p1 だけの切り入れなので落ちる）。直し方の案（ユーザーの判断待ち）: (a) 機材: nano と
-  相手の間の SS のケーブルを VBUS を切ったもの（下の「USB の試験の配線」の部品）にする、(b) 試験: fresh_card が相手のプローブの
-  lease を取ってからその口も切る（プローブの再起動を待つ。同じプローブの x315mcu6-pico を巻き込まないよう lease が要る）。
-  → 同じ日 (b) で直した（ユーザーの決定）: fresh_card が記録の usb の CH32RV の相手のプローブの lease を取り、LinkE の口と一緒に
-  5 秒切る。プローブが戻って lease が取れるまで待ち、すぐ end で放す。sd が 3 回 PASS（7 件ずつ）、間に挟んだ usb-peer も PASS。
 
 ### 常駐ベンチの全台試験（2026-11-13）で残ったもの
 
@@ -1238,52 +754,9 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   関数にして約 600 B 減らし、15640 B で入って wire / softwire とも合格（296 件 ok）。(2) H417（h417qeu6-pico）のハードの Wire で
   2 バイトの読み出しが最初のバイトを 2 回返す（08 f4 を 08 08）: BTF の後に DATAR を続けて読んでいた。2 つ目の前に RXNE を
   待つように直し、wire が合格。6-2 の「潰れたクロック」で落ちる 7 本にこれが混ざっていたかは、6-2 で流し直して確かめる。
-- [x] **6-2（H417、PB11 / PB10、100 kHz）の wire が落ちる**: 2026-11-18 に、I2C の入力クロックを範囲内（HCLK 50 MHz、V5F 200 MHz、
-  boards.txt を一時的に書き換え）にしても、試験の I2C を 100 kHz にしても、同じ 7 本が落ち、潰れたクロックも同じ割合で出た
-  （範囲外の 100 MHz や速さは原因ではない）。CPU Clock の項目は EVT に無いので足さない（ユーザー）。Wire の README に注意を書いた
-  （affad345）。外付けのプルアップが無いと、これ以上は切り分けられない。以下はそれまでの記録: DUT の I2C マスターは正常（2026-11-14 の見直し）。プローブの
-  入力プルアップだけで、相手のいないアドレスへの送信を FREQ 60 / 50 / 40・SPEED 最速で計 1500 回、すべて正しく NACK（2）。
-  落ちているのは受け手のプローブの側で、プルアップの弱い遅い立ち上がりに 50〜150 ns の跳ねが乗り（160 MS/s で確認）、P4 の
-  i2c-target がそれを余分なクロックと数えて、Sr のあとのアドレスを取り違え、違うバイトを返して線を放さない（DUT は 5、
-  preload_tx が unavailable）。2 MS/s の取り込みは 4.5 µs の SCL のパルスを落とすことがあり、「8 クロックで STOP」と見えた
-  のはそれ（DUT の誤りではなかった）。配線は変えられない（ユーザー）。P4 の I2C の SCL / SDA のデジタルフィルタと、取り込みの
-  glitch_filter を [oep] に依頼（P4 の内蔵プルアップは 45 kΩ の 1 種類、基板に切り替えの抵抗は無い、ファームでの押し上げは
-  衝突の危険でやらない）。
-  → 2026-11-14 夜: 375 ns のフィルタでも直らず、[oep] の結論は「線の立ち上がりが遅すぎる」（45 kΩ で規格の 1 µs を満たすには
-  約 26 pF 以下が要る）。この台の I2C を 20 kHz に下げても同じ（遅い縁の雑音は残る）。配線を変えずに直す手は尽きた。直すなら
-  SCL / SDA に 2.2〜4.7 kΩ の外付けのプルアップ。それまでは 6-2 の wire は既知の失敗（記録の defects に入れるかはユーザーと決める）。
-  → 2026-11-14 深夜、[oep] と切り分けた: (1) 崩れたあと DUT が 5 を返し続けたのは、相手が読み出しの途中の 0 を SDA に握った
-  ままだったため。コアで自動のバスクリアを入れて直した（18e19c42）。(2) 崩れのきっかけは H417 のハードの I2C が作る「潰れた
-  クロック」: SCL の High が 20〜80 ns だけで、前後の Low は普通の半周期（20 kHz で 25.5 µs）。1 取引あたり約 1 割、1 を送る
-  ビット（その前の Low で DUT が SDA を放したもの）に多い。RTR（2 / 61 / 63）と FREQ（4 / 8 / 30 / 60）では変わらない。
-  V203・V205・X035 の取り込みには無く、H417 だけ（台は別）。P4 の target はフィルタ 0〜15・ヒステリシスのどれでも合わせられ
-  ない（0 では跳ねを余分に数え、7 以上では潰れたクロックを捨てる）。I2C の規格（標準モードの High は 4 µs 以上）を外れる
-  ので、H417 の石の性質として扱う。残り: 規格どおりのプルアップの台（6-2 は配線を変えない）で潰れが出るかを測る（出なければ
-  遅い立ち上がりとの組み合わせ）、Wire の README に書くか決める、WCH への報告。6-2 の DUT は FREQ の診断版のまま（次の流しで
-  書き直す）。
-  → 2026-12-19 閉じる: 12-02 の修正（ハードの Wire の 2 バイト読み出しで、2 つ目の前に RXNE を待つ）から後は落ちていない。
-  11-14〜12-02 は毎回 FAIL、その後は 12-02・12-19 の全体試験・今日の 3 回が全部 PASS。「潰れたクロック」と見えていた失敗の
-  多くは、この読み出しの誤りだったとみる。線の立ち上がりが遅いこと（上の項目）は残る。
-- [x] **プローブ（P4X）の I2C の相手が 1 ビット早く送る**: 5-1 / 5-2 の wire・softwire で、Sr のあとの読みの 3 バイト目などが
-  左に 1 ビット寄る（[oep] の解析）。ファームの確かめはユーザーの確認待ち（[oep]）。→ 12-20 に今のプローブで流し直して出ない:
-  v203c8t6（5-1）の wire 11 件・softwire 10 件、v205rct6-pico の wire 11 件・softwire 10 件がすべて合格（test_wire_repeated_start を含む。
-  飛ばしたのは相手の要る arbitration_lost と softwire の controller_and_target だけ）。閉じる。
-- [x] **standby から起きた DUT のコンソールが届かない（OEP のプローブ側）**: 5-1 V203 の deepSleep のあと、プローブ
-  （e8f60ae84e28、0.0.55+20b7418）の console のストリームは開いたまま（is_open = true）で書き込みも受け付け、切れたことを
-  知らせないので、ch32rv がつなぎ直さず黙る（[ch32rv] の計装版の trace で確認、2026-11-13）。5-1 の system はこれで落ちる。
-  V205（30eda0e31108）では通る。起床のリセットで DM もリセットされ、DMCONTROL の dmactive が 0 のまま（モニターの接続を
-  借りて読んで確かめた: DMCONTROL 0x00000000、DMSTATUS 0x00000c82）、プローブはそれを見ずに DATA0 を読み続けている。
-  [oep] が「poll で dmactive = 0 を見たら立て直す」修正をユーザーの了承待ちで用意している。ch32rv 側は、書き込みが no_resource で断られたら
-  つなぎ直すよう直した（以前は 'transfer-failed 0x0a' で終わっていた）。→ 12-20 に 5-1 の system がプローブ 0.0.70・ch32rv 0.64.0 で
-  PASS（test_sleep を含む 7 件）。
 
 ## CH32H41x の V5F と V3F（2026-11-11 から）
 
-- [x] **CPU Core = V3F の Serial の出力が乱れる（2026-12-17、h417qeu6-pico）**: 行が 2 つ混ざった形（`hello hel1000l000o`）。
-  BRR は V3F・V5F の版とも 0x364 で同じ。両方の hart を読むと、V5F も同じ番地・同じ sp でスケッチを動かしていた（デバッガの
-  両 hart の resume で起きた V5F が、V3F の版の `_start` からそのまま handle_reset へ進む）。crt0 の V3F の版の入口で
-  PFIC_SCTLR bit 16（V5F で 1）を見て、V5F なら割り込みを切って wfi で待つようにした。直した版で出力はきれいになり、V5F は
-  止まったまま、V3F の版の touchRead も通った。デバッガなしの電源投入でも V5F が起きるかは見ていない（起きても止まる）。
 
 - [ ] **WeAct Logic Analyzer V2（2026-12-16 ユーザー: 純正の IAP のまま、各スロットに自由なアプリを書けるように）**:
   メニュー App Start（H41x 汎用、0x08000000 / 0x08006000 / 0x08052000 / 0x0809E000）とボード WEACT_LA_V2（既定スロット 2）を
@@ -1291,29 +764,6 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   USBSS で列挙、1200 bps の自動リセットで IAP（fe17）に入る、FirmwareCDC（Update）での入れ替えがスロット 2 の中だけに書く
   （前後で IAP・スロット 0/1 は 1 バイトも変わらず。設定の領域は IAP がスロットの選択のたびに足す 16 B の記録だけ）。
   残り:
-  - [x] ch32rv に WeAct の IAP の書き込みの経路（[ch32rv] に依頼）。fe17 は Linux で usbhid が付かず hidraw が出ないので
-    EP2（割り込み）を直接。命令は消去 0x81（番地）・書く 0x80（62 B ずつ、長さ 0 で終わり）・照合 0x82・終了 0x83・再起動 0x85・
-    スロットの選択 0x86。照合は番地の欄を無視して読み位置が進む（IAP に入った直後は 0x08006000）。8 KB に 0xFF で埋める。
-    IAP と設定の領域（0x080EA000〜）への書き込みは断る。入り方: うちのスケッチは 1200 bps、純正のロジアナは bulk の 0xAE、
-    スロット 1 の純正は 2048 baud。発見に fe17 / 5537 / 5540、udev（usb のノード）。手順を確かめたスクリプトは手元にある。
-    これが入るまではリリースしない（今は書き込みのボタンで書けない）。
-    12-16 に ch32rv の作業ツリー（0.60.0 の後、`boot iap flash` / `boot iap select`）で実機を確かめた: 5537 からスロット 2 に
-    書いて起動（2.1 s）、スケッチの口から 1200 bps で入って `--no-activate`、0x08000000 の像は exit 2 で断る、select 0 で純正に
-    戻る。[ch32rv] のリリース・同梱のあとに WEACT_LA_V2 の upload（`ch32rv boot iap flash … --device {upload.port.address}`、
-    発見は ch32rv-iap://）をつなぐ。
-    → ch32rv 0.61.0 を同梱し、upload をつないだ（f4d49030）。udev の規則（fe17 / 5537 / 5540）の写しも 0.61.0 に合わせた。
-  - [x] VIO18 を基板のレギュレーター（PA5 の DAC2）で動かし、チップの LDO を切る（VIO18 Supply メニューと
-    `CH32RV.setVio18Millivolts()`、ch32rv_vio18.c の CH32RV_BOARD_VIO18_*）。IAP は LDO を入れたまま（ストラップの 1.2 V）、
-    DAC を止めて渡していた。12-16 に手元の 1 台でレジスターを確かめた（VSEL 111b、1.2 V で DAC 2606 は WeAct と同じ、範囲外は false）。
-    `rgbLedWrite()` の反転（CH32RV_RGB_LED_INVERTED）: PC2 を DMA で取り込み、極性と GRB の値、T0H 330〜440 ns・T1H 770〜880 ns を確かめた。
-    例 3 つ（Basic・Meter・SerialBridge）を実機で: Meter は自分で出した 1 kHz / 390.625 kHz / 6.25 MHz を測れ、SerialBridge は D13 に TX。
-  - [x] 目で見る確認（ユーザー）: LED が電圧の色で明滅するか（段が本当に反転か）、KEY の色の切り替え、D0 の High が IO 電圧か（テスター）。
-    12-18 ユーザー: OK。明滅の幅（色の 4〜20 %）が狭く、消えきらないので分かりにくい（動きは OK）。下を 0 % にするかは未決。
-    確かめた後、スロット 2 に OEP のファーム 0.0.71 を書き戻した（noc で 96,196 B、ITCM 95,004 B、はみ出し 0）。
-    同じ石の USB のシリアル番号が OEP のファーム 529c50f8ad715433、コアの CH32RVUsbDevice AD715433529C50F8（32 ビットの 2 語の順が逆）。
-    コア・ch32rv・WCH-Link は UNIID1 が先で、OEP のファームだけ逆だった。[oep] が oep-probe-arduino c7bb640 で直した（次の書き込みで
-    LA V2 は ad715433529c50f8 になる）。明滅は 0〜20 % に直した（87f6c206、ビルドのみ、実機は未確認）。
-    PC6（D9）は WeAct が SWPMI のバイパスを入れるが、無しで入出力とも動いたので入れていない。
   - [ ] OEP の H417 ファームを LA V2 で: UHSIF のデータ線と D0〜D15 が同じ。スロットのビルド（App Start）、起動時に VIO18 を
     決めること（PA5 の DAC2 が基板のレギュレーターの電圧を決め、チップの LDO は切る。入力のしきい値も VIO18 に従う）、
     入力の前段の回路図が無いので出力にしない構成を [oep] と相談。
@@ -1368,8 +818,6 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
     転送の全体を割り込みの中でつなぐようにした（CH32RVUsbDevice、maxTransfer()）。[oep] の 61e43c6 をこのコアで作ると 6 秒の
     欠落が 0（3 回、同じ形の試作で 8 回）、前のコアでは 47〜66 か所。Python の側は 512 MiB でも split_waiting_max が上限に張り付く（親の処理の限界、[oep] が対応）。
     [oep] が OepH41xLogic をこのコアに合わせる。
-  - [x] 純正のホストのソフト（U3LogicAnalyzer 0.2.1）の不具合 2 つは WeAct に知らせない（12-18 ユーザー）: CLI がヘッダーの
-    処理中に届いた先頭の約 30 ms を捨てる、遅い速さで 256 KB×32 本の転送が 500 ms で時間切れになり途中のデータごと捨てる。
 - [ ] **H417 / H416 の USBSS のホスト（フルスペック、2026-11-14 ユーザー）**: ハードはホストにも対応（RM 27 章「USB3.0 SuperSpeed
   Host/Device Controller」、EVT の USBSS/HOST に 3 つの例: セクタの読み書き、ハブ越し、ハブ越しの USB メモリ）。CH32RVUsbHost に
   USBSS の HCD を足す: 制御・バルク・割り込み・等時、ハブ越し、USB 2.0 の機器（同じ口の 2.0 の線）の扱い。EVT のドライバは
@@ -1463,25 +911,6 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   - ハブの抜き差しを PPPS の口の電源で起こす道具（今の power の case の uhubctl を、相手の機器にも使う）。
     → 2026-11-20: usb-ss-iso::test_usb_vendor_after_unplug（DUT の親のハブの口を uhubctl で切り入れ、3 回とも SS で 4.7 秒で戻り
     往復が通る、H417）。ピアの機器（Pico・P4）の側は、今の配線ではハブを通らないので未。
-- [x] L103 は今ベンチに無い（2026-11-18、ユーザー: 後日 OEP で配線し直す）。その間はビルドだけ。配線ができたら、今日のコアの
-  変更（RTC のアラームの割り込みでの読み直し、休止、`Serial.baudRate()`）を selfsys・system で確かめる（ほかの 9 系列は通った）。
-  → 12-20 閉じる: L103 は l103c8t6-pico（OEP）で台に戻った。12-18 の全台試験で selfsys の test_rtc・test_rtc_alarm と system が PASS（selfsys の
-  test_adc_pads の失敗は ADC の校正の件で、12-19 に直してから selfsys は PASS）。
-- [x] H417（6-2）の uart.formats の 115200 7O1 で、DUT が何も受けなかったことが 1 回（2026-11-17、core-20261116T223121Z-dc183e78。
-  流し直しは通った）。2026-12-02 に h417qeu6-pico の uart を 2 回流して 2 回とも合格（WireSkein 全部 ok）。再現しない。 12-20 にも 3 回とも合格。
-  12-20 に負荷で詰めた: 8 つの条件（9600・115200・1 Mbaud の 8N1、8E1・8O1・8N2・7E1・7O1）を 6 周、1 回の取り込みで続けて、
-  受信 48 回すべて 16 バイトとハッシュが一致、WireSkein 289 件すべて ok（h417qeu6-pico と v006k8u6 の両方）。閉じる。
-- [x] V407 と P4（ホスト）の usb-peer で、DUT の `end()` のあと P4 が「S3 DISCONNECTED」を出さないことが 3 回に 1 回
-  （2026-11-17、core-20261116T225416Z-463912b5。P4 のログは「USB HOST: EP command error: ESP_ERR_INVALID_STATE」）。HID の既定を
-  1 ms にした直後の回。EspUsbHost の切断の扱いか DUT か切り分ける。2026-11-18 に 3 回流して 3 回とも通った
-  （core-20261117T230649Z-d1480d04、…231209Z-c23c13b9、…232050Z-0ad7806c）。再現しないので、次に出たら P4 と DUT の両方の
-  ログを取る。
-  2026-12-02 に 3 回中 1 回、別の形で落ちた（test_usb_peer_device の MIDI）: S3 は返ってきた音を「MIDI_SENT 1」より先に出す
-  ことがあり、試験は MIDI_SENT を待つ間にその行を読み捨てて、次の待ちが時間切れになっていた（試験の誤り）。順を問わず両方を
-  待つ形（device_peer.command_both・host_peer.host_both）にし、HIDV と、ホストの試験の MIDI も同じにした。直した後、V407 の
-  usb-peer 3 回と usb-peer-host-classes 1 回が合格。切断の件はこの 6 回では出ていない。 12-20 に V407 の usb-peer を 3 回流して 3 回とも合格。
-  12-20 に負荷で詰めた: `end()` + `begin()` の抜き差しを 60 回続けて、P4 の DISCONNECTED・CONNECTED と DUT の mount の増加が
-  毎回そろった（本体の試験も合格）。閉じる。
 - [ ] suspend・resume・リモートウェイクアップの試験をピアで作る（2026-11-17、ユーザー: 実転送以外の試験はすべてピア）。
   PC 相手の usb-power はやめた（power/control に root が要り、udev のルールが要った）。ホストの側は済んだ（2026-11-18）:
   CH32RVUsbHost に `suspend()` / `resume()` / `suspended()` / `onRemoteWakeup()`、HCD の portSuspend を USBFS（3 つの
@@ -1519,58 +948,10 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   比べる（配線）。
   → 同日の夕方に V5F で HSE と HSI を交互に 2 回ずつ流すと、部分の間隔はどれも 0〜3（in[2] 0〜2 / 512）で、昼の 8〜15 より
   ずっと少なかった。時計の源ではなく、時間帯（ホストの負荷やハブの先の他の機器）で変わっている。
-- [x] V205 の signals::test_timer_sync が「区間の端しだいで判定が変わる」で未判定になった（2026-11-20）。WireSkein が直した
-  （区間の両端の、組を探す窓の中の相手のいない縁を数えない。wireskein aab7eb7、0.0.33 から）。0.0.33 が出たら上げて V205 の
-  signals を流し直す。→ 12-20 に wireskein 0.1.2 で流し直し、test_timer_sync を含めて signals が PASS。
-- [x] H417（h417qeu6-pico）に 9 本（PA4・PA5・PB0・PB1・PD15・PE9・PE11・PE13・PF8）を足して流した（2026-11-20）。
-  - analog の test_dac・test_dac_both・test_adc_dual・test_adc_injected_dual が、値が揺れて落ちる（2〜7 %、2 回とも）。
-    PA4 / PA5（DAC1 / DAC2）にプローブの線がついてから。DAC の出力バッファ（BOFF=0、有効）が線の容量を駆動して
-    発振している見込み。確かめ方: 線の側のプローブの端子の設定（入力・プルなし）を確かめ、DAC を 1 つの値に止めて
-    取り込みで波形を見る。直らない配線なら、DAC の自己試験は線の無い DAC の端子で、とする。
-    → 12-20 に h417qeu6-pico の analog が PASS（5 件、test_dac・test_adc_dual などを含む）。
-  - signals の test_complementary（break）: PA6 を TIM1_BKIN にして Low → High に戻した後、resume() で MOE が立たない
-    （RESUME 0。BRKSTATE は latched 1・端子 1）。CH3N の PB1 に線がついて初めて走った組（TIM1 CH3 PE13 / CH3N PB1 /
-    break PA6、route 1）。H417 の TIM1 には AUX の BK_SEL（BKIN1 / BKIN2 / 両方、DFSDM）があり、BKIN2 は PA5 / PE6 /
-    PA12。次は失敗した状態で TIM1 の AUX・BDTR・INTFR を OEP で読み、BKIN が何を見ているかを決める。
-    → 直した（2026-11-21）: resume() は効いていた（後で BDTR=9c00、MOE 1。AUX=0 で BKIN だけ）。MOE を書いた直後の読み返しが
-    古い値で、resume() が 0 を返していた（H417 400 MHz、1 回読み直すと 1。break を保ったままだと 10 万回読んでも 0）。読み返しを
-    最大 64 回に。h417qeu6-pico の test_complementary が通る。
-  - periph の test_hsadc（PF8）: プローブの PWM の始まりの過渡（約 10 周期が別の duty）で落ちていた。PWM を区間の前に
-    始めて通る（add84fc9）。プローブの側は [oep] に伝えた。
-  - wire の 7 件は前からの「潰れたクロック」（外付けのプルアップの台で測り直す）。software-serial と spi は 1 回目だけ
-    落ちた（spi は裏のフルテストと重なって取り込みが欠けた回も）。
-    → 12-20: spi は 6-2 で contract を含めて通る（hw_cs は ch32rv の monitor の件で、修正版待ち）。software-serial は 2 回中 1 回 PASS。
-    落ちた回は最初の `ssbegin` の返事が 3 秒の待ちより遅れて届いた（dut.log には SSBEGIN 1 がある）。そのとき、ハブ 3-3.3.3 の
-    口 2 の低速の機器が列挙の失敗を続けていた（3 分で 752 行）。USB の列挙が 1 回 5 秒止まり、broker が 1 秒おきに出入りしていた
-    （[ch32rv] の観察）。その機器を止めた後（下の V006 の項目）は 3 回とも PASS（1 回 47 秒 → 21 秒）。wire は別の項目で追うので閉じる。
 - [ ] V208 はベンチから外し、今後も置かない（2026-11-20 ユーザー）。BLE は対応しない。ほかの周辺は V20x の V203C8T6（OEP）と
   V203RBT6（Ethernet、4-3）で見る。V208 だけのもので、実機で確かめられずビルドだけになるもの: (1) Clock Source の HSE
   （32 MHz の水晶から作る PLL、boards.txt の CH32V208.build.clock_hse_defines）、(2) variants/CH32V208 の型番ごと
   （CBU6・GBU6・RBT6・WBU6）の既定の端子。
-- [x] **softspi の test_shift が、モードの判定だけで落ちる**（V103 は 11-21 の bc で 1 回、V006 は 11-22 に 3 回中 2 回）: バイトは
-  全部正しく、WireSkein の判定が mode 0 ではなく 3（cpol 1）。shiftIn() は SCK の High の間に digitalRead() が入り、High と
-  Low の長さが近いので、極性の決め方が揺れるとみる。shiftOut / shiftIn は delayMicroseconds() を使わない。試験の側で極性を
-  固定して渡すか、[wireskein] に cpol の決め方を聞く。
-  → 2026-11-25: V103 で再び（full-20261124-icf、LSBFIRST の区間、decoded_mode 0・cpol 1）。[wireskein] に report を添えて
-  cpol の決め方を聞いた。→ [wireskein] が直した（CS が無いときは、最初の変化の前と最後の変化の後の SCK の水準がそろえば
-  それを CPOL にする。Python と Rust の verify の両方）。この run を読み直して ok。次のリリースで上げて確かめる。
-  → 2026-11-25: wireskein 0.0.38 を取り込んで softspi を 2 回: V103 は 2 回とも PASS（mode の NG は出ない）、V006 は 1 回目 PASS、
-  2 回目に test_shift の LSBFIRST で「mosi None」（PD7 の縁 8 つは f0 fa c0 と合って見える。[wireskein] に run を送った）。
-  → [wireskein] が直した（CS が無いとき、解析が外した名指しの線を標本の辺で直に読む）。両方の run を読み直して ok。次の
-  リリースで上げて V006 の softspi を確かめる。
-  → 2026-12-02: wireskein 0.1.1 で V006 の softspi が 3 回、X035（x035c8t6-pico）が 4 回合格（test_shift の判定は全部 ok）。
-- [x] **全台の試験（2026-11-25、`--combo all` の 17 台、full-20261125-combo）**（12-19 の全台試験で置き換え。そこで残った失敗は「進める順番」の 5 と各項目で追う）: 387 PASS・12 FAIL。既知: L103 の ADC（selfsys・
-  selfapi）、H417 6-2 の wire、X035+S3 の usb-peer-host-media、nanoCH32H417 の sd（test_sd_spi）。M030 の selfsys は試験の誤り
-  （AWU の最初の休止は LSI を測る分だけ長い。最初に一度眠ってから測るように直し、508 ms → 200 ms で通った）。残り 6 件は
-  流し直して通った（rr1126-*）: V006 periph と H417 selfcheck（書き込みの前で 300 秒の打ち切り）、X035+S3 usb-peer（S3 の MIDI が
-  来ない）、X315 spi（test_spi_three_wire、250 kHz・プルダウンで receive() が c0000000）、H417 usb-ss-iso（抜き差しの後 ENODEV）。
-  - [x] V006 signals::test_timer_pulse_in が `TPULSEIN -49`（timerPulseIn() が負の幅、流し直しでは通った）。**直した（2026-12-02）**:
-    原因は桁あふれでなく読む順。開始の印を見てから値を読むまでに割り込みで遅れると、次のパルスの開始が上書きし、終わりは前の
-    パルスのまま（負の幅）。終わりを読むのが遅れて次のパルスが始まっていると、古い開始のまま数パルス分の幅にもなった。毎回、
-    最新の終わりと最新の開始を読み、開始が先なら幅、後なら次の終わりを待つ形にした。再現の手（V006 だけ、配線なし: PD4 を
-    TIM1 の割り込みで 27 µs ごとに反転、tick の hook で 120 µs の空回り、scratchpad の tpi/PulseRace）: 前の作りは 58711 回中
-    1701 回が範囲外（負 1650、135 µs など）、直した後は 2 回（17 µs）。反転の割り込みを少し重くすると 9 回（4・21 µs）に
-    増えたので、試しの信号の側とみる（timerPulseIn が呼ぶたびに端子を入力にし、反転の割り込みが出力に戻すまで浮く）。V006 の signals が合格（WireSkein 全部 ok）。
 - [ ] **モニターの mix（ユーザー、2026-11-25。仕様は調査の後で決める。名前は仮称、`auto` などを検討中）**
   - 決まったこと（2026-11-26、ユーザー）: WCH-Link ではモニターを開くときに再起動する（石ごとの副作用を気にしない）。郵便受け系は
     DMSeq → SDI → DMDATA の順に試す（DMDATA は安全に区別できれば残す。外すことも検討中）。WCH-Link の SDI は LinkE の転送を
@@ -1620,55 +1001,6 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   配線の台が無い。WeAct の X035F8U6（oep-1451 の先）は常設の外の一時的な機材で、ISP に入れる線も無い（[oep]、2026-11-25）。
   常設の機材でどう組むか（どの台の USB を PC に出し、BOOT / NRST をどの線で操るか）をユーザーと決める。V003 の USB の
   書き込み（UIAPduino の HID）は常設の v003f4u6-uia で流している。
-- [x] **X035（x035c8t6-s3）の usb-peer-host-media が通らない**（2026-11-25、この組み合わせで初めて流した）: S3 が USB の
-  機能（UAC / UVC）を出さず、DUT からは S3 の USB JTAG/serial（303a:1001）だけが見え、S3 の出力も 1 行も無い。esp32 4.0.0 /
-  EspUsbDevice 3.4.0 でも、3.3.13 / 3.3.0 でも同じなので、依存の更新ではない。同じスケッチの P4 の profile（V407）は通る。
-  S3 の側のスケッチが起動で止まっているかから見る（S3 の UART0 の出力が取れるか）。
-  → 2026-12-02: 原因は 2 つ。(1) S3 のスケッチの device.begin() が ESP_ERR_INVALID_SIZE（S3 の口を開いてリセットして読んだ）:
-  S3 の OTG の FIFO は 256 語（置けるのは 242）で、EP0・音声の IN・受けの FIFO と 512 バイトの映像で約 247 語。S3 だけ映像の
-  パケットを 480 バイトにした（12.5 fps、試験は 10 以上）。(2) X035 の USBFS のホストはパケットが 64 バイトまで（RM、ハードの
-  限界）で、FS の 48 kHz の音声の 98 バイトを開けない（audioInputStart() が TransferFailed）。DUT のスケッチに `hostpkt`
-  （CH32RV_USB_HOST_MAX_PACKET）を足し、試験は流れのパケットが入らなければ理由を付けて skip する。X035+S3 は SKIP、
-  V407+P4 は合格。
-- [x] **tests/unit/network の DHCP の試験がまれに落ちる**（2026-11-25）: 単体試験の全体の実行で test_dhcp_client が 1 回、
-  test_dhcp_server が 1 回（別の実行）。どちらも全体の出力の末尾しか残しておらず、どの確認が落ちたかは分からない。その後、
-  ベンチの試験で負荷がかかる中で dhcpc / dhcps を 12 回ずつ（scratch の dhcp_loop.py: 一度だけビルドして net_driver を
-  繰り返す）、単独の pytest で 2 回流して、一度も落ちない。次に落ちたら、pytest の出力を全部残して、落ちた項目と
-  sketch_output を見る。
-  → 12-19: 一度ビルドして dhcpc / dhcps を 8 並列で繰り返すと再現した（200 回中 8 回、ほぼ ping）。落ちた回は返事が番号順に
-  途中まで届き、残りは ping が終わった後だった（リンクの捨てた数 0、DUT の送ったフレームの数は成功した回と同じ）。iputils の
-  ping は返事が 1 つ来ると -W を使わず、最後の送信から RTT の 2 倍しか待たないので、DUT が一瞬止まると末尾を落とす。-w 10
-  （50 個そろうか期限まで）にした。同じ回の udp_echo の 0/300 は、0.5 秒より遅れた返事がソケットに残り、以後 1 つ前の返事と
-  比べていたため。一致するまで古い返事を読み捨てるようにした。直した後は 240 回で ping・udp_echo は 0 回。
-  残り: tcp_host_to_sketch が約 970 回中 3 回（どれも dhcpc）、「DISCARD」を 120 秒待って切れた。スケッチは DISCARD を出さず、
-  ホストの ss -a に接続が TIME-WAIT も含めて残っていない（DUT からの RST とみられる）。試験のスケッチを 2 つ直した: echo は
-  `if (!c) continue;`（bool は connected()）で相手が閉じた接続を手放さず、CLOSE_WAIT が溜まって lwIP が後の試験で枠のために
-  殺していた（ERR_ABRT が 1 回あたり約 3.4 件 → 0）。discard は「接続を持っているか」を `!discardClient` で見ていて、読み終えた後に
-  FIN だけが別の口の pump で届くと、DISCARD を出さずに次の accept() に置き換えていた。直した版と計測入りの版で 1400 回は一度も
-  止まらなかった（計測では置き換えの場面も起きず、ERR_ABRT は毎回 discard の後）。止まった回の裏付け: ホスト→DUT のフレームの
-  数（1279〜1281）は正常な回の discard の後（1273）に 120 秒の待ちの数件を足した数で、データと FIN は全部届いていた。ss に
-  TIME-WAIT が無いのは、Linux の TIME-WAIT が 60 秒で、ss を取ったのが 120 秒後だから。DUT が DISCARD を出さずに閉じる経路は
-  前の書き方の置き換えだけで、直した版はそこを塞いだ。次に止まったら駆動部が ss とリンクの数を残す。
-- [x] **V006 の softspi::test_spi_peripheral で 1 ビット違う**（2026-11-25、softspi-ws038-2）: mode 0 MSBFIRST で、プローブが
-  読んだのが a05a7979、DUT に渡したのが a05af979（4 バイト目の最上位ビットが 0）。1 回目は通った。前に同じ形の記録は無い。
-  再発したら、取り込みでその SCK の縁と MOSI を見る。
-  → 2026-11-25 再発（softspi-ws039-2、wireskein 0.0.39 で 3 回中 1 回）: mode 0 LSBFIRST で 0ab1b6aa が 0ab1b7aa。2 回とも
-  「4 バイト目の、最初に送るビット」（MSBFIRST の bit 7、LSBFIRST の bit 0）が違う。バイトの境目の最初のビットで、MOSI が
-  SCK の縁に近すぎる（セットアップの時間が足りない）疑い。取り込みでその縁の前後の MOSI と SCK の間隔を測る。
-  softspi の test_shift（mode・MOSI の読み）は 0.0.39 で 3 回とも ok、V103 の softspi は 3 回とも PASS。
-  → 2026-12-02 に softspi-ws039-2 の取り込みで測った（SCK PC2・MISO PC0・MOSI PD7・CS PB4、40 MHz、mode 0 LSBFIRST の区間）:
-  ふつうのバイトの境目は、MISO が SCK の立ち上がりの 3.3〜3.6 µs 前に変わる（50 kHz の半周期 10 µs のうち、DUT の境目の処理が
-  約 6.5 µs: follow() から戻り、試験の transfer() の呼び出しを経て次の最初のビットを出すまで）。落ちた境目（b1 の最後の 1 から
-  b6 の最初の 0）は、MISO が立ち上がりの 0.62 µs 後に変わっていた（最後の立ち下がりから約 21 µs、ふつうより約 14 µs 遅い）。
-  割り込み 1 回の分（ベンチのコンソールの SysTick の見回りは、host が読む間 1 回 26 µs）が境目に入ったとみる。1 バイトずつの
-  transfer() では避けられない（境目の処理の間はスケッチのコード）。直し方の候補: peripheral の transfer(buf, n) を、次のバイトの
-  最初のビットを前のバイトの最後の立ち下がりの直後に出す形にする（境目もバイトの中と同じ余裕になる）、境目の処理を短くする、
-  README に「1 バイトずつでは、半周期から約 6.5 µs と割り込みの長さを引いた余裕しか無い」と書く。試験をどちらで呼ぶかは要検討。
-  → 2026-12-02: transfer(buf, n) を続けて追う形にし（SoftSPI::follow_block）、README に余裕を書き、試験は両方の形を流す。
-  V006 の spi・softspi が合格（WireSkein 48 件すべて ok）。1 バイトずつの形は割り込み次第で今後も起こりうる（API の性質）。
-  → 2026-12-02: X035 では 1 バイトずつの形が 50 kHz で 2 回中 1 回、2 バイト目の最初のビットで落ちた（境目の余裕は約 0.2 µs）。
-  試験は SoftSPI の 1 バイトずつの形を 10 kHz（SOFT_BYTEWISE_HZ）で確かめ、transfer(buf, n) は 50 kHz のまま。X035 で 3 回、
-  V006 で 1 回合格（WireSkein 全部 ok）。
 - [ ] **USBSS の IN の流れで、まれに 1〜9 パケット（1 KB 単位）が化ける**（2026-11-22、上の測定の途中で見えた）: Vendor の
   writeDirect() で 32 KB を続けて送り、PC の libusb の非同期 8 本で読むと、5 秒（約 7 万ブロック）の回のうち、化けたブロックが
   0〜2 個出る回がある。共有 SRAM（ヒープ）のバッファでも DTCM のバッファでも出て、出ない日（10 回ずつ 0）もある。化けは
@@ -1682,99 +1014,11 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   45 万に 1、3.5 dB で 47 万に 24（訓練ごと 0〜15）。「出ない日」はリンクの誤りが少ない訓練だった。ドライバでは検出も
   直しもできないので docs/guide/usb.ja.md にハードの不具合として書いた。残り: WCH には NLP の報告に返事が来たら追加で知らせる（12-18 ユーザー。結論はハードの不具合のまま、ドライバでは回避できない）、
   bMaxBurst 0（1 パケットのバースト）で消えるかは未確認（速さは大きく落ちる見込み）。
-- [x] **サイズと速さの確認（2026-11-22）**:
-  2026-11-22 サイズの確認（v0.9.0 と今、同じ道具、V003・X035・V203・V307・H417 × 7 本）: 変わったのは X035 の Serial を
-  使うスケッチの +48 B（送信を割り込みに戻した分）だけ。11-12 の版とは SystemInit の +8〜14 B（f88f34e3、正しさの修正）。
-  ch32rv_div.S を関数ごとのセクションにして、V00x で割り算を使うスケッチが 116〜124 B 減った（V003 の Serial の hello
-  2148 → 2024 B、735145bd）。候補: X035 の digitalWrite() は 54 サイクル（V205 は 11）。毎回の RCC のクロックの読み書きと
-  PWM の確認、フラッシュの待ち 2 の命令の取り込み。速さが要る用途が出たら、clock enable を pinMode() 側に寄せるかを測る。
-  → 2026-11-22 に部品ごとに測った（X035C8T6 48 MHz、scratch の dwparts、1 回あたりのサイクル、ループ込み）: 54 は端子が定数で
-  LTO が展開した形の値で、関数として呼ぶ普通の形は 134。石の側は GPIO の BSHR / BCR の書き込み 1 回 約 4、RCC の読み 約 4、
-  読み書き 約 7 で、残りは命令の取り込み（48 MHz でフラッシュの待ちは 3、CH32X035RM 20.3.1。キャッシュ無し。命令 1 つ
-  約 5 サイクル）。案と値: (a) 今のまま 134。(b) RCC の読み書きを外す（起動時に全ポートのクロックを入れる形）118。
-  (c) digitalWrite() を CH32RV_RAMFUNC で RAM に 60（RAM +160 B）。(d) (b)+(c) 54。命令の数を詰めても数 % で、効くのは
-  RAM に置くことだけ。X035 は RAM 20 KB で 160 B は 0.8 %。V003 の 2 KB には重い。採るかはユーザーと決める（系列ごとに
-  待ちの数と RAM で分けるか、全系列でやらないか）。
-  → 2026-11-22 ユーザー: digitalWrite() は RAM に置かない。置くなら別の関数を用意して、それを使ったときだけ。今は不要。
-  → 2026-11-22 やり直し: 上の「v0.9.0 と今」は、ライブラリの例が sketch.yaml の 0.9.0 の profile でビルドされていて（`--fqbn` より
-  sketch.yaml が勝つ）、例の行は両方 0.9.0 だった。sketch.yaml を外して組み直した（23.1.6-1、5 系列 × 7 本、scratch の tccmp.sh）:
-  V003 は -84〜-124 B（割り算の分割）、X035 は +48 B（Serial の送信の割り込み）、H417 は +64 B 前後と .data -4 B（V5F の DTCM の
-  配置で、写す・消すループが 1 つずつ増えた）、V203 / V307 の AnalogRead -88 / -92 B、I2CScanner は V203 / V307 +32 B・X035 +80 B・
-  H417 +116 B。23.1.5-3 と 23.1.6-1 は、同じ 35 本で .bin がバイトまで同じ。
-  → 2026-12-02: 判断（digitalWrite() は RAM に置かない）と比べ直しが済んだので閉じる。I2CScanner は今の版で V203 が
-  6300 / 376 B（v0.9.0 は 7436 / 560、同じ 23.1.6-2 で組み直した）で、11-22 の増え方はその後になくなっている。
-- [x] V006 の uart::test_uart_formats の 1 Mbaud 8N1 で、DUT が 1 バイトも受けなかったことが 1 回（2026-11-21、
-  rerun-20261121-oep060、oep-client-python 0.0.60 に上げた直後）。続けて 2 回流すと通る。2026-12-02 に 3 回流して 3 回とも合格
-  （WireSkein 全部 ok、SysTick を一番遅いレベルにした後）。再現しないので、次に出たら記録を残す。 12-20 にも 3 回とも合格（12-19 の全台試験の FAIL は別の形、受信エラーの試験の誤りで直した）。
-  12-20 に負荷で詰めた: 8 つの条件（9600・115200・1 Mbaud の 8N1、8E1・8O1・8N2・7E1・7O1）を 6 周、1 回の取り込みで続けて、
-  受信 48 回すべて 16 バイトとハッシュが一致、WireSkein 289 件すべて ok（h417qeu6-pico と v006k8u6 の両方）。閉じる。
-- [x] X035 の softspi が 5 回中 2 回、1 ビット化ける（2026-11-20、PA13 の線を足した日）: shiftOut / shiftIn の LSBFIRST が
-  モード 3 と読まれた、SPI のモード 2 LSBFIRST で 1 ビット違い。残り 3 回は通った。線を足す前の頻度と比べる。
-  → 2026-11-21: 3 回流して 3 回とも通った。→ 2026-12-02: 4 回中 1 回落ちたのは peripheral の 1 バイトずつの形（上の項目、試験を
-  直した）。直した後 3 回とも合格。
-- [x] V205 の usb-peer-host-input が 3 回に 1 回、Pico の答えが「PD KEY 0」で落ちる（2026-11-15、core-20261114T151528Z-87219abd。
-  流し直し 2 回は通った）。どの手順の何を待っているかを見て、DUT と Pico のどちらかを切り分ける。2026-11-18 にログを
-  読んだ: キー 47 の押下は DUT に届き、離した報告を Pico が 2 秒送れなかった（DUT のホストが割り込み IN を取りに来ない）。
-  直前に LED の SET_REPORT。同じ日に 3 回流して 3 回とも通った（core-20261117T235358Z-cc0546ec ほか 2 つ、USBFS の HCD の
-  suspend の変更の後）。次に出たら DUT の割り込み IN の再開を追う。2026-12-02 にも 3 回とも合格。 12-20 に 6 回続けて合格（ch32rv 0.64.0）。
-  12-20 に負荷で詰めた: LED の SET_REPORT（Caps Lock の入れ切り）・キー 4 と 47・ゲームパッドを 150 周（SET_REPORT 300 回、
-  報告 450 回）続けて止まらず、本体の試験も合格。同じ日に `setKeyboardLeds()` が LED の無い NKRO（ID 4）にも SET_REPORT を
-  送っていたのを直した（直前の SET_REPORT はこれ。Pico は受けるので落ちる原因ではなかった）。閉じる。
 - [ ] USB の未実装（docs/reference/unimplemented.ja.md の 6・7 章）のうち、試験の相手に要るもの: デバイスの LS（FS の DCD の低速）、
   USBSS デバイスのストリーム（Mult>0 は 2026-11-17 に実装、ビルドのみ）、LPM（L1）。V103 と第 1 世代 USBHS のホスト、HS ハブの先の split、H41x の USBHS の
   ホストは 2026-11-17 に実装した（ビルドのみ）。配線待ち: V103 の USB の口 → Pico、V307 の USBHS（HSE の板）→ P4、V407 の
   USBHS1 → USB2 の PPPS ハブ（マルチ TT とシングル TT）→ Pico・P4（記録の `hub`）、H417 の USBHS → P4（SWD が外れるので
   単発、起動待ちのイメージで）。表は tests/TEST_PLAN.ja.md の「ホストのコントローラーの配線待ち」。
-- [x] **H417 の V5F で、分岐予測の NLP（corecfgr bit 15）が 32 ビット命令の上半分を 16 ビットのジャンプと読んで飛ぶ（12-17）**:
-  usb-classes が h417qeu6-pico で落ちる（変更前のコアは MSC のファイルの段で止まり、転送を 32 ビットにした版は起動直後に落ちる）。
-  仕組み: USART の割り込み処理 0x200a81a8 の探索ループを抜けた直後、0x200a81d0 の `addi a1,a1,0x2b8`（0x2b858593）の上半分 0x2b85 を
-  0x81d2 から始まる `c.jal +0x570` と読み、0x200a8742（printNumber の中）へ実行が移る。ra は書かれず、後段でも取り消されない。
-  printNumber の後始末が古い値を ra にして ret で .bss へ飛ぶ。そこを同じ値を作る `auipc a1,0x1d; addi a1,a1,0xec`（上半分 0x0ec5）に
-  書き換えるだけで PASS 相当（落ちずに USB の処理を回す）。飛び先は上半分の値で決まり、printNumber の中身を変えても同じ所へ飛ぶ。
-  引き金は割り込まれた側の Print::write のループで、16 バイト行の 2 バイト目（0x86d2）にある `c.jalr a2`。NLP がその「行の 2 バイト目で
-  飛ぶ」記録を、ハッシュしたアドレスで別の行（0x81d0）にも当て、命令の境目を見ずにそこの 2 バイトを解読する。scratch の再現
-  （nlp/genreal.py、NlpVar）: 同じページの位置関係（割り込み処理 0x1a8・ループ 0x6b8）で約 99.99 % の割り込みが誤って飛ぶ。両方を
-  0x80・0x800 ずらしても起きる。片方だけ（0x2 / 0x80 / 0x100〜0x400、別ページの同じ位置）ずらすと 0。`c.jalr` を行の 0 バイト目から
-  始まる 4 バイトの `jalr` にすると 0。命令の並びと位置だけ（教える側なし）、教える側だけ（下位 12 ビット一致の `ret`／各種の分岐）では 0。
-  I-cache（切る・SRAM 領域から外す）、GHR（bit 14）、入れ子を止める（INTSYSCR）は効かない。Outliner を切って通るのは配置が変わるため。
-  直し方の候補（NLP は切らない、ユーザー 12-17）: V5F を圧縮命令なし（C・Zca・Zcf・XW を外す）で作る。全命令が 4 バイト境界に並ぶので、
-  NLP の記録は常に本物の命令の頭を指す。アプリとコアだけ外した試作（clang の target-feature、ランタイムと crt0 の 16 ビット 262 個は残る）で、
-  usb-classes の実機試験 PASS（NLP あり）。CoreMark（400 MHz）: 今 1,335 回/秒、NLP を切ると 1,030（−23 %）、圧縮命令なしで NLP あり
-  1,273（−4.7 %）。コードは約 3 割増え（usb-classes 46,736 → 59,992 バイト、CoreMark 6,628 → 8,804）。穴を残さないには、ch32rv-toolchain に
-  圧縮命令なしの V5F 用ランタイム（multilib）、boards.txt で V5F の選択だけ -march から c を外す（V3F はそのまま）、.S も同じ -march。
-  H415 / H416 の V5F も同じ。WCH にはユーザーがメールで知らせた（12-18、再現キットは work/v5f-nlp-repro、EVT + 普通の GCC）。返事が来るかは分からない。
-  12-17: ツール → V5F Branch Erratum（`v5ferratum`）を入れた。既定 `noc`、`nlpoff`（corecfgr 0x123733E0）、`none`（何もしない）。
-  12-18: ch32rv-toolchain 23.1.8-1 の rv32imaf/ilp32f で、noc は V5F の -march から C と XW を外す形にした（crt0 のベクタ表の
-  `.option rvc` も push / pop に）。usb-classes と CoreMark の ELF で 16 ビット命令 0。h417qeu6-pico: usb-classes は noc / nlpoff が
-  PASS、none が FAIL、usb は 3 つとも PASS。CoreMark 1,272.0 / 1,052.8 / 1,335.3 回/秒。残り: WCH の返事（ユーザーが報告）。
-  NLP の衝突の条件（ハッシュの式）を詰める実験は見送り（12-18）: 分かっても圧縮命令ありで危ない並びを避けるにはツールチェーンでの
-  配置後の修正が要り、割り込みやタイミングの条件も残るので、仕組みで起きない noc に代わらない。WCH から条件や回避が来たら見直す。
-  LA V2 の OEP ファーム（noc、96,196 B）を [oep] が 16×200 MS/s で測り直した: 6 秒 × 5 回のうち 2〜5 回目は欠落 0（約 399 MB/s）、
-  1 回目だけ 4 回（計 0.79 %、最大約 41 ms。直前に CDC から describe を読んだ後、原因は未調査）。
-  返事で NLP の条件（ハッシュの式など）が分かれば、既定を見直す。
-  → 12-20 に閉じる: 対策（V5F Branch Erratum の既定 noc、ツールチェーン 23.1.8-1 で 16 ビット命令 0）が入り、usb-classes・usb が
-  通っている。WCH から条件や回避の返事が来たら、新しい項目で既定を見直す。
-- [x] **H41x の V5F で、ITCM に置くコードを明示できるようにする（12-18 ユーザー）**: 明示の印は前からある `CH32RV_RAMFUNC`
-  （.highcode）。v5f/sections_loadcode.ld は最初の版から .text* を先に置いていて、ITCM が溢れると印付きが真っ先に共有 SRAM へ
-  回っていた（文書の「先頭に優先」と逆）。12-18: .highcode を ITCM の先頭にし、入りきらなければリンクのエラー（ユーザー: 印を付けた
-  ものだけ保証してはみ出したらエラー、ほかは保証しない・警告も要らない）。MutualTlsClient に印付きの関数を足して ITCM 0x200a025c
-  （直す前は共有 SRAM）、160 KB の印付きはエラー。参考: MutualTlsClient の共有 SRAM に回るコードは noc で 90 KB（圧縮命令ありで 35 KB）。
-  利用者向けの印は CH32RV_RAMFUNC だけでよい（12-18）。コアの共通コード（USB など）に付けるのは、大きいスケッチで遅くなる例を
-  測ってから。付けるなら V5F のときだけ CH32RV_RAMFUNC になるコア内部の 1 行のマクロで、公開しない（ほかの系列で RAM を食うため）。
-- [x] UHSIF 200 MS/s を PC へ流す余裕を広げる。V5F の試作では 120 秒で崩れ 11 か所、ITCM に置いた既定の形では 30 秒で
-  91 か所（USB は 407 MB/s まで、必要 400 MB/s）。USB の割り込みと送り出しの処理の置き場所、リングの深さ、ITCM に入れる順番。
-  12-17 に LA V2 で測り直した生の bulk IN は 400〜404 MB/s（64 / 128 KB の転送を完了の割り込みから続けて出す形、UHSIF を
-  200 MS/s で同時に動かしても同じ）。16 本の 200 MS/s は余裕が 1 % 以下で、長く欠落 0 は望めない。OEP の形では送り出しを
-  2 本積むと 367 MB/s（上の WeAct LA V2 の項）。
-  12-17: 転送の大きさで上限が決まる。16 KB は 156〜176 MB/s、64 KB はおおむね 361〜384、192 KB 以上は 406〜415 MB/s（UHSIF を
-  同時に動かしても同じ）。コアが writeDirect を 1 本で出すようになり、OEP の形でも 6 秒の欠落 0 になった（上の LA V2 の項）。
-  長い取り込み（30 秒以上）はスプールが tmpfs に入らないので、ディスクのスプールで測り直す。
-  12-20 済（コアとプローブの側）: [oep] が LA V2 の 16×200 を wireskein 36010007 で測った（欠落だけ数える --keep losses と
-  ディスク保存）。30 秒は 2 回とも欠落 0。120 秒は 1 回目が欠落 14 回（合計 311.6 ms、4 か所に固まる）で、そのときホストの USB の
-  戻りが最大 313 ms 止まっていた（プローブ側は送る場所がないだけ）。2 回目は 20.7 s 付近で 8 回のあと 63 秒で usbfs のメモリ
-  上限（ホスト全体 16 MiB）の取り合いで書き込みが ENOMEM。欠落はホストの USB が止まる回だけで、プローブのリング（228480 B、
-  約 0.57 ms 分）は余裕の範囲で動く。30 秒より長く欠落なしで流せるかはホスト（他の USB、xHCI、usbfs の上限）と wireskein の側で
-  決まり、wireskein の直しは [oep] が [wireskein] に頼んだ。
 - [ ] H417 の HSADC（高速 ADC）を常駐ベンチで試す配線を足す（2026-11-14 ユーザー、あとで）。試験は periph の hs-adc（VDDIO の
   PF8〜PF10 に、プローブのラベル付きの線が要る。PC0〜PC3 は VIO18 なので使わない）。
 - [ ] 常駐ベンチに USB PD の配線を足す（2026-11-14 ユーザー）。CH32RV のボード 2 台の CC の線どうしと GND をつなぐ（または両方の
@@ -1789,22 +1033,6 @@ V20x の standby が RTC で起きない、HardwareSerial の end() が端子を
   `UhsifRegValue`）なので、取り出して docs/dev/h417-uhsif.ja.md の読み方で解読できる見込み。未確認は外部クロックの設定（w1 の
   21:14、RCC のクロック源）と出力の向き。実機で確かめるには外からクロックとデータを出すマスターが要り、6-2 のプローブの線は
   UHSIF の端子（VIO18 の PD / PE）にほとんど届いていない。今は文書で未対応と書いている。
-- [x] H41x の HSEM・IPC の公開 API と V3F の周辺（2026-11-17、ビルドのみ）: `CH32RV.hsem*()` / `ipc*()`（ch32rv_multicore.h）、
-  V3F の関数は割り込み有効、共有レジスタ（RCC・ポートの設定・AFIO・EXTI）はコアのロック（HSEM 31）、例 DualCoreMessages。
-  実機: selfapi の test_cores_hsem・test_cores_ipc・test_cores_v3f_serial を H417（CPU Core = V5F と V3F）で。HSEM の 1 ステップの
-  ロックの読みの値（RM は 0、EVT は LOCK | CID）を test_cores_hsem の raw で記録する。→ 2026-11-20 に h417qeu6-pico で、
-  V5F の版は 4 件（hsem・heap・ipc・v3f_serial）、V3F の版は hsem・ipc が通った（V3F の版の heap と v3f_serial は対象外）。raw は
-  どちらも 00000000（RM の読み）。IPC の往復は 4.75 µs。残り: V3F を外から止める仕組み、CPU Core = V3F のときに V5F を 2 つ目のコアにする形（今は眠ったままで IPC は false）。
-  → 2026-11-22 V3F を外から止める仕組みを調べた: RM（CH32H417RM V1.8 の RCC・PFIC・CPU の章）にも EVT（EXAM の全例）にも、
-  片方のコアだけをリセットする・止める手段は無い（チップ全体のリセットだけ）。止めるなら協調型だけ: V5F が IPC の割り込みを
-  V3F に送り、V3F の IPC の処理がスタックを捨てて待ちに戻る（V3F が割り込みを切っていると効かない。V3F が持っている HSEM と
-  コアのロックは手放させる必要がある）。arduino-pico の idleOtherCore()（相手を RAM の中で待たせる一時停止）の形もある。
-  どの形にするか（止める・一時停止・作らない）はユーザーと決める。
-  → 2026-11-22 ユーザー: 今は作らない（必要が出たら作る）。arduino-pico の idleOtherCore() が要るのはフラッシュの書き換えのためで、
-  H41x は RAM から動くので当たらない。残る場面は loop1() が動いている間の deepSleep()（Stop は 2 つのコアがそろって入らないと
-  効かない）で、実機の振る舞いを見て、文書に「loop1() を待ちに戻してから眠る」と書く。
-  → 済み: 11-22 に実機で見て（V3F が loop1() にいる間はストップに入らず、1.5 秒の休止で millis() が 2888 ms 進んだのを RTC で
-  補正）、CH32RV の README に「V3F の関数を戻してから眠る」と書いた。V3F が主のときの V5F の 2 つ目のコアは 4.7 で追う。
 - [ ] BOOT 域のブートローダー（DFU）から起動したときに V5F が動くことを実機で確かめる（入口は 0x08000400 で渡している）。
 - [ ] 低消費電力（lightSleep / deepSleep）、`CH32RV.restart()`、WDT、フラッシュへの書き込み（CH32RV_FLASH_STORE、DFU）を
   V5F で確かめる。2026-11-13: restart()・WDT と CH32RV_FLASH_STORE（flash）は V5F で PASS。2026-11-14: lightSleep()・deepSleep() は
@@ -1824,15 +1052,6 @@ docs/dev/toolchain.ja.md。
 - [ ] I2C の FREQ の範囲は 4〜60 MHz（全系列のリファレンスマニュアル。V00x / M030 は 8〜48）。F1 型（V20x / V30x、L103 / M103、V103）と V205・V407 / V467 は、CPU Clock の項目ごとに APB1 を分周して 60 MHz 以下にした（2026-11-12）。タイマーは自分のバスのクロックで数える（`ch32rv_timer_clock_hz()`）。X315・H417・M030 はペリフェラルのバスを分周できない（I2C が HCLK で動く: 240 / 100 / 72 MHz）ので、H417 の EVT と同じく FREQ を上限（60、M030 は 48）で頭打ちにした。X315 / M030 の EVT は HCLK の MHz をそのまま書いて欄からはみ出させている。この 3 系列で I2C が実際に通信できるかは、相手をつないで確かめる。63 MHz を超える APB1 で I2C を実機で試したことはまだない。→ 2026-11-20 に見直し: H417（I2C が HCLK 100 MHz、FREQ 60 で頭打ち）は、h417qeu6-pico の wire で test_wire_output_only・10bit・general_call・slave が通る（2026-11-18 の結果）ので、通信はできる。落ちる 7 件は上の「潰れたクロック」（外付けのプルアップの台で測り直す）。X315・M030 はベンチの線が無い。→ 12-20: h417qeu6-pico の wire が 11 PASS・1 SKIP（wireskein 0.1.3）で、落ちていた件も通る。H417 は確認済み。残りは線の無い X315・M030。
 - [ ] L103 / M103・V205 の lightSleep() は停止モード 1（LPDS=0）で入る（2026-11-12）。LPDS=1 の停止モード 3 は FLASH_LP を先に決める必要があり、決めずに入ると戻らなかった。モード 3 の小さい電流を使うなら、FLASH_LP を設定して消費電流を測ってから。
 - [ ] リリースの版で、もう一度全部の系列を流す。
-- [x] Windows の ch32rv-toolchain が 251 MB（ツールが別々の実行ファイル）。要るツールだけにするか、ハードリンクにできるか。
-  → 2026-11-22: 23.1.5-3 の zip（267 MB、展開 706 MB）の目次を範囲取得で読んだ: bin/ が 254 MB。clang の同じ実行ファイルが
-  clang・clang++・clang-cl・clang-cpp の 4 つ（各 80 MB、詰めて 31.6 MB）、lld が lld・ld.lld・lld-link・ld64.lld・wasm-ld の
-  5 つ（各 49 MB、19.6 MB）。ch32rv-toolchain の b420834 で、Windows の版から clang-cl・clang-cpp・lld・lld-link・ld64.lld・
-  wasm-ld を外した（コアも README も使わない。clang は ld.lld を名前で探す）。詰めて約 142 MB、展開で約 356 MB 減る見込み。
-  ハードリンクは zip に入らず、Arduino の展開も Windows ではリンクを作れないので採らない。Windows で作り直して smoke が
-  通るか（release.yml）と、コアのビルドの確認は、次のツールチェーンのリリースのとき。
-  → 12-20: 同梱の 23.1.8-1 の Windows の zip は 126 MB（index の size）。main の CI の install-test（windows-latest: 取得・インストール・
-  コンパイル）が 38f8f45e で成功。
 
 ## PIOC（CH32X035、CH32V205、CH32H41x）
 
@@ -2008,10 +1227,6 @@ docs/dev/toolchain.ja.md。
 - [ ] SH1106 の TinyGFX の 2 例（I2COledSH1106TinyGFX・WeActCH32X035OledSH1106TinyGFX）の実機の確認: 文字のクラスと棒の描画がページで分かれて共存するか（棒を送っても 0〜5 行目の文字が消えない、経過秒の S がちらつかない）。ビルドだけ。
 - [ ] 実機での確認がまだのもの: 第1弾（UART の操作、PWM の波形、ハードウェアの I2C の対向通信・相手不在・復旧、外部 SPI Flash の ID）、
   第2弾（ボタンの押下・長押し・解放、可変抵抗と PWM、USB の再接続時の中立、ゲームパッドの軸・両端・中立帯を PC の確認画面で）。
-- [x] V103R8T6（d39e、CH549 の Link）が休止の試験の最初の休止から起きず、デバッガも応答しない（2026-10-28）。Link では電源を切れず、
-  ハブの口の電源でも戻らない。手で電源を入れ直してから、RTC（LSI の測定・アラーム）を調べる。それまで V103 は RTC の系列から外している。
-  → 12-20 閉じる: V103 は RTC の系列に戻っている。12-18 の全台試験の v103r8t6-evt（OEP）で system と selfsys の test_rtc_alarm（休止から
-  アラームで起きる）、selfsys の test_rtc、selfexti の test_rtc_alarm_line、selfcheck の test_rtc_clock（LSI の測定）がすべて PASS。
 - [ ] まだ無い例（下の表 A）: `PeripheralRoutes`（配線が要る）、`TlsClient` は既存の HttpsGet（CA の検証・時刻・誤りの表示）が示している。
   2026-11-20: `MidiChannelsAndReceive`・`UsbNcmNetwork`（Network）・`PpsVoltageControl`（CH32RVUsbPd）・`HostHidReports` / `HostHubDevices`（CH32RVUsbHost）・`UsbReconnect` / `VendorBulkPeer`（CH32RVUsbDevice、後者は PC の PyUSB のスクリプトと組）を足した（ビルドだけ）。→ VendorBulkPeer は 2026-11-20 に H417 の SS で 3 つの段とも通った（PC 側のスクリプトの再開の段を直した: 一度に書くとまた止まる）。FirmwareVendor・FirmwareBootMode も足し、FirmwareVendor は H417 の SS で入れ替えと断りを確かめた。同日、H417 の SS で FirmwareCDC・MidiEcho・CompositeCdcMidi・UsbReconnect・ReconfigureVendor・MscCdcBlocks・MidiChannelsAndReceive も確かめた（直したもの: CDC / ベンダーの受信の輪を 1 パケットまで広げる、firmware_cdc.py の再試行、vendor_bulk_peer.py の再開）。残り: UART を使う例（UsbConsole・UsbBringUpCheck・DescriptorDump。この台の Serial の端子にプローブの線が無い）と UsbNcmNetwork（ネットワークの設定に root）、ホストの例（HostHidReports・HostHubDevices）。
   `MutualTlsClient`（NetworkClientSecure、クライアント証明書、手元の Python のサーバーと組）は CH32V307 で確かめた。`AdcBlockStatistics` は既存の AdcStreamStats（最小・最大・平均・
@@ -2111,39 +1326,6 @@ SDKの初期化をそのまま貼り付けて、コアの管理する周辺回�
   残り: 準備が遅れた瞬間の競合（loop に 150 µs の待ちを入れると増える）は、2 段の予約（Core の transfer と全 DCD）が要る。
   begin() は成功するのに lastError が DescriptorTooLarge のまま残る件は直した（9f24011b。インターフェースを開く走査の打ち切りを
   Video が失敗と読んでいた。6-2 で usb-media のあと None）。
-- [x] **6-2（H417）の SPI の線でビットが化ける（11-13 から）**: 原因の 1 つは直した。CS が SCK の隣の線で、SCK の縁を拾って
-  Low の途中に短い High が入っていた（softspi で 40 ビットが 16 + 23 に割れる）。CS をプローブの上で SCK からいちばん遠い空き線に
-  して直った（8004aa8c）。残り: spi の契約で、9 区間のうち 1〜3 区間で 3〜4 バイト目からの MISO が線の上で化ける（DUT は線の
-  とおりに読んでいる、WireSkein）。モード・ビット順によらず、1 ワード目の後から崩れて MOSI のバイトが混じる形が多い。プローブの
-  spi-target の既知の問題（[oep]、2026-11-14）: DMA を使わない形で、送りと受けが同じバッファ W0〜W15 を使う競合が一番の候補。
-  DMA の形は configure で panic して、まだ試せていない。arm のあとの待ちは効かない（[oep] の数え直しで 0 ms と 50 ms が同じ程度）
-  ので外した。SCK のグリッチフィルタも効果なし。
-  → 2026-11-14 夕: 原因は CS の 12.5 ns 以下のひげ（[oep]）。spi-target の CS のフィルタ（25 ns）は oep-probe の main に入った
-  （次のリリースから）。その版で DUT の読みは 2 回とも正しく、残りは取り込みの解析だけ。oep-client-python に取り込みの
-  glitch_filter_ns が入った（f667aa5、未リリース）ので、リリースされたら ws_capture.stream に 50 ns を渡し、6-2 と他の台で確かめる。
-  → 12-20: フィルタ無しで spi の test_spi_contract は 6-2 で 2 回とも合格（DUT の読みも WireSkein も OK）。oep-client 0.0.68 の
-  glitch_filter_ns=50 を渡すと、プローブ（今のファーム）が「logic の configure の項目 0x13 は取り込めない」と断るので戻した。
-  → 12-20: 断られたのは値のほう（[oep]: P4 / P4X のパッドのフィルタは 25 ns だけ。0 か 25 以外は 0x13）。spi 契約の RATE の
-  取り込み 9 つに 25 ns を渡し（取り込みの capture.json に 25 が残る）、6-2 の spi 11 PASS・2 SKIP、v203c8t6 の spi 8 PASS・
-  5 SKIP、6-2 と v003f4p6 の softspi 6 PASS・7 SKIP。
-  同じ 2 回で test_spi_hw_cs が落ちた件は試験ではなく ch32rv 0.64.0 の不具合: `ch32rv arduino monitor` を開いている途中で閉じると
-  約 21 秒残る。その間に開いた次の monitor の fixture UART が unavailable（0x04）で止まる。case で即 SKIP する試験（test_shift）の
-  次の試験がこれで落ちていた。arduino-cli monitor を 3 つ並べるだけで 3 回とも再現した（M2 の残りが消えるのを待てば通る）。
-  [ch32rv] が 2 つとも直した: monitor は開いている途中でも EOF ですぐ終わる。broker は、去るクライアントが plan した
-  fn を、ほかのクライアントがまだ使っていれば外さない（probe の plan は broker の 1 つの session を全員で共有していて、去った M2 が
-  fixture UART を外すと M3 の TX まで外れていた。これが unavailable の正体）。6-2 で、0.64.0 では再現し、新しい版では 3 回とも通った。
-  リリースの前にコアの経路で確かめた（[ch32rv] の bbb838f を CH32_TEST_CH32RV で差し替え）: 6-2 の spi が 2 回とも全部通る
-  （11 PASS・2 SKIP。test_spi_hw_cs は NSS の PF4 がプローブの線に無いので SKIP。12-19 より前と同じ）、softspi も PASS。
-  1 回の時間は 146 秒 → 49〜61 秒。ch32rv 0.65.0 で解決（bbb838f と同じ）。同梱を 0.65.0 にし、同梱の版で 6-2 の spi が
-  11 PASS・2 SKIP（53 秒）。
-  6-2 の softspi は 12-20 に全部 PASS（12-19 の全台試験の test_spi_slave・peripheral の失敗は、同じ日に直した EXTI のベクタの分）。
-- [x] **X035 の USB ホストで、Pico の HID の 2 つ目のレポートを 2 秒読みに来ないことがある**（usb-peer-host）。ホストは押下を受け
-  取っている（`H CONSUMER 233 p`）のに、相手の送り終わり（ACK）が 2 秒来ない形。相手の待ちを 2 秒にした後で 1 回（11-14 04:48）、
-  そのあと 18 回続けて PASS（14 回のくり返しを含む、2026-11-14）。HCD のトグル違い・NAK・無応答・ポーリングの止まりを数える計測
-  （割り込み IN の結果の種類ごとのカウンタと `hcddbg`）で 14 回回したが出なかった。次に出たら同じ計測で、止まった 2 秒に何が
-  増えるか（トグル違い: ホストの ACK が届いていない、NAK: 相手側、増えない: ホストがポーリングしていない）を見る。 12-20 に 6 回続けて合格。
-  12-20 に負荷で詰めた: キー 2 つの押し離し・マウス・コンシューマの押し離し・LED の SET_REPORT を 150 周続けて、2 つ目の
-  レポートの取りこぼしは 0（本体の試験も合格）。閉じる。
 
 CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0012-usb-stack.ja.md)）。全系列のドライバはあり、実機で確かめたのは X035、H417、V407（HS）。
 
@@ -2202,35 +1384,9 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   192k_128k で通る（2026-11-20 に lwIP の送信用のヒープを 20 KB にしてから）。試験のスケッチを収める工夫（`MBEDTLS_SSL_IN_CONTENT_LEN` の縮小と
   max_fragment_length）は、必要になったら。
 
-- [x] EspUsbDevice との差の残り（Info の例 3 本は 2026-11-20 に済み: UsbBringUpCheck・UsbConsole を移植、DescriptorDump は既にあった。MidiEcho・CompositeCdcMidi・ReconfigureVendor・MscCdcBlocks・FirmwareCDC も移植。FirmwareHTTP（ESP の WebServer と
-  HTTPUpdateServer に頼る）の代わりに、HTTP から取ってくる Update の HttpUpdate を足した（V307 で確かめた）。AudioPlayback（形を複数）はこちらが 1 つの形なので AudioSpeaker で足りる。CdcConsole と VendorEcho は
-  SerialUSBEcho と VendorBulkPeer が同じことを示す。M5 と P4 の例は板に固有）:ホストの Audio / Video / Network、複数リスナー、キュー、64 ビット LBA、CCID の追加 API。
-  → 2026-11-20: 例を数え直した。EspUsbDevice の 45 本のうち、こちらに無いのは M5 の 3 本・P4 の 2 本（板に固有）、AudioPlayback・CdcConsole・
-  VendorEcho・FirmwareHTTP（上の理由）、UsbNetwork（Network の UsbNcmNetwork）だけになった（FirmwareVendor・FirmwareBootMode を足した）。
-  複数リスナーとキュー: 12-18 に作ると決定（ほかの判断待ちの確認が全部済んでから作業に入る）。デバイス側にも CH32RVUsbHost と同じ形のリスナー（add*Listener / removeListener、1 つの
-  出来事に 4 つまで、足さなければ費用 0）を足す。合わせる相手は自前のホスト側で、EspUsbDevice のキューと専用タスク（RTOS 前提、RAM を使う）は
-  入れない。64 ビット LBA は 2 TB を超える媒体が要る。
-  → 2026-12-17: CCID の公開関数は EspUsbDevice（b544557）と同じ並びで差は無かった。64 ビット LBA は EspUsbDevice の MSC も 32 bit
-  （begin(uint32_t blockCount, ...)、read10 / write10）なので、合わせる元が無い。残りはデバイス側のリスナー（12-18 に決定、作業はほかの確認の後）とホストの等時。
-  → 2026-12-18: デバイス側のリスナーを入れた（207424b3・efcb9c7d）。バス・制御要求・CDC の 2 つ・キーボードの 2 つ・ベンダー HID の 2 つ・MIDI。
-  使わなければ 0〜4 B、X035 で最初の 1 つが flash 約 460 B・RAM 約 170 B。x035c8t6-pico と h417qeu6-pico で usb-peer / usb-peer-input /
-  usb-peer-classes / usb（h417）が合格。試験の途中で、まとめた HID で ID を宣言する custom にキーボードの ID 1 が付き、LED が custom に渡る既存の
-  不具合を見つけて直した（宣言した ID を使う、ID の無いものは空き ID、重なりは begin() が ReportIdConflict）。残りはホストの等時だけ。
-  → 12-20: 「ホストの等時」は 11-20 の一覧（ホストの Audio / Video / Network）の書き写しの残りだった。ホストの Audio（UAC1 / UAC2）・Video は
-  11-22 に入り、usb-peer-host-media（音の取り込みと再生、ビデオの受け取り）が 12-19 に V407 で PASS。差は残っていないので閉じる。
 - ホストで未対応（等時のオーディオ・ビデオは 11-22 に実装済み）: ハブ越しの低速デバイス（PRE PID の実機確認）、split の CLEAR_TT_BUFFER、第 1 世代 USBHS の split。V103（旧 USBFS）と
   第 1 世代 USBHS（V30x）のホスト、HS のハブの先の FS・LS（split）は 2026-11-17 に実装（ビルドのみ）。第 2 世代 USBHS の
   ホストは V407 で HS を確認済み（2026-11-11）。
-- [x] ESP への修正依頼（12-19 に [EspUsbDevice]・[EspUsbHost] へ送った。直ったら CH32RV との対向で確かめる）: EspUsbDevice（EspUsbDeviceCcid.cpp:29-33）と EspUsbHost
-  （EspUsbHostCcid.cpp:31）の CCID のメッセージ番号が CCID 1.1 の 6.1 節と違う。正しくは Escape 0x6B・IccClock 0x6E・T0APDU 0x6A
-  （ESP はどちらも Escape を 0x6e、デバイスは T0APDU 0x6b・IccClock 0x6a）。ESP どうしでは通るが、Pico の TinyUSB や PC の
-  CCID ドライバーとは Escape が通らない。こちらのデバイスは 2026-12-19 に直した（27283874、ホストは最初から 0x6B）。
-- [x] usb-peer-host-input を ESP32-P4（HS）でも流す（2026-12-20）。相手は host_input/peer_s3（EspUsbDevice 3.4.0、Pico の
-  descriptor0 をバイト単位で同じに展開）。IN が 6 本要るので P4 だけ（S3 は 4 本で飛ばす）。HID に割り込み OUT が無いので
-  output は SET_REPORT で届く。v407weu6-yd-p4 で 3/3 PASS、回帰に v205rct6-pico・nano H417（CH32RV の相手）で PASS、
-  P4 の usb-peer-host も PASS。途中で見つけた CH32RVUsbHost の不具合を直した: `setKeyboardLeds()` が LED の output の無い
-  NKRO のコレクション（ID 4）にも SET_REPORT を送り、EspUsbDevice の STALL で boot キーボードに届く前に false を返していた。
-  storage は MSC の複数 LUN が向こうで保留なので Pico と CH32RV の相手だけのまま。
 - UIAPduino のソフトウェア USB（rv003usb）をアプリモードでも動かす件は、未実装の機能の「ソフト USB の残り」。
 
 ## USB PD ソース（CH32RVUsbPd）の実機確認
@@ -2250,50 +1406,6 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
 
 [ペリフェラル対応表(family別)](docs/reference/peripheral-support.ja.md) の ○ / ◐ の中身と、[未実装の機能](docs/reference/unimplemented.ja.md)。
 
-- [x] V20x の zero-wait でない flash（12-20 閉じる: 残りだった V203RB / V208 の Flash / RAM Split を 5ddb794b で入れた。2026-12-04 ユーザー: 状況を調べて TODO に。ch32fun の examples_v20x/extendedflash が使って
-  いる）。調べたこと:
-  - データシート（CH32V20x_30xDS0、表の注 1）: 表の flash の容量は zero-wait の領域（R0WAIT）。zero-wait でない領域は、V203RB が
-    480K − R0WAIT、ほかの V203 が 224K − R0WAIT。例えば V203C8T6 は 64K + 160K、V203C6 / F6 は 32K + 192K。V203RB と V208 は
-    オプションバイトの USER[7:5] で zero-wait を 128 / 144 / 160K に選ぶ（device-data の memory_configs.csv。V208 の全体の大きさは
-    データシートの注に無く、ch32fun も V208 を V203RB と同じ 352K の EXT にしている）。
-  - RM（CH32FV2x_V3xRM 32.1・32.2）: 消去の関数は zero-wait の領域に置くこと。120 MHz を超えるときの flash の操作は HCLK を半分に
-    する手順が要る。zero-wait でない領域からの実行の遅さは ch32fun の例が測る（SysTick で同じ関数を比べる）。
-  - ch32fun: リンカの EXT（V203 の C8 系は 0x08010000 から 160K、C6 系は 0x08008000 から 192K、RB 系は 0x08020000 から 352K）に
-    `section(".external")` で関数を置き、像を 2 つに分けて書く（cv_flash_ext）。
-  - このコア: boards.txt の upload.maximum_size は zero-wait の容量だけ（V203C8T6 は 65536、V203RBT6 は 131072）。リンカに EXT は
-    無い。Flash / RAM Split のメニューは V303・V307 にだけあり、V203RB・V208 には無い。
-    12-20 済: V203RB・V208 に Flash / RAM Split（128K+64K 工場・144K+48K・160K+32K、USER [7:5]、起動時に合わせる）を入れた。
-    V203RBT6（4-3、WCH-Link 一体型）で memory と flash のケースが 3 つとも PASS、getRamChipSize() の実測が 32768 / 49152 / 65536、
-    far が 327680 / 360448。最後に工場の 128K+64K に戻した。V208 はビルドのみで far は 0（全体の大きさが不明）。
-    ついでに既存の不具合: 分割メニューのある板で、分割の無い型番（V303CBT6 / RBT6、V407KEU6）の flash_far_size にメニューの値が
-    入っていた（型番の行に無いキーはメニューが決める）ので、型番の行に 0 を書くようにした。X315 も zero-wait だけを使う
-    （docs/reference/support-status.ja.md）。
-  - 2026-12-04 実験: V203C8T6 で 224K の終わりまで読め（その先は読み出しが失敗）、V203RBT6 で 480K の終わりまで読めた。
-    スケッチから消して書けた（ch32rv の書き込みは「flash の範囲の外」と断る）。データの読み出しは 1 語 9.3 クロック（zero-wait
-    は 1.5）、そこに写したループの実行は約 36 倍遅い（144・96・48・8 MHz でクロック数は同じ）。→ データの置き場として
-    `CH32RV_FLASH_FAR_STORE` / `CH32RV_FLASH_FAR_SIZE` / `ch32rv_flash_far_size()` を入れた（リンカの FLASH_FAR、
-    ch32rv_flash の範囲を延ばす。flash のケースで V203C8T6・V203RBT6 が通る。160K を端まで書けた。書き込み直しで残る）。
-  - Erase All（`ch32rv erase --all`）では外も消える（V203C8T6、2026-12-04）。
-  - 定数を置く `CH32RV_FLASH_FAR_CONST` を入れた（2026-12-04）: 8 KB の表を V203RBT6 の 0x20000 に置き、WCH-Link で書いて
-    スケッチが食い違い 0 で読めた（同梱の 0.50.0 も、[ch32rv] の 164d42e も WCH-Link では書ける）。OEP の経路は [ch32rv] の 164d42e
-    で窓が広がる。OEP（V203C8T6）でも、[oep] の修正版のプローブ（遅い lw の後の read_block の fault を直したもの。0.0.67+9f2c41b、ほかのプローブは 537a414 のまま）と 164d42e で、
-    外側の 8 KB を含む像が verified で書け、スケッチが食い違い 0 で読めた（同梱の 0.50.0 は「outside the flash window」で断る）。
-    → 同梱を ch32rv 0.51.0 に上げ、文書を「OEP のプローブはファームウェア 0.0.68 以降」に直した。常駐のプローブは [oep] が
-    全部 0.0.68 に焼き直した。同梱の 0.51.0 で V203C8T6 の OEP から外側の定数を含む像が verified で書け、スケッチが食い違い 0 で
-    読めた。flash のケースも通る。
-  - 残り: 
-    ~~V203RB / V208 の Flash / RAM Split のメニュー~~（12-20 済、上の記録）。
-    推奨案（12-20、合意済み・5ddb794b で実装）: V30x と同じ作りで、V203RB / V208 に Flash / RAM Split を足す。項目は zero-wait 128K（工場）・144K・
-    160K（USER[7:5]、device-data の memory_configs.csv）。各項目で upload.maximum_size を zero-wait の大きさ、flash_far_size を
-    480K − zero-wait にし、起動時に USER を照らす今の ramsplit_user の仕組みをそのまま使う。V208 はベンチに無いので V203RBT6 で
-    確かめる。
-  - 12-19: Split の無い型番などを調べた。V205 はデータシートの「zero-wait」が CPU のクロックの話（40 MHz まで待ちなし）で、
-    別の領域は無い（全体 256K）。V30x は 256K+64K の型番と V317 だけ（注 1）で、既に入っている。V407 / V467 は 992K のうち
-    zero-wait の残り（1.4.2。KEU6 は 480K で全部 zero-wait、parts.csv の code_flash_total_bytes）→ FLASH_FAR に入れた。
-    flash の試験に CH32RV_FLASH_FAR_CONST の 4 KB の表（書き込みの道具が書く）の段を足し、V407（480K）・V203C8T6（160K）・
-    V307VCT6（224K）・V203RBT6（352K）で PASS。V208 はベンチに無い。
-  - V30x の Split のある型番も入れた（2026-12-04）: V307VCT6 で 0x08077FFF までスケッチから消して書け、0x08078000 への書き込みは
-    例外（読み出しはその先も消去後の値に見えるが、フラッシュではない）。メニューの項目ごとに 480K − flash。flash のケースが通る。
 
 - [ ] X305 / X315 の Wire（プルアップの配線が要る）と、既定以外の route。V205 は常駐ベンチの v205rct6-pico（PB9 / PB8）で wire の 3 件が通る（2026-11-14）。V205 は LinkE の接続で s0 が壊れるので、結果はリセットごとに 1 回だけ読む。
 - [ ] V20x / V30x の ADC の校正値（EVT の Get_CalibrationValue）。V307 ではその値が 1728 で、当てると VDD が 2.64 V になり不自然（当てない今は 3.19 V）。外部の電圧計と照合して決める。

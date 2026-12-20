@@ -26,8 +26,7 @@
 | 停止モード 3（LPDS=1、FLASH_LP） | L103/M103、V205 | 2 | 単発→自動 | 電流計、プローブ | — |
 | VDD12 の外部給電・低消費の Stop | H417、X315 | 2 | 単発 | 外部 1.2 V 電源の板（手作業） | EVT PWR/VDD12_ExternPower・VDD12_ExternPowerInStopLP |
 | 過電圧保護（OVP）の設定 | M030 | 2 | 単発 | 可変電源（壊す試験に近い。専用チップ） | EVT CH32M030 PWR/PWR_OVP |
-| オプションバイト（読み出し保護・書き込み保護・DATA0/1・START_MODE・STANDYRST/STOPRST・USARTDLEN 等・PORCTR・RST_PIN_SEL・CFGCANM） | 全 12 family | 2 | 自動 | 自己（読み戻し）。保護は解くとフラッシュが消えるので専用チップ | — |
-| PMP（メモリ保護） | V20x、V30x、V4x7、L103、X035、H41x | 2 | 自動 | 自己（禁止域に触れて例外） | — |
+| オプションバイト（読み出し保護・書き込み保護・START_MODE・STANDYRST/STOPRST・USARTDLEN 等・PORCTR・RST_PIN_SEL・CFGCANM） | 全 12 family | 2 | 自動 | 自己（読み戻し）。保護は解くとフラッシュが消えるので専用チップ | — |
 | フラッシュの ECC の診断 | M030 | 2 | 自動 | 自己 | EVT CH32M030 FLASH/FLASH_ECC |
 | BootAsUser（BOOT 域をユーザーに） | V003、V006、X035 | 作らない。増えるのは 1920 バイト（V003 で約 12 %）だけで、工場のブートローダー（USB / UART の ISP、UIAPduino の HID）が消え、書き込みはデバッガだけ、BOOT 域にデータは置けず、V003 では BOOT 域との呼び出しに 1 回約 1 µs かかる。16 KB が苦しいときは V006 などの大きい石を使う | — | — | EVT FLASH/BootAsUser |
 | ADC・I2C のクロック範囲（バスを分周できない系列） | X315、H417、M030 | 2 | 自動 | プローブ（I2C の SCL） | — |
@@ -54,13 +53,13 @@
 | ADC の自動注入・不連続モード | 全系列 | 2 | 自動 | プローブ | libraries/CH32RVAdcStream |
 | ADC デュアルの交互トリガ・遅い交互 | V20x、V30x、V4x7、X3x5、H41x | 2 | 自動 | 自己（DAC の 2 本を読む） | — |
 | ADC の PGA（入力増幅） | L103、V205、H417 | 2 | 単発 | 外部の電圧源（精度はマニュアル試験） | EVT ADC/ADC_PGA |
-| ADC の平均（ADC_AVG）・高速変換 | M030、L103 | 2 | 自動 | プローブ | EVT CH32M030 ADC/ADC_AVG, CH32L103 ADC/ADC_FastConvent |
+| ADC の高速変換 | L103 | 2 | 自動 | プローブ | EVT CH32L103 ADC/ADC_FastConvent |
 | X315 の ADC の縦続・走査出力・注入の交互 | X305/X315 | 2 | 自動 | プローブ | EVT CH32X315 ADC/ADC_Cascade・ADC_ScanOut・ADC_InjeAlter |
 | 外付け CH448 で 384 チャネル | X305/X315 | 2 | 単発 | CH448 の板 | — |
 | ADC の工場校正値（Get_CalibrationValue） | V20x、V30x | 2 | 単発 | 外部の電圧計（マニュアル） | — |
 | 外部の温度チャネル | V103、V20x、V30x | 2 | 単発 | 温度センサの板 | EVT ADC/Temperature_External_channel |
 | M030 の OPA（モーター段の電流検出。ほかの系列は CH32RVOpamp で実装済み） | M030 | 2 | 自動 | 自己（+ / - を GPIO で駆動、出力を ADC） | libraries/CH32RVOpamp |
-| コンパレータの残り（CH32RVComparator で端子・read()・ヒステリシス・H41x の内部基準は実装済み）: ブレーキ・起床・TIM 入力・V205 の DAC、M030 | V007、V205、L103、M030、X035、H41x | 2 | 自動 | プローブ | libraries/CH32RVComparator |
+| コンパレータの残り（CH32RVComparator で端子・read()・ヒステリシス・H41x の内部基準・出力の行き先・起床は実装済み）: V205 の DAC、M030 | V205、M030 | 2 | 自動 | プローブ | libraries/CH32RVComparator |
 | TouchKey のしきい値・イベント | TouchKey の系列 | 2 | 単発→自動 | 手作業（指）か、プローブで容量を切り替える治具 | — |
 | HSADC の残り | H41x | 2 | 自動 | プローブ（常駐ベンチに線が無い。TODO） | — |
 | DFSDM のクロック断の検出・注入変換・並列入力・DMA | H417 | 2 | 単発→自動 | PDM マイクか ΣΔ 変調器、またはプローブが PDM を出す | — |
@@ -72,12 +71,12 @@
 |---|---|---|---|---|---|
 | UART のスマートカード | V20x、V205、L103、X035 | 2 | 単発 | スマートカードか、その応答を出す相手 | EVT USART/USART_SmartCard |
 | I2C の DMA | 全系列 | 2（任意。転送はバッファの 32 バイトまでなので、ポーリングと割り込みで足りている） | 自動 | プローブ（i2c-target）。wire::test_wire_pec | libraries/Wire/src/TwoWirePec.cpp |
-| CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック、V407。H417 はプローブのマスターで確認） | 全系列 | 2 | 自動 | プローブ（速いマスター） | — |
+| CH32RVSPISlave の残り（ハードの NSS、上限クロック、V407。H417 はプローブのマスターで確認） | 全系列 | 2 | 自動 | プローブ（速いマスター） | — |
 | SPI の受信だけ（RXONLY） | 全系列 | 2 | 自動 | プローブ | EVT SPI/1Lines_half-duplex |
 | CAN の時間トリガ（TTCAN）・CAN 起床（CAN 2.0B は Arduino_CAN で実装済み） | V20x、V205、V30x、V4x7、L103/M103、H41x（起床は L103） | 2 | 単発 | トランシーバー、相手 | EVT CAN/Time-triggered, CAN/CAN_Wakeup |
 | CAN FD | L103（C8T6、K8U6） | 2 | 単発 | FD 対応トランシーバー、相手 | — |
 | CFGCANM（CAN のオプションバイト） | L103、V205 | 2 | 自動 | 自己 | — |
-| SAI の AC'97・同期（2 ブロック連動。標準・TDM・SPDIF の出力は I2S ライブラリで実装済み） | H417 | 2 | 自動 | プローブ（取り込み） | — |
+| SAI の AC'97（標準・TDM・SPDIF の出力・2 ブロックの同期は I2S ライブラリで実装済み） | H417 | 2 | 自動 | コーデック、または FS と SDI の線 | — |
 | I3C（controller・target、IBI、Hot-Join） | V4x7、H41x | 2 | 自動 | I3C の相手（2 台目の H417 か V407）、プローブで取り込み | ch32-rs/ch32-hal の src/i3c（DMA つき、例 hal_i3c は V467） |
 | SWPMI（SWP master） | H417 | 2 | 自動 | SWP のカードか 2 台目 | — |
 
@@ -144,7 +143,6 @@
 | 機能 | 系列 | 優先 | 試験 | 要るもの | 出発点 |
 |---|---|---|---|---|---|
 | DMA の公開 API の残り（周辺への転送、ダブルバッファ） | 全系列 | 2 | 自動 | 自己 | — |
-| DVP（カメラ入力） | V30x（100 ピン）、V4x7、H417 | 2 | 単発→自動 | カメラ、またはプローブが PCLK・データを出す | — |
 | GPHA の割り込み・ウォーターマーク、待たない呼び出し | H417 | 2 | 自動 | 自己（メモリ間） | libraries/CH32RVGpha |
 | SerDes（1.5 Gbps） | H417 | 2 | 自動 | 2 台目の H417 と差動の線 | — |
 | UHSIF の残り（スレーブのモード、出力、外部クロック、24 bit、制御線の出力） | H41x | 2 | 単発→自動 | 外のマスター（FPGA）か 2 台目、プローブ | — |

@@ -29,8 +29,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | Stop mode 3 (LPDS=1, FLASH_LP) | L103/M103, V205 | 2 | One-off→auto | Ammeter, probe | — |
 | External VDD12 supply and low-power Stop | H417, X315 | 2 | One-off | A board with an external 1.2 V supply (manual) | EVT PWR/VDD12_ExternPower, VDD12_ExternPowerInStopLP |
 | Over-voltage protection (OVP) settings | M030 | 2 | One-off | Variable supply (close to a destructive test; a dedicated chip) | EVT CH32M030 PWR/PWR_OVP |
-| Option bytes (read protection, write protection, DATA0/1, START_MODE, STANDYRST/STOPRST, USARTDLEN and others, PORCTR, RST_PIN_SEL, CFGCANM) | All 12 families | 2 | Auto | Self (read back). Protection erases flash when removed, so a dedicated chip | — |
-| PMP (memory protection) | V20x, V30x, V4x7, L103, X035, H41x | 2 | Auto | Self (touch a forbidden region and take the exception) | — |
+| Option bytes (read protection, write protection, START_MODE, STANDYRST/STOPRST, USARTDLEN and others, PORCTR, RST_PIN_SEL, CFGCANM) | All 12 families | 2 | Auto | Self (read back). Protection erases flash when removed, so a dedicated chip | — |
 | Flash ECC diagnostics | M030 | 2 | Auto | Self | EVT CH32M030 FLASH/FLASH_ECC |
 | BootAsUser (giving the BOOT area to the user) | V003, V006, X035 | Not built. It adds only 1920 bytes (about 12 % on V003), and removes the factory bootloader (USB / UART ISP, UIAPduino's HID): writing only through a debugger, no data in the BOOT area, and on V003 calls to and from the BOOT area cost about 1 µs each. When 16 KB is tight, use a larger chip such as V006 | — | — | EVT FLASH/BootAsUser |
 | ADC and I2C clock ranges (series that cannot divide the bus) | X315, H417, M030 | 2 | Auto | Probe (I2C's SCL) | — |
@@ -57,13 +56,13 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | ADC auto-injection and discontinuous mode | Every series | 2 | Auto | Probe | libraries/CH32RVAdcStream |
 | ADC dual alternate trigger and slow interleave | V20x, V30x, V4x7, X3x5, H41x | 2 | Auto | Self (read the two DAC outputs) | — |
 | ADC PGA (input amplifier) | L103, V205, H417 | 2 | One-off | External voltage source (accuracy is a manual test) | EVT ADC/ADC_PGA |
-| ADC averaging (ADC_AVG) and fast conversion | M030, L103 | 2 | Auto | Probe | EVT CH32M030 ADC/ADC_AVG, CH32L103 ADC/ADC_FastConvent |
+| ADC fast conversion | L103 | 2 | Auto | Probe | EVT CH32L103 ADC/ADC_FastConvent |
 | X315's ADC cascade, scan output and injected alternation | X305/X315 | 2 | Auto | Probe | EVT CH32X315 ADC/ADC_Cascade, ADC_ScanOut, ADC_InjeAlter |
 | 384 channels with an external CH448 | X305/X315 | 2 | One-off | A CH448 board | — |
 | ADC factory calibration values (Get_CalibrationValue) | V20x, V30x | 2 | One-off | External voltmeter (manual) | — |
 | External temperature channel | V103, V20x, V30x | 2 | One-off | A temperature sensor board | EVT ADC/Temperature_External_channel |
 | M030's OPA (current sensing for the motor stage; the other series are implemented in CH32RVOpamp) | M030 | 2 | Auto | Self (drive + / - with GPIO, read the output with the ADC) | libraries/CH32RVOpamp |
-| The rest of the comparator (CH32RVComparator implements pins, read(), hysteresis and H41x's internal reference): break, wake, TIM input, V205's DAC, M030 | V007, V205, L103, M030, X035, H41x | 2 | Auto | Probe | libraries/CH32RVComparator |
+| The rest of the comparator (CH32RVComparator implements pins, read(), hysteresis, H41x's internal reference, the output's target and waking): V205's DAC, M030 | V205, M030 | 2 | Auto | Probe | libraries/CH32RVComparator |
 | TouchKey thresholds and events | TouchKey series | 2 | One-off→auto | Manual (a finger), or a fixture where the probe switches a capacitance | — |
 | The rest of HSADC | H41x | 2 | Auto | Probe (the resident bench has no line; TODO) | — |
 | DFSDM clock-loss detection, injected conversion, parallel input, DMA | H417 | 2 | One-off→auto | A PDM microphone or ΣΔ modulator, or the probe outputting PDM | — |
@@ -75,12 +74,12 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 |---|---|---|---|---|---|
 | UART smart card | V20x, V205, L103, X035 | 2 | One-off | A smart card, or a peer giving its responses | EVT USART/USART_SmartCard |
 | I2C DMA | Every series | 2 (optional; transfers are up to the 32-byte buffer, so polling and interrupts suffice) | Auto | Probe (i2c-target). wire::test_wire_pec | libraries/Wire/src/TwoWirePec.cpp |
-| The rest of CH32RVSPISlave (DMA, hardware NSS, top clock, V407; H417 confirmed with the probe as master) | Every series | 2 | Auto | Probe (a fast master) | — |
+| The rest of CH32RVSPISlave (hardware NSS, top clock, V407; H417 confirmed with the probe as master) | Every series | 2 | Auto | Probe (a fast master) | — |
 | SPI receive only (RXONLY) | Every series | 2 | Auto | Probe | EVT SPI/1Lines_half-duplex |
 | CAN time-triggered (TTCAN) and CAN wake-up (CAN 2.0B is implemented in Arduino_CAN) | V20x, V205, V30x, V4x7, L103/M103, H41x (wake-up on L103) | 2 | One-off | Transceiver, peer | EVT CAN/Time-triggered, CAN/CAN_Wakeup |
 | CAN FD | L103 (C8T6, K8U6) | 2 | One-off | An FD-capable transceiver, peer | — |
 | CFGCANM (CAN's option byte) | L103, V205 | 2 | Auto | Self | — |
-| SAI AC'97 and synchronisation (two blocks linked; standard, TDM and SPDIF output are implemented in the I2S library) | H417 | 2 | Auto | Probe (capture) | — |
+| SAI AC'97 (standard, TDM, SPDIF output and the two blocks' synchronisation are implemented in the I2S library) | H417 | 2 | Auto | A codec, or the FS and SDI lines | — |
 | I3C (controller, target, IBI, Hot-Join) | V4x7, H41x | 2 | Auto | An I3C peer (a second H417 or a V407), capture with the probe | ch32-rs/ch32-hal's src/i3c (with DMA; the hal_i3c example is V467) |
 | SWPMI (SWP master) | H417 | 2 | Auto | An SWP card or a second unit | — |
 
@@ -147,7 +146,6 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
 | The rest of the public DMA API (transfers to peripherals, double buffering) | Every series | 2 | Auto | Self | — |
-| DVP (camera input) | V30x (100 pins), V4x7, H417 | 2 | One-off→auto | A camera, or the probe outputting PCLK and data | — |
 | GPHA interrupts and watermarks, non-waiting calls | H417 | 2 | Auto | Self (memory to memory) | libraries/CH32RVGpha |
 | SerDes (1.5 Gbps) | H417 | 2 | Auto | A second H417 and differential lines | — |
 | The rest of UHSIF (slave mode, output, external clock, 24 bit, control line output) | H41x | 2 | One-off→auto | An external master (FPGA) or a second unit, probe | — |
