@@ -78,7 +78,7 @@ The sketch can use only the range the build linked.
 - **When more is linked than the chip has:** the sketch stops where it touches something placed outside the range. The
   upload tool (ch32rv) refuses, before writing, an image linked larger than the chip's flash or RAM.
 
-### Flash / RAM Split (V303, V307, V317, V407, V467)
+### Flash / RAM Split (V303, V307, V317, V203RB, V208, V407, V467)
 
 On these series the split between flash and RAM is chosen with the Flash / RAM Split menu. The chip's split is set by the
 option bytes.

@@ -58,8 +58,12 @@ the factory 256 KiB + 64 KiB.
   rewrite happens only the first time after the split changes; after that it only compares.
 - A chip with read protection is not rewritten. Nor is it rewritten when the option bytes already hold the menu's value but
   the chip runs with a different split (a lot that does not support 128 KiB + 192 KiB). In both cases it stops there.
-- CBT6 / RBT6 (V303) do not have this split. The menu is shown, but the linker script stays the one for that part. The
-  limit arduino-cli shows, however, follows the menu.
+- CBT6 / RBT6 (V303) do not have this split. The menu is shown, but the linker script and the limits stay the ones for
+  that part.
+
+CH32V203RB and CH32V208 have the same menu over their 192 KiB: 128 KiB + 64 KiB (factory), 144 KiB + 48 KiB or
+160 KiB + 32 KiB of flash and RAM, set by the same USER bits at startup. On the V203 board it applies to RB only; the other
+V203 parts keep their own linker script and limits.
 - 224 KiB + 96 KiB is not enough for TLS (NetworkClientSecure). Use 192 KiB + 128 KiB.
 
 CH32H415 / H416 / H417 use only the V3F core (V5F does not start). The image is placed in flash and, at reset, copied whole

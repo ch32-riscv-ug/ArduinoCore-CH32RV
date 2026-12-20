@@ -228,7 +228,7 @@ parts with Flash / RAM Split; 992K in total on V407 / V467 but KEU6, the datashe
 |---|---|---|
 | V203C6 / F6 / G6 / K6 (and `ANY`) | 32 KB | 192 KB |
 | V203C8 / F8 / G8 / K8 | 64 KB | 160 KB |
-| V203RB | 128 KB | 352 KB |
+| V203RB (Flash / RAM Split menu) | The chosen flash (default 128 KB) | 480 KB minus that (default 352 KB) |
 | V303 / V305 / V307 / V317 RC, VC, WC, SC (Flash / RAM Split menu) | The chosen flash (default 256 KB) | 480 KB minus that (default 224 KB) |
 | V407 / V467 RE, VE, WE (Flash / RAM Split menu) | The chosen flash (default 512 KB) | 992 KB minus that (default 480 KB) |
 
@@ -258,6 +258,4 @@ ch32rv_flash_write_unit(a, &unit);
   sounds and so on) outside zero-wait, as part of the written image. They do not count toward the sketch size (the use of
   the zero-wait part). Reading them is slow as above, and `CH32RV_FLASH_FAR_STORE` is placed after them. They are written
   together with the rest (an OEP probe needs firmware 0.0.68 or later). On series without the area, linking stops.
-- **V203RB:** the zero-wait size can be chosen as 128 / 144 / 160 KB in the option bytes. This core links with 128 KB. With
-  another value, the area is still flash, so it can be used (only reads of that part get faster).
-- **Other series:** 0 on V208, V205, V407, and V30x parts without Split (such as V303CB).
+- **Other series:** 0 on V208 (its whole flash is in no datasheet note), V205, V407 KEU6, and V30x parts without Split (such as V303CB).

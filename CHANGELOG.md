@@ -6,6 +6,10 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32V203RB and CH32V208: the Flash / RAM Split menu - 128 KB flash + 64 KB RAM (factory), 144 + 48 or 160 + 32, the option byte set at boot as on V30x.
+- (JA) CH32V203RB と CH32V208 に Flash / RAM Split のメニューを足した。flash 128 KB + RAM 64 KB（工場出荷）、144 + 48、160 + 32。V30x と同じく、起動時にオプションバイトを合わせる。
+- (EN) `CH32RV_FLASH_FAR_SIZE` is 0 on CH32V303CBT6 / RBT6 and CH32V407KEU6, which have no flash past the zero-wait part; it took the Flash / RAM Split menu's value.
+- (JA) CH32V303CBT6 / RBT6 と CH32V407KEU6 の `CH32RV_FLASH_FAR_SIZE` を 0 にした。zero-wait の先の flash が無いのに、Flash / RAM Split のメニューの値が入っていた。
 - (EN) `ch32rv_vector.h` (CH32V407 / V467): a function marked `CH32RV_VECTOR` uses the QingKe V3V's vector unit (RVV intrinsics of `<riscv_vector.h>`, Zve64x with Zvbb, VLEN 64; the compiler's own vectorising at -O2 / -O3) while the rest of the build stays scalar - a 1024-word add 5.2 times as fast as the scalar loop.
 - (JA) `ch32rv_vector.h` を足した（CH32V407 / V467）。`CH32RV_VECTOR` を付けた関数は QingKe V3V のベクトル演算を使う（`<riscv_vector.h>` の RVV の組み込み関数、Zve64x と Zvbb、VLEN 64。-O2 / -O3 ではコンパイラ自身のベクトル化も）。ほかはスカラーのまま。1024 語の加算がスカラーのループの 5.2 倍の速さ。
 - (EN) CH32RVGpha: `fillAsync()` / `copyAsync()` / `blendAsync()` start the GPHA and return, with `busy()`, `wait()`, `onDone()` (from the GPHA's interrupt), `pause()` / `resume()` and `abort()`.

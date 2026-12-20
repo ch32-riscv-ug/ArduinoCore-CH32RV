@@ -1731,10 +1731,8 @@ CH32V203.menu.part.CH32V203K8U7.build.ch32rv_chip=CH32V203K8U7
 
 CH32V203.menu.part.CH32V203RBT6=CH32V203RBT6 (LQFP64M, 128K/64K)
 CH32V203.menu.part.CH32V203RBT6.build.part=CH32V203RBT6
-CH32V203.menu.part.CH32V203RBT6.build.ldscript=ch32v203_128k_64k.ld
-CH32V203.menu.part.CH32V203RBT6.build.flash_far_size=360448
-CH32V203.menu.part.CH32V203RBT6.upload.maximum_size=131072
-CH32V203.menu.part.CH32V203RBT6.upload.maximum_data_size=65536
+CH32V203.menu.part.CH32V203RBT6.build.ldscript=ch32v203_{build.ramsplit_ld}.ld
+CH32V203.menu.part.CH32V203RBT6.build.ramsplit_defines={build.ramsplit_user}
 CH32V203.menu.part.CH32V203RBT6.build.ch32rv_chip=CH32V203RBT6
 CH32V203.menu.part.CH32V203RBT6.build.vector_variant=v20x_d8
 
@@ -1816,6 +1814,25 @@ CH32V203.menu.parsefloat.float=Float
 CH32V203.menu.parsefloat.float.build.parse_defines=-DCH32RV_PARSE_FLOAT=3
 CH32V203.menu.parsefloat.double=Double
 CH32V203.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
+
+CH32V203.menu.ramsplit.128k_64k=128 KB flash + 64 KB RAM (factory)
+CH32V203.menu.ramsplit.128k_64k.build.ramsplit_ld=128k_64k
+CH32V203.menu.ramsplit.128k_64k.upload.maximum_size=131072
+CH32V203.menu.ramsplit.128k_64k.upload.maximum_data_size=65536
+CH32V203.menu.ramsplit.128k_64k.build.flash_far_size=360448
+CH32V203.menu.ramsplit.128k_64k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x00u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=64
+CH32V203.menu.ramsplit.144k_48k=144 KB flash + 48 KB RAM
+CH32V203.menu.ramsplit.144k_48k.build.ramsplit_ld=144k_48k
+CH32V203.menu.ramsplit.144k_48k.upload.maximum_size=147456
+CH32V203.menu.ramsplit.144k_48k.upload.maximum_data_size=49152
+CH32V203.menu.ramsplit.144k_48k.build.flash_far_size=344064
+CH32V203.menu.ramsplit.144k_48k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x40u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=48
+CH32V203.menu.ramsplit.160k_32k=160 KB flash + 32 KB RAM
+CH32V203.menu.ramsplit.160k_32k.build.ramsplit_ld=160k_32k
+CH32V203.menu.ramsplit.160k_32k.upload.maximum_size=163840
+CH32V203.menu.ramsplit.160k_32k.upload.maximum_data_size=32768
+CH32V203.menu.ramsplit.160k_32k.build.flash_far_size=327680
+CH32V203.menu.ramsplit.160k_32k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x80u -DCH32RV_RAMSPLIT_MASK=0x80u -DCH32RV_RAMSPLIT_RAM_KB=32
 
 CH32V203.menu.wdtautostart.keep=Keep chip setting (default)
 CH32V203.menu.wdtautostart.keep.build.iwdg_defines=
@@ -2359,37 +2376,32 @@ CH32V208.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=32000000 -DCH32RV_CLOCK_H
 
 CH32V208.menu.part.ANY=Any CH32V208 (128K/64K)
 CH32V208.menu.part.ANY.build.part=ANY
-CH32V208.menu.part.ANY.build.ldscript=ch32v208_128k_64k.ld
-CH32V208.menu.part.ANY.upload.maximum_size=131072
-CH32V208.menu.part.ANY.upload.maximum_data_size=65536
+CH32V208.menu.part.ANY.build.ldscript=ch32v208_{build.ramsplit_ld}.ld
+CH32V208.menu.part.ANY.build.ramsplit_defines={build.ramsplit_user}
 CH32V208.menu.part.ANY.build.ch32rv_chip=CH32V20x
 
 CH32V208.menu.part.CH32V208CBU6=CH32V208CBU6 (QFN48, 128K/64K)
 CH32V208.menu.part.CH32V208CBU6.build.part=CH32V208CBU6
-CH32V208.menu.part.CH32V208CBU6.build.ldscript=ch32v208_128k_64k.ld
-CH32V208.menu.part.CH32V208CBU6.upload.maximum_size=131072
-CH32V208.menu.part.CH32V208CBU6.upload.maximum_data_size=65536
+CH32V208.menu.part.CH32V208CBU6.build.ldscript=ch32v208_{build.ramsplit_ld}.ld
+CH32V208.menu.part.CH32V208CBU6.build.ramsplit_defines={build.ramsplit_user}
 CH32V208.menu.part.CH32V208CBU6.build.ch32rv_chip=CH32V208CBU6
 
 CH32V208.menu.part.CH32V208GBU6=CH32V208GBU6 (QFN28, 128K/64K)
 CH32V208.menu.part.CH32V208GBU6.build.part=CH32V208GBU6
-CH32V208.menu.part.CH32V208GBU6.build.ldscript=ch32v208_128k_64k.ld
-CH32V208.menu.part.CH32V208GBU6.upload.maximum_size=131072
-CH32V208.menu.part.CH32V208GBU6.upload.maximum_data_size=65536
+CH32V208.menu.part.CH32V208GBU6.build.ldscript=ch32v208_{build.ramsplit_ld}.ld
+CH32V208.menu.part.CH32V208GBU6.build.ramsplit_defines={build.ramsplit_user}
 CH32V208.menu.part.CH32V208GBU6.build.ch32rv_chip=CH32V208GBU6
 
 CH32V208.menu.part.CH32V208RBT6=CH32V208RBT6 (LQFP64M, 128K/64K)
 CH32V208.menu.part.CH32V208RBT6.build.part=CH32V208RBT6
-CH32V208.menu.part.CH32V208RBT6.build.ldscript=ch32v208_128k_64k.ld
-CH32V208.menu.part.CH32V208RBT6.upload.maximum_size=131072
-CH32V208.menu.part.CH32V208RBT6.upload.maximum_data_size=65536
+CH32V208.menu.part.CH32V208RBT6.build.ldscript=ch32v208_{build.ramsplit_ld}.ld
+CH32V208.menu.part.CH32V208RBT6.build.ramsplit_defines={build.ramsplit_user}
 CH32V208.menu.part.CH32V208RBT6.build.ch32rv_chip=CH32V208RBT6
 
 CH32V208.menu.part.CH32V208WBU6=CH32V208WBU6 (QFN68, 128K/64K)
 CH32V208.menu.part.CH32V208WBU6.build.part=CH32V208WBU6
-CH32V208.menu.part.CH32V208WBU6.build.ldscript=ch32v208_128k_64k.ld
-CH32V208.menu.part.CH32V208WBU6.upload.maximum_size=131072
-CH32V208.menu.part.CH32V208WBU6.upload.maximum_data_size=65536
+CH32V208.menu.part.CH32V208WBU6.build.ldscript=ch32v208_{build.ramsplit_ld}.ld
+CH32V208.menu.part.CH32V208WBU6.build.ramsplit_defines={build.ramsplit_user}
 CH32V208.menu.part.CH32V208WBU6.build.ch32rv_chip=CH32V208WBU6
 
 CH32V208.menu.clock.144=144 MHz (USB, no Ethernet) (default)
@@ -2470,6 +2482,25 @@ CH32V208.menu.parsefloat.float=Float
 CH32V208.menu.parsefloat.float.build.parse_defines=-DCH32RV_PARSE_FLOAT=3
 CH32V208.menu.parsefloat.double=Double
 CH32V208.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
+
+CH32V208.menu.ramsplit.128k_64k=128 KB flash + 64 KB RAM (factory)
+CH32V208.menu.ramsplit.128k_64k.build.ramsplit_ld=128k_64k
+CH32V208.menu.ramsplit.128k_64k.upload.maximum_size=131072
+CH32V208.menu.ramsplit.128k_64k.upload.maximum_data_size=65536
+CH32V208.menu.ramsplit.128k_64k.build.flash_far_size=0
+CH32V208.menu.ramsplit.128k_64k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x00u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=64
+CH32V208.menu.ramsplit.144k_48k=144 KB flash + 48 KB RAM
+CH32V208.menu.ramsplit.144k_48k.build.ramsplit_ld=144k_48k
+CH32V208.menu.ramsplit.144k_48k.upload.maximum_size=147456
+CH32V208.menu.ramsplit.144k_48k.upload.maximum_data_size=49152
+CH32V208.menu.ramsplit.144k_48k.build.flash_far_size=0
+CH32V208.menu.ramsplit.144k_48k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x40u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=48
+CH32V208.menu.ramsplit.160k_32k=160 KB flash + 32 KB RAM
+CH32V208.menu.ramsplit.160k_32k.build.ramsplit_ld=160k_32k
+CH32V208.menu.ramsplit.160k_32k.upload.maximum_size=163840
+CH32V208.menu.ramsplit.160k_32k.upload.maximum_data_size=32768
+CH32V208.menu.ramsplit.160k_32k.build.flash_far_size=0
+CH32V208.menu.ramsplit.160k_32k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x80u -DCH32RV_RAMSPLIT_MASK=0x80u -DCH32RV_RAMSPLIT_RAM_KB=32
 
 CH32V208.menu.wdtautostart.keep=Keep chip setting (default)
 CH32V208.menu.wdtautostart.keep.build.iwdg_defines=
@@ -2614,6 +2645,7 @@ CH32V303.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=8000000 -DCH32RV_CLOCK_HS
 CH32V303.menu.part.ANY=Any CH32V303 (128K/32K)
 CH32V303.menu.part.ANY.build.part=ANY
 CH32V303.menu.part.ANY.build.ldscript=ch32v303_128k_32k.ld
+CH32V303.menu.part.ANY.build.flash_far_size=0
 CH32V303.menu.part.ANY.upload.maximum_size=131072
 CH32V303.menu.part.ANY.upload.maximum_data_size=32768
 CH32V303.menu.part.ANY.build.ch32rv_chip=CH32V307
@@ -2621,6 +2653,7 @@ CH32V303.menu.part.ANY.build.ch32rv_chip=CH32V307
 CH32V303.menu.part.CH32V303CBT6=CH32V303CBT6 (LQFP48, 128K/32K)
 CH32V303.menu.part.CH32V303CBT6.build.part=CH32V303CBT6
 CH32V303.menu.part.CH32V303CBT6.build.ldscript=ch32v303_128k_32k.ld
+CH32V303.menu.part.CH32V303CBT6.build.flash_far_size=0
 CH32V303.menu.part.CH32V303CBT6.upload.maximum_size=131072
 CH32V303.menu.part.CH32V303CBT6.upload.maximum_data_size=32768
 CH32V303.menu.part.CH32V303CBT6.build.ch32rv_chip=CH32V303CBT6
@@ -2628,6 +2661,7 @@ CH32V303.menu.part.CH32V303CBT6.build.ch32rv_chip=CH32V303CBT6
 CH32V303.menu.part.CH32V303RBT6=CH32V303RBT6 (LQFP64M, 128K/32K)
 CH32V303.menu.part.CH32V303RBT6.build.part=CH32V303RBT6
 CH32V303.menu.part.CH32V303RBT6.build.ldscript=ch32v303_128k_32k.ld
+CH32V303.menu.part.CH32V303RBT6.build.flash_far_size=0
 CH32V303.menu.part.CH32V303RBT6.upload.maximum_size=131072
 CH32V303.menu.part.CH32V303RBT6.upload.maximum_data_size=32768
 CH32V303.menu.part.CH32V303RBT6.build.ch32rv_chip=CH32V303RBT6
@@ -3887,6 +3921,7 @@ CH32V407.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=25000000 -DCH32RV_CLOCK_H
 CH32V407.menu.part.ANY=Any CH32V407 (480K/200K)
 CH32V407.menu.part.ANY.build.part=ANY
 CH32V407.menu.part.ANY.build.ldscript=ch32v407_480k_200k.ld
+CH32V407.menu.part.ANY.build.flash_far_size=0
 CH32V407.menu.part.ANY.upload.maximum_size=491520
 CH32V407.menu.part.ANY.upload.maximum_data_size=204800
 CH32V407.menu.part.ANY.build.ch32rv_chip=CH32V407
@@ -3894,6 +3929,7 @@ CH32V407.menu.part.ANY.build.ch32rv_chip=CH32V407
 CH32V407.menu.part.CH32V407KEU6=CH32V407KEU6 (QFN32, 480K/200K)
 CH32V407.menu.part.CH32V407KEU6.build.part=CH32V407KEU6
 CH32V407.menu.part.CH32V407KEU6.build.ldscript=ch32v407_480k_200k.ld
+CH32V407.menu.part.CH32V407KEU6.build.flash_far_size=0
 CH32V407.menu.part.CH32V407KEU6.upload.maximum_size=491520
 CH32V407.menu.part.CH32V407KEU6.upload.maximum_data_size=204800
 CH32V407.menu.part.CH32V407KEU6.build.ch32rv_chip=CH32V407KEU6

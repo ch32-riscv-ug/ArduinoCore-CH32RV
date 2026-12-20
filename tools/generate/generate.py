@@ -485,13 +485,27 @@ RAMSPLIT_MENU_V407 = (
 RAMSPLIT_PARTS_V407 = ("CH32V407RET6", "CH32V407VET6", "CH32V407WEU6",
                        "CH32V467RET6", "CH32V467VET6", "CH32V467WEU6")
 
+# CH32V203RB and CH32V208 (RM 32.4.6, the same USER [7:5] as V30x's; device-data memory_configs.csv): of the
+# 192 KB under the flash's zero-wait copy and the RAM, 128 / 144 / 160 KB of zero-wait flash. The rest of the
+# 480K die stays FLASH_FAR (read on V203RBT6 to its end, 2026-12-04).
+RAMSPLIT_MENU_V20X = (
+    ("128k_64k", "128 KB flash + 64 KB RAM (factory)", 128, 64, 0x00, 0xC0),
+    ("144k_48k", "144 KB flash + 48 KB RAM", 144, 48, 0x40, 0xC0),
+    ("160k_32k", "160 KB flash + 32 KB RAM", 160, 32, 0x80, 0x80),
+)
+RAMSPLIT_PARTS_V20X = ("CH32V203RB", "CH32V208")
+
 
 def ramsplit_entries(series: str) -> tuple:
-    return RAMSPLIT_MENU_V407 if series in ("CH32V407", "CH32V467") else RAMSPLIT_MENU
+    if series in ("CH32V407", "CH32V467"):
+        return RAMSPLIT_MENU_V407
+    if series in ("CH32V203", "CH32V208"):
+        return RAMSPLIT_MENU_V20X
+    return RAMSPLIT_MENU
 
 
 def ramsplit_part(pn: str) -> bool:
-    return pn.startswith(RAMSPLIT_PARTS) or pn in RAMSPLIT_PARTS_V407
+    return pn.startswith(RAMSPLIT_PARTS + RAMSPLIT_PARTS_V20X) or pn in RAMSPLIT_PARTS_V407
 
 
 def ramsplit_menu(board: str, series: str) -> list[str]:
@@ -505,7 +519,8 @@ def ramsplit_menu(board: str, series: str) -> list[str]:
         # The code flash past the split's zero-wait part (FLASH_FAR, CH32RV_FLASH_FAR_STORE): the 480K die of
         # V303/V305/V307/V317 RC / VC / WC / SC (CH32V307VCT6 erased and programmed to 0x08077FFF from a sketch, a
         # store at 0x08078000 faults, 2026-12-04), V407 / V467's 992K.
-        die = 992 if series in ("CH32V407", "CH32V467") else 480
+        # V208's whole flash is in no datasheet note: no FLASH_FAR there.
+        die = 992 if series in ("CH32V407", "CH32V467") else flash if series == "CH32V208" else 480
         lines.append(f"{pfx}.build.flash_far_size={(die - flash) * 1024}")
         lines.append(f"{pfx}.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER={user:#04x}u -DCH32RV_RAMSPLIT_MASK={mask:#04x}u"
                      f" -DCH32RV_RAMSPLIT_RAM_KB={ram}")
@@ -6254,7 +6269,7 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
         (CH32V407DS0 1.4.2: 992K, 512K + 480K or 576K + 416K with 64K of the SRAM given to it; V407KEU6 480K, all of
         it zero-wait). 0 elsewhere."""
         if series == "CH32V203":
-            return (480 if flash == 128 * 1024 else 224) * 1024 - flash
+            return (480 if split or flash == 128 * 1024 else 224) * 1024 - flash
         if split and series in ("CH32V303", "CH32V305", "CH32V307", "CH32V317"):
             return 480 * 1024 - flash    # the Flash / RAM Split parts' die (ramsplit_menu)
         if series in ("CH32V407", "CH32V467"):
@@ -6336,7 +6351,9 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
             lines.append(f"{pfx}.build.ramsplit_defines={{build.ramsplit_user}}")
         else:
             lines.append(f"{pfx}.build.ldscript={ld_for(flash, sram)}")
-            if far_bytes(flash):
+            # 0 written too where the board has the split menu: its entries' flash_far_size would stand otherwise
+            # (a part's own keys win over the menu's, the ones it leaves out do not)
+            if far_bytes(flash) or split_parts:
                 lines.append(f"{pfx}.build.flash_far_size={far_bytes(flash)}")
             max_code, max_data = limits(flash, sram)
             lines.append(f"{pfx}.upload.maximum_size={max_code}")

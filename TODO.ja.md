@@ -2201,7 +2201,12 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
   - ch32fun: リンカの EXT（V203 の C8 系は 0x08010000 から 160K、C6 系は 0x08008000 から 192K、RB 系は 0x08020000 から 352K）に
     `section(".external")` で関数を置き、像を 2 つに分けて書く（cv_flash_ext）。
   - このコア: boards.txt の upload.maximum_size は zero-wait の容量だけ（V203C8T6 は 65536、V203RBT6 は 131072）。リンカに EXT は
-    無い。Flash / RAM Split のメニューは V303・V307 にだけあり、V203RB・V208 には無い。X315 も zero-wait だけを使う
+    無い。Flash / RAM Split のメニューは V303・V307 にだけあり、V203RB・V208 には無い。
+    12-20 済: V203RB・V208 に Flash / RAM Split（128K+64K 工場・144K+48K・160K+32K、USER [7:5]、起動時に合わせる）を入れた。
+    V203RBT6（4-3、WCH-Link 一体型）で memory と flash のケースが 3 つとも PASS、getRamChipSize() の実測が 32768 / 49152 / 65536、
+    far が 327680 / 360448。最後に工場の 128K+64K に戻した。V208 はビルドのみで far は 0（全体の大きさが不明）。
+    ついでに既存の不具合: 分割メニューのある板で、分割の無い型番（V303CBT6 / RBT6、V407KEU6）の flash_far_size にメニューの値が
+    入っていた（型番の行に無いキーはメニューが決める）ので、型番の行に 0 を書くようにした。X315 も zero-wait だけを使う
     （docs/reference/support-status.ja.md）。
   - 2026-12-04 実験: V203C8T6 で 224K の終わりまで読め（その先は読み出しが失敗）、V203RBT6 で 480K の終わりまで読めた。
     スケッチから消して書けた（ch32rv の書き込みは「flash の範囲の外」と断る）。データの読み出しは 1 語 9.3 クロック（zero-wait
