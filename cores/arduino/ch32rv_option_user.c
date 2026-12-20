@@ -88,18 +88,10 @@ static int needs(uint32_t value, uint32_t mask)
     return 1;
 }
 
-/* Erase the option bytes, write them back with USER's `mask` bits set to
- * `value`, and reset. Does not return. */
-static void rewrite(uint32_t value, uint32_t mask)
+/* Erase the option bytes and write the eight halfwords `v` back. */
+static void program(const uint16_t v[8])
 {
     volatile uint16_t *const ob = OPTION_BYTES;
-    uint16_t v[8];
-    for (int i = 0; i < 8; i++) {
-        v[i] = ob[i];
-    }
-    const uint32_t user = ((v[1] & 0xFFu) & ~mask) | value;
-    v[1] = (uint16_t)(user | (~user & 0xFFu) << 8);
-
     FLASH_KEYR = KEY1;
     FLASH_KEYR = KEY2;
     FLASH_OBKEYR = KEY1;
@@ -148,7 +140,26 @@ static void rewrite(uint32_t value, uint32_t mask)
     FLASH_CTLR &= ~CR_OPTPG;
     FLASH_CTLR |= CR_LOCK;
 #endif
+}
 
+/* The option bytes as they are now. */
+static void read_all(uint16_t v[8])
+{
+    volatile uint16_t *const ob = OPTION_BYTES;
+    for (int i = 0; i < 8; i++) {
+        v[i] = ob[i];
+    }
+}
+
+/* Erase the option bytes, write them back with USER's `mask` bits set to
+ * `value`, and reset. Does not return. */
+static void rewrite(uint32_t value, uint32_t mask)
+{
+    uint16_t v[8];
+    read_all(v);
+    const uint32_t user = ((v[1] & 0xFFu) & ~mask) | value;
+    v[1] = (uint16_t)(user | (~user & 0xFFu) << 8);
+    program(v);
     CH32RV_SYSTEM_RESET(); /* the option bytes load at the reset */
     stop();
 }
@@ -156,6 +167,26 @@ static void rewrite(uint32_t value, uint32_t mask)
 uint32_t ch32rv_option_user(void)
 {
     return loaded_user();
+}
+
+uint8_t ch32rv_option_data(uint8_t index)
+{
+    return index < 2u ? (uint8_t)OPTION_BYTES[2u + index] : 0xFFu;
+}
+
+bool ch32rv_option_data_set(uint8_t index, uint8_t value)
+{
+    if (index >= 2u || (FLASH_OBR & OBR_RDPRT)) {
+        return false;
+    }
+    if (ch32rv_option_data(index) == value) {
+        return true;
+    }
+    uint16_t v[8];
+    read_all(v);
+    v[2u + index] = (uint16_t)(value | (uint16_t)(~value & 0xFFu) << 8);
+    program(v);
+    return true;
 }
 
 bool ch32rv_option_user_set(uint32_t value, uint32_t mask)

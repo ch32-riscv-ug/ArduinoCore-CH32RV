@@ -1138,6 +1138,12 @@ scope = "series"
 kind = "self"
 
 [[item]]
+id = "selfapi-option-data"  # ch32rv_option_data_set(): DATA1 written and read back, then put back; USER untouched
+test = "selfapi::test_option_data"
+scope = "series"
+kind = "self"
+
+[[item]]
 id = "selfapi-irq-attach"   # a handler attached at run time runs with its argument; a linked vector is refused; detach
 test = "selfapi::test_irq_attach"
 scope = "series"

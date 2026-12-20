@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) `ch32rv_option_data()` / `ch32rv_option_data_set()` (`ch32rv_option.h`): the option bytes' DATA0 and DATA1, read and written from a sketch without a reset, the other bytes kept.
+- (JA) `ch32rv_option_data()` / `ch32rv_option_data_set()`（`ch32rv_option.h`）: オプションバイトの DATA0・DATA1 をスケッチから読み書きする。リセットせず、ほかのバイトはそのまま。
 - (EN) CH32RVSPISlave moves a queued MSBFIRST transfer by DMA (the SPI's two channels, held from `begin()` to `end()`), no interrupt per byte; LSBFIRST, the bytes past `size` and an SPI whose channels are taken stay on the byte interrupts.
 - (JA) CH32RVSPISlave は、積んだ MSBFIRST の転送を DMA で運ぶ（SPI の 2 チャンネルを `begin()` から `end()` まで持つ）。1 バイトごとの割り込みが無い。LSBFIRST・`size` より先のバイト・チャンネルが取られている SPI は今までどおり割り込み。
 - (EN) CH32RVAdcInjected: `startTimer()` on CH32V006 / V007 / M007 starts the group from the streamlined timer (SLTM) when the rate is HCLK / 65536 or more, leaving TIM1 and TIM2 to PWM.

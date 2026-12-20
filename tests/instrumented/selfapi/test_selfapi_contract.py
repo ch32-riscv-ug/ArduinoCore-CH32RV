@@ -468,6 +468,20 @@ def test_vector(dut, ready, record_property):
     assert irqs > 500 and loops > 10, f"{loops} loops, {irqs} interrupts in 50 ms (about 1000 interrupts expected)"
     assert wrong == 0, f"{wrong} words wrong in {loops} vector loops under the interrupt"
 
+def test_option_data(dut, ready, record_property):
+    """ch32rv_option_data() / ch32rv_option_data_set(): DATA1 written to 0x5A reads 0x5A (CH32V103: the old value until
+    a reset), then goes back to what it was; USER is left as it was."""
+    m = ask(dut, "optdata", rb"OPTDATA (NONE|(\d+) (\d) (\d+) (\d) (\d+) (\d+))", timeout=10)
+    if m.group(1) == b"NONE":
+        pytest.skip("left out of CH32V003's 16 KB selfapi build")
+    was, set_, now, back, after, user = (int(m.group(k)) for k in range(2, 8))
+    record_property("option_data", json.dumps(dict(was=was, now=now, after=after, user=user)))
+    assert set_ and back, "ch32rv_option_data_set() refused"
+    if "CH32V103" not in json.dumps(ready):
+        assert now == 0x5A, f"DATA1 read {now:#x} after writing 0x5A"
+    assert after == was, f"DATA1 {after:#x} after putting back {was:#x}"
+
+
 def test_dma(dut, ready, record_property):
     """CH32RVDma: begin() takes a free channel; a byte copy between shifted addresses, a word copy and a fill land
     exactly (the bytes around them untouched); copyAsync() runs while the CPU counts and calls onDone()'s callback

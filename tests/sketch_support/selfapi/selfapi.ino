@@ -78,6 +78,7 @@
 #include <CH32RV.h>
 #include <CH32RVTimer.h>
 #include "bench_console.h"
+#include <ch32rv_option.h>
 #include <ch32rv_crc.h>
 #include <ch32rv_priority.h>
 #include <internal/ch32rv_vector.h>
@@ -1731,6 +1732,18 @@ static void reply(char *command)
             pinMode(minus, INPUT);
         }
         CONSOLE.printf("CMP %d %d %d %d\r\n", ok ? 1 : 0, level[0], level[1], (int)cmp_edges);
+    } else if (!strcmp(argv[0], "optdata")) {
+#if defined(CH32RV_VARIANT_CH32V003)
+        CONSOLE.printf("OPTDATA NONE\r\n");   /* 16 KB: the bench's menus leave no room (84 B over) */
+#else
+        /* DATA1 written to 0x5A and read back, then put back as it was (0xFF unless a sketch wrote it) */
+        const uint8_t was = ch32rv_option_data(1);
+        const bool set = ch32rv_option_data_set(1, 0x5A);
+        const uint8_t now = ch32rv_option_data(1);
+        const bool back = ch32rv_option_data_set(1, was);
+        CONSOLE.printf("OPTDATA %u %d %u %d %u %u\r\n", was, set, now, back, ch32rv_option_data(1),
+                       ch32rv_option_user());
+#endif
     } else if (!strcmp(argv[0], "gpha")) {
         gphaCheck();
     } else if (!strcmp(argv[0], "ecdc")) {

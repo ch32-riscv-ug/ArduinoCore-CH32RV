@@ -18,6 +18,7 @@
 | コールバックの型 | `CH32RVCallback.h` の `CH32RVCallback<R(Args...)>`（下の「形の決まり」） |
 | 乱数 | `Arduino.h` の `ch32rv_random()` / `ch32rv_fill_random()`（arduino-esp32 の `esp_random()` / `esp_fill_random()`。回路の無い系列では暗号に使えないソフトの値）と、`ch32rv_rng.h` の `ch32rv_rng_read()`（ハードウェアの乱数のある系列。`CH32RV_RNG_BASE` で調べる。失敗を false で返す） |
 | CRC | `ch32rv_crc.h` の `ch32rv_crc32()` / `ch32rv_crc32_update()`、`CH32RV_CRC32_INIT`（CRC-32/MPEG-2。`CH32RV.crc32()` と同じ） |
+| オプションバイト | `ch32rv_option.h` の `ch32rv_option_user()` / `ch32rv_option_user_set()`（USER。書き換えるとリセットして読み込む）、`ch32rv_option_data()` / `ch32rv_option_data_set()`（DATA0・DATA1 のスケッチ用の 2 バイト。リセットしない。CH32V103 は次のリセットまで古い値を読む。書き換えるたびにオプションバイトを 1 回消すので、ループでは呼ばない） |
 | ベクトル演算 | `ch32rv_vector.h` の `CH32RV_VECTOR`、`CH32RV_HAS_VECTOR`（QingKe V3V: V407 / V467。`CH32RV_VECTOR` を付けた関数は RVV（Zve64x・Zvbb、VLEN 64）でコンパイルし、ヘッダーが入れる `<riscv_vector.h>` の組み込み関数を使える。ほかはスカラーのまま。割り込みで動くコードには使わない） |
 | 割り込みの処理 | `CH32RV_INTERRUPT`（Arduino.h から入る。自分で割り込みの処理を書くときに付ける属性。HPE の系列ではハードウェアの退避に合わせる） |
 | ピンでない EXTI の線 | `CH32RV_EXTI_<名前>`（Arduino.h から入る。`CH32RV.attachExtiLine()` / `enableExtiLineWakeup()` に渡す。系列に無い線は定義されない: `#ifdef` で調べる） |
