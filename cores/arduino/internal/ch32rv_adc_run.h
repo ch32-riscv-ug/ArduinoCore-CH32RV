@@ -67,6 +67,26 @@ extern "C" {
 #endif
 void ch32rv_adc_irq_link(void);
 void ch32rv_adc_injected_irq(void);
+/* The moving average's thresholds (CH32RVAdcStream::onAverageOutside()): called from the same vector, a weak
+ * empty default where it is not linked. */
+void ch32rv_adc_average_irq(void);
+
+/* M030's moving average over the regular conversions (CTLR3's AVG_EN / AVG_K, AVGTR's two thresholds and the
+ * flags they set, AVGDR the average): CH32RVAdcStream::setMovingAverage(). Measured: AVGDR starts from 0 and
+ * follows avg += (x - avg) >> (5 + AVG_K), truncated to 12 bits; OVIF / DNIF (CTLR3 16 / 17) clear by writing
+ * STATR with their bits 0, as the EVT's ADC_ClearFlag does. */
+#if defined(CH32RV_SERIES_CH32M030)
+#define CH32RV_ADC_AVERAGE 1
+#define CH32RV_ADC_CTLR3       CH32RV_REG32(CH32RV_ADC1_BASE + 0x50u)
+#define CH32RV_ADC_AVGTR       CH32RV_REG32(CH32RV_ADC1_BASE + 0x5Cu)
+#define CH32RV_ADC_AVGDR       CH32RV_REG32(CH32RV_ADC1_BASE + 0x64u)
+#define CH32RV_ADC_AVG_OVIF    (1u << 16)
+#define CH32RV_ADC_AVG_DNIF    (1u << 17)
+#define CH32RV_ADC_AVG_K_SHIFT 20u
+#define CH32RV_ADC_AVG_EN      (1u << 23)
+#define CH32RV_ADC_AVG_OVIE    (1u << 24)
+#define CH32RV_ADC_AVG_DNIE    (1u << 25)
+#endif
 
 #define CH32RV_ADC_DMA_CFGR    CH32RV_REG32(CH32RV_ADC_DMA_CH_BASE + 0x00u)
 #define CH32RV_ADC_DMA_CNTR    CH32RV_REG32(CH32RV_ADC_DMA_CH_BASE + 0x04u)

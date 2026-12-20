@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32RVAdcStream: `setMovingAverage(window)`, `movingAverage()` and `onAverageOutside(low, high, callback)` - M030's ADC averaging every conversion in hardware (a first-order average from 0, window 32 .. 1024), with a callback from the ADC's interrupt when it leaves a range.
+- (JA) CH32RVAdcStream: `setMovingAverage(window)`・`movingAverage()`・`onAverageOutside(low, high, callback)` を足した。M030 の ADC が変換ごとにハードで取る平均（0 から始まる 1 次の平均、窓 32〜1024）と、範囲を出たときの ADC の割り込みからのコールバック。
 - (EN) CH32RVComparator: `setOutputTarget(timer, channel)` sends the output into a timer's input capture channel, its break input (`CH32RVComparator::BREAK`) or an LPTIM instead of the pad, as the chip wires it (V007 / M007, V205, L103 / M103, X035 / X033, H41x); `setWakeupEdge(RISING / FALLING / CHANGE)` makes the output's edge end `lightSleep()` / `deepSleep()` (V205, L103 / M103; `getWakeupCause()` says ExtiLine).
 - (JA) CH32RVComparator: `setOutputTarget(timer, channel)` で、出力を端子の代わりにタイマーの入力キャプチャ・ブレーキ入力（`CH32RVComparator::BREAK`）・LPTIM へ送る（チップの配線どおり。V007 / M007・V205・L103 / M103・X035 / X033・H41x）。`setWakeupEdge(RISING / FALLING / CHANGE)` で、出力の変化が `lightSleep()` / `deepSleep()` を終わらせる（V205・L103 / M103。`getWakeupCause()` は ExtiLine）。
 - (EN) `ch32rv_option_data()` / `ch32rv_option_data_set()` (`ch32rv_option.h`): the option bytes' DATA0 and DATA1, read and written from a sketch without a reset, the other bytes kept.

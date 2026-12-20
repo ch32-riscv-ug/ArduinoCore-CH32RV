@@ -25,3 +25,6 @@ rounds	KEYWORD2
 simultaneous	KEYWORD2
 alternate	KEYWORD2
 beginInterleaved	KEYWORD2
+setMovingAverage	KEYWORD2
+movingAverage	KEYWORD2
+onAverageOutside	KEYWORD2

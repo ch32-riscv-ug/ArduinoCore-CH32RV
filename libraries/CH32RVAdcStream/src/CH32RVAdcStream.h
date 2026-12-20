@@ -160,6 +160,25 @@ public:
     bool watchdogTripped();
     void clearWatchdog();
 
+    /* M030's moving average, in hardware over every conversion of the
+     * stream (all its pins together: give it one pin). `window` 32, 64 ..
+     * 1024 conversions, 0 off. It is a first-order average, avg += (x - avg)
+     * / window, not a box: it starts from 0 when turned on, a step settles
+     * to about 37 % left after `window` conversions, and the 12-bit result
+     * truncates, so a rising input settles up to window - 1 counts low (a
+     * falling one reaches its value). After a begin*(); false elsewhere, or
+     * for another window. (CH32RVAdcStreamAverage.cpp) */
+    bool setMovingAverage(uint16_t window);
+    /* The average now (the converter's units), 0 when off. */
+    uint16_t movingAverage() const;
+    /* `callback(above)` from the ADC's interrupt when the average is past
+     * `high` (above true) or under `low` (false) - at once if it already is
+     * (after setMovingAverage() it starts from 0); nullptr stops it. While
+     * the average stays outside it is not called again: the side that
+     * fired waits until the other one has. False when the average is off or
+     * low > high. */
+    bool onAverageOutside(uint16_t low, uint16_t high, void (*callback)(bool above));
+
 private:
     friend struct CH32RVAdcStreamIrq;   /* the DMA's interrupt, CH32RVAdcStream.cpp */
     void isr();
@@ -175,6 +194,9 @@ private:
     /* The watchdog's settings back into CTLR1 after configure() rewrote it:
      * a weak no-op unless CH32RVAdcStreamWatchdog.cpp is linked (setWatchdog()). */
     void watchdogApply();
+    /* The moving average off at end(): a weak no-op unless
+     * CH32RVAdcStreamAverage.cpp is linked. */
+    void averageEnd();
     /* ADC2's part of configure(), startContinuous(), stop() and end(): a weak
      * no-op unless CH32RVAdcStreamDual.cpp is linked (simultaneous() /
      * beginInterleaved()). */

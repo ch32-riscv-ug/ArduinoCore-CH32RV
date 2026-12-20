@@ -515,6 +515,35 @@ def test_option_data(dut, ready, record_property):
     assert after == was, f"DATA1 {after:#x} after putting back {was:#x}"
 
 
+def test_adc_average(dut, ready, record_property):
+    """CH32RVAdcStream's moving average (M030): settled on a 0 V pad, then the stream's conversions pointed at the
+    console's TX pad (idle high, its pad untouched) and back at the 0 V one. Window 32: the average settles within 32
+    counts under 4095 (a rising input stops up to window - 1 low) and falls to the 0 V pad's value (under 32);
+    onAverageOutside(1000, 3000), armed at 0 V, calls back once below at once (the flag is a level), once above and
+    once below again - each side once however long it stays out. Window 1024: rising stops within 1024 under 4095,
+    falling reaches under 32."""
+    m = ask(dut, "adcavg", rb"ADCAVG (NONE|(\d) (\d) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+))")
+    if m.group(1) == b"NONE":
+        pytest.skip("n/a: the ADC has no moving average (M030 only)")
+    set_, armed, hi32, lo32, above, below, rate, hi1k, lo1k, at0, mid = (int(m.group(k)) for k in range(2, 13))
+    record_property("adc_average", json.dumps(dict(rate=rate, w32=[hi32, lo32], w1024=[hi1k, lo1k], above=above,
+                                                   below=below, armed=[at0 // 10, at0 % 10],
+                                                   before_falling=[mid // 10, mid % 10])))
+    assert set_ and armed, f"begin() / setMovingAverage() {set_}, onAverageOutside() {armed}"
+    wrong = []
+    if not 4095 - 32 < hi32 <= 4095:
+        wrong.append(f"window 32: {hi32} on the high pad ({4096 - 32} .. 4095 expected)")
+    if not lo32 < 32:
+        wrong.append(f"window 32: {lo32} on the 0 V pad")
+    if not 4095 - 1024 < hi1k <= 4095:
+        wrong.append(f"window 1024: {hi1k} on the high pad ({4096 - 1024} .. 4095 expected)")
+    if not lo1k < 32:
+        wrong.append(f"window 1024: {lo1k} on the 0 V pad")
+    if (above, below) != (1, 2):
+        wrong.append(f"onAverageOutside(): {above} calls above, {below} below (1, 2 expected)")
+    assert not wrong, " | ".join(wrong)
+
+
 def test_dma(dut, ready, record_property):
     """CH32RVDma: begin() takes a free channel; a byte copy between shifted addresses, a word copy and a fill land
     exactly (the bytes around them untouched); copyAsync() runs while the CPU counts and calls onDone()'s callback

@@ -54,6 +54,13 @@
  *   opa <+> <-> <out>         OPA1 open loop on those pins, + and - driven as GPIOs (<-> g<gain>: beginPga()):
  *                             OPA <begun 1/0> <out with + high> <out with + low> (analogRead() of the output)
  *   cmppads                   CH32RVComparator CMP1's pads: CMPPADS <role>:<pin> ... (0 +, 1 -, 2 output), CMPPADS NONE
+ *   adcavg                    M030's moving average (CH32RVAdcStream): a stream begun on PA8 (ch7, 0 V on the motor
+ *                             board), setMovingAverage(32) settled there, onAverageOutside(1000, 3000) counting each
+ *                             side; its sequence then pointed at ch4 (PB6, the console's TX, idle high; the pad left
+ *                             as it is) for 30 ms, back to ch7 for 30 ms: ADCAVG <set 1/0> <armed 1/0> <average on ch4>
+ *                             <average on ch7> <callbacks above> <below> <rate>, then window 1024 the same (120 ms
+ *                             each): <average on ch4> <on ch7>, and the callbacks (above * 10 + below) 5 ms after
+ *                             arming and before going back to ch7; ADCAVG NONE elsewhere
  *   cmpwake <+> <->           CMP1 on those pins, driven as GPIOs (+ low, - high to start), for RISING, FALLING and
  *                             CHANGE in turn: setWakeupEdge(mode) with a callback on the comparators' EXTI line, five
  *                             cycles of + high / - low and back: CMPWAKE <set 1/0>:<callbacks> x3 (5, 5, 10 wanted),
@@ -89,6 +96,19 @@
 #include <Arduino_CAN.h>
 #include <CH32RVOpamp.h>
 #include <CH32RVComparator.h>
+#include "internal/ch32rv_adc_run.h"     /* CH32RV_ADC_AVERAGE: adcavg */
+#if defined(CH32RV_ADC_AVERAGE)
+#include <CH32RVAdcStream.h>
+static volatile uint16_t avg_above, avg_below;
+static void avg_outside(bool above)
+{
+    if (above) {
+        avg_above++;
+    } else {
+        avg_below++;
+    }
+}
+#endif
 #include <CH32RVEcdc.h>
 #include <CH32RVGpha.h>
 #include <CH32RVDma.h>
@@ -1908,6 +1928,47 @@ static void reply(char *command)
 #else
         CONSOLE.printf("CMPTIM NONE\r\nCMPBRK NONE\r\n");
 #endif
+#endif
+    } else if (!strcmp(argv[0], "adcavg")) {
+#if defined(CH32RV_ADC_AVERAGE)
+        static uint16_t buf[2 * 64];
+        CH32RVAdcStream adc;
+        bool set = true, armed = false;
+        uint16_t got[4] = {};
+        uint32_t rate = 0;
+        unsigned at0 = 0, mid = 0;          /* the callbacks: above * 10 + below */
+        CONSOLE.flush();                    /* PB6 idle from here: the ADC reads it high */
+        set = adc.begin(PA8, 100000) && adc.startContinuous(buf, 64);
+        if (set) {
+            rate = adc.sampleRate();
+            for (int pass = 0; pass < 2; pass++) {
+                set = adc.setMovingAverage(pass ? 1024 : 32) && set;
+                if (!pass) {
+                    delay(5);               /* settled on ch7 (0 V) */
+                    avg_above = avg_below = 0;
+                    armed = adc.onAverageOutside(1000, 3000, avg_outside);
+                    delay(5);
+                    at0 = avg_above * 10u + avg_below;
+                }
+                CH32RV_ADC_RSQR3 = 4u;      /* ch4, PB6: test only, its pad untouched */
+                delay(pass ? 120 : 30);
+                got[pass * 2] = adc.movingAverage();
+                if (!pass) {
+                    mid = avg_above * 10u + avg_below;
+                }
+                CH32RV_ADC_RSQR3 = 7u;      /* back to ch7, PA8 */
+                delay(pass ? 120 : 30);
+                got[pass * 2 + 1] = adc.movingAverage();
+                if (!pass) {
+                    adc.onAverageOutside(0, 0, nullptr);
+                }
+            }
+        }
+        adc.end();
+        CONSOLE.printf("ADCAVG %d %d %u %u %u %u %lu %u %u %u %u\r\n", set ? 1 : 0, armed ? 1 : 0, got[0], got[1],
+                       (unsigned)avg_above, (unsigned)avg_below, (unsigned long)rate, got[2], got[3], at0, mid);
+#else
+        CONSOLE.printf("ADCAVG NONE\r\n");
 #endif
     } else if (!strcmp(argv[0], "optdata")) {
 #if defined(CH32RV_VARIANT_CH32V003)

@@ -860,6 +860,13 @@ also = ["CH32V007", "CH32M007", "CH32V205", "CH32L103", "CH32M103", "CH32M030", 
 missing = ["CH32M030"]          # the motor stage's comparators
 
 [[item]]
+id = "adc-moving-average"   # M030's ADC moving average: CH32RVAdcStream.setMovingAverage(), onAverageOutside()
+test = "selfapi::test_adc_average"
+scope = "series"
+any_of = ["ADC_AVERAGE"]
+also = ["CH32M030"]
+
+[[item]]
 id = "comparator-target"    # CMP: setOutputTarget() - each timer capture channel the chip wires CMP1 to, and a break input
 test = "selfapi::test_comparator"
 scope = "series"

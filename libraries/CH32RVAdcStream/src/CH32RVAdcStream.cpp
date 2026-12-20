@@ -138,6 +138,7 @@ void CH32RVAdcStream::end()
         return;
     }
     dualControl(DUAL_END);
+    averageEnd();
     ch32rv_adc_restore();
     ch32rv_adc_dma_give();
     _begun = false;
@@ -310,4 +311,9 @@ extern "C" void ch32rv_adc_stream_irq(void)
     } else {
         CH32RV_ADC_DMA_INTFCR = CH32RV_ADC_DMA_ALL;
     }
+}
+
+/* No moving average linked (CH32RVAdcStreamAverage.cpp): nothing to turn off. */
+__attribute__((weak)) void CH32RVAdcStream::averageEnd()
+{
 }

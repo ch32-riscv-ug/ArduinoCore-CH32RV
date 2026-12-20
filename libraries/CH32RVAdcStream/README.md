@@ -68,6 +68,30 @@ The ADC compares every conversion in hardware: nothing for the sketch to do and 
 converter's units, as in the buffer. No interrupt (the flag is read). Linked only into a sketch that calls
 `setWatchdog()`.
 
+## Moving average (M030)
+
+```cpp
+void onOutside(bool above) { /* past 3000 (above) or under 1000 */ }
+
+adc.begin(A0, 100000);
+adc.startContinuous(buf, 64);
+adc.setMovingAverage(256);                    // 32, 64 .. 1024 conversions; 0 off
+adc.onAverageOutside(1000, 3000, onOutside);  // from the ADC's interrupt
+uint16_t avg = adc.movingAverage();
+```
+
+M030's ADC averages every conversion in hardware. Give the stream one pin: the average takes all its conversions
+together, whatever the pin. It is a first-order average, `avg += (x - avg) / window`, not a box over the last
+`window` values:
+
+- It starts from 0 when turned on (and when the window changes); a step settles to about 37 % left after `window`
+  conversions.
+- The result is 12 bits, truncated: a rising input stops up to `window - 1` counts low (4095 settles at 4096 -
+  window), a falling one reaches its value.
+- `onAverageOutside()` calls back at once when the average is already outside (just turned on, it is 0). Each side
+  calls back once while the average stays out, and again only after the other side has.
+- `analogRead()` does not use it. False on every other series.
+
 ## Both ADCs together (dual mode)
 
 ```cpp
