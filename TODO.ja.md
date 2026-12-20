@@ -367,6 +367,9 @@
   -wireskein 0.0.8、-arduino-cli-ch32rv 0.0.10）。arduino-sketch-tool の更新候補（rp2040 6.3.2）は .claude/worktrees と work/ の写しだけ。
   同日: ch32rv 0.65.0・wireskein 0.1.3 に上げた（0.1.3 で pioc::test_pioc_dmx が既定の Rust の verify のまま X035・V205・H417 で
   PASS。pioc は 3 台とも全部 PASS、X035 は test_pioc_spi_tx が SKIP）。
+  EspUsbHost 2.11.2（CCID の Escape を 0x6B で送る）が出たが、Arduino のライブラリの索引に載らない（索引作成のログはこの
+  ライブラリを 12-19 23:04 UTC が最後で、リリースは 23:39 UTC。タグと library.properties の version=2.11.2 は正しい）。載ったら
+  tests/sketch_support/usb_peer/device/peer_s3/sketch.yaml を上げ、x035c8t6-s3 の usb-peer-classes を流す（2.11.1 では PASS）。
 - [ ] CI の例のビルドが全系列で警告なしに通る（`--fail-on-warning`）ことを、リリース候補のコミットで確かめる。
 
 ### 4. インストールと文書
