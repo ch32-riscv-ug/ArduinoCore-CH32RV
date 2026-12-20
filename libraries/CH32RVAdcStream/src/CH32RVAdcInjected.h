@@ -91,7 +91,9 @@ private:
     uint8_t _dual = 0;                  /* 0 ADC1 alone, 1 simultaneous(), 2 alternate() */
     bool _begun = false;
     bool _auto = false;
+#if defined(CH32RV_SLTIM_BASE)
     bool _sltim = false;                /* startTimer() runs the streamlined timer (V006 / V007 / M007) */
+#endif
     uint32_t _rate = 0;
     volatile uint32_t _rounds = 0;
     volatile uint16_t _values[8] = {};

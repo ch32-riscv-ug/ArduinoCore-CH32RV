@@ -91,7 +91,6 @@ static int needs(uint32_t value, uint32_t mask)
 /* Erase the option bytes and write the eight halfwords `v` back. */
 static void program(const uint16_t v[8])
 {
-    volatile uint16_t *const ob = OPTION_BYTES;
     FLASH_KEYR = KEY1;
     FLASH_KEYR = KEY2;
     FLASH_OBKEYR = KEY1;
@@ -124,6 +123,7 @@ static void program(const uint16_t v[8])
     FLASH_CTLR &= ~CR_PAGE_PG;
     FLASH_CTLR |= CR_FLOCK | CR_LOCK;
 #else
+    volatile uint16_t *const ob = OPTION_BYTES;
     FLASH_CTLR |= CR_OPTPG;
     /* OPTPG set before the first halfword goes out: without this the V5F
      * (H41x) lets the store to RDPR pass the one to CTLR, RDPR is left erased
