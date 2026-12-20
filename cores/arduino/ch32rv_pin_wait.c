@@ -39,7 +39,7 @@ int ch32rv_pin_wait(int pin, int mode, uint32_t timeout_ms)
         return 0;
     }
     /* The level after the edges are on: a change after this read is in INTFR. */
-    int seen = (mode == HIGH || mode == LOW) && digitalRead((pin_size_t)pin) == mode;
+    int seen = (mode == HIGH || mode == LOW) && (int)digitalRead((pin_size_t)pin) == mode;
     const uint32_t start = millis();
     /* SLEEPDEEP off, SEVONPEND on, both put back as they were (on H41x the
      * register is the two cores' one). */
