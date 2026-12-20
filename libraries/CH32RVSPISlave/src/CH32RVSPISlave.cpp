@@ -12,11 +12,21 @@
  * LSBFIRST is done here, not by the SPI: on CH32V003 and CH32X035 a slave
  * with CTLR1.LSBFIRST receives right but transmits the first bit of each
  * byte for all eight (measured 2026-10-28; V103 / V307 transmit right). The
- * SPI always runs MSB first and the bytes are reversed on the way in and out. */
+ * SPI always runs MSB first and the bytes are reversed on the way in and out.
+ *
+ * With MSBFIRST and the SPI's two DMA channels free, a queued transfer's
+ * bytes move by DMA instead: receive into rx (or one sink byte), transmit
+ * from tx (or the fill byte), `size` each, armed while not selected. When
+ * either channel runs out (its transfer-complete interrupt) that side goes
+ * back to the byte interrupts above, which send the fill byte and count the
+ * bytes past `size`. A chip select with nothing queued, LSBFIRST, and an SPI
+ * whose channels another user holds stay on the byte interrupts throughout. */
 #include "CH32RVSPISlave.h"
 
 #include "internal/ch32rv_gpio.h"
 #include "internal/ch32rv_registers.h"
+#include "internal/ch32rv_dma.h"
+#include "ch32rv_priority.h"
 
 #define CTLR2_ERRIE   (1u << 5)
 #define CTLR2_RXNEIE  (1u << 6)
@@ -26,6 +36,7 @@
 struct CH32RVSPISlaveIrq {
     static void spi(CH32RVSPISlave *slave) { slave->isr(); }
     static void cs(CH32RVSPISlave *slave) { slave->csEdge(); }
+    static void dmaDone(CH32RVSPISlave *slave, bool rx) { slave->dmaDone(rx); }
 };
 
 namespace {
@@ -34,6 +45,39 @@ namespace {
 CH32RVSPISlave *by_number[4];
 
 ch32rv_delivery_t delivery;
+
+#define SLAVE_CAT2(a, b) a##b
+#define SLAVE_CAT(a, b) SLAVE_CAT2(a, b)
+/* Each SPI's DMA lines and their interrupts, by SPI number (0: none). */
+struct SlaveDma {
+    ch32rv_dma_line_t rx, tx;
+    uint16_t rx_irqn, tx_irqn;
+};
+#define SLAVE_NO_DMA {CH32RV_DMA_LINE(0, 0, 0u, 0u, 0u, 0u), CH32RV_DMA_LINE(0, 0, 0u, 0u, 0u, 0u), 0, 0}
+const SlaveDma slave_dma[4] = {
+    SLAVE_NO_DMA,
+#if defined(CH32RV_SPI1_DMA_RX) && defined(CH32RV_SPI1_DMA_TX_IRQ)
+    {CH32RV_SPI1_DMA_RX, CH32RV_SPI1_DMA_TX, SLAVE_CAT(CH32RV_IRQN_, CH32RV_SPI1_DMA_RX_IRQ),
+     SLAVE_CAT(CH32RV_IRQN_, CH32RV_SPI1_DMA_TX_IRQ)},
+#else
+    SLAVE_NO_DMA,
+#endif
+#if defined(CH32RV_SPI2_DMA_RX) && defined(CH32RV_SPI2_DMA_TX_IRQ)
+    {CH32RV_SPI2_DMA_RX, CH32RV_SPI2_DMA_TX, SLAVE_CAT(CH32RV_IRQN_, CH32RV_SPI2_DMA_RX_IRQ),
+     SLAVE_CAT(CH32RV_IRQN_, CH32RV_SPI2_DMA_TX_IRQ)},
+#else
+    SLAVE_NO_DMA,
+#endif
+#if defined(CH32RV_SPI3_DMA_RX) && defined(CH32RV_SPI3_DMA_TX_IRQ)
+    {CH32RV_SPI3_DMA_RX, CH32RV_SPI3_DMA_TX, SLAVE_CAT(CH32RV_IRQN_, CH32RV_SPI3_DMA_RX_IRQ),
+     SLAVE_CAT(CH32RV_IRQN_, CH32RV_SPI3_DMA_TX_IRQ)},
+#else
+    SLAVE_NO_DMA,
+#endif
+};
+
+void dma_rx_isr(void *arg);
+void dma_tx_isr(void *arg);
 
 void cs_isr(void *arg)
 {
@@ -61,6 +105,16 @@ uint8_t reverse(uint8_t b)
     b = (uint8_t)((b & 0xF0u) >> 4 | (b & 0x0Fu) << 4);
     b = (uint8_t)((b & 0xCCu) >> 2 | (b & 0x33u) << 2);
     return (uint8_t)((b & 0xAAu) >> 1 | (b & 0x55u) << 1);
+}
+
+void dma_rx_isr(void *arg)
+{
+    CH32RVSPISlaveIrq::dmaDone(static_cast<CH32RVSPISlave *>(arg), true);
+}
+
+void dma_tx_isr(void *arg)
+{
+    CH32RVSPISlaveIrq::dmaDone(static_cast<CH32RVSPISlave *>(arg), false);
 }
 
 void pad(uint8_t pin, uint8_t config)
@@ -101,6 +155,29 @@ bool CH32RVSPISlave::begin(int sck, int miso, int mosi, int cs, uint8_t mode, Bi
     pinMode(_cs, INPUT_PULLUP);                    /* no master: not selected */
 
     by_number[_spi.number] = this;
+    _dma = false;
+    const SlaveDma &d = slave_dma[_spi.number];
+    if (order == MSBFIRST && d.rx.ch && ch32rv_dma_claim(d.rx.dma, d.rx.channel)) {
+        if (ch32rv_dma_claim(d.tx.dma, d.tx.channel)) {
+            if (ch32rv_irq_attach(d.rx_irqn, dma_rx_isr, this)) {
+                if (ch32rv_irq_attach(d.tx_irqn, dma_tx_isr, this)) {
+                    _dma = true;
+                } else {
+                    ch32rv_irq_detach(d.rx_irqn);
+                }
+            }
+            if (!_dma) {
+                ch32rv_dma_release(d.tx.dma, d.tx.channel);
+            }
+        }
+        if (!_dma) {
+            ch32rv_dma_release(d.rx.dma, d.rx.channel);
+        }
+    }
+    if (_dma) {
+        ch32rv_dma_open(&d.rx);
+        ch32rv_dma_open(&d.tx);
+    }
     restart();
     ch32rv_irq_enable((uint32_t)irqn_of(_spi.number));
     attachInterruptArg(_cs, cs_isr, this, CHANGE);
@@ -118,6 +195,17 @@ void CH32RVSPISlave::end()
     }
     detachInterrupt(_cs);
     ch32rv_irq_disable((uint32_t)irqn_of(_spi.number));
+    if (_dma) {
+        const SlaveDma &d = slave_dma[_spi.number];
+        ch32rv_irq_detach(d.rx_irqn);
+        ch32rv_irq_detach(d.tx_irqn);
+        ch32rv_dma_close(&d.rx);
+        ch32rv_dma_close(&d.tx);
+        ch32rv_dma_release(d.rx.dma, d.rx.channel);
+        ch32rv_dma_release(d.tx.dma, d.tx.channel);
+        _dma = false;
+        _dma_run = 0;
+    }
     /* Given back as from reset: restart() leaves the next byte in the transmit
      * buffer, and SPI.begin() as master would clock it out first, every
      * transfer() then returning the byte before (seen on H417 after the
@@ -149,6 +237,30 @@ void CH32RVSPISlave::restart()
     CH32RV_SPI_CTLR1(_spi.base) = ctlr1;
     CH32RV_SPI_CTLR1(_spi.base) = ctlr1 | CH32RV_SPI_CTLR1_SPE;
     const Slot *next = _armed_count ? &_armed[_armed_head] : nullptr;
+    _dma_run = 0;
+    if (_dma) {
+        const SlaveDma &d = slave_dma[_spi.number];
+        ch32rv_dma_close(&d.rx);
+        ch32rv_dma_close(&d.tx);
+        if (next && next->size && next->size <= 0xFFFFu) {
+            /* Armed now, idle until CS falls (SSI high): the transmit channel
+             * puts the first byte in DATAR at once, as the store below does. */
+            const uint32_t base = CH32RV_DMA_CFGR_PL(3) | CH32RV_DMA_CFGR_TCIE;
+            CH32RV_DMA_PADDR(&d.rx) = (uint32_t)&CH32RV_SPI_DATAR(_spi.base);
+            CH32RV_DMA_MADDR(&d.rx) = (uint32_t)(next->rx ? next->rx : &_sink);
+            CH32RV_DMA_CNTR(&d.rx) = (uint32_t)next->size;
+            CH32RV_DMA_CFGR(&d.rx) = base | (next->rx ? CH32RV_DMA_CFGR_MINC : 0u) | CH32RV_DMA_CFGR_EN;
+            CH32RV_DMA_PADDR(&d.tx) = (uint32_t)&CH32RV_SPI_DATAR(_spi.base);
+            CH32RV_DMA_MADDR(&d.tx) = (uint32_t)(next->tx ? next->tx : &_fill);
+            CH32RV_DMA_CNTR(&d.tx) = (uint32_t)next->size;
+            CH32RV_DMA_CFGR(&d.tx) = base | CH32RV_DMA_CFGR_DIR | (next->tx ? CH32RV_DMA_CFGR_MINC : 0u) |
+                                     CH32RV_DMA_CFGR_EN;
+            _dma_run = 3;
+            CH32RV_SPI_CTLR2(_spi.base) = CH32RV_SPI_CTLR2_RXDMAEN | CH32RV_SPI_CTLR2_TXDMAEN;
+            _tx_i = next->size;
+            return;
+        }
+    }
     const uint8_t first = (next && next->tx && next->size) ? next->tx[0] : _fill;
     CH32RV_SPI_DATAR(_spi.base) = _order == LSBFIRST ? reverse(first) : first;
     _tx_i = 1;
@@ -163,9 +275,24 @@ void CH32RVSPISlave::csEdge()
         _selected = true;
         pad(_spi.miso, CH32RV_GPIO_CFG_AF_PP_50M);
         CH32RV_SPI_CTLR1(_spi.base) &= (uint16_t)~CH32RV_SPI_CTLR1_SSI;
-        CH32RV_SPI_CTLR2(_spi.base) = CTLR2_ERRIE | CTLR2_RXNEIE | CTLR2_TXEIE;
+        if (_dma_run) {
+            CH32RV_SPI_CTLR2(_spi.base) |= CTLR2_ERRIE;
+        } else {
+            CH32RV_SPI_CTLR2(_spi.base) = CTLR2_ERRIE | CTLR2_RXNEIE | CTLR2_TXEIE;
+        }
     } else if (!low && _selected) {
         CH32RV_SPI_CTLR2(_spi.base) = 0;
+        if (_dma_run & 1u) {
+            /* The bytes the receive channel took; one it had not yet taken is isr()'s. */
+            const SlaveDma &d = slave_dma[_spi.number];
+            _rx_i = _cur ? _cur->size - CH32RV_DMA_CNTR(&d.rx) : 0u;
+        }
+        if (_dma) {
+            const SlaveDma &d = slave_dma[_spi.number];
+            ch32rv_dma_close(&d.rx);
+            ch32rv_dma_close(&d.tx);
+            _dma_run = 0;
+        }
         isr();                                     /* the last byte, if its interrupt has not run */
         CH32RV_SPI_CTLR1(_spi.base) |= CH32RV_SPI_CTLR1_SSI;
         pad(_spi.miso, CH32RV_GPIO_CFG_IN_FLOAT);
@@ -190,10 +317,31 @@ void CH32RVSPISlave::csEdge()
     }
 }
 
+/* A channel ran out: that side back on the byte interrupts. A flag already
+ * cleared (CS rose first, the channel closed) is a late call: nothing. */
+void CH32RVSPISlave::dmaDone(bool rx)
+{
+    const SlaveDma &d = slave_dma[_spi.number];
+    const ch32rv_dma_line_t &l = rx ? d.rx : d.tx;
+    const uint32_t f = (CH32RV_DMA_INTFR(&l) >> l.shift) & CH32RV_DMA_TCIF;
+    CH32RV_DMA_INTFCR(&l) = 0xFu << l.shift;
+    if (!f || !(_dma_run & (rx ? 1u : 2u))) {
+        return;
+    }
+    CH32RV_DMA_CFGR(&l) = 0;
+    _dma_run = (uint8_t)(_dma_run & ~(rx ? 1u : 2u));
+    if (rx) {
+        _rx_i = _cur ? _cur->size : 0u;
+        CH32RV_SPI_CTLR2(_spi.base) = (uint16_t)((CH32RV_SPI_CTLR2(_spi.base) & ~CH32RV_SPI_CTLR2_RXDMAEN) | CTLR2_RXNEIE);
+    } else {
+        CH32RV_SPI_CTLR2(_spi.base) = (uint16_t)((CH32RV_SPI_CTLR2(_spi.base) & ~CH32RV_SPI_CTLR2_TXDMAEN) | CTLR2_TXEIE);
+    }
+}
+
 void CH32RVSPISlave::isr()
 {
     const uint16_t st = CH32RV_SPI_STATR(_spi.base);
-    if (st & CH32RV_SPI_STATR_RXNE) {
+    if ((st & CH32RV_SPI_STATR_RXNE) && !(_dma_run & 1u)) {
         uint8_t b = (uint8_t)CH32RV_SPI_DATAR(_spi.base);
         if (_order == LSBFIRST) {
             b = reverse(b);
@@ -207,6 +355,9 @@ void CH32RVSPISlave::isr()
     }
     if (st & CH32RV_SPI_STATR_OVR) {
         _overruns = _overruns + 1u;
+        if (_dma_run & 1u) {
+            (void)CH32RV_SPI_DATAR(_spi.base);     /* the receive channel's byte is lost already */
+        }
         (void)CH32RV_SPI_STATR(_spi.base);         /* DATAR then STATR clears it */
     }
     if ((st & CH32RV_SPI_STATR_TXE) && (CH32RV_SPI_CTLR2(_spi.base) & CTLR2_TXEIE)) {

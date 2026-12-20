@@ -90,6 +90,7 @@ private:
     friend struct CH32RVSPISlaveIrq;   /* the SPI's and the chip select's interrupts, CH32RVSPISlave.cpp */
     void isr();
     void csEdge();
+    void dmaDone(bool rx);
     struct Slot {
         const uint8_t *tx;
         uint8_t *rx;
@@ -115,6 +116,11 @@ private:
     const Slot *_cur = nullptr;
     volatile size_t _tx_i = 0, _rx_i = 0;
     volatile uint32_t _missed = 0, _overruns = 0;
+
+    /* DMA: the SPI's channels held (begin()), and the sides running now (1 receive, 2 transmit). */
+    bool _dma = false;
+    volatile uint8_t _dma_run = 0;
+    uint8_t _sink = 0;
 
     TransferCallback _cb = nullptr;
 };

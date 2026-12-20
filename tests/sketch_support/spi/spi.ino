@@ -89,6 +89,7 @@
 #include <SPI.h>
 #if defined(SPI_INTERFACES_COUNT)
 #include <CH32RVSPISlave.h>
+#include "internal/ch32rv_dma.h"
 #endif
 #include <I2S.h>
 /* a row of the variant's CH32RV_I2Sn_PADS (here: the prototypes the IDE adds come first) */
@@ -241,6 +242,33 @@ static_assert(SoftSPISlave::QUEUE_DEPTH == 4, "one ring for both slaves");
 static uint8_t slave_tx[SoftSPISlave::QUEUE_DEPTH][16], slave_rx[SoftSPISlave::QUEUE_DEPTH][16];
 static uint8_t slave_next;
 
+/* Whether a hardware SPI's receive DMA channel is on (CH32RVSPISlave arms it
+ * for a queued MSBFIRST transfer): '1' / '0', 'x' with no SPI DMA here. */
+static char slave_dma_armed()
+{
+    char r = 'x';
+#if defined(CH32RV_SPI1_DMA_RX) || defined(CH32RV_SPI2_DMA_RX) || defined(CH32RV_SPI3_DMA_RX)
+    static const ch32rv_dma_line_t lines[] = {
+#ifdef CH32RV_SPI1_DMA_RX
+        CH32RV_SPI1_DMA_RX,
+#endif
+#ifdef CH32RV_SPI2_DMA_RX
+        CH32RV_SPI2_DMA_RX,
+#endif
+#ifdef CH32RV_SPI3_DMA_RX
+        CH32RV_SPI3_DMA_RX,
+#endif
+    };
+    r = '0';
+    for (const ch32rv_dma_line_t &l : lines) {
+        if (CH32RV_DMA_CFGR(&l) & CH32RV_DMA_CFGR_EN) {
+            r = '1';
+        }
+    }
+#endif
+    return r;
+}
+
 /* The same commands on either slave: both have CH32RVSPISlave's API. Members
  * of a struct, so the .ino's generated prototypes leave the templates alone. */
 struct SlaveCommands {
@@ -262,7 +290,9 @@ template <typename Slave> static void queue(Slave &s, char *p)
         slave_next = (uint8_t)((slave_next + 1) % SoftSPISlave::QUEUE_DEPTH);
     }
     CONSOLE.print("SQ ");
-    CONSOLE.println(ok ? 1 : 0);
+    CONSOLE.print(ok ? 1 : 0);
+    CONSOLE.print(' ');
+    CONSOLE.println(slave_dma_armed());
 }
 
 template <typename Slave> static void result(Slave &s)

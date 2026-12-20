@@ -467,6 +467,7 @@ def test_spi_slave(dut, oep_host, ws_run, record_property):
     # SoftSPISlave puts MISO up an interrupt's latency after the edge, well clear of it.
     edge_sample = "before" if not soft and case["target"].get("family") in ("CH32V103", "CH32V20x") else None
     wrong = []
+    dma_seen = []
 
     def steps(wait):
         idle = {cs: 1}
@@ -489,12 +490,18 @@ def test_spi_slave(dut, oep_host, ws_run, record_property):
                 wait(0.002)
                 with ws_run.section(2, name, expect=want):
                     for command, reply in ((f"slave {lines[cs]['pin']} {mode} {lsb} {SLAVE_FILL:02x}", rb"SLAVE (\d)"),
-                                           *(((f"sq {size} {armed.hex()}", rb"SQ (\d)"),) if queued else ())):
+                                           *(((f"sq {size} {armed.hex()}", rb"SQ (\d) ([01x])"),) if queued else ())):
                         ws_run.command(command)
                         dut.write(command)
                         m = wait_reply(dut, wait, reply)
                         ws_run.reply(m.group(0).decode())
                         assert m.group(1) == b"1", f"{name}: {command} refused"
+                        if command.startswith("sq") and not soft:
+                            # CH32RVSPISlave moves an MSBFIRST transfer by DMA where the SPI has channels
+                            # (the byte interrupts for LSBFIRST, done in software)
+                            dma_seen.append(m.group(2).decode())
+                            if m.group(2) != b"x" and m.group(2) != (b"0" if lsb else b"1"):
+                                wrong.append(f"{name}: the receive DMA {'on' if lsb else 'off'} after sq")
                     wait(0.01)
                     got = ctrl.transfer([SpiItem(sent, 0, SLAVE_SETUP_NS, SLAVE_SETUP_NS)])[0].rx
                     wait(0.01)
@@ -519,6 +526,7 @@ def test_spi_slave(dut, oep_host, ws_run, record_property):
     finally:
         core.plan_release(host, [ctrl.fn])
         dut.write("send")
+    record_property("dma", "".join(dma_seen))
     record_property("results", json.dumps(wrong) if wrong else "ok")
     assert not wrong, " | ".join(wrong)
 
