@@ -14,7 +14,7 @@
 試作して数（flash・RAM・時間）と案を出し、合意してから本体に入れる。配線や機材が要るものは実装と試験の案まで作って「配線待ち」。
 未実装の一覧（docs/reference/unimplemented.ja.md）は機能の表で、作業の順番はここで持つ。
 
-- [ ] 1. デバイスの suspend / resume・リモートウェイクアップの試験（未実装の優先 1。CH32RVUsbHost の suspend() で眠らせる
+- [ ] 1. 【12-20 除外: 残りは SS の線の約 0.5 % の誤り。12-19 に時間がかかりすぎるとして止めた探索】デバイスの suspend / resume・リモートウェイクアップの試験（未実装の優先 1。CH32RVUsbHost の suspend() で眠らせる
   CH32RV どうしの対向。usb-peer-power の case を作る）
   12-18: case usb-peer-power を入れた（DUT は usb_contracts に power / wake、相手は device/peer_ch32rv に suspend / resume /
   power と onRemoteWakeup。Pico・S3・P4 の相手は suspend が無いので飛ばす）。ビルド（X035・H417、警告なし）と単体試験は通る。
@@ -100,7 +100,7 @@
       `onHalf(cb)` / `onDone(cb)`（今の onDone と同じ形）と `halvesFilled()`（CH32RVLogicCapture と同じ名前の poll）。
       GPIO の出力（メモリ→OUTDR / BSHR）も同じ関数で、4.3 のタイマーの DMA バーストも dst を DMAADR にするだけで乗る。
       理由: 部品（ch32rv_dma_line_t・claim）も名前も既存のまま、要求の線を直接指すのでタイマー以外（ADC・USART など）も使える。
-  - [ ] 4.2 I2C の DMA、SPI の受信だけ（RXONLY）、CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック）
+  - [ ] 4.2 【12-20 合意待ち: SPISlave の DMA は枝 spislave-dma（+1.4 KB）。I2C の DMA は待たない Wire と一緒。NSS・上限は速いマスター待ち】I2C の DMA、SPI の受信だけ（RXONLY）、CH32RVSPISlave の残り（DMA、ハードの NSS、上限クロック）
     - 12-20 RXONLY の試作（scratchpad、レジスタで、本体は触らない）: V203（5-1）の SPI1、SCK 4.5 MHz（PCLK2 72 MHz の 1/16）で 4096 B。
       RXONLY は 7283 µs で線の速さそのまま（理論 7282 µs）、OVR 0、止めた後の余分なバイト 0（RM の順: 最後から 2 つ目の RXNE の後で
       SPE を落とす）。今の transferBytes(nullptr, buf, n) は 8535 µs（線の 85 %）。得は CPU で 15 %、MOSI の端子が空くこと。
@@ -153,7 +153,7 @@
       メモリ→DMAADR（16 ビット、MINC）にして、更新（1 ms ごと）のたびに CH1〜CH3CVR を表の 3 つ組で書き換えた。16 回の更新とも
       3 つのレジスタが表どおり（100/200/300、101/202/303 …）、終わりに CNTR 0。更新 1 回で DMA の要求が 3 回出る（バーストの動き）。
       試作のスケッチ全体で flash 1464 B。PWM の 3 相を 1 回の DMA で更新する用途（4.1 の DMA の公開の形と一緒に決める）。
-  - [ ] 4.4 ADC: 自動注入・不連続、デュアルの交互、平均（M030・L103）、工場校正値（V20x・V30x）、SLTIM のトリガ（V006）、TIM の捕捉（M030）。残りは M030 の平均の API（要合意、下に案）と TIM の捕捉（モーター用の形を決める）
+  - [ ] 4.4 【12-20 合意待ち: M030 の平均の API 案。TIM の捕捉はモーター用の形、工場校正値は電圧計で除外】ADC: 自動注入・不連続、デュアルの交互、平均（M030・L103）、工場校正値（V20x・V30x）、SLTIM のトリガ（V006）、TIM の捕捉（M030）。残りは M030 の平均の API（要合意、下に案）と TIM の捕捉（モーター用の形を決める）
     - 12-20 自動注入と不連続の試作（scratchpad、レジスタで、本体は触らない。V203 の 5-1、内部の温度 16 と Vrefint 17 だけで配線なし）:
       JAUTO は 1 回の SWSTART で通常（16: 1724）と注入（17: 1460）の両方が変換され、EOC・JEOC とも立った。不連続（DISCEN、DISCNUM 0、
       列 16・17・16・17・16・17）は SWSTART ごとに 1 つずつ順に変換された（1727, 1463, 1723, 1458, 1724, 1462）が、EOC は列の最後の
@@ -197,7 +197,7 @@
       結果が変わった瞬間を TIM1 が TI1F_ED（TIM_CapEdgeADC_Cmd）で捕捉する、センサーレスのモーターの逆起電力のゼロクロス用の機能。
       モーター用の API の形（比較のチャンネル・閾値・捕捉の受け取り方）を決める必要があるので、この項目からは外す。決まれば M030 の台でも
       端子を動かさずに試せる（PB6 の UART TX を比較の信号にして、送信の縁を捕捉する）。
-  - [ ] 4.5 コアの部品: ~~V103 の VTF~~（12-19 済み: 4 つの枠、上位 4 ビットは共有。同時に V103 の ch32rv_irq_attach() がリンクされたベクタを断るように直した。v103 Link と x035c8t6-pico で selfapi PASS）、PMP、M030 のフラッシュの ECC、オプションバイトの読み書き（保護は専用チップで、事前に聞く）
+  - [ ] 4.5 【12-20 合意待ち: DATA と PMP の案。保護・M030 の ECC は専用チップで除外】コアの部品: ~~V103 の VTF~~（12-19 済み: 4 つの枠、上位 4 ビットは共有。同時に V103 の ch32rv_irq_attach() がリンクされたベクタを断るように直した。v103 Link と x035c8t6-pico で selfapi PASS）、PMP、M030 のフラッシュの ECC、オプションバイトの読み書き（保護は専用チップで、事前に聞く）
     - 12-20 オプションバイトの読み書きの測りは済んでいる（下の「フラッシュ」の節の記録）: DATA0・DATA1 をスケッチから書くのは 10 系列で効き
       （書く時間 1.2〜34 ms、OBR にはリセットで入る）、USER は ch32rv_option_user() / ch32rv_option_user_set() がコアにある
       （M030 の番地と H417 の fence を 12-10 に直した）。残りは DATA の公開の関数の形と、保護（専用チップで事前に聞く）。
@@ -218,7 +218,7 @@
         Stack Check と排他にすると、ガードとどちらかを選ばせることになり、守りたい物が 2 つになるだけで得が無い。
       - 保護（読み出し・書き込み）と M030 のフラッシュの ECC（同じ語を 2 回書いて誤りを作る）は石を傷める・戻しにくい試験なので、
         専用チップで、事前に聞いてから（ベンチの石では行わない）。
-  - [ ] 4.6 工場 ISP への入口（H41x、BOOT_MODE の無い系列）、user flash の DFU ブートローダー
+  - [ ] 4.6 【12-20 除外: 電源の入れ直しと ISP を見る経路が要る】工場 ISP への入口（H41x、BOOT_MODE の無い系列）、user flash の DFU ブートローダー
     - 12-20 これまでの記録を照らした（docs/dev/h417-bench.ja.md の「UART ISP に入れるか」）: H417 は FLASH_STATR に BOOT_MODE があり、
       立ててシステムリセットすると BOOT 域を通る（STATR 0x9000 → 0xF000）が、ISP には留まらずアプリが起動する（USB ISP は電源投入時の
       PA12 High、UART ISP も電源投入時の条件）。ソフトだけでは入れない。残る確かめは電源の入れ直しで、6-2 では 3-2.2・4-1 の複数の口を
@@ -227,12 +227,12 @@
       PB6/PB7 も USB ISP の DP（PA12）も無い。入れ直しても ISP に入ったかを見る経路が無いので切っていない（[oep] の台帳どおり。LinkE の記録が古かった）。
       見る道は 1 つ: H417 の PA11/PA12 は同じプローブの先の Pico の USB と直結しているので、Pico の USB の PHY を直接操作して
       D+ を引き上げたまま H417 の電源を入れ直し、そのあと Pico をホストにして 1a86 の ISP の機器が出るかを見る。手間が大きいので後回し。
-  - [ ] 4.7 H41x のコア: V3F が主のときの V5F の 2 つ目のコア、V3F の停止・再起動、V5F の休止・restart・WDT・フラッシュ
+  - [ ] 4.7 【12-20 除外: V3F の止め方の形の判断が要る】H41x のコア: V3F が主のときの V5F の 2 つ目のコア、V3F の停止・再起動、V5F の休止・restart・WDT・フラッシュ
     - 12-20 V3F の停止・再起動を調べた: RM（4.7.5.12 PFIC_CFGR・4.7.5.58 PFIC_SCTLR）のリセットは SYSRST（系全体）だけで、片方のコアだけを
       リセット・停止するレジスタは無い。PFIC_WAKEIP0 の IP_RELOAD0 は電源投入・リセット・深い休止からの起床で V3F の PC を決めるだけ。
       今のコア（ch32rv_v3f.c、crt0 の待ちのループ）は関数が戻ると V3F が待ちに戻る協調の形で、走っている関数を外から止める手段は
       割り込み（IPC）で V3F に戻らせる形しか無い。止める API を作るならその形（協調か割り込みで戻すか）を決める必要あり。
-  - [ ] 4.8 USB: USBSS の U1/U2/U3、V20x の USBD と USBFS の同時、V407 の 2 デバイス、~~EspUsbDevice との差~~（12-20 済み）、ホストの UVC の制御（12-20: EspUsbHost にも制御・静止画の API が無く、合わせる元が無い。API の形から決める）
+  - [ ] 4.8 【12-20 除外: 配線（USB 2.0 の対向・USBD の口・USBHS2）と 2 デバイスの設計の判断】USB: USBSS の U1/U2/U3、V20x の USBD と USBFS の同時、V407 の 2 デバイス、~~EspUsbDevice との差~~（12-20 済み）、ホストの UVC の制御（12-20: EspUsbHost にも制御・静止画の API が無く、合わせる元が無い。API の形から決める）
     - 12-20 V20x の USBD を実機で試した（v203rbt6-ch549、CDC を config.controller = Usbd で）: begin() は成功し、USBD の CNTR は 0x9c08
       （FSUSP: バスが黙っていて休止）、DADDR 0x0080（番地が付かない）、PC に新しい機器は出ない。この板の PA11 / PA12 はホストに
       つながっておらず（USBFS の PB6 / PB7 は Pico）、USBD の列挙も USBD と USBFS の同時も今の配線では確かめられない
@@ -272,7 +272,7 @@
       コンパイラ側: -march に zve32x を足すと、ツールチェーンの multilib に合う組が無くリンクで落ちる（-lc 等が見つからない）。
       自動ベクトル化は zvl64b まで付けたときだけ効く（-Os で 7 命令、-O2 で 13 命令）。使うには ch32rv-toolchain の multilib に
       V407 の組（imac + b + zve64x + zvl64b）が要り、割り込みの中でベクトルを使うときの保存の扱いも決める必要あり。
-  - [ ] 4.10 機材待ちの実装（PD の DRP・Swap・未実装メッセージ、コンパレータ・OPA の残り、CAN の TTCAN・FD、SAI、I3C、SWPMI、FSMC、DVP、Ethernet の残りなど）
+  - [ ] 4.10 【12-20 合意待ち: コンパレータ・DVP・SAI の同期の案。ほかは機材が要るので除外】機材待ちの実装（PD の DRP・Swap・未実装メッセージ、コンパレータ・OPA の残り、CAN の TTCAN・FD、SAI、I3C、SWPMI、FSMC、DVP、Ethernet の残りなど）
     - 12-20 に今のベンチの記録（run_hardware の places）と照らした:
       PD の DRP・Swap は 2 台の CC どうしの配線が要る（pd を記録に持つ台は 0。下の「USB PD の配線」の項目）。CAN の TTCAN・FD は
       トランシーバーと相手、I3C・SWPMI は相手の 2 台目、FSMC は外部メモリ、外付け SPI Ethernet は W5500 などの板が要り、どの台の記録にも無い。
@@ -317,12 +317,12 @@
         AC'97 は FS と SDI の線（またはコーデック）が無いと中身を確かめられないので、配線ができるまで入れない。
       機材が要るもの（PD の DRP・Swap、CAN の TTCAN・FD、I3C、SWPMI、FSMC、外付け Ethernet、M030 の OPA）は上の照合のとおり、
       どの台の記録にも相手が無いので、この項目からは外す。
-- [ ] 5. ベンチで残っている不具合（下の「テスト計画」の節: nanoH417 の SD、I2C の線など）
+- [ ] 5. 【12-20 除外: 残りは 1. と同じ SS の線の誤りだけ】ベンチで残っている不具合（下の「テスト計画」の節: nanoH417 の SD、I2C の線など）
   12-19 の全台試験（--combo all、scratchpad の full-20261219）: V003 の spi / softspi / periph が 16 KB に入っていなかった（v0.34.0 のコアでも同じ）。試験のスケッチの strtol / strtoul / atoi を bench_console.h の bench_ulong / bench_long にし、SoftSPI の周辺モードの transfer() を列の転送に寄せて直した（spi は残り 4 B、periph は 44 B）。V003 signals の PWM の NG 3 件は wireskein 0.1.1 の判定の誤り（[wireskein] の 634788e1 で直っていて未リリース。リリースされたら上げて流し直す）。DHCP の単体試験は 30 回ずつで落ちない。
   続き（同日）: 全体試験の FAIL 33 を全部調べた。コアの不具合 2 件を直した: attachInterrupt() の EXTI のベクタが weak 同士でリンクしだいで既定の処理になり、最初のエッジで止まっていた（selfapi 5 台・H417 の spi / softspi の周辺モード）。H41x の lightSleep() の 1 秒未満の WFI が、共有の PFIC_SCTLR に V3F が立てた SLEEPDEEP で stop になり、走っている LPTIM のカウントが戻って即座に起きていた（H417 periph の lptim）。試験側の 5 件を直した: uart の受信エラー（ホストの往復の遅れ）、selfcheck の pwm（割り込みと標本の重なり）、spi の周辺モード（コンソールの SysTick の 26 µs で SCK を落とす。割り込みを止める）、usb-peer-input の LED（EspUsbHost が自分で LED を送る）、V103 Link の ENVIRONMENT_ERROR（.env の part）。V407 signals の 600 秒切れは流し直すと PASS（ログが無かったので faulthandler_timeout でスタックを残すようにした）。X035 signals の timerPulseIn のずれ（±6 µs、36 回に 3 回）は、2 チャンネルの TIM3 で捕捉を使わずソフトの pulseIn() に落ちていたのが原因で、直した。UIA hid は 3 回流し直して PASS（1 回だけの列挙の失敗。次に起きたらバスの 1209 の機器がエラーに出る）。V103 Link は全 12 件 PASS。L103 の ADC は、校正の前に FLASH の隠しビットを立てていなかったのが原因で、直した。残り: wireskein 0.1.1 の判定の誤り（V003 signals の PWM は 0.1.2 で PASS。pioc の DMX は 0.1.2 でも X035・V205・H417 で「nothing decoded」。Rust の verify にバスを指定しないプロトコルの確かめが無い wireskein の不足で、WIRESKEIN_RUST=none の判定では 3 台とも 3 ok。DUT は正しい。[wireskein] の main で直り、次のリリースで上げて流し直す）、H417 usb-peer-firmware・nano の sd と SS の usb-peer（既知の項目）。→ 12-20: H417 の usb-peer-firmware は 3 回とも PASS（全台試験の 07:49 の失敗は、先頭まで乱数の前の試験で、95e1cf76 で直っていた）。pioc の DMX は wireskein の Rust の verify の不足（DUT は正しい、次のリリース待ち）。nano の sd は同じ日に (b) で直した。→ 同日 wireskein 0.1.3 で pioc の DMX が 3 台とも PASS。残りは SS の usb-peer（H417 同士のリンクの誤り、止めた項目）。
   12-20: 残りの SS の usb-peer は上の 1. の SS の線の誤り（約 0.5 % の CRC 誤り）と同じ原因で、12-19 に「時間がかかりすぎる」として
   止めた探索の続き。目標の除外に当たるのでここでは進めない（再開の手は 1. の最後: 学習の直後に悪い状態を見分ける指標）。
-- [ ] 6. 正式リリースの前に一度: 常駐ベンチの全台・全試験、CI の例のビルドが警告なし、3 つの OS で IDE 2 から書き込むまで、
+- [ ] 6. 【時期はユーザー】正式リリースの前に一度: 常駐ベンチの全台・全試験、CI の例のビルドが警告なし、3 つの OS で IDE 2 から書き込むまで、
   README の入口の読み直し（下の 3.・4. の項。時期はユーザーが決める）
 
 ## 正式リリース（版 1）に向けて（2026-11-27 ユーザーと整理）
