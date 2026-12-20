@@ -775,7 +775,7 @@ def core_menu(board: str, fam: dict) -> list[str]:
 
 # V5F Branch Erratum (H41x): the V5F's next-line prediction (corecfgr bit 15) can take the upper half of a 32-bit
 # instruction that starts 2 bytes into a word for a compressed jump and go there, when another line's taken 16-bit
-# jump at the same offset left its record behind (TODO.ja.md, 12-17). Code without compressed instructions has no
+# jump at the same offset left its record behind. Code without compressed instructions has no
 # such halves: noc builds everything - sketch, core, assembler, and the toolchain's rv32imaf/ilp32f runtimes it
 # selects - with the series' -march less C and XW. With them, the prediction off avoids it at about a fifth of the
 # speed. The V5F entry of CPU Core reads these properties; the V3F keeps the board's -march.
@@ -977,7 +977,7 @@ CLOCK_MENU = {
 # on the STM32F1-shaped families, whose RCC_CFGR0 has PPRE1 at [10:8]
 # (internal/ch32rv_clock.h): those and V205 / V4x7, whose manuals give the
 # same field. X3x5 and H41x have no APB prescaler for their peripherals, and
-# M030 is still to do: TODO.ja.md.
+# M030 caps FREQ at 48 in Wire (Wire.cpp).
 I2C_MAX_HZ = 60_000_000
 
 # family -> the RCC clock-enable addresses of its second peripheral bus
