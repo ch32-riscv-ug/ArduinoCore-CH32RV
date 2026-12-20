@@ -60,6 +60,86 @@ bool CH32RVDma::begin()
     return false;
 }
 
+bool CH32RVDma::beginRequest(const ch32rv_dma_line_t &line)
+{
+    end();
+    for (int i = 0; i < channelCount; i++) {
+        const Channel &c = channels[i];
+        if (c.line.dma != line.dma || c.line.channel != line.channel) {
+            continue;
+        }
+        if (!ch32rv_dma_claim(c.line.dma, c.line.channel)) {
+            break;
+        }
+        if (!ch32rv_irq_attach(c.irqn, onInterrupt, this)) {
+            ch32rv_dma_release(c.line.dma, c.line.channel);
+            break;
+        }
+        ch32rv_dma_open(&line);         /* the line's own: on H41x it gives the channel the request */
+        _index = (int8_t)i;
+        _requested = true;
+        return true;
+    }
+    log_e("CH32RVDma: DMA%u channel %u is in use", line.dma, line.channel);
+    return false;
+}
+
+const ch32rv_dma_line_t *CH32RVDma::line() const
+{
+    return &channels[_index].line;
+}
+
+static bool peripheral(uint32_t a)
+{
+    return a >= 0x40000000u && a < 0x60000000u;
+}
+
+bool CH32RVDma::request(volatile void *dst, const volatile void *src, uint16_t count, uint8_t width, bool circular)
+{
+    const uint32_t d = (uint32_t)(uintptr_t)dst, s = (uint32_t)(uintptr_t)src;
+    if (!isAttached() || !_requested || busy() || count == 0u || (width != 1u && width != 2u && width != 4u) ||
+        peripheral(d) == peripheral(s)) {
+        log_e("CH32RVDma: startCircular() / startOnce() need beginRequest(), an idle channel, 1..65535 units of "
+              "1, 2 or 4 bytes, and one peripheral address");
+        return false;
+    }
+    const ch32rv_dma_line_t *l = line();
+    const bool out = peripheral(d);     /* memory to the peripheral */
+    const uint32_t size = width == 4u ? CH32RV_DMA_CFGR_PSIZE_32 | CH32RV_DMA_CFGR_MSIZE_32
+                        : width == 2u ? CFGR_PSIZE_16 | CFGR_MSIZE_16 : 0u;
+    CH32RV_DMA_CFGR(l) = 0;
+    CH32RV_DMA_INTFCR(l) = 0xFu << l->shift;
+    CH32RV_DMA_PADDR(l) = out ? d : s;
+    CH32RV_DMA_MADDR(l) = out ? s : d;
+    CH32RV_DMA_CNTR(l) = count;
+    _halves = 0;
+    _circular = circular;
+    _left = 0;
+    _running = true;
+    __asm__ volatile ("fence rw, rw" ::: "memory");      /* what goes out written before the channel reads it */
+    CH32RV_DMA_CFGR(l) = (out ? CH32RV_DMA_CFGR_DIR : 0u) | CH32RV_DMA_CFGR_MINC | size | CH32RV_DMA_CFGR_PL(2) |
+                         (circular ? CH32RV_DMA_CFGR_CIRC : 0u) | CH32RV_DMA_CFGR_HTIE | CH32RV_DMA_CFGR_TCIE |
+                         CH32RV_DMA_CFGR_EN;
+    return true;
+}
+
+bool CH32RVDma::startCircular(volatile void *dst, const volatile void *src, uint16_t count, uint8_t width)
+{
+    return request(dst, src, count, width, true);
+}
+
+bool CH32RVDma::startOnce(volatile void *dst, const volatile void *src, uint16_t count, uint8_t width)
+{
+    return request(dst, src, count, width, false);
+}
+
+void CH32RVDma::onHalf(Callback cb)
+{
+    const uint32_t irq = ch32rv_irq_save();
+    _half = cb;
+    ch32rv_irq_restore(irq);
+}
+
 void CH32RVDma::end()
 {
     if (!isAttached()) {
@@ -71,6 +151,7 @@ void CH32RVDma::end()
     ch32rv_dma_close(&c.line);
     ch32rv_dma_release(c.line.dma, c.line.channel);
     _index = -1;
+    _requested = false;
 }
 
 uint8_t CH32RVDma::dma() const
@@ -92,8 +173,9 @@ void CH32RVDma::onDone(Callback cb)
 
 bool CH32RVDma::start(void *dst, const void *src, size_t bytes, bool fill, uint8_t value)
 {
-    if (!isAttached() || bytes == 0u) {
-        log_e("CH32RVDma: %s", isAttached() ? "a transfer of 0 bytes" : "a transfer before begin()");
+    if (!isAttached() || bytes == 0u || _requested) {
+        log_e("CH32RVDma: %s", !isAttached() ? "a transfer before begin()" : _requested ? "copy / fill on a "
+              "beginRequest() channel" : "a transfer of 0 bytes");
         return false;
     }
     if (busy()) {
@@ -142,6 +224,32 @@ void CH32RVDma::service()
         return;
     }
     const ch32rv_dma_line_t *l = &channels[_index].line;
+    if (_requested) {
+        /* a request transfer: a half, or the end (round again, or done) */
+        const uint32_t f = (CH32RV_DMA_INTFR(l) >> l->shift) & (CH32RV_DMA_HTIF | CH32RV_DMA_TCIF);
+        if (!_running || !f) {
+            return;
+        }
+        CH32RV_DMA_INTFCR(l) = f << l->shift;
+        if (f & CH32RV_DMA_HTIF) {
+            _halves = _halves + 1u;
+            if (_half) {
+                _half();
+            }
+        }
+        if (f & CH32RV_DMA_TCIF) {
+            _halves = _halves + 1u;
+            if (!_circular) {
+                CH32RV_DMA_CFGR(l) = 0;
+                _running = false;
+            }
+            __asm__ volatile ("fence rw, rw" ::: "memory");
+            if (_cb) {
+                _cb();
+            }
+        }
+        return;
+    }
     if (!_running || !((CH32RV_DMA_INTFR(l) >> l->shift) & CH32RV_DMA_TCIF)) {
         return;
     }
@@ -160,7 +268,7 @@ void CH32RVDma::service()
 
 void CH32RVDma::wait()
 {
-    while (busy()) {
+    while (busy() && !(_requested && _circular)) {     /* a circular one never ends */
         /* With interrupts masked the channel's interrupt never runs: drive the job from here. */
         const uint32_t irq = ch32rv_irq_save();
         service();

@@ -7,3 +7,8 @@ onDone	KEYWORD2
 busy	KEYWORD2
 wait	KEYWORD2
 abort	KEYWORD2
+beginRequest	KEYWORD2
+startCircular	KEYWORD2
+startOnce	KEYWORD2
+onHalf	KEYWORD2
+halvesFilled	KEYWORD2

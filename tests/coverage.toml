@@ -1124,6 +1124,12 @@ scope = "series"
 kind = "self"
 
 [[item]]
+id = "selfapi-dma-request"  # CH32RVDma.beginRequest(): a timer's update requests, once and circular, halves counted, a burst
+test = "selfapi::test_dma_request"
+scope = "series"
+kind = "self"
+
+[[item]]
 id = "selfapi-irq-attach"   # a handler attached at run time runs with its argument; a linked vector is refused; detach
 test = "selfapi::test_irq_attach"
 scope = "series"

@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32RVDma: `beginRequest(line)` with `startCircular()` / `startOnce()`, `onHalf()` and `halvesFilled()` - a peripheral's own DMA requests (a timer's update, a USART's or SPI's receive ...) moving its register to or from a buffer in RAM, round and round or once, told as each half fills.
+- (JA) CH32RVDma: `beginRequest(line)` と `startCircular()` / `startOnce()`、`onHalf()`、`halvesFilled()` を足した。周辺自身の DMA の要求（タイマーの更新、USART や SPI の受信など）ごとに、そのレジスタと RAM のバッファの間を回り続けて、または 1 回だけ動かし、半分が埋まるたびに知らせる。
 - (EN) CH32RVAdcInjected: `alternate(pins2, count)` - ADC2's injected group beside ADC1's, the two taking the starts in turn (the alternate trigger mode).
 - (JA) CH32RVAdcInjected: `alternate(pins2, count)` を足した。ADC1 と ADC2 の注入グループが起動を交互に受ける（交互トリガ）。
 - (EN) CH32RVAdcStream: `beginInterleaved(pin, CH32RVAdcStream::Slow)` - the slow interleaved mode, a sample every 14 ADC clocks (one ADC's fastest rate) each sampled for 13.5 clocks instead of 1.5.

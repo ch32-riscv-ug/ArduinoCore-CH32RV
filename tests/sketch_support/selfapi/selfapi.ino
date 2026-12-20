@@ -17,6 +17,14 @@
  *   dma                       CH32RVDma: DMA <dma> <channel> <bytes, shifted 251> <words 256> <fill 250> <async with
  *                             onDone()> <callbacks> <CPU turns meanwhile> <66001 bytes in two parts: 1 / 0, 2 without the
  *                             RAM>, each 1 right (neighbours untouched) / 0; DMA NONE when begin() found no channel
+ *   dmareq                    CH32RVDma.beginRequest(): a timer's update requests at 10 kHz move a free-running
+ *                             timer's count into a 64-halfword ring: DMAREQ <timer> <counting timer> <dma> <channel>
+ *                             <copy() refused 1> <startOnce() 1> <it ended 1> <its halves> <its onDone()s> <step wanted>
+ *                             <least step> <most> <steps off by more than 2> <startCircular() 1> <halves in 50 ms>
+ *                             <onHalf()s> <onDone()s> <steps off in the ring> <a burst: 8 updates writing
+ *                             CH1CVR..CH3CVR through DMAADR by startOnce(), the last three in place 1>; DMAREQ NONE
+ *                             without two timers;
+ *                             not on CH32V003
  *   irqattach                 ch32rv_irq_attach(): a vector nothing links a handler for (the last below 128 whose entry
  *                             is Default_Handler) attached, raised by its pending bit, detached, raised again:
  *                             IRQATTACH <irqn> <attach 1/0> <runs> <arg seen 1/0> <a linked vector (timer 1's update)
@@ -350,6 +358,158 @@ static void dma_check()
                        filled ? 1 : 0, async ? 1 : 0, (unsigned long)dma_callbacks, (unsigned long)turns, chunk);
     dma.end();
 }
+
+/* CH32RVDma's request form: a timer's update requests, each moving a free-running timer's count into a ring
+ * (not on CH32V003: its 16 KiB holds the rest; V006 runs it). */
+#if !defined(CH32RV_VARIANT_CH32V003)
+static uint8_t dmareq_identity;
+static volatile uint32_t dmareq_half_runs, dmareq_done_runs;
+
+struct DmaReqTimer {
+    uint8_t timer;
+    ch32rv_dma_line_t line;
+};
+
+static const DmaReqTimer dmareq_timers[] = {
+#ifdef CH32RV_TIM2_DMA_UP
+    {2, CH32RV_TIM2_DMA_UP},
+#endif
+#ifdef CH32RV_TIM3_DMA_UP
+    {3, CH32RV_TIM3_DMA_UP},
+#endif
+#ifdef CH32RV_TIM1_DMA_UP
+    {1, CH32RV_TIM1_DMA_UP},
+#endif
+#ifdef CH32RV_TIM4_DMA_UP
+    {4, CH32RV_TIM4_DMA_UP},
+#endif
+};
+
+/* Least and most step between neighbours of r[0 .. n), and how many steps are off `want` by more than 2. */
+static void dmareq_steps(const uint16_t *r, size_t n, uint16_t want, uint32_t *least, uint32_t *most, uint32_t *off)
+{
+    *least = 0xFFFFu;
+    *most = 0u;
+    *off = 0u;
+    for (size_t i = 1; i < n; i++) {
+        const uint16_t d = (uint16_t)(r[i] - r[i - 1u]);
+        *least = d < *least ? d : *least;
+        *most = d > *most ? d : *most;
+        if ((uint16_t)(d - want + 2u) > 4u) {
+            *off = *off + 1u;
+        }
+    }
+}
+
+static void dmareq_check()
+{
+    const CH32RVTimerOwner owner = {&dmareq_identity, on_quiesce, nullptr};
+    CH32RVTimerLease trig = {}, run = {};
+    const DmaReqTimer *t = nullptr;
+    const CH32RVTimerCapability *tc = nullptr, *rc = nullptr;
+    for (const DmaReqTimer &c : dmareq_timers) {
+        tc = ch32rv_timer_capability_for(c.timer);
+        if (!tc) {
+            continue;
+        }
+        const uint32_t steps = ch32rv_timer_clock_hz(c.timer) / 10000u;     /* 10 kHz */
+        const CH32RVTimerRequest request = {c.timer, CH32RV_TIMER_WHOLE, {0u, steps - 1u, 0u}};
+        trig = ch32rv_timer_try_acquire(&request, &owner);
+        if (ch32rv_timer_lease_valid(&trig)) {
+            t = &c;
+            break;
+        }
+    }
+    for (size_t i = 0; t && i < ch32rv_timer_count(); i++) {
+        const CH32RVTimerCapability *c = ch32rv_timer_capability(i);
+        if (c->number == t->timer) {
+            continue;
+        }
+        const CH32RVTimerRequest request = {c->number, CH32RV_TIMER_WHOLE,
+                                            {0u, c->counter_bits == 32u ? 0xFFFFFFFFu : 0xFFFFu, 0u}};
+        run = ch32rv_timer_try_acquire(&request, &owner);
+        if (ch32rv_timer_lease_valid(&run)) {
+            rc = c;
+            break;
+        }
+    }
+    CH32RVDma dma;
+    if (!t || !rc || !dma.beginRequest(t->line)) {
+        ch32rv_timer_release(&trig);
+        ch32rv_timer_release(&run);
+        CONSOLE.printf("DMAREQ NONE\r\n");
+        return;
+    }
+    ch32rv_timer_apply_base(&trig);
+    ch32rv_timer_apply_base(&run);
+    /* the update's period in the free-running timer's counts */
+    const uint16_t want = (uint16_t)((uint64_t)ch32rv_timer_clock_hz(rc->number) *
+                                     (ch32rv_timer_clock_hz(t->timer) / 10000u) / ch32rv_timer_clock_hz(t->timer));
+    const uint32_t tb = tc->register_base;
+    volatile uint16_t *count = &CH32RV_REG16(rc->register_base + 0x24u);  /* CNT */
+    CH32RV_REG16(tb + 0x0Cu) |= 1u << 8;                                     /* UDE */
+    ch32rv_timer_start(&run);
+    ch32rv_timer_start(&trig);
+
+    static uint16_t ring[64];
+    memset(ring, 0, sizeof ring);
+    dmareq_done_runs = 0;
+    dmareq_half_runs = 0;
+    dma.onDone([] { dmareq_done_runs = dmareq_done_runs + 1u; });
+    const bool refused = !dma.copy(ring, ring + 32, 8);                      /* copy() on a request channel */
+    const bool once = dma.startOnce(ring, count, 64, 2);
+    const uint32_t t0 = millis();
+    while (dma.busy() && millis() - t0 < 100u) {
+    }
+    uint32_t least, most, off;
+    dmareq_steps(ring, 64, want, &least, &most, &off);
+    const uint32_t onceHalves = dma.halvesFilled(), onceDone = dmareq_done_runs;
+    const bool onceEnded = !dma.busy();
+
+    dmareq_done_runs = 0;
+    dma.onHalf([] { dmareq_half_runs = dmareq_half_runs + 1u; });
+    const bool circ = dma.startCircular(ring, count, 64, 2);
+    delay(50);                                                               /* ~500 requests, ~15 halves */
+    dma.abort();
+    const uint32_t halves = dma.halvesFilled(), halfRuns = dmareq_half_runs, doneRuns = dmareq_done_runs;
+    uint32_t cl, cm, coff;
+    dmareq_steps(ring, 64, want, &cl, &cm, &coff);                           /* the write head one step off */
+
+    /* A burst: each update writes CH1CVR..CH3CVR through DMAADR (DMACFGR: DBA CH1CVR, DBL 3), 8 updates. */
+    dma.onHalf(nullptr);
+    dma.onDone(nullptr);
+    static uint16_t triples[24];
+    for (unsigned i = 0; i < 24u; i++) {
+        triples[i] = (uint16_t)((i % 3u + 1u) * 100u + i / 3u);                /* 100 200 300, 101 201 301 ... */
+    }
+    for (unsigned c = 0; c < 3u; c++) {
+        CH32RV_REG16(tb + 0x34u + 4u * c) = 0;
+    }
+    CH32RV_REG16(tb + 0x48u) = (uint16_t)(2u << 8 | (0x34u / 4u));
+    const bool burstStarted = dma.startOnce(&CH32RV_REG16(tb + 0x4Cu), triples, 24, 2);
+    const uint32_t t1 = millis();
+    while (dma.busy() && millis() - t1 < 100u) {
+    }
+    bool burst = burstStarted && !dma.busy();
+    for (unsigned c = 0; c < 3u; c++) {
+        burst = burst && CH32RV_REG16(tb + 0x34u + 4u * c) == triples[21u + c];
+    }
+    CH32RV_REG16(tb + 0x48u) = 0;
+
+    CH32RV_REG16(tb + 0x0Cu) &= (uint16_t)~(1u << 8);
+    ch32rv_timer_stop(&trig);
+    ch32rv_timer_stop(&run);
+    const uint8_t d = dma.dma(), ch = dma.channel();
+    dma.end();
+    ch32rv_timer_release(&trig);
+    ch32rv_timer_release(&run);
+    CONSOLE.printf("DMAREQ %u %u %u %u %d %d %d %lu %lu %lu %lu %lu %lu %d %lu %lu %lu %lu %d\r\n", t->timer, rc->number, d, ch,
+                   refused ? 1 : 0, once ? 1 : 0, onceEnded ? 1 : 0, (unsigned long)onceHalves,
+                   (unsigned long)onceDone, (unsigned long)want, (unsigned long)least, (unsigned long)most,
+                   (unsigned long)off, circ ? 1 : 0, (unsigned long)halves, (unsigned long)halfRuns,
+                   (unsigned long)doneRuns, (unsigned long)coff, burst ? 1 : 0);
+}
+#endif
 
 /* ---- ch32rv_irq_attach() ---- */
 static volatile uint32_t attach_runs;
@@ -1408,6 +1568,10 @@ static void reply(char *command)
 #endif
     } else if (!strcmp(argv[0], "dma")) {
         dma_check();
+#if !defined(CH32RV_VARIANT_CH32V003)
+    } else if (!strcmp(argv[0], "dmareq")) {
+        dmareq_check();
+#endif
     } else if (!strcmp(argv[0], "irqattach")) {
         irq_attach_check();
     } else if (!strcmp(argv[0], "vtf")) {

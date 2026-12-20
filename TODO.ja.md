@@ -81,7 +81,14 @@
 - [x] 3. 公開 API の一覧の残り: 公開と決めたのに README に名前の無い 76（`python3 tools/docs/api_inventory.py`。下の 1. の項）
   12-19: 0 にした（USB の型は各 README に表、内部の補助は public-api の「内部のもの」、HostPort.h と SPI の周辺モードのフックは src/internal/。道具が `return` の中の呼び出しを宣言と数えていたのを直した）。
 - [ ] 4. 未実装の残りを順に（各項目の詳しいことは未実装の一覧）:
-  - [ ] 4.1 DMA の公開 API の残り（周辺への転送、ダブルバッファ）
+  - [x] 4.1 DMA の公開 API の残り（周辺への転送、ダブルバッファ）
+    - 12-20 済: CH32RVDma に `beginRequest(line)`・`startCircular()` / `startOnce()`・`onHalf()`・`halvesFilled()` を入れた（推奨案のとおり、
+      line はバリアントの CH32RV_<周辺>_DMA_<要求>。H41x は DMAMUX をつなぐ）。dst は周辺のレジスタも受けるよう volatile。
+      `wait()` は循環では待たない（終わらないので）。GPIO の出力は CH32RVLogicOutput が既にあるので足していない。
+      selfapi の test_dma_request: TIM2 の更新 10 kHz で別のタイマーの CNT を 64 半語の輪へ。startOnce の刻みが全部ちょうど
+      （V203 14400・H417 10000・X035/V006 4800 カウント）、50 ms の循環で halves 15 = onHalf + onDone、タイマーの DMA バースト
+      （DMACFGR、DMAADR への startOnce で更新ごとに CH1〜CH3CVR）も表どおり。V203・H417・X035・V006K8U6 で PASS。
+      V003 は selfapi が 16 KB に入らないので dmareq だけ外した（ライブラリの増分は LTO で消え、V003 の大きさは変わらない）。
     - 12-20 試作（scratchpad のスケッチ、レジスタだけ、本体は触らない）: V203（5-1）で TIM2 の更新の要求（DMA1 CH2）が TIM3 の CNT を
       64 個の輪（16 ビット、CIRC・MINC）に写し、半分（HTIF）と全部（TCIF）の印を loop で数えた。72437 周で半分と全部が同じ数、
       どの半分の 32 個も間隔がちょうど 1000 カウント（半分の境目も 1000）。周辺から→メモリ、時間の決まった取り込み、ダブルバッファが
@@ -111,7 +118,7 @@
       （RM の手順は最後から 2 つ目の RXNE で SPE を落とす。DMA ではその瞬間を CPU が見られない）。FIFO を持つ相手で 1〜数バイト
       進むことになるので、README に書くか、最後の 2 バイトを CPU で受ける形にする（試作で確かめる）。I2C の DMA は、Wire の
       呼び出しが待つ形なので CPU の得が無く、待たない Wire の API を作るときに一緒に入れる。
-  - [ ] 4.3 EXTI のイベントモード、タイマーの DMA バースト（DMACFGR）
+  - [x] 4.3 EXTI のイベントモード、タイマーの DMA バースト（DMACFGR）
     - 12-20 EXTI のイベントモードを測った: 起床に使う形（enablePinWakeup）はすでにあり、今は EXTI の割り込みで起こしている。
       lightSleep のピン起床とタイマー起床の差は V003 +116 B、X035 +176 B、V203 +232 B。うち割り込みの入口（EXTIx_IRQHandler_dispatch）は
       V203 で 74 B と共通部分 28 B で、残りは端子と EXTI の設定（イベントモードでも要る）。イベントモードに替えて減るのは 100 B 前後で、
@@ -125,7 +132,7 @@
       1 µs 以内（1 MS/s の取り込み。lightSleep のピン起床は 359 µs）。system の test_sleep に 2 区間（FALLING・100 ms のタイムアウト）を
       足し、V003・V006K8U6・V103・V203・X035・H417 で PASS。M030・L103・V407・V307・X315・V002・M007 はビルドのみ。
       ついでに既存の残り: disableWakeup() が起床の端子の EXTI の線（INTENR・エッジ）を残していたので戻すようにした。
-      残り: タイマーの DMA バースト（4.1 の DMA の公開の形と一緒）。
+      タイマーの DMA バーストは 4.1 の `startOnce()` で DMAADR へ書く形で組める（selfapi の test_dma_request で確かめた）。
     - 推奨案（12-20、合意済み・上で実装）: ピン起床はそのまま（イベントモードに替えても約 100 B で、起床の端子が分からなくなる）。
       イベントモードは「割り込みなしで端子を待つ」`CH32RV.waitForPin(pin, mode, timeout_ms)`（WFE で待つ。lightSleep より浅く、
       戻りはすぐ）として足す。用途は割り込みを使わない電池の待ち。

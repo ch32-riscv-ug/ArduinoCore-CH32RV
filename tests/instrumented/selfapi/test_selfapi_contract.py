@@ -464,6 +464,32 @@ def test_dma(dut, ready, record_property):
     assert chunk != 0, "the 66001-byte fill in two parts came out wrong"
 
 
+def test_dma_request(dut, ready, record_property):
+    """CH32RVDma.beginRequest(): a timer's update requests at 10 kHz each move a free-running timer's count into a
+    64-halfword ring. copy() is refused on that channel; startOnce() fills the ring once (two halves, onDone() once)
+    with every step the update's period; startCircular() goes round for 50 ms with halvesFilled() equal to the
+    onHalf() and onDone() calls and the ring's steps still the period (but one, where the write head stopped). Then
+    the timer's DMA burst: startOnce() into DMAADR with DMACFGR set writes CH1CVR..CH3CVR on each update."""
+    if ready.get("chip", "").startswith("CH32V003"):
+        pytest.skip("the sketch leaves dmareq out on CH32V003 (16 KiB); CH32V006 runs it")
+    m = ask(dut, "dmareq", rb"DMAREQ (NONE|(\d+(?: \d+){18}))", timeout=15)
+    assert m.group(1) != b"NONE", "no two free timers, or the update's DMA channel is held"
+    (timer, counter, dma, ch, refused, once, ended, once_halves, once_done, want, least, most, off,
+     circ, halves, half_runs, done_runs, ring_off, burst) = (int(v) for v in m.group(2).split())
+    record_property("dma_request", json.dumps(dict(timer=timer, counter=counter, dma=dma, channel=ch, step=want,
+                                                   least=least, most=most, halves=halves)))
+    assert refused, f"copy() ran on the request channel (DMA{dma} channel {ch})"
+    assert once and ended, f"startOnce() {'did not end within 100 ms' if once else 'refused'}"
+    assert (once_halves, once_done) == (2, 1), f"startOnce(): {once_halves} halves, {once_done} onDone() calls"
+    assert off == 0, f"startOnce(): {off} of 63 steps off {want} by more than 2 (least {least}, most {most})"
+    assert circ, "startCircular() refused"
+    assert 10 <= halves <= 20, f"{halves} halves in 50 ms at 10 kHz and 32 per half (about 15)"
+    assert halves == half_runs + done_runs and abs(half_runs - done_runs) <= 1, \
+        f"halvesFilled() {halves} against {half_runs} onHalf() and {done_runs} onDone() calls"
+    assert ring_off <= 1, f"{ring_off} steps of the ring off {want} (one at the write head allowed)"
+    assert burst, "the timer's DMA burst (DMACFGR, 8 updates of CH1CVR..CH3CVR through DMAADR) left other values"
+
+
 def test_irq_attach(dut, ready, record_property):
     """ch32rv_irq_attach(): a handler attached at run time to a vector nothing links a handler for runs once per raise
     with its argument, a vector with a linked handler is refused (it keeps its own), and after
