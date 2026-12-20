@@ -238,7 +238,7 @@
       つながっておらず（USBFS の PB6 / PB7 は Pico）、USBD の列挙も USBD と USBFS の同時も今の配線では確かめられない
       （文書の「ビルドのみ」のまま）。V407 の 2 デバイスも USBHS2（PB6 / PB7）の先が記録に無く同じ。どちらも、ライブラリが
       1 スケッチ 1 デバイスなので、2 つ目の CH32RVUsbDevice を持てる形にする設計の判断も要る。
-  - [ ] 4.9 GPHA の割り込み・待たない呼び出し、V407 のベクトル拡張（RVV）
+  - [x] 4.9 GPHA の割り込み・待たない呼び出し、V407 のベクトル拡張（RVV）（B 拡張の -march だけ ch32rv-toolchain の multilib 待ちで外す。受け持つセッションが無い）
     - 12-20 済: CH32RVGpha に `fillAsync` / `copyAsync` / `blendAsync`、`busy()`、`wait()`、`onDone()`、`pause()` / `resume()`、`abort()` を
       入れた（TCIE・CEIE と ch32rv_irq_attach、SUSP、ABORT）。仕事の途中はほかの呼び出しを false で断る。selfapi の test_gpha に
       Async と待つ形の比較、160x120 の fillAsync と onDone 1 回、pause 中は busy・最後の画素が未書き・wait と fill が false、
@@ -306,6 +306,17 @@
       13 全部にしても 200 ms で 335・336 語と変わらなかった。コーデックの SDI（タグの準備のビット）が無いと中身の確かめにならない。
       今の配線では FS（FS_A・FS_B とも）がプローブに出ておらず、WireSkein はデータを解けない（既存の test_sai も SCK の周波数だけ）。
       AC'97 の確かめには FS と SDI の線（またはコーデック）が要る。
+    - 12-20 まとめと推奨案（要合意。本体は変えていない）: 今の配線で試せた 3 つは、どれも動きを確かめ済みで、残りは公開の形だけ。
+      - コンパレータ: CH32RVComparator に `setOutputTarget(Timer2Ch4 / Timer1Break / Lptim / None)`（MODE の値は系列の表から生成）と
+        `setWakeupEdge(RISING / FALLING / CHANGE / 0)`（L103 の WKUP_MD。欄の無い X035 などは false）を足す。起床は既存の
+        enableExtiLineWakeup の線（CH32RV_EXTI_COMP_WAKEUP）を中で使うので、スケッチは lightSleep() を呼ぶだけ。
+      - DVP: ESP32 の esp_camera には寄せず（センサーの設定の SCCB まで抱えるので大きい）、受け側だけの CH32RVDvp を
+        `begin(width, height, bits)`・`captureFrame(buf)` / `captureAsync()`・`onFrame()` で出す。行の幅は 32 バイトの切り上げを
+        関数で返す（試作で分かった BUF の書き方）。センサーの初期化は例のスケッチ側（Wire で SCCB）。
+      - SAI: 同期（従のブロック）は今の SAI ライブラリに `beginSlaveOf(block)` を足し、止める順（従が先）を end() の中で守る。
+        AC'97 は FS と SDI の線（またはコーデック）が無いと中身を確かめられないので、配線ができるまで入れない。
+      機材が要るもの（PD の DRP・Swap、CAN の TTCAN・FD、I3C、SWPMI、FSMC、外付け Ethernet、M030 の OPA）は上の照合のとおり、
+      どの台の記録にも相手が無いので、この項目からは外す。
 - [ ] 5. ベンチで残っている不具合（下の「テスト計画」の節: nanoH417 の SD、I2C の線など）
   12-19 の全台試験（--combo all、scratchpad の full-20261219）: V003 の spi / softspi / periph が 16 KB に入っていなかった（v0.34.0 のコアでも同じ）。試験のスケッチの strtol / strtoul / atoi を bench_console.h の bench_ulong / bench_long にし、SoftSPI の周辺モードの transfer() を列の転送に寄せて直した（spi は残り 4 B、periph は 44 B）。V003 signals の PWM の NG 3 件は wireskein 0.1.1 の判定の誤り（[wireskein] の 634788e1 で直っていて未リリース。リリースされたら上げて流し直す）。DHCP の単体試験は 30 回ずつで落ちない。
   続き（同日）: 全体試験の FAIL 33 を全部調べた。コアの不具合 2 件を直した: attachInterrupt() の EXTI のベクタが weak 同士でリンクしだいで既定の処理になり、最初のエッジで止まっていた（selfapi 5 台・H417 の spi / softspi の周辺モード）。H41x の lightSleep() の 1 秒未満の WFI が、共有の PFIC_SCTLR に V3F が立てた SLEEPDEEP で stop になり、走っている LPTIM のカウントが戻って即座に起きていた（H417 periph の lptim）。試験側の 5 件を直した: uart の受信エラー（ホストの往復の遅れ）、selfcheck の pwm（割り込みと標本の重なり）、spi の周辺モード（コンソールの SysTick の 26 µs で SCK を落とす。割り込みを止める）、usb-peer-input の LED（EspUsbHost が自分で LED を送る）、V103 Link の ENVIRONMENT_ERROR（.env の part）。V407 signals の 600 秒切れは流し直すと PASS（ログが無かったので faulthandler_timeout でスタックを残すようにした）。X035 signals の timerPulseIn のずれ（±6 µs、36 回に 3 回）は、2 チャンネルの TIM3 で捕捉を使わずソフトの pulseIn() に落ちていたのが原因で、直した。UIA hid は 3 回流し直して PASS（1 回だけの列挙の失敗。次に起きたらバスの 1209 の機器がエラーに出る）。V103 Link は全 12 件 PASS。L103 の ADC は、校正の前に FLASH の隠しビットを立てていなかったのが原因で、直した。残り: wireskein 0.1.1 の判定の誤り（V003 signals の PWM は 0.1.2 で PASS。pioc の DMX は 0.1.2 でも X035・V205・H417 で「nothing decoded」。Rust の verify にバスを指定しないプロトコルの確かめが無い wireskein の不足で、WIRESKEIN_RUST=none の判定では 3 台とも 3 ok。DUT は正しい。[wireskein] の main で直り、次のリリースで上げて流し直す）、H417 usb-peer-firmware・nano の sd と SS の usb-peer（既知の項目）。→ 12-20: H417 の usb-peer-firmware は 3 回とも PASS（全台試験の 07:49 の失敗は、先頭まで乱数の前の試験で、95e1cf76 で直っていた）。pioc の DMX は wireskein の Rust の verify の不足（DUT は正しい、次のリリース待ち）。nano の sd は同じ日に (b) で直した。→ 同日 wireskein 0.1.3 で pioc の DMX が 3 台とも PASS。残りは SS の usb-peer（H417 同士のリンクの誤り、止めた項目）。
