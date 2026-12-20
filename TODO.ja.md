@@ -2250,7 +2250,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
 
 [ペリフェラル対応表(family別)](docs/reference/peripheral-support.ja.md) の ○ / ◐ の中身と、[未実装の機能](docs/reference/unimplemented.ja.md)。
 
-- [ ] V20x の zero-wait でない flash（2026-12-04 ユーザー: 状況を調べて TODO に。ch32fun の examples_v20x/extendedflash が使って
+- [x] V20x の zero-wait でない flash（12-20 閉じる: 残りだった V203RB / V208 の Flash / RAM Split を 5ddb794b で入れた。2026-12-04 ユーザー: 状況を調べて TODO に。ch32fun の examples_v20x/extendedflash が使って
   いる）。調べたこと:
   - データシート（CH32V20x_30xDS0、表の注 1）: 表の flash の容量は zero-wait の領域（R0WAIT）。zero-wait でない領域は、V203RB が
     480K − R0WAIT、ほかの V203 が 224K − R0WAIT。例えば V203C8T6 は 64K + 160K、V203C6 / F6 は 32K + 192K。V203RB と V208 は
@@ -2282,7 +2282,7 @@ CH32RVUsbDevice / CH32RVUsbHost は自作のスタック（[ADR-0012](docs/adr/0
     全部 0.0.68 に焼き直した。同梱の 0.51.0 で V203C8T6 の OEP から外側の定数を含む像が verified で書け、スケッチが食い違い 0 で
     読めた。flash のケースも通る。
   - 残り: 
-    V203RB / V208 の Flash / RAM Split のメニュー（ボードのメニューの変更なので合意が要る）。
+    ~~V203RB / V208 の Flash / RAM Split のメニュー~~（12-20 済、上の記録）。
     推奨案（12-20、合意待ち）: V30x と同じ作りで、V203RB / V208 に Flash / RAM Split を足す。項目は zero-wait 128K（工場）・144K・
     160K（USER[7:5]、device-data の memory_configs.csv）。各項目で upload.maximum_size を zero-wait の大きさ、flash_far_size を
     480K − zero-wait にし、起動時に USER を照らす今の ramsplit_user の仕組みをそのまま使う。V208 はベンチに無いので V203RBT6 で
