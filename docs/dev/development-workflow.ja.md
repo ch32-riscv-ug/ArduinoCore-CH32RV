@@ -5,6 +5,12 @@
 テストの保証対象・設備・環境分離は [テスト計画](../../tests/TEST_PLAN.ja.md)、
 実装とテスト定義の範囲は [カバレッジ](test-coverage.ja.md)を正本にします。
 
+## 進め方
+
+- 作業は [TODO](../../TODO.ja.md) の「進める順番」の上から、1 つずつ直列に進めます。
+- 新しい公開 API は、試作して数（flash・RAM・時間）と案を出し、合意してから本体に入れます。
+- 配線や機材が要るものは、実装と試験の案まで作って「配線待ち」にします。
+
 ## 実機不要の検査
 
 ```sh
@@ -29,6 +35,17 @@ example profile の同期は tools/generate/sync_example_profiles.py が担当�
 リリースの workflow が tools/index/prepare_release.py でそれを `## X.Y.Z` に移し、その節を GitHub の Release の本文にします。
 リリースは Actions の Release を手動で動かし、`bump` のプルダウンで patch / minor / major を選びます（最新の `vX.Y.Z` のタグから上げる）。
 決まった版にしたいときは `version` に X.Y.Z を書きます（`bump` より優先）。`v<版>` のタグを push しても動きます。
+
+## リリース前の確認
+
+版 1 を含め、リリースは版を上げるだけで、互換も含めて何も約束しません（版 1 の後も名前や既定値を変えてよい）。時期はメンテナーが決めます。
+リリースの前に、候補のコミットで次を一度通します。
+
+- 常駐ベンチの全台・全試験を流し、WireSkein の NG と unchecked を全部見る。
+- 依存の版を確かめる（`npx arduino-sketch-tool check . --recursive`、ch32rv、ch32rv-toolchain、wireskein、oep-client-python、pytest-embedded-*）。古いものは個別に上げるかを決める。
+- CI の例のビルド（全系列、`--fail-on-warning`）と install-test が通っている。
+- Windows・macOS・Linux で、公開の index から IDE 2 に入れて例を書き込むまでを手で通す。Linux は udev の案内（post_install と `ch32rv doctor --emit-udev`）も通す。
+- README の入口を読み直す。
 
 ## CI の境界
 

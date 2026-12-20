@@ -6,6 +6,12 @@ The [test plan](../../tests/TEST_PLAN.md) is the source of truth for what the te
 environment separation; [test coverage](test-coverage.md) is the source of truth for what is implemented and what the
 tests define.
 
+## How work proceeds
+
+- Work goes from the top of the order in the [TODO](../../TODO.ja.md) (Japanese), one item at a time.
+- A new public API is prototyped first, with its numbers (flash, RAM, time) and the options laid out, and goes in once agreed.
+- Work that needs wiring or equipment is taken as far as the implementation and the test plan, then waits for the wiring.
+
 ## Checks without hardware
 
 ```sh
@@ -31,6 +37,17 @@ A user-visible change is written in CHANGELOG.md's `## Unreleased` at commit tim
 the body of the GitHub Release. A release is started by running the Release action by hand and choosing patch / minor /
 major in the `bump` drop-down (raised from the latest `vX.Y.Z` tag). For a particular version, put X.Y.Z in `version`
 (it wins over `bump`). Pushing a `v<version>` tag also starts it.
+
+## Before a release
+
+A release, version 1 included, only raises the version and promises nothing, compatibility included (names and defaults may change after 1 too). The maintainer chooses when.
+Before one, go through these once on the candidate commit:
+
+- Run every board and every test on the resident bench, and look at all of WireSkein's NG and unchecked results.
+- Check the dependencies' versions (`npx arduino-sketch-tool check . --recursive`, ch32rv, ch32rv-toolchain, wireskein, oep-client-python, pytest-embedded-*); decide one by one whether to raise an old one.
+- CI's example build (every series, `--fail-on-warning`) and install-test pass.
+- On Windows, macOS and Linux, install from the public index into IDE 2 and upload an example, by hand. On Linux go through the udev instructions too (post_install and `ch32rv doctor --emit-udev`).
+- Read the README's entry points again.
 
 ## What CI covers
 

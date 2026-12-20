@@ -3,11 +3,7 @@
 まだしていないことだけを書きます。終わったものは消し、決まったことは ADR・各文書・CHANGELOG へ移します。
 機能の一覧は [未実装の機能](docs/reference/unimplemented.ja.md)、コアの範囲は [プロジェクトの対象](docs/dev/project-scope.ja.md)。
 
-進め方:
-
-- 上から 1 つずつ直列に進める。新しい公開 API は、試作して数（flash・RAM・時間）と案を出し、合意してから本体に入れる。
-- 配線や機材が要るものは、実装と試験の案まで作って「配線待ち」にする。
-- 正式リリースは版が 1 になるだけで、互換も含めて何も約束しない。時期はユーザーが決める。
+作業の進め方とリリース前の確認は [開発ワークフロー](docs/dev/development-workflow.ja.md)。
 
 ## 進める順番
 
@@ -51,19 +47,10 @@
     - 外付け SPI Ethernet: W5500 などが要る。
     - M030 の OPA: 入力を駆動する試験になり、M030 の端子を出力にしない決まりに当たる。
     - SAI の AC'97: 試すと CNRDY が立つだけ。FS と SDI の線（またはコーデック）が要る。
-- [ ] 3. **リリースの前に一度**（時期はユーザー。下の「リリースの前に」の節）
-
-## リリースの前に
-
-- [ ] リリース候補の版で、常駐ベンチの全台・全試験を流す。WireSkein の NG と unchecked を全部見る。
-- [ ] 依存の版を確かめる（`npx arduino-sketch-tool check . --recursive`、ch32rv、ch32rv-toolchain、wireskein、oep-client-python、pytest-embedded-*）。
-- [ ] Windows・macOS・Linux で、公開の index から IDE 2 に入れて例を書き込むまでを手で通す（CI の例のビルドと install-test は通っている）。
-  - Linux の udev の案内（post_install と `ch32rv doctor --emit-udev`）も通す。
-  - ソフト USB の HID シリアルの自動書き込みとモニターは、IDE 2 の画面・Windows・macOS で未確認。
-- [ ] README の入口を読み直す。
 
 ## ソフト USB（CH32RVSoftUsbDevice）
 
+- [ ] HID シリアルの自動書き込みとモニターを、IDE 2 の画面・Windows・macOS で確かめる。
 - [ ] ユーザーの Windows で、V003 の受信の誤りを測り直す（エッジの受信にした後）。
   - 前回の測りでは、ユーザーの PC だけ SETUP の CRC 誤りが約 1.7 % あった（ベンチは 0）。
   - 壊れた SETUP には STALL を返す。そのため、データ段の無い列挙の要求（SET_CONFIGURATION など）に当たると構成なしで残る。
