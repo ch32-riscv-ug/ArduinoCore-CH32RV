@@ -74,6 +74,16 @@
  *                                      left 0x5a3c (16-bit) / 0x5a3c96 (24 / 32), right 0x0f1e / 0x0f1e2d,
  *                                      played from loop(): SPDIF <1 / 0> <sampleRate()> <lastError()>
  *                                      (i2s / i2srx with ws -1 run the SAI in standard mode)
+ *   saiother <sck> <pin>...            (where there is an SAI, as the two below)
+ *                                      the SD pad of the other SAI block than <sck>'s among the pins:
+ *                                      SAIOTHER <pin> (SAIOTHER NONE)
+ *   saislave <sck> <sd> <sd2> <bits> <rate> <tx> <frames>
+ *                                      the master sends zeros (STD stereo, Philips) on sck / sd and a
+ *                                      second instance runs on <sd2> by beginSlaveOf(): <tx> 1 sends
+ *                                      left all ones / right all zeros from loop(): SAISLAVE <1 / 0>
+ *                                      <sampleRate()> <lastError()>; 0 reads <frames>: SAISLAVERX as I2SRX
+ *   saislaveend                        the master's end() (the slave's first): SAISLAVEEND <the slave's
+ *                                      underruns() before> <its sampleRate() after>
  *
  * The bus itself as a peripheral (SPI_HAS_PERIPHERAL_MODE): SPI after `hw`, SoftSPI after
  * `pins`, CS left to the master (the DUT's CS pin an input):
@@ -567,25 +577,17 @@ static void i2sCommand(char *p)
     CONSOLE.println(i2s.lastError());
 }
 
-static void i2sReceive(char *p)
+/* Frames read from `dev` until `want`, each slot all ones / all zeros /
+ * mixed, the left slot's rises: <tag> <ok> <sampleRate()> <frames> <ones>
+ * <zeros> <mixed> <rises> <overruns()>. */
+static void rxReport(const char *tag, I2SClass &dev, bool ok, long bits, unsigned long want)
 {
-    i2s.end();
-    i2sOn = false;
-    const long ck = bench_long(p, &p, 10);
-    const long ws = bench_long(p, &p, 10);
-    const long sd = bench_long(p, &p, 10);
-    const long bits = bench_long(p, &p, 10);
-    const unsigned long rate = bench_ulong(p, &p, 10);
-    const unsigned long want = bench_ulong(p, &p, 10);
-    i2s.setPins((int)ck, (int)ws, -1, (int)sd);
-    i2s.setFormat(CH32RVI2SFormat::Philips);
-    const bool ok = i2s.begin(I2S_MODE_STD, (uint32_t)rate, (i2s_data_bit_width_t)bits, I2S_SLOT_MODE_STEREO);
     unsigned long got = 0, ones = 0, zeros = 0, mixed = 0, rises = 0;
     const size_t sb = (size_t)bits / 8u;
     int last = -1;
     while (ok && got < want) {
         uint8_t frame[8];
-        if (i2s.readBytes(frame, 2 * sb) != 2 * sb) {
+        if (dev.readBytes(frame, 2 * sb) != 2 * sb) {
             break;
         }
         got++;
@@ -606,27 +608,107 @@ static void i2sReceive(char *p)
             }
         }
     }
-    const unsigned long overruns = i2s.overruns();
-    const unsigned long actual = i2s.sampleRate();
+    CONSOLE.printf("%s %d %lu %lu %lu %lu %lu %lu %lu\r\n", tag, ok ? 1 : 0, (unsigned long)dev.sampleRate(), got,
+                   ones, zeros, mixed, rises, (unsigned long)dev.overruns());
+}
+
+static void i2sReceive(char *p)
+{
+    i2s.end();
+    i2sOn = false;
+    const long ck = bench_long(p, &p, 10);
+    const long ws = bench_long(p, &p, 10);
+    const long sd = bench_long(p, &p, 10);
+    const long bits = bench_long(p, &p, 10);
+    const unsigned long rate = bench_ulong(p, &p, 10);
+    const unsigned long want = bench_ulong(p, &p, 10);
+    i2s.setPins((int)ck, (int)ws, -1, (int)sd);
+    i2s.setFormat(CH32RVI2SFormat::Philips);
+    const bool ok = i2s.begin(I2S_MODE_STD, (uint32_t)rate, (i2s_data_bit_width_t)bits, I2S_SLOT_MODE_STEREO);
     /* left running (the lines driven) until the next i2s command or i2send:
      * undriven, WS and BCLK pick up the lines beside them */
-    CONSOLE.print("I2SRX ");
-    CONSOLE.print(ok ? 1 : 0);
-    CONSOLE.print(' ');
-    CONSOLE.print(actual);
-    CONSOLE.print(' ');
-    CONSOLE.print(got);
-    CONSOLE.print(' ');
-    CONSOLE.print(ones);
-    CONSOLE.print(' ');
-    CONSOLE.print(zeros);
-    CONSOLE.print(' ');
-    CONSOLE.print(mixed);
-    CONSOLE.print(' ');
-    CONSOLE.print(rises);
-    CONSOLE.print(' ');
-    CONSOLE.println(overruns);
+    rxReport("I2SRX", i2s, ok, bits, want);
 }
+
+#ifdef CH32RV_SAI_PADS
+static I2SClass i2sSlave;
+static bool slaveOn;
+static const uint8_t slaveFrame[4] = {0xFF, 0xFF, 0x00, 0x00};   /* left all ones, right all zeros: SD a square at fs */
+
+/* The SD pad of the SAI block other than `sck`'s among the pins:
+ * SAIOTHER <pin> (SAIOTHER NONE) */
+static void saiOther(char *p)
+{
+    static const I2SPad t[] = CH32RV_SAI_PADS;
+    const long sck = bench_long(p, &p, 10);
+    int block = -1;
+    for (const I2SPad &q : t) {
+        if (q.pad == sck && q.role % 4u == 0) {
+            block = q.role / 4u;
+        }
+    }
+    for (;;) {
+        char *end;
+        const long v = bench_long(p, &end, 10);
+        if (end == p) {
+            break;
+        }
+        p = end;
+        for (const I2SPad &q : t) {
+            if (block >= 0 && q.pad == v && q.role == 4u * (unsigned)(block ^ 1) + 2u) {
+                CONSOLE.printf("SAIOTHER %ld\r\n", v);
+                return;
+            }
+        }
+    }
+    CONSOLE.println("SAIOTHER NONE");
+}
+
+/* saislave <sck> <sd> <sd2> <bits> <rate> <tx> <frames>: the master sends
+ * the i2s pattern (stereo, Philips) on sck / sd, i2sSlave on sd2 runs by
+ * beginSlaveOf(): sending slaveFrame (left running: SAISLAVE <ok> <rate>
+ * <lastError()>) or reading <frames> (SAISLAVERX as I2SRX) */
+static void saiSlave(char *p)
+{
+    i2s.end();
+    i2sOn = slaveOn = false;
+    const long sck = bench_long(p, &p, 10);
+    const long sd = bench_long(p, &p, 10);
+    const long sd2 = bench_long(p, &p, 10);
+    const long bits = bench_long(p, &p, 10);
+    const unsigned long rate = bench_ulong(p, &p, 10);
+    const long tx = bench_long(p, &p, 10);
+    const unsigned long want = bench_ulong(p, &p, 10);
+    i2sLen = 2u * (size_t)bits / 8u;
+    memset(i2sFrames, 0, i2sLen);
+    i2s.setPins((int)sck, -1, (int)sd);
+    i2s.setFormat(CH32RVI2SFormat::Philips);
+    i2sOn = i2s.begin(I2S_MODE_STD, (uint32_t)rate, (i2s_data_bit_width_t)bits, I2S_SLOT_MODE_STEREO);
+    if (tx) {
+        i2sSlave.setPins(-1, -1, (int)sd2);
+    } else {
+        i2sSlave.setPins(-1, -1, -1, (int)sd2);
+    }
+    const bool ok = i2sOn && i2sSlave.beginSlaveOf(i2s);
+    if (tx) {
+        slaveOn = ok;
+        CONSOLE.printf("SAISLAVE %d %lu %d\r\n", ok ? 1 : 0, (unsigned long)i2sSlave.sampleRate(), i2sSlave.lastError());
+    } else {
+        rxReport("SAISLAVERX", i2sSlave, ok, bits, want);
+    }
+}
+
+/* the master's end(), which ends the slave first: SAISLAVEEND <the slave's
+ * underruns() before> <its sampleRate() after (0: ended)> */
+static void saiSlaveEnd()
+{
+    const unsigned long under = i2sSlave.underruns();
+    slaveOn = false;
+    i2s.end();
+    i2sOn = false;
+    CONSOLE.printf("SAISLAVEEND %lu %lu\r\n", under, (unsigned long)i2sSlave.sampleRate());
+}
+#endif
 
 /* The frames again whenever a whole copy fits: write() never waits here. */
 static void i2sService()
@@ -634,6 +716,11 @@ static void i2sService()
     while (i2sOn && i2s.availableForWrite() >= (int)i2sLen) {
         i2s.write(i2sFrames, i2sLen);
     }
+#ifdef CH32RV_SAI_PADS
+    while (slaveOn && i2sSlave.sampleRate() && i2sSlave.availableForWrite() >= (int)sizeof slaveFrame) {
+        i2sSlave.write(slaveFrame, sizeof slaveFrame);
+    }
+#endif
 }
 #endif
 
@@ -916,6 +1003,14 @@ void loop()
             spdifCommand(p + 6);
 #else
             CONSOLE.println("SPDIF 0 0 0");
+#endif
+#if defined(CH32RV_SAI_PADS) && CH32RV_HAS_I2S
+        } else if (strncmp(line, "saiother ", 9) == 0) {
+            saiOther(p + 9);
+        } else if (strncmp(line, "saislave ", 9) == 0) {
+            saiSlave(p + 9);
+        } else if (strcmp(line, "saislaveend") == 0) {
+            saiSlaveEnd();
 #endif
         } else if (strncmp(line, "saitdm ", 7) == 0) {
 #if CH32RV_HAS_I2S

@@ -59,7 +59,7 @@ periph::test_qspi: 1 つ目のフラッシュの SCK・CS・IO0・IO1 の 4 本�
 
 ## I2S
 
-spi::test_i2s: 出力を 3 本のラベル付きの線で取り込み、WireSkein の i2s で判定（16・32 bit の Philips、24 bit の左詰め・右詰め、16 bit モノラル。8 フレームの乱数が続けて出ること、32 kHz の 1 % 以内、スロットの BCLK 数）。spi::test_i2s_input: プローブの PWM を SD に入れ、DUT が読んだスロットの 1・0 の割合と立ち上がりの数を PWM と比べる。ベンチの線が I2S の端子の組にならない台では飛ばす。spi::test_sai: SAI のブロック B の SCK と SD（FS はベンチの線に無い）で、SCK が sampleRate() x 枠のビット数の方形波（16 bit 標準、TDM 4 x 16 と 8 x 32）を WireSkein で判定し、入力はプローブの PWM を test_i2s_input と同じく読む。periph::test_i2s_pdm_rx: `I2S_MODE_PDM_RX` の 16 kHz。プローブの PWM でデータの列を作り、デューティー 1/4・3/4 でモノラルとステレオの両スロットの平均が 32767 の -1/2・+1/2、オーバーランなし、CKOUT は WireSkein で判定。
+spi::test_i2s: 出力を 3 本のラベル付きの線で取り込み、WireSkein の i2s で判定（16・32 bit の Philips、24 bit の左詰め・右詰め、16 bit モノラル。8 フレームの乱数が続けて出ること、32 kHz の 1 % 以内、スロットの BCLK 数）。spi::test_i2s_input: プローブの PWM を SD に入れ、DUT が読んだスロットの 1・0 の割合と立ち上がりの数を PWM と比べる。ベンチの線が I2S の端子の組にならない台では飛ばす。spi::test_sai: SAI のブロック B の SCK と SD（FS はベンチの線に無い）で、SCK が sampleRate() x 枠のビット数の方形波（16 bit 標準、TDM 4 x 16 と 8 x 32）を WireSkein で判定し、入力はプローブの PWM を test_i2s_input と同じく読む。spi::test_sai_slave: もう一方のブロックの SD で `beginSlaveOf()`（主はブロック B の SCK と SD、16 bit 標準）。送信では左を全部 1・右を全部 0 にして、SCK が sampleRate() x 32、従の SD が sampleRate() のデューティー 1/2 の方形波を WireSkein で判定し、主の end() で従も止まることを確かめる。受信では従がプローブの PWM を test_i2s_input と同じく主の速さで読み、オーバーランなし。periph::test_i2s_pdm_rx: `I2S_MODE_PDM_RX` の 16 kHz。プローブの PWM でデータの列を作り、デューティー 1/4・3/4 でモノラルとステレオの両スロットの平均が 32767 の -1/2・+1/2、オーバーランなし、CKOUT は WireSkein で判定。
 
 ## SoftPWM
 

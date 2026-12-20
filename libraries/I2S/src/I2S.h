@@ -127,6 +127,13 @@ public:
 
     bool begin(i2s_mode_t mode, uint32_t rate, i2s_data_bit_width_t bits, i2s_slot_mode_t ch,
                int8_t slot_mask = -1);
+    /* Not in ESP_I2S: CH32H417's other SAI block, clocked by `master` (begun
+     * on an SAI block, STD or TDM): its SCK and FS, so the same rate, width,
+     * format and frame - the two blocks one bus with two data lines. setPins()
+     * names only this block's SD: (-1, -1, dout) or (-1, -1, -1, din), the
+     * direction this instance's own. slot_mask as begin()'s (TDM: within the
+     * master's frame, -1 the master's slots). master.end() ends this first. */
+    bool beginSlaveOf(I2SClass &master, int8_t slot_mask = -1);
     bool end();
 
     /* The rate the divider gives (0 when not begun). */
@@ -207,7 +214,8 @@ private:
     int8_t _sai = -1;
     uint8_t _hw_slots = 2;
     uint16_t _tdm_mask = 0;
-    bool beginSai(bool tx, uint32_t rate, bool tdm, bool spdif = false);
+    bool beginSai(bool tx, uint32_t rate, bool tdm, bool spdif = false, const I2SClass *master = nullptr);
+    bool _sai_sync = false;   /* begun by beginSlaveOf(): the other block's SCK and FS */
     bool _spdif = false;
     uint16_t _spdif_sub = 0;    /* the subframe of the block (0 .. 383) the SAI is given next */
     uint32_t _spdif_cs = 0;     /* channel status bits 0 .. 31 (the rest are 0) */

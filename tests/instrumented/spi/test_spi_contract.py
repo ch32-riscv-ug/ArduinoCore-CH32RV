@@ -967,6 +967,107 @@ def test_sai(dut, oep_host, ws_run, record_property):
     assert not wrong, " | ".join(wrong)
 
 
+def test_sai_slave(dut, oep_host, ws_run, record_property):
+    """spi.sai-slave (the I2S library's beginSlaveOf() on CH32H417's SAI): a labelled SCK and SD of one block (saifind) run
+    the master, sending zeros in 16-bit standard stereo at I2S_RATE; a labelled SD of the other block (saiother) runs the
+    slave on the master's SCK and FS. Sending, left all ones / right all zeros: WireSkein sees SCK a square at
+    sampleRate() x 32 and the slave's SD a square at sampleRate() of duty 1/2, and the master's end() ends the slave too
+    (its sampleRate() 0 after). Receiving, the probe's PWM on the slave's SD: the frames read at the master's rate,
+    ones / (ones + zeros) the duty within 0.03, the left slot's rises the wave's periods (+-2), no overrun - as
+    test_sai's input."""
+    from wireskein.runlog import square
+    case = settings(__file__)
+    if case.get("case") == "softspi":
+        pytest.skip("n/a: I2S is the spi case's")
+    m = bench_ready.ready(dut, rb" (\S+)", nonce=secrets.token_hex(4))
+    assert m.group(1).decode() == case["build_id"], "the DUT runs another build"
+    lines = {line["pin"]: line for line in gpio_lines(oep_host, case["target"])}
+    m = ask(dut, "saifind " + " ".join(str(p) for p in lines), rb"SAIFIND (NONE|\d+ \d+)")
+    if m.group(1) == b"NONE":
+        pytest.skip("no labelled lines are one SAI block's SCK and SD (or no SAI here): " +
+                    ", ".join(l["pad"] for l in lines.values()))
+    sck, sd = (int(v) for v in m.group(1).split())
+    m = ask(dut, f"saiother {sck} " + " ".join(str(p) for p in lines), rb"SAIOTHER (NONE|\d+)")
+    if m.group(1) == b"NONE":
+        pytest.skip("no labelled line is the other SAI block's SD: " + ", ".join(l["pad"] for l in lines.values()))
+    sd2 = int(m.group(1))
+    SCK, SD, SD2 = lines[sck]["pad"], lines[sd]["pad"], lines[sd2]["pad"]
+    record_property("pins", json.dumps({"sck": SCK, "sd": SD, "slave sd": SD2}))
+    results, wrong = {}, []
+
+    def out_steps(wait):
+        with ws_run.section(1, f"sai slave out {SCK} {SD2}"):
+            command = f"saislave {sck} {sd} {sd2} 16 {I2S_RATE} 1 0"
+            ws_run.command(command)
+            dut.write(command)
+            m = wait_reply(dut, wait, rb"SAISLAVE (\d) (\d+) (-?\d+)", timeout=5.0)
+            ws_run.reply(m.group(0).decode())
+            ok, rate, err = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            results["out"] = dict(rate=rate, error=err)
+            if not ok:
+                wrong.append(f"sending: beginSlaveOf() failed ({err})")
+                return
+            wait(0.03)   # the slave's ring starts silent
+            with ws_run.section(2, "slave sending", expect=[square(SCK, freq_hz=rate * 32, freq_rel=0.01),
+                                                            square(SD2, freq_hz=rate, duty=0.5, freq_rel=0.01)]):
+                wait(0.02)
+            command = "saislaveend"
+            ws_run.command(command)
+            dut.write(command)
+            m = wait_reply(dut, wait, rb"SAISLAVEEND (\d+) (\d+)", timeout=5.0)
+            ws_run.reply(m.group(0).decode())
+            results["out"].update(underruns=int(m.group(1)), rate_after_end=int(m.group(2)))
+            if int(m.group(2)):
+                wrong.append(f"the master's end() left the slave running (sampleRate() {m.group(2).decode()})")
+
+    ws_capture.stream(ws_run, oep_host, [lines[sck], lines[sd], lines[sd2]], rate=SAI_RATE, steps=out_steps)
+
+    from oep_client.fixture import Pwm
+    pwm = Pwm(oep_host.host)
+    core.plan_apply(oep_host.host, pwm.assignments(lines[sd2]["channel"]))
+    pwm.start(0, 500, 0)
+    frames = I2S_RATE // 10
+
+    def in_steps(wait):
+        with ws_run.section(1, f"sai slave in {SCK} {SD2}"):
+            hz, duty = 300, 0.25
+            made = pwm.start(0, hz, round(duty * Pwm.FULL))
+            wait(0.01)
+            command = f"saislave {sck} {sd} {sd2} 16 {I2S_RATE} 0 {frames}"
+            ws_run.command(command)
+            dut.write(command)
+            m = wait_reply(dut, wait, rb"SAISLAVERX ([\d ]+)", timeout=5.0)
+            ws_run.reply(m.group(0).decode())
+            ok, rate, got, ones, zeros, mixed, rises, overruns = (int(v) for v in m.group(1).split())
+            with ws_run.section(2, "slave receiving", expect=[square(SCK, freq_hz=rate * 32, freq_rel=0.01)]):
+                wait(0.02)
+            periods = got / rate * made.hz if rate else 0
+            results["in"] = dict(rate=rate, frames=got, ones=ones, zeros=zeros, mixed=mixed, rises=rises,
+                                 overruns=overruns, probe_hz=made.hz, probe_duty=made.duty / Pwm.FULL)
+            dut.write("i2send")
+            wait_reply(dut, wait, rb"I2SEND")
+            if not ok:
+                wrong.append("receiving: beginSlaveOf() failed")
+                return
+            if got != frames:
+                wrong.append(f"receiving: {got} of {frames} frames read")
+            if abs(rises - periods) > 2:
+                wrong.append(f"receiving: {rises} rises in the left slot, the wave has {periods:.1f} periods")
+            if ones + zeros == 0 or abs(ones / (ones + zeros) - made.duty / Pwm.FULL) > 0.03:
+                wrong.append(f"receiving: {ones} slots of ones, {zeros} of zeros against a duty of "
+                             f"{made.duty / Pwm.FULL:.3f}")
+            if overruns:
+                wrong.append(f"receiving: {overruns} overruns")
+
+    try:
+        ws_capture.stream(ws_run, oep_host, [lines[sck], lines[sd2]], rate=SAI_RATE, steps=in_steps)
+    finally:
+        pwm.start(0, 0, 0)
+        core.plan_release(oep_host.host, [pwm.fn])
+    record_property("results", json.dumps(results))
+    assert not wrong, " | ".join(wrong)
+
+
 def test_spdif(dut, oep_host, ws_run, record_property):
     """spi.spdif (I2S_MODE_SPDIF_TX on CH32H417's SAI, 2026-11-24): the SD pad of an SAI block (saifind; SCK, FS and MCLK
     released) carries IEC 60958 - WireSkein's spdif judges every subframe of the section: channels A and B by turns, a

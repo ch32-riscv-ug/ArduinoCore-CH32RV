@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) I2S: `beginSlaveOf(master, slot_mask)` runs CH32H417's other SAI block on the master's SCK and FS (the SAI's synchronous mode) - one bus, two data lines, each block its own direction; `master.end()` ends the slave first.
+- (JA) I2S: `beginSlaveOf(master, slot_mask)` で、CH32H417 の SAI のもう一方のブロックを主の SCK と FS で動かす（SAI の同期モード）。1 つのバスに 2 本のデータ線、向きはブロックごと。`master.end()` は従を先に止める。
 - (EN) New library CH32RVDvp: a camera sensor's frames through the DVP (V307 / V317, V407 / V467, H41x) - `begin(width, height, bits)` for 8 / 10 / 12 data lines, `captureFrame()` / `captureAsync()` with `onFrame()`, `setPins()` and `setPolarity()`; rows land in RAM by the DVP's DMA. Example DvpFrameInfo.
 - (JA) 新しいライブラリ CH32RVDvp を足した。DVP でカメラのセンサーのフレームを受ける（V307 / V317・V407 / V467・H41x）。`begin(width, height, bits)` でデータ線 8・10・12 本、`captureFrame()` / `captureAsync()` と `onFrame()`、`setPins()`・`setPolarity()`。行は DVP の DMA で RAM に入る。例 DvpFrameInfo。
 - (EN) `ch32rv_pmp.h`: `ch32rv_pmp_protect(addr, size, allow)`, `ch32rv_pmp_unprotect()` and `ch32rv_pmp_free()` - a range the sketch may only read, or not touch, held by the PMP (X035 / X033, L103, V30x, V4x7, H41x; up to 3 ranges, 1 beside the Stack Check guard); interrupt handlers too with `CH32RV_PMP_LOCK`.

@@ -107,7 +107,7 @@ The status and each cell are this core's implementation state, maintained not by
 | SDIO | Implemented | SD_MMC |  |  |  |  |  | ● | ● |  |  |  |  | ● | SD_MMC library. SD (SDSC/SDHC/SDXC) at 1/4 bit with high speed (CMD6, 50 MHz); MMC/eMMC at 1/4/8 bit (EXT_CSD's BUS_WIDTH, HS_TIMING). Blocks by DMA (CPU when no channel is free). Pins from the variant's table (V4x7's remap, H41x's AF). H416 cannot use it: device-data has no pin for D0 |
 | FSMC/FMC | Not implemented | - |  |  |  |  | ○ | ○ | ○ |  |  |  |  | ○ | H417's FMC also handles SDRAM |
 | SDMMC | Not implemented | - |  |  |  |  |  |  |  |  |  |  |  | ○ | H417. Host (HS200/HS400) and SDIO slave |
-| SAI (audio) | Partial | I2S(library) |  |  |  |  |  |  |  |  |  |  |  | ◐ | The I2S library uses it when the pins are SAI's. Standard and TDM, transmit and receive, SPDIF output. AC'97 and block synchronisation are not supported |
+| SAI (audio) | Partial | I2S(library) |  |  |  |  |  |  |  |  |  |  |  | ◐ | The I2S library uses it when the pins are SAI's. Standard and TDM, transmit and receive, SPDIF output, block synchronisation (beginSlaveOf). AC'97 is not supported |
 | SWPMI | Not implemented | - |  |  |  |  |  |  |  |  |  |  |  | ○ | SWP master for NFC/UICC |
 | UHSIF (high-speed parallel) | Partial | CH32RVUhsif(library) |  |  |  |  |  |  |  |  |  |  |  | ◐ | 8/16/32-bit input with the internal clock only (slave mode, output and external clock are not supported). The registers are not public and were worked out from measurements (docs/dev/h417-uhsif.md). Used by CH32RVLogicCapture's begin(CH32RVLogicUhsif::Data) |
 | SerDes | Not implemented | - |  |  |  |  |  |  |  |  |  |  |  | ○ | A 1.5 Gbps differential link |

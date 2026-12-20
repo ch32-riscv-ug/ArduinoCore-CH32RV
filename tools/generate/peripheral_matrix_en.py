@@ -256,8 +256,8 @@ NOTE = {
     "FSMC/FMC": "H417's FMC also handles SDRAM",
     "SDMMC": "H417. Host (HS200/HS400) and SDIO slave",
     "SAI (音声)":
-        "The I2S library uses it when the pins are SAI's. Standard and TDM, transmit and receive, SPDIF output. AC'97 "
-        "and block synchronisation are not supported",
+        "The I2S library uses it when the pins are SAI's. Standard and TDM, transmit and receive, SPDIF output, block "
+        "synchronisation (beginSlaveOf). AC'97 is not supported",
     "SWPMI": "SWP master for NFC/UICC",
     "UHSIF (高速パラレル)":
         "8/16/32-bit input with the internal clock only (slave mode, output and external clock are not supported). The "

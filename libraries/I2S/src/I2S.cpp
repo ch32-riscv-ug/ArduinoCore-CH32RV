@@ -936,12 +936,19 @@ static uint32_t spdif_status(uint32_t rate)
     return 1u << 2 | (uint32_t)code << 24;
 }
 
-bool I2SClass::beginSai(bool tx, uint32_t rate, bool tdm, bool spdif)
+bool I2SClass::beginSai(bool tx, uint32_t rate, bool tdm, bool spdif, const I2SClass *master)
 {
     _error = I2S_ERROR_PINS;
     const int data = tx ? _dout : _din;
     int8_t b = -1;
-    for (uint8_t k = 0; k < 2 && b < 0; k++) {
+    if (master) {
+        /* the master's other block, on its SD pad alone (SCK / FS / MCLK the master's) */
+        const uint8_t k = (uint8_t)(master->_sai ^ 1);
+        if (!sai_owners[k] && sai_pad(data, (uint8_t)(4 * k + 2)) && _bclk < 0 && _ws < 0 && _mclk < 0) {
+            b = (int8_t)k;
+        }
+    }
+    for (uint8_t k = 0; k < 2 && b < 0 && !master; k++) {
         /* SPDIF: the SD pad alone, the block's other pins released (RM 36.3.8) */
         if (!sai_owners[k] && sai_pad(data, (uint8_t)(4 * k + 2)) &&
             (spdif ? (_bclk < 0 && _ws < 0 && _mclk < 0)
@@ -951,7 +958,8 @@ bool I2SClass::beginSai(bool tx, uint32_t rate, bool tdm, bool spdif)
         }
     }
     if (b < 0) {
-        log_e("I2S: those pins are no SPI's I2S and no SAI block's (or it is in use)");
+        log_e(master ? "I2S: the pin is not the master's other SAI block's SD (or bclk / ws / mclk named)"
+                     : "I2S: those pins are no SPI's I2S and no SAI block's (or it is in use)");
         return false;
     }
     /* The frame: two slots (STD) or up to the mask's highest rounded up to
@@ -965,6 +973,15 @@ bool I2SClass::beginSai(bool tx, uint32_t rate, bool tdm, bool spdif)
         const uint8_t top = (uint8_t)(32 - __builtin_clz((uint32_t)_tdm_mask));
         while (nslots < top) {
             nslots = (uint8_t)(nslots * 2u);
+        }
+        if (master) {
+            /* the master's frame: its slot count (SLOTR NBSLOT), the mask within it */
+            const uint8_t theirs = (uint8_t)(((SAI_SLOTR(b ^ 1) >> 8) & 0xFu) + 1u);
+            if (top > theirs) {
+                log_e("I2S: slot %u is past the master's %u-slot frame", (unsigned)(top - 1u), (unsigned)theirs);
+                return false;
+            }
+            nslots = theirs;
         }
         enable = _tdm_mask;
         _slots = (uint8_t)__builtin_popcount(_tdm_mask);
@@ -1004,6 +1021,7 @@ bool I2SClass::beginSai(bool tx, uint32_t rate, bool tdm, bool spdif)
         return false;
     }
     _sai = b;
+    _sai_sync = master != nullptr;
     _spdif = spdif;
     _spdif_sub = 0;
     _spdif_cs = spdif ? spdif_status(rate) : 0u;
@@ -1076,6 +1094,11 @@ bool I2SClass::beginSai(bool tx, uint32_t rate, bool tdm, bool spdif)
         SAI_FRCR(b) = 0;
         SAI_SLOTR(b) = 0;
         SAI_CFGR1(b) = 1u << 2 | 6u << 5 | 1u << 19 | div << 20;   /* PRTCFG SPDIF, DS 24, NODIV */
+    } else if (master) {
+        /* MODE 10 / 11 slave transmitter / receiver, SYNCEN 01: the other
+         * block's SCK and FS (it starts at the master's next frame) */
+        SAI_CFGR1(b) = (tx ? 2u : 3u) | (uint32_t)ds_code[_bits == 16 ? 0 : _bits == 24 ? 1 : 2] << 5 |
+                       (_inv_bclk ? 0u : SAI_CKSTR) | 1u << 10;
     } else {
         SAI_CFGR1(b) = (tx ? 0u : 1u) | (uint32_t)ds_code[_bits == 16 ? 0 : _bits == 24 ? 1 : 2] << 5 |
                        (_inv_bclk ? 0u : SAI_CKSTR) | div << 20;
@@ -1143,6 +1166,11 @@ void I2SClass::saiInterrupt()
 void I2SClass::endSai()
 {
     const uint8_t b = (uint8_t)_sai;
+    if (!_sai_sync && sai_owners[b ^ 1] && sai_owners[b ^ 1]->_sai_sync) {
+        /* the slave first: with its clock gone it empties its FIFO and
+         * underruns (H417: 5 ms after the master's SAIEN dropped) */
+        sai_owners[b ^ 1]->end();
+    }
     SAI_INTENR(b) = 0;
     SAI_CFGR1(b) &= ~SAI_EN;
     for (uint32_t t = 0; t < 100000u && (SAI_CFGR1(b) & SAI_EN); t++) {
@@ -1160,14 +1188,51 @@ void I2SClass::endSai()
     pad_mode(_tx ? _dout : _din, CH32RV_GPIO_CFG_IN_FLOAT);
     pad_mode(_mclk, CH32RV_GPIO_CFG_IN_FLOAT);
     _sai = -1;
+    _sai_sync = false;
     _spdif = false;
     _port = -1;
     free(_ring);
     _ring = nullptr;
     _rate = 0;
 }
+
+bool I2SClass::beginSlaveOf(I2SClass &master, int8_t slot_mask)
+{
+    end();
+    _error = I2S_ERROR_STATE;
+    if (&master == this || master._sai < 0 || master._sai_sync || master._spdif) {
+        log_e("I2S: the master is not begun on an SAI block in STD or TDM");
+        return false;
+    }
+    if ((_dout >= 0) == (_din >= 0)) {
+        log_e("I2S: setPins() needs one of dout / din");
+        return false;
+    }
+    const bool tdm = master._tdm_mask != 0;
+    _bits = master._bits;
+    _format = master._format;
+    _inv_bclk = master._inv_bclk;
+    _inv_ws = master._inv_ws;
+    if (tdm) {
+        _tdm_mask = (uint16_t)(slot_mask > 0 ? slot_mask : master._tdm_mask);
+        _slots = (uint8_t)__builtin_popcount(_tdm_mask);
+        _mask = 3;
+    } else {
+        _tdm_mask = 0;
+        _slots = master._slots;
+        _mask = (uint8_t)(slot_mask < 0 ? (_dout >= 0 ? I2S_STD_SLOT_BOTH : I2S_STD_SLOT_LEFT) : (slot_mask & 3));
+    }
+    return beginSai(_dout >= 0, master._rate, tdm, false, &master);
+}
 #else
-bool I2SClass::beginSai(bool, uint32_t, bool, bool)
+bool I2SClass::beginSlaveOf(I2SClass &, int8_t)
+{
+    _error = I2S_ERROR_PINS;
+    log_e("I2S: no SAI on this part");
+    return false;
+}
+
+bool I2SClass::beginSai(bool, uint32_t, bool, bool, const I2SClass *)
 {
     _error = I2S_ERROR_PINS;
     log_e("I2S: those pins are no SPI's I2S on this part");

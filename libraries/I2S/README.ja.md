@@ -28,6 +28,7 @@ void loop() {
 | `setInverted(bclk, ws)` | BCLK の極性を反転、WS は左右を入れ替え |
 | `setBufferSize(bytes)` | DMA バッファーの半分の大きさ（既定 1024 バイト）。begin() の前に |
 | `begin(mode, rate, bits, slots, slot_mask = -1)` | mode は `I2S_MODE_STD`・`I2S_MODE_TDM`（SAI）・`I2S_MODE_SPDIF_TX`（SAI）・`I2S_MODE_PDM_RX`、bits は 16・24・32、slots は `I2S_SLOT_MODE_MONO` / `_STEREO` |
+| `beginSlaveOf(master, slot_mask = -1)` | SAI だけ。ESP_I2S には無い。もう一方の SAI のブロックを `master` の SCK と FS で動かす（下記） |
 | `write(buf, n)` / `availableForWrite()` | 出力 |
 | `readBytes(buf, n)` / `read()` / `peek()` / `available()` | 入力（`Stream`）。readBytes() は `setTimeout()`（既定 1 秒）まで待つ |
 | `flush()` | 書いた音が出終わるまで待つ |
@@ -57,6 +58,7 @@ i2s.write((const uint8_t *)frame, sizeof(frame));
 - TDM: `slot_mask` は使うスロットです（ESP_I2S と同じ `int8_t` で、スロット 0〜6。-1 はスロット 0、ステレオなら 0 と 1）。枠は 2・4・8 スロット（使う最大より後ろは止める）で、16 bit のサンプルなら 16 bit、24・32 bit なら 32 bit ずつ。メモリーには使うスロット 1 つにつき 1 サンプル。Philips は枠の前半で FS が Low（1 ビット早く）、PCM は 1 か 13 ビットのパルスです。
 - クロック: SAI_CK = SYSCLK / 6、MCLK = SAI_CK / MCKDIV（1〜63）= 256 fs なので、速さは粗めです。400 MHz では 32 kHz → 32552 Hz、16 kHz → 16276、44.1 kHz → 43403、48 kHz → 52083（`sampleRate()` で分かる）。FS は要らなければ出さなくて（-1）かまいません。
 - SPDIF（`I2S_MODE_SPDIF_TX`。ESP_I2S には無い）: `setPins(-1, -1, sd)` で、ブロック A か B の SD の端子だけを使います（RM が SCK・FS・MCLK を放すよう求めている）。IEC 60958 の 2 サブフレームのフレームで、サンプルの上位 24 bit（16 bit のサンプルは上の 16 bit）、validity は 0、チャネル状態は民生用でコピー可、頼んだ速さの標本化周波数のコード（44.1・48・32・88.2・96・176.4・192 kHz。ほかは「示さない」）。SAI の parity はサンプルの 24 ビットだけで計算されるので（H417 で実測。RM 36.3.8 は 27 ビットと書いている）、user のビットをチャネル状態のビットと同じにして parity を偶数に保ちます。user のビットを読む受信機には、そこにチャネル状態と同じ並びが見えます。ビットのクロックは SAI_CK / MCKDIV そのもの（NODIV）で 128 fs（1 ビットに 2 セル）なので、標準モードより頼んだ速さに近くなります。400 MHz で 48 kHz → 47348 Hz、44.1 kHz → 43403 Hz（`sampleRate()` で分かる）。出力だけです。
+- 2 つのブロックで 1 つのバス（`beginSlaveOf(master)`。ESP_I2S には無い）: もう一方のブロックの SD だけを名指した 2 つ目のインスタンス（`setPins(-1, -1, dout)` か `setPins(-1, -1, -1, din)`）が、主の SCK と FS で動きます（SAI の同期モード）。速さ・幅・形式・フレームは主のもの、向きは自分のもので、1 つのバスに 2 本のデータ線（出力と入力、または出力 2 本）を載せられます。TDM では `slot_mask` で主のフレームの中のスロットを選びます（-1 は主と同じ）。主は先に SAI のブロックで標準モードか TDM で始めておく必要があります（SPDIF は不可）。主のクロックが無いと動けないので、`master.end()` は従を先に止めます。
 - DMA のチャネルは使いません。SAI の FIFO の割り込みでサンプルを運びます（両ブロックで 1 つの割り込み）。CH32H417 で I2S を使うスケッチには SAI のコード（約 3 KB）が入ります。
 
 ### PDM マイク（CH32H41x）

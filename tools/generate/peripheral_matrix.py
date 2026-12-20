@@ -278,7 +278,7 @@ STATUS = {
         "。H416はdevice-dataにD0の端子が無く使えない"),
     "FSMC/FMC": ("未実装", "-", "H417のFMCはSDRAMも扱う"),
     "SDMMC": ("未実装", "-", "H417。host(HS200/HS400)とSDIO slave"),
-    "SAI (音声)": ("一部実装", "I2S(library)", "端子がSAIのものならI2Sライブラリが使う。標準とTDM、送受信、SPDIFの出力。AC'97・ブロックの同期は未対応"),
+    "SAI (音声)": ("一部実装", "I2S(library)", "端子がSAIのものならI2Sライブラリが使う。標準とTDM、送受信、SPDIFの出力、ブロックの同期(beginSlaveOf)。AC'97は未対応"),
     "SWPMI": ("未実装", "-", "NFC/UICCのSWP master"),
     "UHSIF (高速パラレル)": ("一部実装", "CH32RVUhsif(library)",
         "8/16/32 bitの入力・内部クロックだけ(スレーブのモード、出力、外部クロックは未対応)。レジスタは非公開で、実測から作った(docs/dev/h417-uhsif.ja.md)。CH32RVLogicCaptureのbegin(CH32RVLogicUhsif::Data)"

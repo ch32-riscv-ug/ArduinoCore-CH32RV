@@ -3,6 +3,7 @@ setPins	KEYWORD2
 setInverted	KEYWORD2
 setFormat	KEYWORD2
 setBufferSize	KEYWORD2
+beginSlaveOf	KEYWORD2
 sampleRate	KEYWORD2
 lastError	KEYWORD2
 underruns	KEYWORD2

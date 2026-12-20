@@ -792,6 +792,12 @@ test = "spi::test_sai"
 scope = "series"
 any_of = ["SAI"]
 
+[[item]]
+id = "sai-slave"            # beginSlaveOf(): the other SAI block on the master's SCK / FS, sending (WireSkein) and receiving
+test = "spi::test_sai_slave"
+scope = "series"
+any_of = ["SAI"]
+
 # Peripherals the core does not implement yet (docs/reference/unimplemented.ja.md): no test, every series that has them
 # missing. Their clocks name the series; OPA / CMP / PMP / the DMA API have none of their own, so they list them.
 
