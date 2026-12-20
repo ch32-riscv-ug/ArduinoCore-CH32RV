@@ -236,10 +236,19 @@ def ethernet_clocks() -> dict:
 
 @functools.lru_cache(maxsize=None)
 def part_limits(board: str, part: str) -> tuple:
-    """(flash, RAM) of one part's menu entry."""
+    """(flash, RAM) of one part's menu entry. A part with a Flash / RAM Split
+    (CH32V203RBT6) has them in that menu instead: its first entry, the one a
+    build takes when nothing is chosen."""
     text = (REPO / "boards.txt").read_text(encoding="utf-8")
-    return tuple(int(re.search(rf"^{board}\.menu\.part\.{part}\.{key}=(\d+)$", text, re.M).group(1))
-                 for key in ("upload.maximum_size", "upload.maximum_data_size"))
+
+    def size(key):
+        m = (re.search(rf"^{board}\.menu\.part\.{part}\.{key}=(\d+)$", text, re.M)
+             or (re.search(rf"^{board}\.menu\.part\.{part}\.build\.ldscript=.*\{{build\.ramsplit_ld\}}", text, re.M)
+                 and re.search(rf"^{board}\.menu\.ramsplit\.\w+\.{key}=(\d+)$", text, re.M)))
+        if not m:
+            raise ValueError(f"boards.txt: no {key} for {board} part {part}")
+        return int(m.group(1))
+    return tuple(size(key) for key in ("upload.maximum_size", "upload.maximum_data_size"))
 
 
 def unmet(need: dict, board: str, part: str = ""):
