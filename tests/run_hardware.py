@@ -219,6 +219,9 @@ BUILD_OPTS = {
     "usb-peer-fs": "-DFF_USE_MKFS=1\n",
     # Rewrites the whole program flash: a part-written image stays reachable from the probe.
     "usb-peer-firmware": "-DCH32RV_BOOT_HOLD_MS=1000\n",
+    # One spi.ino for both: CH32V003's 16 KB keeps only the case's own slave (the hardware or the soft one).
+    "spi": "-DBENCH_CASE_SPI=1\n",
+    "softspi": "-DBENCH_CASE_SOFTSPI=1\n",
 }
 # The peer sketch directory staged beside a case's test (pytest-embedded-arduino-cli's peer_<name>/).
 PEERS = {

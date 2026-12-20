@@ -233,10 +233,16 @@ static void blk(char how, uint32_t hz, const char *bytes)
     CONSOLE.println();
 }
 
-#if defined(SPI_INTERFACES_COUNT)
+/* CH32V003's 16 KB holds one slave at a time: the spi case's build (BENCH_CASE_SPI, run_hardware's
+ * build_opt.h) the hardware one, softspi's (BENCH_CASE_SOFTSPI) SoftSPISlave. */
+#if defined(SPI_INTERFACES_COUNT) && !(defined(CH32RV_VARIANT_CH32V003) && defined(BENCH_CASE_SOFTSPI))
+#define HW_SLAVE 1
 static CH32RVSPISlave slave;
 #endif
+#if !(defined(CH32RV_VARIANT_CH32V003) && defined(BENCH_CASE_SPI))
+#define SOFT_SLAVE 1
 static SoftSPISlave softSlave;
+#endif
 static_assert(SoftSPISlave::QUEUE_DEPTH == 4, "one ring for both slaves");
 /* One tx and one rx buffer per queue slot, used round the ring as queue() takes them. */
 static uint8_t slave_tx[SoftSPISlave::QUEUE_DEPTH][16], slave_rx[SoftSPISlave::QUEUE_DEPTH][16];
@@ -836,12 +842,14 @@ void loop()
             bool ok = false;
             slave_next = 0;
             if (softPins[0] >= 0) {
+#if defined(SOFT_SLAVE)
                 soft.end();
                 softSlave.end();
                 ok = softSlave.begin(softPins[0], softPins[1], softPins[2], scs, (uint8_t)mode, order);
                 softSlave.setFill((uint8_t)fill);
+#endif
             } else {
-#if defined(SPI_INTERFACES_COUNT)
+#if defined(HW_SLAVE)
                 SPI.end();
                 slave.end();
                 ok = slave.begin(PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI, scs, (uint8_t)mode, order);
@@ -853,23 +861,29 @@ void loop()
             CONSOLE.println(ok ? 1 : 0);
         } else if (strncmp(line, "sq ", 3) == 0) {
             if (softPins[0] >= 0) {
+#if defined(SOFT_SLAVE)
                 SlaveCommands::queue(softSlave, p + 3);
+#endif
             } else {
-#if defined(SPI_INTERFACES_COUNT)
+#if defined(HW_SLAVE)
                 SlaveCommands::queue(slave, p + 3);
 #endif
             }
         } else if (strcmp(line, "sres") == 0) {
             if (softPins[0] >= 0) {
+#if defined(SOFT_SLAVE)
                 SlaveCommands::result(softSlave);
+#endif
             } else {
-#if defined(SPI_INTERFACES_COUNT)
+#if defined(HW_SLAVE)
                 SlaveCommands::result(slave);
 #endif
             }
         } else if (strcmp(line, "send") == 0) {
+#if defined(SOFT_SLAVE)
             softSlave.end();
-#if defined(SPI_INTERFACES_COUNT)
+#endif
+#if defined(HW_SLAVE)
             slave.end();
 #endif
             CONSOLE.println("SEND");

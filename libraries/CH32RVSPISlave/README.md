@@ -35,11 +35,11 @@ void loop() {
 
 ## Timing
 
-CS is an ordinary pin with an interrupt, not the SPI's hardware NSS pad, and each byte is moved by an interrupt. So the master has to give the slave a little time:
+CS is an ordinary pin with an interrupt, not the SPI's hardware NSS pad. A queued MSBFIRST transfer's bytes move by DMA, where the SPI's two DMA channels are free when `begin()` runs; the slave holds them until `end()`. The bytes past `size`, LSBFIRST (reversed in software) and an SPI whose channels another user holds move one byte per interrupt. So the master has to give the slave a little time:
 
 - after CS falls, before the first clock edge;
 - after CS rises, before the next CS falls;
-- per byte: the interrupt has to run before the next byte is complete. A byte lost this way is counted in `overruns()`.
+- per byte, without DMA: the interrupt has to run before the next byte is complete. A byte lost this way is counted in `overruns()`.
 
 Speed: a master's clock up to at least 750 kHz is received and answered without overruns (CH32V003 at 24 MHz included). CH32V003 also takes 2 µs (plus a `digitalWrite()`) between CS and the clock. [SPISlaveSelfTest](examples/SPISlaveSelfTest/README.md) has the chip clock its own pins from GPIO.
 
