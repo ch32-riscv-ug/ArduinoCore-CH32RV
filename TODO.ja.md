@@ -238,7 +238,7 @@
       つながっておらず（USBFS の PB6 / PB7 は Pico）、USBD の列挙も USBD と USBFS の同時も今の配線では確かめられない
       （文書の「ビルドのみ」のまま）。V407 の 2 デバイスも USBHS2（PB6 / PB7）の先が記録に無く同じ。どちらも、ライブラリが
       1 スケッチ 1 デバイスなので、2 つ目の CH32RVUsbDevice を持てる形にする設計の判断も要る。
-  - [x] 4.9 GPHA の割り込み・待たない呼び出し、V407 のベクトル拡張（RVV）（B 拡張の -march だけ ch32rv-toolchain の multilib 待ちで外す。受け持つセッションが無い）
+  - [x] 4.9 GPHA の割り込み・待たない呼び出し、V407 のベクトル拡張（RVV）、B 拡張の -march
     - 12-20 済: CH32RVGpha に `fillAsync` / `copyAsync` / `blendAsync`、`busy()`、`wait()`、`onDone()`、`pause()` / `resume()`、`abort()` を
       入れた（TCIE・CEIE と ch32rv_irq_attach、SUSP、ABORT）。仕事の途中はほかの呼び出しを false で断る。selfapi の test_gpha に
       Async と待つ形の比較、160x120 の fillAsync と onDone 1 回、pause 中は busy・最後の画素が未書き・wait と fill が false、
@@ -249,8 +249,8 @@
       関数単位なら、ほかは（構造体の写しも）スカラーのままで、ツールチェーンの変更も要らない。selfapi の test_vector
       （vlenb 8、vadd 1024 語・vrev8 64 語が正しい、100 回で 5138 → 995 µs、20 kHz の割り込みの下で 50 ms の 1793 周が全部正しい）が
       V407 で PASS、V467 はビルドのみ。
-      残り: B 拡張（Zba・Zbb・Zbs）を V407 の -march に入れるには、multilib.yaml の rv32imac の対応表に `_b` を許す行が要る
-      （今は rv32imac_zicsr_b でライブラリが見つからない。写しに行を足すと rv32imac の既存のライブラリでリンクできた）。
+      12-20 済: B 拡張は ch32rv-toolchain 23.1.8-2（multilib.yaml だけの変更）で V407 / V467 の -march を rv32imac_zicsr_b にした。
+      selfapi に B の命令 120 個、v407weu6-yd-p4 で selfapi・system PASS。V203 の selfapi は 23.1.8-1 とバイト単位で同じ。
     - 12-20 GPHA の試作（scratchpad、レジスタで、本体は触らない。h417qeu6-pico、240x160 RGB565 の塗りつぶし 76.8 KB）:
       待つ形で 386 µs。START を書いた後の戻りは 1 µs 未満で、終わるまでに CPU は空のループを 12833 回回せた。TCIE と
       ch32rv_irq_attach(CH32RV_IRQN_GPHA) で終わりの割り込みが 1 回だけ来た（開始から 387 µs、ISR は TCIF だけ）。行の水位（LWR 80、

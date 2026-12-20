@@ -45,7 +45,8 @@ from svd import gen_svd  # noqa: E402
 #     the tables
 #   ours              march/mabi (which optional extensions to enable: the
 #                     tables call CH32V407 RV32IMACB+Zve64x_zvbb and we build
-#                     rv32imac), f_cpu (HSI direct today)
+#                     rv32imac with B - the vector unit only per function,
+#                     ch32rv_vector.h), f_cpu (HSI direct today)
 #   not in any table  systick64, adc_bits, i2c_has_rtr, and the CSR init values
 #                     below - the CSR ones were read from the EVT startup
 #                     assembly (no check compares them with it now)
@@ -110,7 +111,7 @@ FAMILY = {
     # behind the FLASH keys - EVT's SetSYSCLK_*_HSI order. The core runs on
     # HCLK = SYSCLK / 2 (DS / RM clock tree: the HB prescaler feeds the core).
     # The rows give every value; what is named here is only which fields.
-    "CH32V407": dict(march="rv32imac_zicsr", mabi="ilp32", f_cpu="20000000L",
+    "CH32V407": dict(march="rv32imac_zicsr_b", mabi="ilp32", f_cpu="20000000L",
                      defines="-DCH32RV_MSTATUS_INIT=0x688 -DCH32RV_INTSYSCR_INIT=0x07 "
                              "-DCH32RV_CORECFGR=0x21 -DCH32RV_CSR_BC1=0x01 -DCH32RV_CSR805_CLR=0x100",
                      systick64=0, flash_latency=0, adc_bits=12, i2c_has_rtr=1,
