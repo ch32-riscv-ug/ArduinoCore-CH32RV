@@ -45,7 +45,7 @@
 |---|---|---|---|---|---|
 | タイマーの DMA バースト（複数のレジスタへ、DMACFGR） | 全系列 | 2 | 自動 | プローブ | EVT TIM/TIM_DMA |
 | ADC をタイマーで捕捉（TIM/ADC_Capture） | M030 | 2 | 自動 | プローブ | EVT CH32M030 TIM/ADC_Capture |
-| SLTIM（V006 の小さいタイマー）と ADC トリガ | V006（V00x） | 2 | 自動 | プローブ | EVT CH32V006 TIM/SLTIM_DMA, ADC/SLTIM_Trigger |
+| SLTIM（V006 の小さいタイマー）の DMA（ADC トリガは CH32RVAdcInjected の startTimer() で実装済み） | V006・V007・M007 | 2 | 自動 | プローブ | EVT CH32V006 TIM/SLTIM_DMA, ADC/SLTIM_Trigger |
 
 ## アナログ
 

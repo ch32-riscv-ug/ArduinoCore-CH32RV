@@ -108,7 +108,9 @@ ADC1's injected group: up to four channels converted at a set instant, between `
 regular conversions (a motor's currents at a set point of the PWM period, say). Values are the converter's raw
 counts (`bits()` bits; `analogReadResolution()` does not apply). `startTimer()` takes a free timer among the
 sources the chip can start the group with (the variant's `CH32RV_ADC_JTRIGGERS`, generated from device-data's
-adc_triggers.csv: a timer's TRGO or a channel's compare); `rate()` says the rate it gives. `value(i)` and
+adc_triggers.csv: a timer's TRGO or a channel's compare); `rate()` says the rate it gives. On V006 / V007 / M007 it
+takes the streamlined timer (SLTM, TIM3) first, for rates from HCLK / 65536 (732 Hz at 48 MHz) up, which leaves TIM1
+and TIM2 to PWM. `value(i)` and
 `rounds()` give the last values and the count.
 
 `simultaneous(pins2, count)` after `begin()` adds ADC2's injected group, converting `pins2[i]` at the same moment

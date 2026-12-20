@@ -455,7 +455,8 @@ def test_adc_discontinuous(dut, oep_host, record_property):
 def test_adc_injected(dut, oep_host, record_property):
     """periph.adc-injected: CH32RVAdcInjected on a labelled ADC pad the probe's GPIO holds low, then high. convert()
     (a software round) and the timer's rounds read under a quarter / over three quarters of full scale; the timer
-    gives its rate's rounds in 500 ms, within 3 % (on the DUT's own clock), and rate() within 3 % of 1 kHz. Then
+    gives its rate's rounds in 500 ms, within 3 % (on the DUT's own clock), and rate() within 3 % of 1 kHz - on V006 /
+    V007 / M007 from the streamlined timer (SLTM), which startTimer() takes first. Then
     setAutoInjection(true): one round after each of 8 analogRead()s, the last at the same level; and convert() still
     works, at the level, with a CH32RVAdcStream begun on the pin after the group and after that stream's end()."""
     from oep_client import core
@@ -476,13 +477,14 @@ def test_adc_injected(dut, oep_host, record_property):
         for level, mode in (("low", Gpio.OUTPUT_LOW), ("high", Gpio.OUTPUT_HIGH)):
             gpio.configure(line["channel"], mode)
             time.sleep(0.02)
-            m = ask(dut, f"inj {line['pin']}", rb"INJ" + rb" (\d+)" * 15, timeout=10)
+            m = ask(dut, f"inj {line['pin']}", rb"INJ" + rb" (\d+)" * 16, timeout=10)
             (ok, value, timed, rate, rounds, us, last, bits, auto_on, auto_rounds, auto_last, sconv, svalue, econv,
-             evalue) = (int(x) for x in m.groups())
+             evalue, sltim) = (int(x) for x in m.groups())
             results[level] = dict(value=value, rate=rate, rounds=rounds, us=us, last=last, auto_rounds=auto_rounds,
-                                  auto_last=auto_last, stream_value=svalue, after_value=evalue)
+                                  auto_last=auto_last, stream_value=svalue, after_value=evalue, sltim=sltim)
             assert ok, "begin() or convert() refused"
             assert timed, "startTimer(1000) found no timer"
+            assert sltim != 0, "startTimer(1000) took another timer where the streamlined timer (V006 / V007 / M007) is free"
             assert auto_on, "setAutoInjection(true) refused"
             assert auto_rounds == 8, f"{auto_rounds} rounds over 8 analogRead()s with auto-injection"
             assert sconv, "convert() failed with a CH32RVAdcStream begun after the group"

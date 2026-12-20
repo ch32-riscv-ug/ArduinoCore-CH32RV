@@ -106,7 +106,8 @@ ADC1 の注入グループです。`analogRead()` やストリームの通常の
 変換します（PWM の周期の決まった位置でモーターの電流を取る、など）。値は変換器の生の数（`bits()` ビット、
 `analogReadResolution()` は効かない）。`startTimer()` のタイマーは、チップが注入グループを起動できる源
 （variant の `CH32RV_ADC_JTRIGGERS`、device-data の adc_triggers.csv から生成: タイマーの TRGO か、チャネルの
-比較の一致）のうち空いているもので、`rate()` が実際の回数を返します。`value(i)`・`rounds()` で最後の値と回数。
+比較の一致）のうち空いているもので、`rate()` が実際の回数を返します。V006 / V007 / M007 では、HCLK / 65536
+（48 MHz で 732 Hz）以上の回数なら簡易タイマー（SLTM、TIM3）を先に使い、TIM1・TIM2 を PWM に残します。`value(i)`・`rounds()` で最後の値と回数。
 
 `simultaneous(pins2, count)` を `begin()` のあとに呼ぶと、ADC2 の注入グループが `pins2[i]` を ADC1 の i 番目と同時に
 変換します（デュアルの注入の同時変換）。1 回分の値は ADC1 の `count` 個、続いて ADC2 の `count` 個で、`convert()`・`value()`・

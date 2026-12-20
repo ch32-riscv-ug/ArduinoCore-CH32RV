@@ -48,7 +48,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 |---|---|---|---|---|---|
 | Timer DMA bursts (to several registers, DMACFGR) | Every series | 2 | Auto | Probe | EVT TIM/TIM_DMA |
 | Capturing the ADC with a timer (TIM/ADC_Capture) | M030 | 2 | Auto | Probe | EVT CH32M030 TIM/ADC_Capture |
-| SLTIM (V006's small timer) and ADC trigger | V006 (V00x) | 2 | Auto | Probe | EVT CH32V006 TIM/SLTIM_DMA, ADC/SLTIM_Trigger |
+| SLTIM (V006's small timer)'s DMA (the ADC trigger is in CH32RVAdcInjected's startTimer()) | V006, V007, M007 | 2 | Auto | Probe | EVT CH32V006 TIM/SLTIM_DMA, ADC/SLTIM_Trigger |
 
 ## Analog
 

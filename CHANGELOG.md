@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) CH32RVAdcInjected: `startTimer()` on CH32V006 / V007 / M007 starts the group from the streamlined timer (SLTM) when the rate is HCLK / 65536 or more, leaving TIM1 and TIM2 to PWM.
+- (JA) CH32RVAdcInjected: CH32V006 / V007 / M007 の `startTimer()` は、回数が HCLK / 65536 以上なら簡易タイマー（SLTM）で注入グループを起動する。TIM1・TIM2 は PWM に残る。
 - (EN) CH32V203RB and CH32V208: the Flash / RAM Split menu - 128 KB flash + 64 KB RAM (factory), 144 + 48 or 160 + 32, the option byte set at boot as on V30x.
 - (JA) CH32V203RB と CH32V208 に Flash / RAM Split のメニューを足した。flash 128 KB + RAM 64 KB（工場出荷）、144 + 48、160 + 32。V30x と同じく、起動時にオプションバイトを合わせる。
 - (EN) `CH32RV_FLASH_FAR_SIZE` is 0 on CH32V303CBT6 / RBT6 and CH32V407KEU6, which have no flash past the zero-wait part; it took the Flash / RAM Split menu's value.

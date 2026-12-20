@@ -153,6 +153,11 @@
       起動から続く。X035 は注入の割り込みが 10 µs ほど遅れることがあり、続けての読みでは 2 回分が 1 回にまとまる（README に制約）。
       ついでに既存の不具合: ストリームの設定と終わりが ADC1 の CTLR1 / CTLR2 を丸ごと書き、先に始めた注入グループを止めていた（直した）。
       残り: 平均（M030）、工場校正値、SLTIM のトリガ（V006）、TIM の捕捉（M030）。
+    - 12-20 済: SLTIM のトリガ。V006 / V007 / M007 の `startTimer(hz)` は、HCLK / hz が 16 ビットに入れば簡易タイマー（SLTM、TIM3。
+      RM 13 章: プリスケーラ無し、比較 4 つ、レジスタの並びが別）の CC1 で起動する（API は変えない。TIM1・TIM2 が空く）。
+      生成器が CH32RV_SLTIM_BASE と CH32RV_ADC_JSLTIM を出す。periph の adc-injected に SLTIM が数えているかの欄を足し、
+      V006K8U6 で 500 ms に 500 回（rate 1000）で PASS、V203 は欄が 2（無し）で PASS。
+      工場校正値は外部の電圧計との照合が要る（ADC の精度はマニュアル試験）ので、この項目からは外す。
     - 推奨案（12-20、合意済み・上で実装）: 自動注入は CH32RVAdcInjected に `setAutoInjection(bool)`（通常の変換の後に注入が続く）。
       不連続は CH32RVAdcStream に `setDiscontinuous(n)`（トリガごとに n 個。1 回ごとの終わりは EOC で取れないので DMA の
       ストリームの上だけで提供）。デュアルの交互トリガ・遅い交互は、今の `beginInterleaved(pin)` に速さの引数

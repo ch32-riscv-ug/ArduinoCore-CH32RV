@@ -3325,6 +3325,10 @@ PIOC_REMAP: dict = {}
 ADC_JTRIGGERS: dict = {}
 # The regular group's the same way (EXTSEL, SWSTART): CH32RVAdcStream's beginTimer() (ch32rv_adc_trigger.h).
 ADC_TRIGGERS: dict = {}
+# The series with the streamlined timer (CH32V00XRM chapter 13: "applies only to CH32V006, CH32V007, and CH32M007")
+# and its base by family (register_map.csv's TIM3 TIM3_CTLR).
+SLTIM_SERIES = ("CH32V006", "CH32V007", "CH32M007")
+SLTIM_BASE: dict = {}
 
 
 def load_adc_jtriggers(tables: pathlib.Path, group: str = "injected", field: str = "JEXTSEL",
@@ -5961,6 +5965,17 @@ def gen_pins(series: str, rows: list, pads: dict, adc: dict, uarts: dict,
         out.append(f"#define CH32RV_ADC_JSWSTART_VALUE {fams[0]['software']}u")
         if common:
             out.append("#define CH32RV_ADC_JTRIGGERS { " + ", ".join(f"{{{t}, {e}, {v}}}" for v, (t, e) in sorted(common.items())) + " }")
+        # The streamlined timer (SLTM, TIM3) of V006 / V007 / M007 (CH32V00XRM chapter 13: only these): a 16-bit
+        # counter on HCLK with no prescaler and four compares, which start the injected group (TIM3_CC1 / CC2).
+        # A register layout of its own (CTLR 0x00, DMAINTENR 0x04, CNT 0x08, ATRLR 0x0C, CHnCVR 0x10 + 4 (n - 1)).
+        if series in SLTIM_SERIES:
+            base = SLTIM_BASE.get(SERIES_CONFIG[series]["family"])
+            sl = sorted((e, v) for v, (t, e) in fams[0]["timers"].items() if t == 3)
+            if base and sl:
+                out.append("/* ---- the streamlined timer (SLTM, TIM3; CH32V00XRM chapter 13): its base and the compares that "
+                           "start the injected group: { compare, JEXTSEL value } ---- */")
+                out.append(f"#define CH32RV_SLTIM_BASE 0x{base:08x}u")
+                out.append("#define CH32RV_ADC_JSLTIM { " + ", ".join(f"{{{e}, {v}}}" for e, v in sl) + " }")
         out.append("")
     out.append("")
     out.extend(timer_pad_block(series, parts, union, timer_pads, timer_remaps,
@@ -6539,6 +6554,9 @@ def main() -> int:
     PIOC_BLOCK.update(_pioc_block)
     ADC_JTRIGGERS.update(load_adc_jtriggers(args.tables))
     ADC_TRIGGERS.update(load_adc_jtriggers(args.tables, "regular", "EXTSEL", "SWSTART"))
+    SLTIM_BASE.update({r["family"]: int(r["address"], 16)
+                       for r in read_table(args.tables, "register_map.csv", ("family", "block", "register", "address"))
+                       if r["block"] == "TIM3" and r["register"] == "TIM3_CTLR"})
     OPA_CMP_SELECTS.update(load_opa_cmp_selects(args.tables))
     CMP_PADS.update(load_cmp_pads(args.tables))
     TIMER_ITR.update(load_timer_itr(args.tables))
