@@ -17,6 +17,10 @@ selfapi::test_comparator: the first + / - pins, less the board's keep-off pins, 
 
 periph::test_dfsdm: CKOUT (2 MHz, judged by WireSkein) and DATIN, the data stream made by the probe's PWM. Held High gives exactly +64^3 and held Low exactly -64^3 (sinc3, oversampling 64); at 10 kHz with duty 1/4 and 3/4 the mean is -1/2 and +1/2 of that; samples arrive at sampleRate() without overrun. Also checked: filter 1 alone, one line through two filters (rising and falling), and the probe's 1 MHz as the CKIN clock. periph::test_dfsdm_detectors: held High gives the watchdog's high bit (± half of full scale; nothing when widened), maximum and minimum both +full, and a short at 200 bits; held Low gives the low bit, -full and a short; a 10 kHz square wave gives no short. No microphone is attached.
 
+## CH32RVDvp
+
+periph::test_dvp: PCLK, HSYNC, VSYNC and the data lines that have labelled pads, all on one DVP route (the one with the most labelled data lines), the probe clocking a frame of 2 rows x 8 bytes with GPIO writes; the other data lines on free pads of that route held by the DUT's pulls (even D up, odd D down). `onFrame` says ok, `rowsReceived()` is 2, and every byte is the probe's bits on the driven lines and the pulls on the rest (H417: D3 / D7 driven; V407: D0 / D1 / D2 / D6 / D7 on the remapped route).
+
 ## CH32RVEcdc
 
 `selfapi::test_ecdc` (tests/instrumented/selfapi) checks encryption and decryption of FIPS-197 C.1-C.3 (AES-128 / 192 / 256) and GB/T 32907 A.1 (SM4), 3-block ECB, and NIST SP 800-38A F.5.1 (AES-128 CTR), on a 32-byte boundary, 1 byte off, 16 bytes off, 50 bytes, and in place.

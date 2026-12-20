@@ -130,7 +130,19 @@
  *                             <ms>: LPTTIMER <ok> <clockHz()> <periods> <us from start to the count>
  *   lptwake <timer> <ms>      a period of <ms> on LSI, its wake line enabled (and the timer
  *                             wake-up at 3 x <ms> as a backstop), lightSleep():
- *                             LPTWAKE <ok> <getWakeupCause()> <ms slept by millis()> <periods> */
+ *                             LPTWAKE <ok> <getWakeupCause()> <ms slept by millis()> <periods>
+ *
+ * The camera port (CH32RVDvp: V307 / V317, V4x7, H41x; DVPPADS NONE elsewhere):
+ *
+ *   dvppads                   the variant's CH32RV_DVP_PADS: DVPPADS <role>:<pin>:<route>... (roles 0-11
+ *                             D0-D11, 12 PCLK, 13 HSYNC, 14 VSYNC; the pads of one route go together, 0 for
+ *                             all where each pad has its own function number)
+ *   dvp <pclk> <hsync> <vsync> <d0>...<d7> <up> <down>
+ *                             setPins(), begin(8, 2) (8 PCLK cycles a row, 2 rows, 8 lines), the data
+ *                             roles in bit mask <up> / <down> pulled up / down, captureAsync():
+ *                             DVP <1 / 0> <rowStride()>
+ *   dvpread                   the frame: DVPREAD <busy()> <onFrame's ok> <rowsReceived()> <row 0's 8 bytes,
+ *                             row 1's, hex>; end() */
 #include <Arduino.h>
 #include <CH32RV.h>
 #include "bench_console.h"
@@ -164,6 +176,13 @@ static CH32RVLtdc ltdc;
 #include <CH32RVDfsdm.h>
 static CH32RVDfsdm dfsdms[2] = {CH32RVDfsdm(0), CH32RVDfsdm(1)};
 #include <I2S.h>
+#include <CH32RVDvp.h>
+#if defined(CH32RV_DVP_PADS)
+#define PERIPH_DVP 1
+static CH32RVDvp dvp;
+alignas(32) static uint8_t dvpFrame[64];
+static volatile int dvpOk = -1;
+#endif
 /* a row of the variant's CH32RV_QSPIn_PADS (before the prototypes the IDE adds) */
 struct QspiPad {
     uint8_t role, pad;
@@ -657,6 +676,69 @@ static void dfsdmRead(CH32RVDfsdm &dfsdm, long n)
 }
 #endif
 
+#if defined(PERIPH_DVP)
+static void dvpPads()
+{
+    static const QspiPad t[] = CH32RV_DVP_PADS;
+    CONSOLE.printf("DVPPADS");
+    for (const QspiPad &p : t) {
+        unsigned route = 0;   /* with a function number per pad, one route */
+#if !defined(CH32RV_GPIO_PER_PIN_AF)
+        for (const QspiPad &q : t) {   /* the routes numbered by their first row */
+            if (q.value == p.value && q.value2 == p.value2) {
+                break;
+            }
+            bool first = true;
+            for (const QspiPad *r = t; r != &q; r++) {
+                first = first && (r->value != q.value || r->value2 != q.value2);
+            }
+            route += first ? 1u : 0u;
+        }
+#endif
+        CONSOLE.printf(" %u:%u:%u", p.role, p.pad, route);
+    }
+    CONSOLE.printf("\r\n");
+}
+
+static void dvpRun(char **argv)
+{
+    pin_size_t data[8];
+    for (int i = 0; i < 8; i++) {
+        data[i] = (pin_size_t)bench_long(argv[4 + i], nullptr, 10);
+    }
+    const unsigned long up = bench_ulong(argv[12], nullptr, 10), down = bench_ulong(argv[13], nullptr, 10);
+    dvp.end();
+    memset(dvpFrame, 0xEE, sizeof dvpFrame);
+    dvpOk = -1;
+    dvp.onFrame([](bool ok) { dvpOk = ok ? 1 : 0; });
+    bool ok = dvp.setPins((pin_size_t)bench_long(argv[1], nullptr, 10), (pin_size_t)bench_long(argv[2], nullptr, 10),
+                          (pin_size_t)bench_long(argv[3], nullptr, 10), data, 8) &&
+              dvp.begin(8, 2) && dvp.frameBytes() <= sizeof dvpFrame;
+    for (int i = 0; ok && i < 8; i++) {
+        /* pinMode() leaves the pad's function selection: still the DVP's input, now with a pull */
+        if (up >> i & 1u) {
+            pinMode(data[i], INPUT_PULLUP);
+        } else if (down >> i & 1u) {
+            pinMode(data[i], INPUT_PULLDOWN);
+        }
+    }
+    ok = ok && dvp.captureAsync(dvpFrame);
+    CONSOLE.printf("DVP %d %lu\r\n", ok ? 1 : 0, (unsigned long)dvp.rowStride());
+}
+
+static void dvpRead()
+{
+    CONSOLE.printf("DVPREAD %d %d %u ", dvp.busy() ? 1 : 0, (int)dvpOk, (unsigned)dvp.rowsReceived());
+    for (uint32_t r = 0; r < 2; r++) {
+        for (uint32_t c = 0; c < 8; c++) {
+            CONSOLE.printf("%02x", dvpFrame[r * dvp.rowStride() + c]);
+        }
+    }
+    CONSOLE.printf("\r\n");
+    dvp.end();
+}
+#endif
+
 #if CH32RV_HAS_DFSDM && CH32RV_HAS_I2S
 static I2SClass pdm;
 static bool pdm_stereo;
@@ -773,6 +855,18 @@ static void reply(char *command)
         ltdcRun(argv);
 #else
         CONSOLE.printf("LTDC 2 0 0\r\n");
+#endif
+    } else if (!strcmp(argv[0], "dvppads")) {
+#if defined(PERIPH_DVP)
+        dvpPads();
+#else
+        CONSOLE.printf("DVPPADS NONE\r\n");
+#endif
+#if defined(PERIPH_DVP)
+    } else if (!strcmp(argv[0], "dvp") && argc == 14) {
+        dvpRun(argv);
+    } else if (!strcmp(argv[0], "dvpread")) {
+        dvpRead();
 #endif
     } else if (!strcmp(argv[0], "dfsdmfind")) {
 #if CH32RV_HAS_DFSDM

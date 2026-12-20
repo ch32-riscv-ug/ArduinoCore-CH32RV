@@ -20,6 +20,10 @@ selfapi::test_comparator: 板の触らない端子を除いた最初の + / - �
 
 periph::test_dfsdm: CKOUT（2 MHz、WireSkein で判定）と DATIN。データの列はプローブの PWM で作ります。High 保持で +64^3、Low 保持で -64^3 ちょうど（sinc3、オーバーサンプリング 64）、10 kHz・デューティー 1/4 と 3/4 で平均がその -1/2 と +1/2、サンプルが sampleRate() で来てオーバーランなし。フィルター 1 だけ、1 本の線を 2 つのフィルターで（立ち上がりと立ち下がり）、プローブの 1 MHz を CKIN のクロックにした場合も見ます。periph::test_dfsdm_detectors: High 保持でウォッチドッグ（±フルスケールの 1/2）の高のビット（広くすれば何も無し）、最大最小とも +full、200 ビットで短絡。Low 保持で低のビット、-full、短絡。10 kHz の方形波では短絡なし。マイクはつないでいません。
 
+## CH32RVDvp
+
+periph::test_dvp: PCLK・HSYNC・VSYNC と、ラベルの付いた端子のあるデータ線を DVP の 1 つの経路にそろえ（ラベルの付いたデータ線が最も多い経路）、プローブが GPIO の書き込みで 2 行 x 8 バイトのフレームを送ります。残りのデータ線はその経路の空いている端子で、DUT のプルで保ちます（偶数の D は上げ、奇数は下げ）。`onFrame` が ok、`rowsReceived()` が 2、全バイトが駆動した線ではプローブのビット、残りではプルの値になることを確かめます（H417 は D3 / D7 を駆動、V407 は再配置の経路で D0 / D1 / D2 / D6 / D7）。
+
 ## CH32RVEcdc
 
 `selfapi::test_ecdc`（tests/instrumented/selfapi）が、FIPS-197 の C.1〜C.3（AES-128 / 192 / 256）と GB/T 32907 の A.1（SM4）の

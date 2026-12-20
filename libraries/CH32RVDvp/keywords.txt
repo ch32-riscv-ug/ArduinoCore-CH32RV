@@ -1,0 +1,12 @@
+CH32RVDvp	KEYWORD1
+setPins	KEYWORD2
+setPolarity	KEYWORD2
+begin	KEYWORD2
+end	KEYWORD2
+rowStride	KEYWORD2
+frameBytes	KEYWORD2
+captureFrame	KEYWORD2
+captureAsync	KEYWORD2
+busy	KEYWORD2
+onFrame	KEYWORD2
+rowsReceived	KEYWORD2

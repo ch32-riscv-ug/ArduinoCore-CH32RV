@@ -114,7 +114,7 @@ The status and each cell are this core's implementation state, maintained not by
 | QSPI | Implemented | CH32RVQspi(library) |  |  |  |  | ● |  |  |  |  |  |  | ● | 1, 2 or 4 lines per phase, a second flash, mode 0/3. Memory mapping only on H41x's QSPI1 |
 | PSRAM | Not implemented | - |  |  |  |  |  |  | ○ |  |  |  |  |  |  |
 | I3C | Not implemented | - |  |  |  |  |  |  | ○ |  |  |  |  | ○ |  |
-| DVP (camera) | Not implemented | - |  |  |  |  |  | ○ | ○ |  |  |  |  | ○ | A candidate for parallel input (8-12 bit, external PCLK). docs/dev/parallel-capture.md |
+| DVP (camera) | Partial | CH32RVDvp(library) |  |  |  |  |  | ◐ | ◐ |  |  |  |  | ◐ | Camera frames in (8/10/12 data lines, PCLK, HSYNC, VSYNC, their polarity). One frame at a time, row by row into RAM by DMA. JPEG mode, cropping and continuous capture are not supported. The sensor's own set-up (SCCB) is the sketch's |
 | LTDC (LCD) | Partial | CH32RVLtdc(library) |  |  |  |  |  |  | ◐ |  |  |  |  | ● | Two layers, background colour, 8 formats. V4x7 has one layer and uses the Ethernet PLL |
 | GPHA (2D DMA) | Partial | CH32RVGpha |  |  |  |  |  |  |  |  |  |  |  | ● | fill, copy (format conversion), blend, CLUT; waiting, or not (`fillAsync()` and the like, `onDone()`, `pause()`/`resume()`) |
 | ARGB (LED driver) | Implemented | `rgbLedWrite` / `ch32rv_rgb_led_write` |  |  |  |  |  |  | ● |  |  |  | ● |  | On ARGB pins (PA15 on V4x7; PA15, PD3 and PD4 on X3x5) the same functions send with the block and DMA, without masking interrupts. Other pins and series use software (arduino-esp32's names, any pin, every series) |

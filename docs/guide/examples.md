@@ -34,6 +34,7 @@ Start with a small example, confirm wiring and I/O, then combine functions. Ever
 | QSPI flash | [CH32RVQspi](../../libraries/CH32RVQspi/README.md) | QspiFlashInfo |
 | RGB LCD panel | [CH32RVLtdc](../../libraries/CH32RVLtdc/README.md) | LtdcColorBars (H417) |
 | PDM microphone, sigma-delta modulator | [CH32RVDfsdm](../../libraries/CH32RVDfsdm/README.md) | PdmLevel (H41x) |
+| Camera sensor (DVP) | [CH32RVDvp](../../libraries/CH32RVDvp/README.md) | DvpFrameInfo (V307 / V317, V4x7, H41x) |
 | Periodic and one-shot calls | [Ticker](../../libraries/Ticker/README.md) | Blinker |
 | GPIO capture | [CH32RVLogicCapture](../../libraries/CH32RVLogicCapture/README.md) | LogicPulseDecode (every family) / LogicBurst → LogicStream (H41x) / LogicUhsif (H41x, the UHSIF at 200 MS/s) |
 | GPIO pattern output | [CH32RVLogicOutput](../../libraries/CH32RVLogicOutput/README.md) | LogicOutputCounter (every family: a counter by DMA, each half refilled) |

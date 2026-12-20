@@ -1389,6 +1389,45 @@ static const uint8_t SS = PIN_SPI_SS;
     { 27, PE0, 0x00000000u, 0x00000000u }, \
 }
 
+/* DVP's pads, for CH32RVDvp: role (0 D0, 1 D1, 2 D2, 3 D3, 4 D4, 5 D5, 6 D6, 7 D7, 8 D8, 9 D9, 10 D10, 11 D11, 12 PCLK, 13 HSYNC, 14 VSYNC), pad, then
+ * the PCFR1 / PCFR2 values of its route (the pads of one route go together). */
+#define CH32RV_DVP_PAD_COUNT 31
+#define CH32RV_DVP_PADS { \
+    { 0, PA9, 0x00000000u, 0x00000000u }, \
+    { 0, PA9, 0x00000000u, 0x00002000u }, \
+    { 1, PA10, 0x00000000u, 0x00000000u }, \
+    { 1, PA10, 0x00000000u, 0x00002000u }, \
+    { 2, PC8, 0x00000000u, 0x00000000u }, \
+    { 2, PA8, 0x00000000u, 0x00002000u }, \
+    { 3, PC9, 0x00000000u, 0x00000000u }, \
+    { 3, PB4, 0x00000000u, 0x00002000u }, \
+    { 4, PC11, 0x00000000u, 0x00000000u }, \
+    { 4, PC11, 0x00000000u, 0x00002000u }, \
+    { 5, PB3, 0x00000000u, 0x00000000u }, \
+    { 5, PB6, 0x00000000u, 0x00000000u }, \
+    { 5, PB3, 0x00000000u, 0x00002000u }, \
+    { 6, PB8, 0x00000000u, 0x00000000u }, \
+    { 6, PB8, 0x00000000u, 0x00002000u }, \
+    { 7, PB9, 0x00000000u, 0x00000000u }, \
+    { 7, PB9, 0x00000000u, 0x00002000u }, \
+    { 8, PC10, 0x00000000u, 0x00000000u }, \
+    { 8, PC10, 0x00000000u, 0x00002000u }, \
+    { 9, PC12, 0x00000000u, 0x00000000u }, \
+    { 9, PC12, 0x00000000u, 0x00002000u }, \
+    { 10, PD6, 0x00000000u, 0x00000000u }, \
+    { 10, PB5, 0x00000000u, 0x00002000u }, \
+    { 11, PD2, 0x00000000u, 0x00000000u }, \
+    { 11, PD2, 0x00000000u, 0x00002000u }, \
+    { 12, PA6, 0x00000000u, 0x00000000u }, \
+    { 12, PA6, 0x00000000u, 0x00002000u }, \
+    { 13, PA4, 0x00000000u, 0x00000000u }, \
+    { 13, PA4, 0x00000000u, 0x00002000u }, \
+    { 14, PA5, 0x00000000u, 0x00000000u }, \
+    { 14, PA5, 0x00000000u, 0x00002000u }, \
+}
+#define CH32RV_DVP_BASE 0x50050000u
+#define CH32RV_DVP_REMAP2_MASK 0x00002000u
+
 /* The debug interface's pads (index/debug_interfaces.csv): the
  * debugger's after every reset, until CH32RV.releaseDebugPins(). */
 #define CH32RV_DEBUG_PAD_COUNT 2

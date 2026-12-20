@@ -30,7 +30,7 @@ import time
 import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))   # bench_lines.py, ws_capture.py are staged beside the test
-from bench_lines import gpio_lines, port_lines, require
+from bench_lines import gpio_lines, pin_number, port_lines, require
 import ws_capture
 import bench_ready   # staged beside the test (run_hardware.py)
 
@@ -1360,6 +1360,104 @@ def test_i2s_pdm_rx(dut, oep_host, ws_run, record_property):
             pass
         core.plan_release(host, [pwm.fn])
     record_property("results", json.dumps(results))
+    assert not wrong, " | ".join(wrong)
+
+
+DVP_BYTES = (0x35, 0xd2, 0x6f, 0x88, 0x1b, 0xe4, 0x5a, 0xa7, 0xc6, 0x39, 0x90, 0x7e, 0x03, 0xfc, 0x4d, 0xb1)
+
+
+def test_dvp(dut, oep_host, record_property):
+    """periph.dvp (CH32RVDvp): PCLK, HSYNC and VSYNC on labelled pads the variant names as those DVP signals, data
+    lines on labelled pads that are D0-D7, the other data lines on the variant's first pad for each that no label,
+    debug or console line takes, held by the DUT's pull (even D up, odd down); all on one route, the one with the
+    most labelled data lines. begin(8, 2), captureAsync(); the
+    probe clocks a frame of 2 rows x 8 bytes with GPIO writes (VSYNC high around the rows, HSYNC high in each):
+    onFrame says ok, rowsReceived() 2, each byte the probe's bits on its driven lines and the pulls elsewhere."""
+    from oep_client import core
+    from oep_client.fixture import Gpio
+    case = settings(__file__)
+    ready(dut, case)
+    m = ask(dut, "dvppads", rb"DVPPADS((?: NONE)|(?: \d+:\d+:\d+)*)")
+    if m.group(1) == b" NONE":
+        pytest.skip("n/a: no DVP here")
+    table = [tuple(int(v) for v in item.split(b":")) for item in m.group(1).split()]
+    target = case["target"]
+    debug = {p.upper() for p in target.get("debug_pads") or []}
+    lines = {line["pin"]: line for line in port_lines(oep_host, target) if line["pad"] not in debug}
+    taken = ({pin_number(p.upper()) for p in target.get("pads") or {}} | {pin_number(p.upper()) for p in debug}
+             | {pin_number(p.upper()) for p in target.get("console_pads") or []})
+    best = None
+    for route in sorted({r for _, _, r in table}):
+        # on one route (V307 / V317 / V4x7 move the DVP's pads together): labelled pads first, then free ones
+        pads = [(role, pin) for role, pin, r in table if r == route]
+        chosen, driven, used = {}, {}, set()
+        for role in (12, 13, 14) + tuple(range(8)):
+            for r, pin in pads:
+                if r == role and pin in lines and pin not in used:
+                    chosen[role], driven[role] = pin, lines[pin]
+                    used.add(pin)
+                    break
+        if not all(role in chosen for role in (12, 13, 14)) or not any(role < 8 for role in chosen):
+            continue
+        for role in range(8):
+            if role not in chosen:
+                for r, pin in pads:
+                    if r == role and pin not in taken and pin not in used:
+                        chosen[role] = pin
+                        used.add(pin)
+                        break
+        if all(role in chosen for role in range(8)) and (best is None or len(driven) > len(best[1])):
+            best = (chosen, driven, route)
+    if best is None:
+        pytest.skip("the labelled lines are not a DVP PCLK, HSYNC, VSYNC and a data pad on one route, with free "
+                    "pads for the other data lines: " + ", ".join(line["pad"] for line in lines.values()))
+    chosen, driven, route = best
+    pulled = [role for role in range(8) if role not in driven]
+    up = sum(1 << role for role in pulled if role % 2 == 0)
+    down = sum(1 << role for role in pulled if role % 2 == 1)
+    mask = sum(1 << role for role in driven if role < 8)
+    name = lambda pin: f"P{chr(ord('A') + (pin >> 5) - 2)}{pin & 31}"
+    record_property("pins", json.dumps({("PCLK", "HSYNC", "VSYNC")[r - 12] if r >= 12 else f"D{r}":
+                                        name(pin) + ("" if r in driven else " (pull)") for r, pin in chosen.items()}
+                                       | {"route": route}))
+    host = oep_host.host
+    gpio = Gpio(host)
+    channels = [line["channel"] for line in driven.values()]
+    core.plan_apply(host, [(gpio.fn, 1, c) for c in channels])
+    try:
+        pclk, hs, vs = (driven[r]["channel"] for r in (12, 13, 14))
+        L, H = Gpio.OUTPUT_LOW, Gpio.OUTPUT_HIGH
+        gpio.set([(c, L) for c in channels])
+        m = ask(dut, "dvp " + " ".join(str(chosen[r]) for r in (12, 13, 14) + tuple(range(8))) + f" {up} {down}",
+                rb"DVP (\d) (\d+)")
+        assert m.group(1) == b"1", "setPins() / begin() / captureAsync() failed"
+        clk = [(pclk, H), (pclk, L)]
+        seq = clk * 4 + [(vs, H)] + clk * 4
+        for row in range(2):
+            seq += [(hs, H)]
+            for col in range(8):
+                b = DVP_BYTES[row * 8 + col]
+                seq += [(driven[r]["channel"], H if b >> r & 1 else L) for r in driven if r < 8] + clk
+            seq += [(hs, L)] + clk * 4
+        seq += [(vs, L)] + clk * 4
+        gpio.set(seq)
+        time.sleep(0.05)
+        m = ask(dut, "dvpread", rb"DVPREAD (\d) (-?\d) (\d+) ([0-9a-f]{32})")
+    finally:
+        gpio.set([(c, Gpio.INPUT) for c in channels])
+        core.plan_release(host, [gpio.fn])
+    busy, ok, rows, got = int(m.group(1)), int(m.group(2)), int(m.group(3)), bytes.fromhex(m.group(4).decode())
+    want = bytes((b & mask) | up for b in DVP_BYTES)
+    record_property("frame", json.dumps(dict(busy=busy, ok=ok, rows=rows, got=got.hex(), want=want.hex())))
+    wrong = []
+    if busy or ok != 1 or rows != 2:
+        wrong.append(f"busy() {busy}, onFrame ok {ok}, rowsReceived() {rows} (want 0, 1, 2)")
+    if got != want:
+        bits = got[0] ^ want[0]
+        for g, w in zip(got, want):
+            bits |= g ^ w
+        wrong.append(f"frame {got.hex()}, want {want.hex()} (wrong bits D: "
+                     + ", ".join(str(r) for r in range(8) if bits >> r & 1) + ")")
     assert not wrong, " | ".join(wrong)
 
 

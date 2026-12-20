@@ -35,6 +35,7 @@
 | QSPI のフラッシュ | [CH32RVQspi](../../libraries/CH32RVQspi/README.ja.md) | QspiFlashInfo |
 | LCD の RGB パネル | [CH32RVLtdc](../../libraries/CH32RVLtdc/README.ja.md) | LtdcColorBars(H417) |
 | PDM マイク・ΣΔ 変調器 | [CH32RVDfsdm](../../libraries/CH32RVDfsdm/README.ja.md) | PdmLevel(H41x) |
+| カメラのセンサー（DVP） | [CH32RVDvp](../../libraries/CH32RVDvp/README.ja.md) | DvpFrameInfo(V307 / V317・V4x7・H41x) |
 | 周期・単発の呼び出し | [Ticker](../../libraries/Ticker/README.ja.md) | Blinker |
 | GPIO の取り込み | [CH32RVLogicCapture](../../libraries/CH32RVLogicCapture/README.ja.md) | LogicPulseDecode(全系列)/ LogicBurst → LogicStream(H41x) / LogicUhsif(H41x、UHSIF で 200 MS/s) |
 | GPIO へのパターン出力 | [CH32RVLogicOutput](../../libraries/CH32RVLogicOutput/README.ja.md) | LogicOutputCounter(全系列、DMA でカウンターを出し、半分ずつ詰め直す) |

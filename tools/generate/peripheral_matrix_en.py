@@ -265,7 +265,9 @@ NOTE = {
         "CH32RVLogicCapture's begin(CH32RVLogicUhsif::Data)",
     "SerDes": "A 1.5 Gbps differential link",
     "QSPI": "1, 2 or 4 lines per phase, a second flash, mode 0/3. Memory mapping only on H41x's QSPI1",
-    "DVP (カメラ)": "A candidate for parallel input (8-12 bit, external PCLK). docs/dev/parallel-capture.md",
+    "DVP (カメラ)": "Camera frames in (8/10/12 data lines, PCLK, HSYNC, VSYNC, their polarity). One frame at a time, row "
+        "by row into RAM by DMA. JPEG mode, cropping and continuous capture are not supported. The sensor's own set-up "
+        "(SCCB) is the sketch's",
     "LTDC (LCD)": "Two layers, background colour, 8 formats. V4x7 has one layer and uses the Ethernet PLL",
     "GPHA (2D DMA)": "fill, copy (format conversion), blend, CLUT; waiting, or not (`fillAsync()` and the like, "
                      "`onDone()`, `pause()`/`resume()`)",

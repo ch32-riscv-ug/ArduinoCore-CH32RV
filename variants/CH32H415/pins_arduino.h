@@ -1684,6 +1684,45 @@ static const uint8_t SS = PIN_SPI_SS;
     { 7, PC9, 0x0000000fu, 0x00000000u }, \
 }
 
+/* DVP's pads, for CH32RVDvp: role (0 D0, 1 D1, 2 D2, 3 D3, 4 D4, 5 D5, 6 D6, 7 D7, 8 D8, 9 D9, 10 D10, 11 D11, 12 PCLK, 13 HSYNC, 14 VSYNC), pad, then
+ * its function number and 0 (pads of any route go together). */
+#define CH32RV_DVP_PAD_COUNT 32
+#define CH32RV_DVP_PADS { \
+    { 0, PE0, 0x0000000bu, 0x00000000u }, \
+    { 0, PA9, 0x0000000du, 0x00000000u }, \
+    { 0, PC6, 0x0000000du, 0x00000000u }, \
+    { 1, PA10, 0x0000000du, 0x00000000u }, \
+    { 1, PC7, 0x0000000du, 0x00000000u }, \
+    { 2, PB13, 0x0000000du, 0x00000000u }, \
+    { 2, PC8, 0x0000000du, 0x00000000u }, \
+    { 2, PF4, 0x0000000du, 0x00000000u }, \
+    { 3, PC9, 0x0000000du, 0x00000000u }, \
+    { 3, PE3, 0x0000000du, 0x00000000u }, \
+    { 3, PF5, 0x0000000du, 0x00000000u }, \
+    { 4, PC11, 0x0000000du, 0x00000000u }, \
+    { 4, PE4, 0x0000000du, 0x00000000u }, \
+    { 5, PB3, 0x0000000du, 0x00000000u }, \
+    { 5, PB6, 0x0000000du, 0x00000000u }, \
+    { 5, PD3, 0x0000000du, 0x00000000u }, \
+    { 6, PB8, 0x0000000du, 0x00000000u }, \
+    { 6, PE5, 0x0000000du, 0x00000000u }, \
+    { 7, PB9, 0x0000000du, 0x00000000u }, \
+    { 7, PE6, 0x0000000du, 0x00000000u }, \
+    { 8, PF4, 0x0000000bu, 0x00000000u }, \
+    { 8, PC10, 0x0000000du, 0x00000000u }, \
+    { 9, PF3, 0x0000000bu, 0x00000000u }, \
+    { 9, PC12, 0x0000000du, 0x00000000u }, \
+    { 12, PA6, 0x0000000du, 0x00000000u }, \
+    { 12, PB12, 0x0000000fu, 0x00000000u }, \
+    { 13, PB13, 0x00000008u, 0x00000000u }, \
+    { 13, PA4, 0x0000000du, 0x00000000u }, \
+    { 14, PA5, 0x0000000bu, 0x00000000u }, \
+    { 14, PB7, 0x0000000du, 0x00000000u }, \
+    { 14, PF3, 0x0000000du, 0x00000000u }, \
+    { 14, PB14, 0x0000000fu, 0x00000000u }, \
+}
+#define CH32RV_DVP_BASE 0x40025800u
+
 /* The debug interface's pads (index/debug_interfaces.csv): the
  * debugger's after every reset, until CH32RV.releaseDebugPins(). */
 #define CH32RV_DEBUG_PAD_COUNT 2

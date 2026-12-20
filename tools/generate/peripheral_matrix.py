@@ -287,7 +287,7 @@ STATUS = {
     "QSPI": ("実装済", "CH32RVQspi(library)", "段ごとに1・2・4線、2つ目のフラッシュ、mode 0/3。メモリマップはH41xのQSPI1だけ"),
     "PSRAM": ("未実装", "-", ""),
     "I3C": ("未実装", "-", ""),
-    "DVP (カメラ)": ("未実装", "-", "パラレル入力(8〜12 bit、外部PCLK)の候補。docs/dev/parallel-capture.ja.md"),
+    "DVP (カメラ)": ("一部実装", "CH32RVDvp(library)", "カメラの画像の受信(8/10/12本、PCLK・HSYNC・VSYNC、極性)。1フレームずつ、DMAで行ごとにRAMへ。JPEGモード・切り出し・連続の受信は未対応。センサーの設定(SCCB)はスケッチ"),
     "LTDC (LCD)": ("一部実装", "CH32RVLtdc(library)", "2レイヤー・背景色・8形式。V4x7はレイヤー1枚・Ethernet のPLL"),
     "GPHA (2D DMA)": ("一部実装", "CH32RVGpha", "fill・copy（形式の変換）・blend・CLUT。待つ形と、待たない形（`fillAsync()`など、`onDone()`・`pause()`/`resume()`）"),
     "ARGB (LEDドライバ)": ("実装済", "`rgbLedWrite` / `ch32rv_rgb_led_write`",

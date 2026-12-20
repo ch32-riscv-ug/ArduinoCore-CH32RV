@@ -3512,6 +3512,13 @@ SAI_SIGNAL_RE = [
     (re.compile(r"^SAI_((?:SCK|FS|SD|MCLK)_[AB])$"), lambda m: (1, m.group(1))),
 ]
 SAI_ROLES = ("SCK_A", "FS_A", "SD_A", "MCLK_A", "SCK_B", "FS_B", "SD_B", "MCLK_B")
+# Set by main(): part -> {(1, route): {"D0".."D11"|"PCLK"|"HSYNC"|"VSYNC": pad}} (CH32RVDvp).
+DVP_PINS: dict = {}
+DVP_SERIES: set = set()   # the series some part of which has a DVP (index/capabilities.csv): V303 / V305 have its pads in the pin tables, not the port
+DVP_SIGNAL_RE = [
+    (re.compile(r"^DVP_(D\d+|PCLK|HSYNC|VSYNC)$"), lambda m: (1, m.group(1))),
+]
+DVP_ROLES = tuple(f"D{n}" for n in range(12)) + ("PCLK", "HSYNC", "VSYNC")
 QSPI_ROLES = ("SCK", "SCSN", "SIO0", "SIO1", "SIO2", "SIO3", "SCSXN", "SIOX0", "SIOX1", "SIOX2", "SIOX3")
 # Set by main(): part -> {(LPTIM index, route): {"CH1"|"CH2"|"ETR"|"OUT": pad}} (H41x names the output OC,
 # L103 its remapped one LPT_OUT).
@@ -3536,7 +3543,7 @@ SPI_ROUTE_ORDER += tuple(a for a in ALL_AFS if a not in SPI_ROUTE_ORDER)
 # AFIO remap. device-data gives the controlling field per series and selector;
 # the bit list can be non-contiguous (CH32V003 USART1_REMAP is bits 2 and 21),
 # so a value is spread over the listed positions, least significant bit first.
-REMAP_SELECTOR_RE = re.compile(r"^afio-(u(?:s)?art|i2c|spi|can|lptim)(\d*)-(?:rm|remap)$")
+REMAP_SELECTOR_RE = re.compile(r"^afio-(u(?:s)?art|i2c|spi|can|lptim|dvp)(\d*)-(?:rm|remap)$")
 CH32RV_AFIO_PCFR1_OFFSET = 0x04
 
 
@@ -3581,7 +3588,7 @@ def load_remap_fields(tables: pathlib.Path) -> dict:
                     "the register-qualified route schema")
             bits.append((register, int(bit)))
         if bits:
-            kind = m.group(1) if m.group(1) in ("i2c", "spi", "can", "lptim") else "usart"
+            kind = m.group(1) if m.group(1) in ("i2c", "spi", "can", "lptim", "dvp") else "usart"
             out[(r["series"], kind, int(m.group(2) or 1))] = bits
     return out
 
@@ -6090,6 +6097,18 @@ def gen_pins(series: str, rows: list, pads: dict, adc: dict, uarts: dict,
             out, series, parts, remap, SAI_PINS, "sai", "sai", 1, "SAI", SAI_ROLES, set(),
             "SAI's pads, for the I2S library (blocks A and B)"):
         out.append("")
+    # --- DVP (CH32RVDvp): its registers' base (register_blocks.csv), its pads, the AFIO field of its remap ---
+    dvp_base = next((DMA_BLOCKS[f]["DVP"] for f in sorted({r.get("family", "") for r in rows})
+                     if "DVP" in DMA_BLOCKS.get(f, {})), None)
+    if dvp_base is not None and series in DVP_SERIES and any(DVP_PINS.get(pn) for pn in parts) and emit_pad_table(
+            out, series, parts, remap, DVP_PINS, "dvp", "dvp", 1, "DVP", DVP_ROLES, set(range(8)) | {12, 13, 14},
+            "DVP's pads, for CH32RVDvp"):
+        out.append(f"#define CH32RV_DVP_BASE {dvp_base:#010x}u")
+        bits = remap.get((series, "dvp", 1))
+        for register, (mask, _v) in sorted(remap_mask_value(bits, 0).items() if bits else []):
+            name = {"PCFR1": "CH32RV_DVP_REMAP_MASK", "PCFR2": "CH32RV_DVP_REMAP2_MASK"}[register]
+            out.append(f"#define {name} {mask:#010x}u")
+        out.append("")
     if emitted:
         out.append("#define CH32RV_QSPI_PADS_ANY 1   /* some QSPI has pads here (examples' requires) */")
         out.append("")
@@ -6560,6 +6579,9 @@ def main() -> int:
     LTDC_PINS.update(load_pin_routes(args.tables, LTDC_SIGNAL_RE, I2S_ROUTE_ORDER, "ltdc", route_alts))
     DFSDM_PINS.update(load_pin_routes(args.tables, DFSDM_SIGNAL_RE, I2S_ROUTE_ORDER, "dfsdm", route_alts))
     SAI_PINS.update(load_pin_routes(args.tables, SAI_SIGNAL_RE, I2S_ROUTE_ORDER, "sai", route_alts))
+    DVP_PINS.update(load_pin_routes(args.tables, DVP_SIGNAL_RE, I2S_ROUTE_ORDER, "dvp", route_alts))
+    with (args.tables / "index" / "capabilities.csv").open(newline="") as f:
+        DVP_SERIES.update(r["series"] for r in csv.DictReader(f) if r["capability"] == "dvp")
     OPA_PINS.update(load_opa_pins(args.tables))
     USBPD_CC.update(load_usbpd_cc(args.tables))
     TIM_DT2.update(load_tim_dt2(args.tables))
@@ -6636,7 +6658,7 @@ def main() -> int:
 
     forbidden = load_forbidden_pads(args.tables)
     BUS2_ENABLE.update(load_bus2_enables(args.tables))
-    resolve_pin_candidates(by_board, [uarts, UART_FLOW, i2cs, spis, dacs, CAN_PINS, I2S_PINS, LPTIM_PINS, QSPI_PINS, LTDC_PINS, DFSDM_PINS, SAI_PINS], forbidden)
+    resolve_pin_candidates(by_board, [uarts, UART_FLOW, i2cs, spis, dacs, CAN_PINS, I2S_PINS, LPTIM_PINS, QSPI_PINS, LTDC_PINS, DFSDM_PINS, SAI_PINS, DVP_PINS], forbidden)
     USB_PADS.clear()
     USB_PADS.update(load_usb_pads(args.tables))
 
