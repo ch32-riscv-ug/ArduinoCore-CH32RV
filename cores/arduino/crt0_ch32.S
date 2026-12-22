@@ -25,7 +25,6 @@
 #error "CH32RV_VECTORS is required"
 #endif
 #define CH32RV_STR(s) #s
-#define CH32RV_STR2(s) CH32RV_STR(s)
 #define CH32RV_VECTORS_FILE(s) CH32RV_STR(internal/s)
 #ifndef CH32RV_MSTATUS_INIT
 #error "CH32RV_MSTATUS_INIT is required"
@@ -213,15 +212,63 @@ _vector_base:
     .purgem CH32RV_EXTI
     .purgem CH32RV_EXTI_JMP
 
-/* What the image is built for, "<series>/<part>" ("CH32V307/CH32V307VCT6",
-   "CH32V307/ANY"), in the ELF only: a section that is not loaded, so it takes
-   no flash and is not in the .bin. An uploader compares it with the chip
-   before it writes. */
-    .pushsection .ch32rv.chip, "", @progbits
-    .ascii  CH32RV_STR2(CH32RV_SERIES_ID)
-    .ascii  "/"
-    .asciz  CH32RV_STR2(CH32RV_PART_ID)
+/* What the image is built for, in the ELF only: a section that is not loaded,
+   so it takes no flash and is not in the .bin. Lines of "name=value", each
+   ending in a newline, in no promised order; a name is lower case letters,
+   digits, '_' and '.', comes once, and a reader skips the names it does not
+   know. Numbers are decimal. A line is left out where the board has no such
+   setting. An uploader reads it before it writes.
+     chip         <series>/<part>, the part "ANY" where none is chosen
+     core         this core's version
+     board        the board's id in boards.txt
+     fqbn         the board and the menu entries the build named
+     f_cpu        F_CPU
+     flash, ram   the sizes the image is linked for; flash_far: the code flash
+                  past the zero-wait part
+     run          v5f where the sketch runs on CH32H41x's V5F
+     hse          the crystal's frequency, where the clock source is the crystal
+     vio18        CH32H41x's VIO18 in mV, where the build sets it
+     user.*       <value>/<mask> the image writes to the USER option byte at
+                  boot when the chip's differs: ramsplit, resetpin, iwdg */
+#define CH32RV_INFO(name, ...) .ascii name "=" CH32RV_STRV(__VA_ARGS__) "\n"
+#define CH32RV_STRV(...) CH32RV_STRV1(__VA_ARGS__)
+#define CH32RV_STRV1(...) #__VA_ARGS__
+    .altmacro       /* %(x) below: the value in decimal, without C's u and L */
+    .macro ch32rv_info_n name, v
+    .ascii "\name=\v\n"
+    .endm
+    .macro ch32rv_info_nn name, v, m
+    .ascii "\name=\v/\m\n"
+    .endm
+    .pushsection .ch32rv.info, "", @progbits
+    CH32RV_INFO("chip", CH32RV_SERIES_ID/CH32RV_PART_ID)
+    CH32RV_INFO("core", CH32RV_VERSION_MAJOR.CH32RV_VERSION_MINOR.CH32RV_VERSION_PATCH)
+    CH32RV_INFO("board", CH32RV_BOARD_ID)
+    CH32RV_INFO("fqbn", CH32RV_FQBN)
+    ch32rv_info_n f_cpu, %(F_CPU)
+    ch32rv_info_n flash, %(CH32RV_FLASH_SIZE)
+    ch32rv_info_n flash_far, %(CH32RV_FLASH_FAR_SIZE)
+    ch32rv_info_n ram, %(CH32RV_RAM_SIZE)
+#ifdef CH32RV_RUN_V5F
+    CH32RV_INFO("run", v5f)
+#endif
+#ifdef CH32RV_CLOCK_HSE_HZ
+    ch32rv_info_n hse, %(CH32RV_CLOCK_HSE_HZ)
+#endif
+#ifdef CH32RV_VIO18_MV
+    ch32rv_info_n vio18, %(CH32RV_VIO18_MV)
+#endif
+#ifdef CH32RV_RAMSPLIT_USER
+    ch32rv_info_nn user.ramsplit, %(CH32RV_RAMSPLIT_USER), %(CH32RV_RAMSPLIT_MASK)
+#endif
+#ifdef CH32RV_RSTPIN_USER
+    ch32rv_info_nn user.resetpin, %(CH32RV_RSTPIN_USER), %(CH32RV_RSTPIN_MASK)
+#endif
+#ifdef CH32RV_IWDG_USER
+    ch32rv_info_nn user.iwdg, %(CH32RV_IWDG_USER), %(CH32RV_IWDG_MASK)
+#endif
     .popsection
+    .noaltmacro
 
 /* ---- default handler and weak aliases (pass 2) ---- */
     .section  .text.vector_handler, "ax", @progbits

@@ -216,6 +216,32 @@ On X305 / X315, booting from the BOOT area at power-up (`START_MD`) and "USBFS d
 (`USBFSDLEN`) are enabled in the option byte defaults (CH32X315 reference manual). With these defaults, it is set to enter
 the USB ISP without a button.
 
+## What the ELF says about its build (`.ch32rv.info`)
+
+The sketch's ELF carries a section named `.ch32rv.info` that says what the image is built for. The section is not
+loaded: it takes no flash and is not in the `.bin` or `.hex`. A tool that is handed the ELF can read it before it
+writes, and refuse an image built for another chip.
+
+It is ASCII lines of `name=value`, each ending in a newline. A name is lower-case letters, digits, `_` and `.`, and
+comes once. The order of the lines is not fixed, and a reader skips the names it does not know. Numbers are decimal.
+A line is left out on a board that has no such setting.
+
+| Name | Value |
+|---|---|
+| `chip` | `<series>/<part>`, such as `CH32V307/CH32V307VCT6`; the part is `ANY` on a board with no part chosen |
+| `core` | The core's version |
+| `board` | The board's id in `boards.txt` |
+| `fqbn` | The board and the menu entries the build named (an entry left at its default is not in it) |
+| `f_cpu` | `F_CPU` in Hz |
+| `flash`, `ram` | The sizes the image is linked for, in bytes |
+| `flash_far` | The code flash past the zero-wait part, in bytes (0 where there is none) |
+| `run` | `v5f` when the sketch runs on CH32H41x's V5F |
+| `hse` | The crystal's frequency in Hz, when the clock source is the crystal |
+| `vio18` | CH32H41x's VIO18 in mV, when the build sets it |
+| `user.ramsplit`, `user.resetpin`, `user.iwdg` | `<value>/<mask>`: the bits of the USER option byte the image writes at boot when the chip's differ (Flash / RAM Split, Reset Pin, Watchdog Auto Start) |
+
+To read it: `llvm-objcopy --dump-section .ch32rv.info=info.txt sketch.elf`.
+
 ## Assumptions for adding routes that use USB
 
 - To enter write mode from the app, the app must run USB with `CH32RVUsbDevice` ([Using USB (device, host, PD)](usb.md)).

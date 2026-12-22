@@ -6,8 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
-- (EN) The ELF carries what it is built for in a section that is not loaded, `.ch32rv.chip`: `"<series>/<part>"`, such as `CH32V307/CH32V307VCT6`, or `CH32V307/ANY` on a board with no part chosen. It takes no flash and is not in the `.bin` or `.hex`; an uploader can compare it with the chip before it writes.
-- (JA) ELF に、何向けのビルドかを読み込まれない節 `.ch32rv.chip` で持たせた。`"<系列>/<型番>"` の形（`CH32V307/CH32V307VCT6`、型番を選ばないボードは `CH32V307/ANY`）。フラッシュは使わず、`.bin` や `.hex` にも入らない。書き込みの道具が、書く前に石と比べられる。
+- (EN) The ELF carries what it is built for in a section that is not loaded, `.ch32rv.info`: lines of `name=value` (`chip=CH32V307/CH32V307VCT6`, the core's version, the board, the FQBN, `F_CPU`, the flash and RAM sizes, and the option-byte bits the image sets at boot). It takes no flash and is not in the `.bin` or `.hex`; an uploader can compare it with the chip before it writes. The lines are listed in the upload routes guide.
+- (JA) ELF に、何向けのビルドかを読み込まれない節 `.ch32rv.info` で持たせた。`名前=値` の行（`chip=CH32V307/CH32V307VCT6`、コアの版、ボード、FQBN、`F_CPU`、フラッシュと RAM の大きさ、起動時に設定するオプションバイトのビット）。フラッシュは使わず、`.bin` や `.hex` にも入らない。書き込みの道具が、書く前に石と比べられる。行の一覧は書き込み経路のガイドにある。
 - (EN) `printf()` on `NetworkClient` (and `NetworkClientSecure`), `NetworkUDP`, `SoftwareSerial` and `CH32RVUsbHostCdcSerial`, as on `Serial` and as arduino-esp32's `Print::printf`.
 - (JA) `NetworkClient`（`NetworkClientSecure` も）・`NetworkUDP`・`SoftwareSerial`・`CH32RVUsbHostCdcSerial` で `printf()` を使えるようにした。`Serial` や arduino-esp32 の `Print::printf` と同じ。
 - (EN) Network README: on CH32H41x's two cores, the Network library and lwIP are called only from the core that called `Network.begin()`.
