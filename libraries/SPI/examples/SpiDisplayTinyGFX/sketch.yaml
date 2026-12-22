@@ -10,7 +10,7 @@ profiles:
   ch32v005:
     fqbn: ch32-riscv-ug:ch32rv:CH32V005:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -18,7 +18,7 @@ profiles:
   ch32v006:
     fqbn: ch32-riscv-ug:ch32rv:CH32V006:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -26,7 +26,7 @@ profiles:
   ch32v007:
     fqbn: ch32-riscv-ug:ch32rv:CH32V007:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -34,7 +34,7 @@ profiles:
   ch32v103:
     fqbn: ch32-riscv-ug:ch32rv:CH32V103:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -42,7 +42,7 @@ profiles:
   ch32v203:
     fqbn: ch32-riscv-ug:ch32rv:CH32V203:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -50,7 +50,7 @@ profiles:
   ch32v205:
     fqbn: ch32-riscv-ug:ch32rv:CH32V205:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -58,7 +58,7 @@ profiles:
   ch32v208:
     fqbn: ch32-riscv-ug:ch32rv:CH32V208:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -66,7 +66,7 @@ profiles:
   ch32v303:
     fqbn: ch32-riscv-ug:ch32rv:CH32V303:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -74,7 +74,7 @@ profiles:
   ch32v305:
     fqbn: ch32-riscv-ug:ch32rv:CH32V305:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -82,7 +82,7 @@ profiles:
   ch32v307:
     fqbn: ch32-riscv-ug:ch32rv:CH32V307:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -90,7 +90,7 @@ profiles:
   ch32v317:
     fqbn: ch32-riscv-ug:ch32rv:CH32V317:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -98,7 +98,7 @@ profiles:
   ch32v407:
     fqbn: ch32-riscv-ug:ch32rv:CH32V407:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -106,7 +106,7 @@ profiles:
   ch32v467:
     fqbn: ch32-riscv-ug:ch32rv:CH32V467:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -114,7 +114,7 @@ profiles:
   ch32x033:
     fqbn: ch32-riscv-ug:ch32rv:CH32X033:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -122,7 +122,7 @@ profiles:
   ch32x035:
     fqbn: ch32-riscv-ug:ch32rv:CH32X035:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -130,7 +130,7 @@ profiles:
   ch32x305:
     fqbn: ch32-riscv-ug:ch32rv:CH32X305:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -138,7 +138,7 @@ profiles:
   ch32x315:
     fqbn: ch32-riscv-ug:ch32rv:CH32X315:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -146,7 +146,7 @@ profiles:
   ch32l103:
     fqbn: ch32-riscv-ug:ch32rv:CH32L103:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -154,7 +154,7 @@ profiles:
   ch32m007:
     fqbn: ch32-riscv-ug:ch32rv:CH32M007:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -162,7 +162,7 @@ profiles:
   ch32m030:
     fqbn: ch32-riscv-ug:ch32rv:CH32M030:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -170,7 +170,7 @@ profiles:
   ch32m103:
     fqbn: ch32-riscv-ug:ch32rv:CH32M103:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -178,7 +178,7 @@ profiles:
   ch32h415:
     fqbn: ch32-riscv-ug:ch32rv:CH32H415:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -186,7 +186,7 @@ profiles:
   ch32h416:
     fqbn: ch32-riscv-ug:ch32rv:CH32H416:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)
@@ -194,7 +194,7 @@ profiles:
   ch32h417:
     fqbn: ch32-riscv-ug:ch32rv:CH32H417:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.36.0)
+      - platform: ch32-riscv-ug:ch32rv (0.37.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
     libraries:
       - TinyGFX (1.0.0)

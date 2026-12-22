@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+
+## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.
 - (JA) Network: `NetworkClient` の受信バッファをヒープから 1 秒たっても取れないとき、接続をリセットする（`connected()` が false になり、相手にも伝わる）。これまでは、データが届かないまま接続が開き続け、どちらの側からも分からなかった。
 - (EN) CH32RVUsbHost, SuperSpeed: a device whose enumeration failed once (a transfer lost while it was being plugged in) is enumerated again: the retry now resets the port, where the device used to be left out until it was unplugged. Between two CH32H416 / H417, every device plugged in gets the second link training, not only the first; it comes about a second later.
