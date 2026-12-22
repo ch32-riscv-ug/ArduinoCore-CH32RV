@@ -108,7 +108,7 @@ For a sketch using DHCP, a TCP server and client, UDP and DNS, the network adds 
 A library may use lwIP's raw API itself (`tcp_*`, `udp_*`, `pbuf_*`, `sys_timeout()` ...), as an MQTT broker or a VPN does:
 
 - Call `Network.begin()` first (an interface's `begin()` does it too): it starts lwIP and has the core run it after each `loop()` and inside `delay()`.
-- Call lwIP only in task context - `setup()`, `loop()`, and lwIP's own callbacks, `sys_timeout()`'s included, which run in that same task. Never from an interrupt: lwIP is built without an OS (NO_SYS) and is not reentrant.
+- Call lwIP only in task context - `setup()`, `loop()`, and lwIP's own callbacks, `sys_timeout()`'s included, which run in that same task. Never from an interrupt: lwIP is built without an OS (NO_SYS) and is not reentrant. On H41x's two cores, only from the core that called `Network.begin()`: `loop1()` on the other core does not call the Network library or lwIP.
 - What stays the same is this calling context. lwIP's version and `src/lwipopts.h` (pools, connection counts, per series and RAM) may change with a core release.
 
 ## Writing a link driver
