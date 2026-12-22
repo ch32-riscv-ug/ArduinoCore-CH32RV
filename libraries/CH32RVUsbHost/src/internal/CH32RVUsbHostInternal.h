@@ -188,8 +188,6 @@ struct CH32RVUsbHostPipe {
     uint8_t epIn, epOut, epInt;
     uint16_t mpsIn, mpsOut;
     volatile bool inBusy;
-    volatile bool outDone;
-    volatile uint8_t outResult;
     uint8_t *ring;
     uint16_t ringSize;
     volatile uint16_t head, tail;

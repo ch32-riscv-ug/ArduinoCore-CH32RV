@@ -33,9 +33,8 @@
  * own; this one is SuperSpeed only.
  *
  * The driver's own buffers are CH32RV_DMA_MEM: with CPU Core = V5F, in the
- * shared SRAM rather than the DTCM the V5F's data is in. The USB DMA reaches
- * the DTCM too (a caller's buffer there streamed at the same 385 MB/s,
- * 2026-11-22).
+ * shared SRAM rather than the DTCM the V5F's data is in. A caller's IN data
+ * that is not there goes out through the bounce buffer, see sendable().
  *
  * CH32X315 has the same controller (USBSSD_TypeDef with the same offsets) at
  * 0x40038000, device only, with its own bring-up in its EVT: USBSS PLL and
@@ -214,7 +213,8 @@ struct Xfer {
     uint32_t len, done;          /* a whole transfer: its chains follow each other from the interrupt */
     uint16_t armed;              /* bytes in the chain in flight */
     uint16_t mps;
-    uint8_t *bounce;             /* one packet; when the caller's buffer cannot take the DMA */
+    uint8_t *bounce;             /* when the caller's buffer cannot take the DMA */
+    uint8_t bounce_packets;      /* what it holds: one, more for a bulk IN */
     bool bounced;                /* the chain in flight uses it */
     bool active, iso;
     uint8_t chain;               /* isochronous IN: the chain the transfer's packets are in */
@@ -223,6 +223,16 @@ struct Xfer {
 };
 }  // namespace
 static Xfer xin[8], xout[8];
+
+/* Packets the bounce buffer of a bulk IN holds. On H41x a sketch's buffers are
+ * in the DTCM unless marked CH32RV_DMA_MEM, so there it is a common path. */
+#ifndef BOUNCE_IN
+#if defined(CH32RV_SERIES_CH32X315)
+#define BOUNCE_IN 1u
+#else
+#define BOUNCE_IN 4u
+#endif
+#endif
 
 /* EP0 */
 static uint8_t ep0_setup[8];
@@ -245,7 +255,8 @@ static uint8_t retrain_fail;
  * it and none, in turn. Another H417's host takes nothing but none over a
  * short cable (bench: 6 dB and 3.5 dB never reach Port Configuration). */
 static uint32_t deemph;
-/* Held at none, with the low swing, once the host trains without scrambling:
+/* Held at none, with the low swing and the PHY for a near H41x
+ * (ch32rv_usbss_phy_near()), while the host trains without scrambling:
  * a CH32RV host does that against another H417 (CH32RVUsbHcdUsbss.cpp), whose
  * receiver takes none only and is overdriven by the full swing (bench: a
  * CH32RV host on a nanoCH32H417 lost 380-450 of a microphone's packets in a
@@ -319,6 +330,21 @@ static void ep0_send_next(void)
     ep0_arm_in(n);
 }
 
+/* Whether the DMA may send straight from `src`. When the host asks for a damaged
+ * packet again, the controller fetches it once more, and out of a memory slower
+ * than the main SRAM (H41x: the V5F's TCMs and the flash) it can send the packet
+ * with a good CRC and the data 32 bytes off: corrupt, and nobody notices. No
+ * isochronous packet is sent twice. */
+static bool sendable(const uint8_t *src)
+{
+#if defined(CH32RV_SERIES_CH32X315)
+    const uintptr_t ram = 0x20000000u;
+#else
+    const uintptr_t ram = 0x20100000u;
+#endif
+    return (uintptr_t)src - ram < 0x00100000u;
+}
+
 static void arm_in(uint8_t ep)
 {
     Xfer &x = xin[ep];
@@ -326,12 +352,15 @@ static void arm_in(uint8_t ep)
     const uint32_t left = x.len - x.done;
     uint16_t npkt, last;
     uint8_t *src = x.buf + x.done;
-    if (x.bounce && (((uintptr_t)src & 3u) != 0)) {
-        /* Unaligned: one packet at a time through the bounce buffer. */
-        last = left < x.mps ? left : x.mps;
-        npkt = 1;
-        if (last) {
-            memcpy(x.bounce, src, last);
+    if (x.bounce && (((uintptr_t)src & 3u) != 0 || (!x.iso && !sendable(src)))) {
+        /* Unaligned, or in a memory it may not be sent from: through the
+         * bounce buffer, as much at a time as that holds. */
+        const uint32_t room = (uint32_t)x.bounce_packets * x.mps;
+        const uint32_t n = left < room ? left : room;
+        npkt = n ? (uint16_t)((n + x.mps - 1u) / x.mps) : 1u;
+        last = (uint16_t)(n - (uint16_t)(npkt - 1u) * x.mps);
+        if (n) {
+            memcpy(x.bounce, src, n);
         }
         src = x.bounce;
     } else if (left == 0) {
@@ -561,13 +590,15 @@ static bool dcd_ep_open(uint8_t address, uint8_t type, uint16_t mps)
         return false;
     }
     Xfer &x = in ? xin[ep] : xout[ep];
-    if (!x.bounce || x.mps < mps) {
+    const uint8_t packets = in && type == CH32RV_USB_XFER_BULK ? BOUNCE_IN : 1u;
+    if (!x.bounce || (uint32_t)x.bounce_packets * x.mps < (uint32_t)packets * mps) {
         free(x.bounce);
-        x.bounce = (uint8_t *)malloc(mps);
+        x.bounce = (uint8_t *)malloc((size_t)packets * mps);
         if (!x.bounce) {
             return false;
         }
     }
+    x.bounce_packets = packets;
     x.mps = mps;
     x.active = false;
     x.iso = type == CH32RV_USB_XFER_ISOCHRONOUS;
@@ -829,11 +860,17 @@ static void link_isr(void)
         LINK_INT_FLAG = LINK_IF_STATE_CHG;
         /* RX_TS_CFG holds the last training's TS2s (bench: still set after
          * a reset), so read only right after one. */
-        if (state == LINK_STATE_U0 && last_state == LINK_STATE_POLLING && !deemph_held &&
-            (LINK_CTRL & LINK_RX_NO_SCRAMBLE)) {
-            deemph_held = true;
-            deemph = LINK_DEEMPH_NONE;
-            LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph | LINK_TX_SWING_LOW;
+        if (state == LINK_STATE_U0 && last_state == LINK_STATE_POLLING) {
+            const bool held = (LINK_CTRL & LINK_RX_NO_SCRAMBLE) != 0;
+            if (held != deemph_held) {
+                deemph_held = held;
+                deemph = held ? LINK_DEEMPH_NONE : LINK_DEEMPH;
+                LINK_CFG = (LINK_CFG & ~(LINK_DEEMPH_MASK | LINK_TX_SWING_LOW)) | deemph |
+                           (held ? LINK_TX_SWING_LOW : 0u);
+                ch32rv_usbss_phy_near(held);
+                /* The host trains once more after this: its receiver keeps
+                 * the gain of the training. */
+            }
         }
         last_state = state;
         switch (state) {

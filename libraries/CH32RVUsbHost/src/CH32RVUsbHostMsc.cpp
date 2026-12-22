@@ -137,7 +137,9 @@ CH32RVUsbHostError command(Msc &m, const uint8_t *cdb, uint8_t cdbLength, uint8_
         r = ch32rv_usb_host_xfer_sync(m.daddr, m.epIn, csw, sizeof csw, &got, timeoutMs);
     }
     if (r != CH32RV_USBH_OK) {
-        reset_recovery(m);
+        if (r != CH32RV_USBH_GONE) {   /* gone: `m` is free, or another device's by now */
+            reset_recovery(m);
+        }
         return ch32rv_usb_host_result_error(r);
     }
     const uint32_t ctag = (uint32_t)csw[4] | (uint32_t)csw[5] << 8 | (uint32_t)csw[6] << 16 | (uint32_t)csw[7] << 24;

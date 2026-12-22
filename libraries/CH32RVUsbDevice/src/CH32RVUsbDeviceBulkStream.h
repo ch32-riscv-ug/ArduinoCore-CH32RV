@@ -37,9 +37,10 @@ public:
      * data in flight, and write() takes nothing while a direct transfer
      * is out (writeAvailable() is 0). Arming the next one from
      * onDirectTxComplete() keeps a stream gapless. The controllers move it at their own speed: the USBSS DMA
-     * reads the buffer itself (keep it 4-byte aligned, or it goes a packet at
-     * a time through a bounce buffer), the USBFS ones copy a packet at a
-     * time. */
+     * reads the buffer itself when it is 4-byte aligned and in the main SRAM
+     * (on H41x mark a static one CH32RV_DMA_MEM: with CPU Core = V5F it is in
+     * the DTCM otherwise). Any other goes through a bounce buffer, at about
+     * half the speed. The USBFS ones copy a packet at a time. */
     static bool directWriteSupported() { return true; }
     size_t maxDirectTransfer() const { return DIRECT_MAX; }
     CH32RVUsbTransferSubmission writeDirect(const void *buffer, size_t length,

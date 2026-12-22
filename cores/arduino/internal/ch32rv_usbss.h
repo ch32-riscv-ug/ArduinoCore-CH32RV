@@ -139,7 +139,32 @@ static inline void ch32rv_usbss_phy_setup(void)
     ch32rv_usbss_phy_cfg(0x15, 0x4430);
     ch32rv_usbss_phy_cfg(0x13, 0x0010);
     ch32rv_usbss_phy_cfg(0x11, 0x0501);
+    ch32rv_usbss_phy_cfg(0x0C, 0x255D);                  /* the reset value: ch32rv_usbss_phy_near() may have changed it */
     CH32RV_REG32(0x5003C018u) = 0xB0054000u;
+#endif
+}
+
+/* The PHY for a link to another H41x (near), or as ch32rv_usbss_phy_setup()
+ * has it. An H41x's receiver is overdriven by another's transmitter over a
+ * short cable: with the EVT's values it loses the single bit after a run of
+ * two or more (00[1]0 read as 0000, 11[0]1 as 1111), in the same data every
+ * time, at any de-emphasis. Undocumented fields, found by measuring (bench:
+ * nanoCH32H417 and CH32H417QEU6, 8-byte isochronous packets with a wrong
+ * CRC, low swing, no de-emphasis, no scrambling):
+ *   0x0D [15:12]  the transmitter's level: 7 (EVT) 22 of 7180, 2 or A 2,
+ *                 0 and 5 no enumeration, F 32
+ *   0x0C [3:2]    the transmitter: 11 (reset) 12 of 27000, 01 3, 00 130-290
+ *   0x0C [5:4]    the receiver: 01 (reset) 12 of 27000, 11 0-2, 00 40,
+ *                 10 20 and more
+ *   0x0C [11:8]   the receiver: 8 to E alike (reset 5), 0 to 4 worse
+ * Together 5 of 500000. */
+static inline void ch32rv_usbss_phy_near(bool near)
+{
+#if defined(CH32RV_SERIES_CH32X315)
+    (void)near;
+#else
+    ch32rv_usbss_phy_cfg(0x0D, near ? 0x29AA : 0x79AA);
+    ch32rv_usbss_phy_cfg(0x0C, near ? 0x2D35 : 0x255D);
 #endif
 }
 

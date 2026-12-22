@@ -84,8 +84,9 @@ void loop() {
   [USB の使い方（デバイス・ホスト・PD）](../../docs/guide/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ)）。
 - **CDC とベンダーの直接転送（`writeDirect()`。共通の土台 `CH32RVUsbDeviceBulkStream` のもの）は全系列で使えます。** 呼び出し側のバッファから、そのまま 1 回の転送で
   送ります（`onDirectTxComplete()` で返るまで、バッファは触らず残してください。送り終えても、リセットや `end()` で
-  止まっても、必ず 1 回返ります）。ビルド時の設定は要らず、整列の決まりもありません（USBSS は 4 バイト境界なら DMA で
-  直接読みます）。受信も借りられ（`rxMode` を Borrowed にして `readDirect()`）、どちらも取り消せます
+  止まっても、必ず 1 回返ります）。ビルド時の設定は要らず、整列の決まりもありません。USBSS は、主 SRAM にある
+  4 バイト境界のバッファなら DMA で直接読み、それ以外は小さなバッファに写して送るので半分ほどの速さになります。CH32H41x では、静的な
+  バッファに `CH32RV_DMA_MEM` を付けると V5F の DTCM を避けられます。受信も借りられ（`rxMode` を Borrowed にして `readDirect()`）、どちらも取り消せます
 （`cancelDirectTx()` / `cancelDirectRx()`）。`onRxData()` は実行時に選べ、受信は `configure()` で渡した受信バッファに入ります。`setInterfaceProtocol()` で subclass / protocol を、
   HID ベンダーの `setUsage()` で usage page / usage を変えられます（どちらもこのライブラリだけのもの）。
 - **既定の文字列と ID は実行時に変えます**（`CH32RVUsbDeviceConfig` の VID/PID・メーカー名・製品名、`setName()`

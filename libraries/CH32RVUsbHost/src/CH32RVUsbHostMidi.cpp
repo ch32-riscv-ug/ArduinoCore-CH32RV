@@ -17,8 +17,7 @@ struct Port {
     uint8_t daddr, itf, rxCables, txCables;
     uint8_t epIn, epOut;
     uint16_t mpsIn, mpsOut;
-    volatile bool inBusy, outDone;
-    volatile uint8_t outResult;
+    volatile bool inBusy;
     volatile uint16_t head, tail;              /* rx ring of packets */
     uint16_t rxPackets;                        /* the ring's length: RX_PACKETS, or a heap one's */
     uint8_t (*rx)[4];                          /* ownRx, or a heap one for a packet larger than `own` */
@@ -211,14 +210,6 @@ size_t deliver(CH32RVUsbHost &host)
     return ran;
 }
 
-void out_done(void *user, uint8_t result, uint16_t length)
-{
-    (void)length;
-    Port &p = *(Port *)user;
-    p.outResult = result;
-    p.outDone = true;
-}
-
 int index_of(uint8_t address)
 {
     for (int i = 0; i < (int)(sizeof ports / sizeof ports[0]); i++) {
@@ -291,16 +282,10 @@ bool CH32RVUsbHost::midiSend(const uint8_t *data, size_t length, uint8_t address
     while (done < length) {
         const size_t room = p.mpsOut - p.mpsOut % 4;
         const size_t n = length - done < room ? length - done : room;
-        p.outDone = false;
-        if (!ch32rv_usb_host_xfer(p.daddr, p.epOut, const_cast<uint8_t *>(data + done), (uint16_t)n, out_done, &p)) {
-            return fail(CH32RVUsbHostError::TransferFailed);
-        }
-        if (!ch32rv_usb_host_wait(p.outDone, 1000)) {
-            ch32rv_usb_host_abort(p.daddr, p.epOut);
-            return fail(p.mounted ? CH32RVUsbHostError::Timeout : CH32RVUsbHostError::NotConnected);
-        }
-        if (p.outResult != CH32RV_USBH_OK) {
-            return fail(ch32rv_usb_host_result_error(p.outResult));
+        const uint8_t r = ch32rv_usb_host_xfer_sync(p.daddr, p.epOut, const_cast<uint8_t *>(data + done), (uint16_t)n,
+                                                    nullptr, 1000);
+        if (r != CH32RV_USBH_OK) {
+            return fail(ch32rv_usb_host_result_error(r));
         }
         done += n;
     }

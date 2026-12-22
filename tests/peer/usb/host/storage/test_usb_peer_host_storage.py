@@ -12,7 +12,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from host_peer import Peer, check_path, device, dut_ready, host, settings, wait_device
+from host_peer import Peer, check_path, device, dut_ready, host, peer_ready, settings, wait_device
 
 
 def test_usb_peer_host_storage(dut, peers):
@@ -21,7 +21,7 @@ def test_usb_peer_host_storage(dut, peers):
     dev = wait_device(dut, peer.id["storage"])
     check_path(dut, dev, __file__)   # on the root port, or behind the record's hub
     assert {(0x08, 0x06), (0x01, 0x03), (0xFF, 0x00), (0x0B, 0x00)} <= set(dev["interfaces"])
-    device(peer, "?", rb"READY 1")
+    peer_ready(peer)
 
     # Mass storage: two units of different sizes, each read where it differs.
     assert host(dut, "mscmaxlun", rb"MSCMAXLUN (\d) (\d+)").group(1, 2) == (b"1", b"1")

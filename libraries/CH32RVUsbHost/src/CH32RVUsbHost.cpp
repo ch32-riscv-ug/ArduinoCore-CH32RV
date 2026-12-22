@@ -584,6 +584,19 @@ void xfer_wait_done(void *user, uint8_t result, uint16_t length)
     w.length = length;
     w.done = true;
 }
+
+/* The device left: whoever waits in ch32rv_usb_host_xfer_sync() for one of its
+ * transfers hears so now, not at the timeout. The other transfers' owners are
+ * told by their group's detach(). */
+void waiters_gone(uint8_t daddr)
+{
+    for (Pending &p : pending) {
+        if (p.done == xfer_wait_done && p.daddr == daddr) {
+            p.done = nullptr;
+            xfer_wait_done(p.user, CH32RV_USBH_GONE, 0);
+        }
+    }
+}
 }  // namespace
 
 uint8_t ch32rv_usb_host_xfer_sync(uint8_t daddr, uint8_t address, uint8_t *buffer, uint16_t length,
@@ -612,6 +625,7 @@ CH32RVUsbHostError ch32rv_usb_host_result_error(uint8_t result)
     case CH32RV_USBH_OK: return CH32RVUsbHostError::None;
     case CH32RV_USBH_STALLED: return CH32RVUsbHostError::Stalled;
     case CH32RV_USBH_TIMEOUT: return CH32RVUsbHostError::Timeout;
+    case CH32RV_USBH_GONE: return CH32RVUsbHostError::NotConnected;
     default: return CH32RVUsbHostError::TransferFailed;
     }
 }
@@ -1685,7 +1699,7 @@ void remove_device(uint8_t daddr)
     }
     if (ctl.stage != CTL_IDLE && ctl.daddr == daddr) {
         control_abort();
-        control_finish(CH32RV_USBH_FAILED);
+        control_finish(CH32RV_USBH_GONE);
     }
     const bool was_known = d.known;
     d.state = DEV_FREE;
@@ -1696,6 +1710,7 @@ void remove_device(uint8_t daddr)
         }
     }
     hcd->deviceClose(daddr);
+    waiters_gone(daddr);
     pending_drop(daddr, 0xFF);
     events_void(daddr, 0xFF);
     CH32RVUsbHost *host = ch32rv_usb_host_active;

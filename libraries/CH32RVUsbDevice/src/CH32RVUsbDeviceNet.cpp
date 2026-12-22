@@ -48,8 +48,8 @@ static uint8_t mac[6];
 static bool mac_set;
 static char mac_text[13];
 static CH32RVUsbDeviceNet *net;
-static uint8_t ntb_out[NTB_MIN] __attribute__((aligned(4)));
-static uint8_t ntb_in[NTB_MIN] __attribute__((aligned(4)));
+static uint8_t ntb_out[NTB_MIN] CH32RV_DMA_MEM __attribute__((aligned(4)));
+static uint8_t ntb_in[NTB_MIN] CH32RV_DMA_MEM __attribute__((aligned(4)));
 static uint8_t notify_buf[NOTIFY_EP_SIZE] __attribute__((aligned(4)));
 static uint8_t ctl[28] __attribute__((aligned(4)));
 

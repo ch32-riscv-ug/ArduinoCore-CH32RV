@@ -22,7 +22,7 @@ struct Bot {
     uint8_t cmd[16];
     /* One block, or a command and its answer; a whole packet at any speed. */
     uint8_t buffer[CH32RV_USB_MAX_PACKET > 512 ? CH32RV_USB_MAX_PACKET : 512] __attribute__((aligned(4)));
-} bot;                               /* zero: no unit yet, Stage::Command; packet set when configured */
+} bot CH32RV_DMA_MEM;                               /* zero: no unit yet, Stage::Command; packet set when configured */
 }  // namespace
 
 static void copy_padded(uint8_t *dst, size_t size, const char *value)

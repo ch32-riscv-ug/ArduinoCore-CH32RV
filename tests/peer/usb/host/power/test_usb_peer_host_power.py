@@ -14,7 +14,7 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from host_peer import Peer, device, dut_ready, host, settings, wait_device
+from host_peer import Peer, device, dut_ready, host, peer_ready, settings, wait_device
 
 SETTLE_S = 0.5       # the peer suspends after 3 ms of idle bus; its loop sees it some time after
 
@@ -44,9 +44,9 @@ def suspend(dut):
 def test_usb_peer_host_power(dut, peers, record_property):
     peer = Peer(peers)
     dut_ready(dut, settings(__file__)["build_id"])
-    device(peer, "?", rb"READY [01]")
+    peer_ready(peer, rb"[01]")
     wait_device(dut, peer.id["hid"])
-    device(peer, "?", rb"READY 1")
+    peer_ready(peer)
     echo(dut)
     before = peer_power(peer)
     assert not before["suspended"]

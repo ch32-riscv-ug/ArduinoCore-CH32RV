@@ -313,7 +313,7 @@ volatile bool resetting;                           /* a reset of the stack's: no
 volatile bool low_power;                           /* PHY reconfigured for U1 / U2 / U3 */
 volatile bool suspended;                           /* U3 */
 volatile bool inactive;                            /* SS.Inactive: a warm reset brings it back */
-bool warm_next;                                    /* portDisable() was called: the next reset is warm */
+bool warm_next;                                    /* the stack has reset this attach already: the next reset is warm */
 volatile uint8_t warm_phase;                       /* 0 none, 1 warm reset on, 2 waiting for the link */
 volatile uint32_t warm_at;
 volatile uint8_t retrain_fail;
@@ -321,6 +321,17 @@ volatile uint32_t release_at;                      /* millis() to let a held lin
 /* Scrambling off for this link (TS2 Disable Scrambling): against another
  * H417 the scrambled link loses nearly every packet. */
 volatile uint32_t ts_cfg;
+/* Without scrambling, every training that reaches U0 is followed by one from
+ * here, SETTLE_MS later. The device turns its transmitter down only once it has seen
+ * the TS2s of the first (CH32RVUsbDcdUsbss.cpp), and a receiver keeps the gain
+ * it found in training. From this end: after one the device started the gain
+ * was right (PHY 0x08 [11:8] 1 or 3) in 3 of 10 and a microphone lost 10-50
+ * packets a second in the others (5; 7: 700), after one from here in all of
+ * 48 (0-1; bench: nanoCH32H417 and CH32H417QEU6). */
+constexpr uint32_t SETTLE_MS = 10;
+volatile bool settled;                             /* the next U0 is that training's own, or a reset's: no other */
+volatile bool trained;                             /* Polling since the last U0 */
+volatile uint32_t settle_at;                       /* millis() of that training; 0 = none due */
 /* The de-emphasis of the next training: the series' until trainings fail
  * (SS.Inactive before Port Configuration), then it and none in turn, every
  * second failure - a CH32RV device turns at every one, so four failures try
@@ -882,6 +893,9 @@ void link_start()
     UEP_TX_EN = USBSS_UH_TX_EN;
     UEP_RX_EN = USBSS_UH_RX_EN;
     ch32rv_usbss_phy_setup();
+    if (ts_cfg) {
+        ch32rv_usbss_phy_near(true);
+    }
     link_up = port_up = low_power = suspended = inactive = false;
     itp_on = false;                                      /* USB_CONTROL was written without ITP_EN */
     tick_us = micros();
@@ -965,7 +979,7 @@ void link_isr(void)
         if (state == LINK_STATE_RXDET) {
             rxdet_ms = millis();
         }
-        if (state == LINK_STATE_RECOVERY && !ts_cfg) {
+        if (state == LINK_STATE_RECOVERY) {
             if ((uint32_t)(millis() - recoveries_ms) >= RECOVERY_MS) {
                 recoveries_ms = millis();
                 recoveries = 0;
@@ -984,11 +998,17 @@ void link_isr(void)
              * turns to both on seeing the TS2s). All stay until nothing has
              * answered RxDetect for SCRAMBLE_RESET_MS. */
             ts_cfg = LINK_NO_SCRAMBLE;
+            settled = trained = false;
+            settle_at = 0;
             deemph = LINK_DEEMPH_NONE;
+            ch32rv_usbss_phy_near(true);
             LINK_CFG = (LINK_CFG & ~LINK_DEEMPH_MASK) | deemph | swing();
             retrain();
         }
         switch (state) {
+        case LINK_STATE_POLLING:
+            trained = true;
+            break;
         case LINK_STATE_RXDET:                           /* the device went (usbss_host.c:122) */
             phy_low_power(false);
             suspended = false;
@@ -1042,6 +1062,13 @@ void link_isr(void)
                 ch32rv_usbh_isr_wakeup();                /* a remote wakeup (the stack ignores its own resume) */
             }
             suspended = false;
+            if (ts_cfg && trained) {                     /* trained: not the link that is going down for it */
+                if (!settled) {
+                    settle_at = (millis() + SETTLE_MS) | 1u;
+                }
+                settled = false;                         /* a device that comes anew gets its own */
+            }
+            trained = false;
             schedule();
             break;
         default:
@@ -1076,6 +1103,7 @@ void link_isr(void)
                 link_up = true;
                 itp_update();
                 if (!resetting) {
+                    warm_next = false;                   /* an attach: the device is in its Default state */
                     ch32rv_usbh_isr_port(true);
                 }
             }
@@ -1148,6 +1176,7 @@ bool hcd_open(void)
     itp_on = false;
     tick_us = micros();
     ts_cfg = 0;
+    settle_at = 0;
     recoveries = 0;
     deemph = CH32RV_USBSS_LINK_DEEMPH;
     train_fails = 0;
@@ -1184,9 +1213,10 @@ bool hcd_connected(void)
 }
 
 /* The first reset after an attach is nothing: a SuperSpeed device that
- * reached U0 is in its Default state. After portDisable() (the stack's
- * reenumerate()) it is a warm reset, the EVT's way back for a stuck device
- * (udisk.c:950-955). */
+ * reached U0 is in its Default state. Any later one, the stack's retry of a
+ * failed enumeration or its reenumerate(), is a warm reset (udisk.c:950-955):
+ * the device may have taken its address already, and would answer no more at
+ * address 0. */
 void hcd_port_reset(void)
 {
     bool was;
@@ -1196,6 +1226,8 @@ void hcd_port_reset(void)
     LINK_TX_ROUTE = 0;
     if (warm_next && link_up) {
         warm_next = false;
+        settled = true;                                  /* the device keeps its transmitter: this training is from here */
+        settle_at = 0;
         resetting = true;
         link_up = false;                                 /* wait for PORT_CFG_RES again */
         warm_start();
@@ -1215,7 +1247,7 @@ uint8_t hcd_port_reset_end(void)
         }
     }
     resetting = false;
-    warm_next = false;
+    warm_next = true;
     port_up = link_up;
     if (!link_up) {
         ch32rv_usbh_isr_port(false);                     /* lost during the reset (link_lost() kept quiet) */
@@ -1472,12 +1504,21 @@ void hcd_poll(void)
     if (inactive && warm_phase == 0) {
         warm_start();                                    /* SS.Inactive: the only way out */
     }
+    if (settle_at && (int32_t)(millis() - settle_at) >= 0) {
+        settle_at = 0;
+        if (link_up) {                                   /* else the next U0 counts */
+            settled = true;
+            retrain();
+        }
+    }
     if (ts_cfg && !link_up && warm_phase == 0 && (LINK_STATUS & LINK_STATE_MASK) == LINK_STATE_RXDET &&
         (uint32_t)(millis() - rxdet_ms) >= SCRAMBLE_RESET_MS) {
         ts_cfg = 0;                                      /* the next device trains scrambled */
+        settle_at = 0;
         LINK_CTRL &= ~LINK_NO_SCRAMBLE;
         deemph = CH32RV_USBSS_LINK_DEEMPH;               /* and with the series' de-emphasis */
         LINK_CFG = (LINK_CFG & ~(LINK_DEEMPH_MASK | LINK_TX_SWING_LOW)) | deemph;
+        ch32rv_usbss_phy_near(false);
         train_fails = 0;
     }
     if (warm_phase && !resetting) {

@@ -9,9 +9,12 @@ import sys
 import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from host_peer import Peer, check_path, device, dut_ready, host, settings, wait_device
+from host_peer import Peer, check_path, device, dut_ready, host, link_speed, peer_ready, settings, wait_device
 
 BYTES_PER_S = 48000 * 2
+# Isochronous packets are not sent again. Two CH32H417s' SuperSpeed link loses about one in 100 000 (one in some 15 s
+# of a stream), so one of three seconds must be whole; a receiver with the wrong gain loses 10 or more in every one.
+SS_TRIES = 3
 
 
 def test_usb_peer_host_media(dut, peers):
@@ -20,7 +23,7 @@ def test_usb_peer_host_media(dut, peers):
     dev = wait_device(dut, peer.id["media"])
     check_path(dut, dev, __file__)   # on the root port, or behind the record's hub
     assert (0x01, 0x02) in set(dev["interfaces"])
-    device(peer, "?", rb"READY 1")
+    peer_ready(peer)
 
     dut.write("audstreams")
     block = dut.expect(rb"((?:H AUDSTREAM [^\n]*\n)*)H AUDEND (\d+)\r?\n", timeout=10)
@@ -36,11 +39,16 @@ def test_usb_peer_host_media(dut, peers):
         pytest.skip(f"the DUT's USB host port takes packets of up to {largest} bytes; the streams' are {need}")
 
     # Capture: a second of the device's counter, in order (one break allowed: the start).
-    m = host(dut, "audin 1000", rb"AUDIN (\d) (\d+) (\d+)", timeout=10)
-    assert m.group(1) == b"1", "audioInputStart() failed"
-    got, breaks = int(m.group(2)), int(m.group(3))
-    assert 0.9 * BYTES_PER_S <= got <= 1.1 * BYTES_PER_S, f"{got} bytes in a second"
-    assert breaks == 0, f"{breaks} packets lost or out of order"
+    breaks = []
+    for _ in range(SS_TRIES if link_speed(__file__) == 3 else 1):
+        m = host(dut, "audin 1000", rb"AUDIN (\d) (\d+) (\d+)", timeout=10)
+        assert m.group(1) == b"1", "audioInputStart() failed"
+        got = int(m.group(2))
+        assert 0.9 * BYTES_PER_S <= got <= 1.1 * BYTES_PER_S, f"{got} bytes in a second"
+        breaks.append(int(m.group(3)))
+        if not breaks[-1]:
+            break
+    assert breaks[-1] == 0, f"packets lost or out of order in each second: {breaks}"
 
     # Playback: a second of the DUT's counter, every sample in order at the device.
     device(peer, "audreset", rb"AUDRESET")

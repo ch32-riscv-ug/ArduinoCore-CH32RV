@@ -87,6 +87,19 @@ def device(peer, line, reply, timeout=10):
     return peer.expect(reply + rb"\r?\n", timeout=timeout)
 
 
+def peer_ready(peer, state=rb"1", timeout=20):
+    """The peer's `READY <state>`, asked again until it answers: a line sent just after its console was opened may
+    be lost, and the peer says 0 until the host has configured it."""
+    deadline = time.monotonic() + timeout
+    while True:
+        peer.write("?")
+        try:
+            return peer.expect(rb"READY " + state + rb"\r?\n", timeout=2)
+        except Exception:
+            if time.monotonic() >= deadline:
+                raise
+
+
 def dut_ready(dut, build_id):
     nonce = secrets.token_hex(4)
     m = bench_ready.ready(dut, rb" (\S+) (\d) (\S+)", nonce=nonce)

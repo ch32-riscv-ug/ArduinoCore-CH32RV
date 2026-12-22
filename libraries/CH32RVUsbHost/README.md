@@ -83,9 +83,12 @@ SuperSpeed; HID reports stay within 64 bytes).
   SPLIT token, the driver runs the start and complete splits), with a single
   or a multi TT alike. Not there: CLEAR_TT_BUFFER after a transfer cut off in
   the hub, and isochronous OUT of more than 188 bytes.
-- Between two H417s on SuperSpeed (one the host, one the device) isochronous
-  transfers do not work: an H417 device does not acknowledge the ITPs they
-  need. The host sends ITPs only while an isochronous endpoint is open.
+- Between two H417s on SuperSpeed (one the host, one the device) about one
+  packet in 100 000 arrives damaged. Bulk, interrupt and control transfers send
+  it again; an isochronous stream loses it. Both boards need the same version
+  of this core. The link trains three times, so it comes up a little later
+  than to other devices.
+- The SuperSpeed host sends ITPs only while an isochronous endpoint is open.
 - H41x's USBHS is PB8 / PB9, the SWD pins: after `begin()` a debugger cannot
   attach (until a reset).
 - X305 / X315 without HSE can only trim HSI to a host's SOF, so a host there

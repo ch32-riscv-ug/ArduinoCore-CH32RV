@@ -7,7 +7,7 @@ import secrets
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from host_peer import Peer, check_path, device, dut_ready, host, host_both, settings, wait_device
+from host_peer import Peer, check_path, device, dut_ready, host, host_both, peer_ready, settings, wait_device
 
 
 def test_usb_peer_host_classes(dut, peers):
@@ -17,7 +17,7 @@ def test_usb_peer_host_classes(dut, peers):
     check_path(dut, dev, __file__)   # on the root port, or behind the record's hub
     assert dev["vid"] == peer.id["vid"]
     assert {(0x01, 0x03), (0xFF, 0x00), (0x0B, 0x00)} <= set(dev["interfaces"])
-    device(peer, "?", rb"READY 1")
+    peer_ready(peer)
 
     # MIDI: note 64 comes back as 76, and the device's own note arrives.
     host_both(dut, "midi 0 64 100", rb"MIDI_SENT 1", rb"MIDI 9 90 76 100")

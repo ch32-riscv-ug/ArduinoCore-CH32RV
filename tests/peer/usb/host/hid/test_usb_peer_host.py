@@ -9,13 +9,13 @@ import secrets
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from host_peer import Peer, check_path, device, dut_ready, host, link_speed, settings, wait_device
+from host_peer import Peer, check_path, device, dut_ready, host, link_speed, peer_ready, settings, wait_device
 
 
 def test_usb_peer_host(dut, peers):
     peer = Peer(peers)
     dut_ready(dut, settings(__file__)["build_id"])
-    device(peer, "?", rb"READY [01]")
+    peer_ready(peer, rb"[01]")
 
     # Enumeration, strings, the interfaces the host drivers took.
     dev = wait_device(dut, peer.id["hid"])
@@ -25,7 +25,7 @@ def test_usb_peer_host(dut, peers):
     assert dev["vid"] == peer.id["vid"] and dev["speed"] == speed
     assert dev["manufacturer"] == peer.id["manufacturer"] and dev["serial"] == peer.id["hid_serial"]
     assert {(0x03, 0x00), (0x02, 0x02), (0x0A, 0x00), (0x08, 0x06)} <= set(dev["interfaces"])
-    device(peer, "?", rb"READY 1")
+    peer_ready(peer)
 
     # CDC: binary bytes echoed, then 2000 bytes both ways at once, and the
     # device's own data.

@@ -18,7 +18,11 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from device_peer import Peer, command, dut_ready, settings, wait_enumerated
+from device_peer import Peer, command, dut_ready, link_speed, settings, wait_enumerated
+
+# Isochronous packets are not sent again. Two CH32H417s' SuperSpeed link loses about one in 100 000 (one in some 15 s
+# of a stream), so one of three goes must be whole; a receiver with the wrong gain loses 5 or more in every one.
+SS_TRIES = 3
 
 
 def test_usb_peer_media(dut, peers, record_property):
@@ -31,24 +35,31 @@ def test_usb_peer_media(dut, peers, record_property):
     # Speaker: half a second of a ramp. EspUsbHost keeps the stream going with
     # silence around it, so the DUT counts at least what was sent, and its byte
     # sum - which silence leaves alone - is exactly the ramp's.
-    dut.write("audio")
-    before = dut.expect(rb"AUDIO (\d+) (\d+) \d+ \d+ \d+\r?\n", timeout=5)
-    m = command(peer, "audioout 500", rb"AUDIOOUT (\d) (\d+) (\d+)", timeout=10)
-    assert m.group(1) == b"1" and int(m.group(2)) == 32000
-    dut.write("audio")
-    after = dut.expect(rb"AUDIO (\d+) (\d+) \d+ (\d+) (\d+)\r?\n", timeout=5)
-    assert int(after.group(1)) - int(before.group(1)) >= int(m.group(2))
-    assert (int(after.group(2)) - int(before.group(2))) & 0xFFFFFFFF == int(m.group(3))
+    tries = SS_TRIES if link_speed(__file__) == 3 else 1
+
+    def speaker(line, sent):
+        """`line` until the DUT has every byte of it: its AUDIO counters after."""
+        missing = []
+        for _ in range(tries):
+            dut.write("audio")
+            before = dut.expect(rb"AUDIO (\d+) (\d+) \d+ \d+ \d+\r?\n", timeout=5)
+            m = command(peer, line, rb"AUDIOOUT (\d) (\d+) (\d+)", timeout=10)
+            assert m.group(1) == b"1" and int(m.group(2)) == sent
+            dut.write("audio")
+            after = dut.expect(rb"AUDIO (\d+) (\d+) \d+ (\d+) (\d+)\r?\n", timeout=5)
+            got = int(after.group(1)) - int(before.group(1))
+            total = (int(after.group(2)) - int(before.group(2))) & 0xFFFFFFFF
+            if got >= sent and total == int(m.group(3)):
+                return after
+            missing.append((got - sent, total - int(m.group(3))))
+        raise AssertionError(f"{line}: bytes and byte sum against what was sent, each go: {missing}")
+
+    after = speaker("audioout 500", 32000)
     assert int(after.group(3)) == 32000
 
     # The second rate: the host sets the clock to 16 kHz (SampleRateChanged on
     # the DUT) and half a second is half as many bytes.
-    m = command(peer, "audioout 500 16000", rb"AUDIOOUT (\d) (\d+) (\d+)", timeout=10)
-    assert m.group(1) == b"1" and int(m.group(2)) == 16000
-    dut.write("audio")
-    rated = dut.expect(rb"AUDIO (\d+) (\d+) \d+ (\d+) (\d+)\r?\n", timeout=5)
-    assert int(rated.group(1)) - int(after.group(1)) >= int(m.group(2))
-    assert (int(rated.group(2)) - int(after.group(2))) & 0xFFFFFFFF == int(m.group(3))
+    rated = speaker("audioout 500 16000", 16000)
     assert int(rated.group(3)) == 16000 and int(rated.group(4)) > int(after.group(4))
 
     # Camera: whole 80x60 frames with the DUT's pattern.
@@ -58,6 +69,12 @@ def test_usb_peer_media(dut, peers, record_property):
     assert (int(m.group(3)), int(m.group(4))) == (80, 60)
 
     # Microphone: a second of the DUT's ramp, without a break.
-    m = command(peer, "audioin 1000", rb"AUDIOIN (\d+) (\d+)", timeout=10)
+    breaks = []
+    for _ in range(tries):
+        m = command(peer, "audioin 1000", rb"AUDIOIN (\d+) (\d+)", timeout=10)
+        assert int(m.group(1)) >= 32000
+        breaks.append(int(m.group(2)))
+        if not breaks[-1]:
+            break
     record_property("audio_capture_bytes_per_s", int(m.group(1)))
-    assert int(m.group(1)) >= 32000 and int(m.group(2)) == 0
+    assert breaks[-1] == 0, f"breaks in each go: {breaks}"

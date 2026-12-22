@@ -11,14 +11,14 @@ import secrets
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from host_peer import Peer, device, dut_ready, host, settings, wait_device
+from host_peer import Peer, device, dut_ready, host, peer_ready, settings, wait_device
 
 
 def test_usb_peer_host_fs(dut, peers):
     peer = Peer(peers)
     dut_ready(dut, settings(__file__)["build_id"])
     wait_device(dut, peer.id["storage"])
-    device(peer, "?", rb"READY 1")
+    peer_ready(peer)
 
     # The peer makes unit 0 an empty FAT12 volume: the small series' FS has no format() (FS_SMALL_FLASH).
     device(peer, "fat12", rb"FAT12 1")

@@ -100,8 +100,10 @@ CDC, and troubleshooting. Every example has English and Japanese instructions.
 - **The CDC and vendor classes' direct path (`writeDirect()`, from their shared base `CH32RVUsbDeviceBulkStream`) works on every series**:
   one transfer straight from the caller's buffer, which stays untouched until
   `onDirectTxComplete()` hands it back (once, whether sent, reset or `end()`).
-  No build flag and no alignment rule (the USBSS DMA reads a 4-byte-aligned
-  buffer itself). Receiving can borrow too (`rxMode` Borrowed, `readDirect()`),
+  No build flag and no alignment rule. On USBSS the DMA reads a 4-byte-aligned
+  buffer in the main SRAM itself; any other goes through a small copy at about
+  half the speed. On CH32H41x mark a static buffer `CH32RV_DMA_MEM` to keep it
+  out of the V5F's DTCM. Receiving can borrow too (`rxMode` Borrowed, `readDirect()`),
   and either loan can be cancelled (`cancelDirectTx()` / `cancelDirectRx()`).
   `onRxData()` is a run-time choice; its transfers land in the receive buffer
   `configure()` gives. Only here:

@@ -163,14 +163,6 @@ uint16_t ch32rv_usb_host_pipe_read(CH32RVUsbHostPipe &p, uint8_t *out, uint16_t 
     return n;
 }
 
-static void out_done(void *user, uint8_t result, uint16_t length)
-{
-    (void)length;
-    CH32RVUsbHostPipe &p = *(CH32RVUsbHostPipe *)user;
-    p.outResult = result;
-    p.outDone = true;
-}
-
 bool ch32rv_usb_host_pipe_write(CH32RVUsbHost &host, CH32RVUsbHostPipe &p, const uint8_t *data, size_t length,
                                 uint32_t timeoutMs)
 {
@@ -180,18 +172,10 @@ bool ch32rv_usb_host_pipe_write(CH32RVUsbHost &host, CH32RVUsbHostPipe &p, const
     if (length > 0xFFFFu || (length && !data)) {
         return host.fail(CH32RVUsbHostError::InvalidArgument);
     }
-    p.outDone = false;
-    p.outResult = CH32RV_USBH_FAILED;
-    if (!ch32rv_usb_host_xfer(p.daddr, p.epOut, const_cast<uint8_t *>(data), (uint16_t)length, out_done, &p)) {
-        return host.fail(CH32RVUsbHostError::TransferFailed);
-    }
-    if (!ch32rv_usb_host_wait(p.outDone, timeoutMs)) {
-        /* The caller's buffer must not be touched once we return. */
-        ch32rv_usb_host_abort(p.daddr, p.epOut);
-        return host.fail(CH32RVUsbHostError::Timeout);
-    }
-    if (p.outResult != CH32RV_USBH_OK) {
-        return host.fail(ch32rv_usb_host_result_error(p.outResult));
+    const uint8_t r = ch32rv_usb_host_xfer_sync(p.daddr, p.epOut, const_cast<uint8_t *>(data), (uint16_t)length,
+                                                nullptr, timeoutMs);
+    if (r != CH32RV_USBH_OK) {
+        return host.fail(ch32rv_usb_host_result_error(r));
     }
     return host.ok();
 }

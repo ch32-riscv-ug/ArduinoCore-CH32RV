@@ -91,6 +91,9 @@ CH32RV_PEER_LACKS = {
 # (CH32RVUsbHcdUsbss.cpp), so suspend() fails.
 CH32RV_SS_HOST_LACKS = {"usb-peer-power": "skip: a CH32RV peer's SuperSpeed host has no suspend (the H417's link never "
                                           "enters U3)"}
+# The same for the DUT as the host on its own SuperSpeed port.
+SS_HOST_LACKS = {"usb-peer-host-power": "skip: the DUT's SuperSpeed host has no suspend (the H417's link never enters "
+                                        "U3)"}
 # The speed a controller of the record's usb runs at (USB 2.0: 1 full, 2 high; 3 SuperSpeed), as CH32RVUsbHost numbers it.
 USB_PORT_SPEEDS = {"full_speed": 1, "usbd": 1, "high_speed": 2, "high_speed_2": 2, "super_speed": 3}
 # The record's usb ports a CH32RV peer can be the host on (CH32RVUsbHost's CH32RV_USB_HOST_PORT_*).
@@ -444,6 +447,7 @@ def choose_cases(place, items=None, caps=None):
                      "skip: no port of the record's usb is {to: host}")
     peer = bool(peer_usb)
     not_peer = "skip: no port of the record's usb is {to: esp32-s3}, {to: esp32-p4}, {to: rp2040} or {to: ch32rv}"
+    dut_port = place.get("usb_peer_controller") or next((p for p, e in ports.items() if e is peer_usb), None)
     ch32rv = peer_usb.get("to") == "ch32rv"
     # A CH32RV peer is the host of the device cases: its part and the controller the cable reaches must have one
     # (place["usb_peer_chip"], resolved from its own address; left out, as in choose_cases' own tests, it is not asked).
@@ -466,7 +470,8 @@ def choose_cases(place, items=None, caps=None):
                      lacks if peer else not_peer)
     for case in PEER_HOST_CASES:
         lacks = ({"esp32-s3": S3_LACKS, "esp32-p4": P4_LACKS, "rp2040": PICO_DEVICE_LACKS}.get(peer_usb.get("to"), {}).get(case) or
-                 (CH32RV_PEER_LACKS.get(case) if ch32rv else None))
+                 (CH32RV_PEER_LACKS.get(case) if ch32rv else None) or
+                 (SS_HOST_LACKS.get(case) if dut_port == "super_speed" else None))
         out[case] = ("run" if peer and host and not lacks else
                      f"skip: {part} has no USB host CH32RVUsbHost drives" if not host else
                      lacks if lacks else not_peer)

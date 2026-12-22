@@ -16,6 +16,7 @@
 #define CH32RV_USBH_FAILED  1   /* no handshake, babble, overrun */
 #define CH32RV_USBH_STALLED 2
 #define CH32RV_USBH_TIMEOUT 3   /* a control transfer NAKed for 5 s (USB 2.0 9.2.6.4) */
+#define CH32RV_USBH_GONE    4   /* the device left before it ended (from the stack, never a controller) */
 
 /* Endpoint types, as bmAttributes. */
 #define CH32RV_USBH_CONTROL     0
