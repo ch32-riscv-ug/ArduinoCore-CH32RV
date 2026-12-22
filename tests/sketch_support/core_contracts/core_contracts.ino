@@ -1,5 +1,7 @@
 #include <Arduino.h>
 #include <CH32RV.h>
+#include <StreamString.h>
+#include <util/atomic.h>
 #include "bench_console.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +20,18 @@ struct Constructor {
 uint32_t requests;
 char line[80];
 uint8_t used;
+
+// The interrupts' state: 1 enabled, 0 masked.
+static unsigned irqOn() {
+  const uint32_t old = ch32rv_irq_save();
+  ch32rv_irq_restore(old);
+  return (old >> 3) & 1;
+}
+
+static unsigned leaveEarly() {
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { return irqOn(); }
+  return 9;
+}
 
 void reply(const char *command) {
   ++requests;
@@ -68,6 +82,35 @@ void reply(const char *command) {
     }
     CONSOLE.print("HEAP ");
     CONSOLE.println(sum);
+  } else if (strcmp(command, "atomic") == 0) {
+    unsigned seen[8], n = 0;
+    seen[n++] = leaveEarly();
+    seen[n++] = irqOn();
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+      ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { }
+      seen[n++] = irqOn();
+      NONATOMIC_BLOCK(NONATOMIC_RESTORESTATE) { seen[n++] = irqOn(); }
+      seen[n++] = irqOn();
+      ATOMIC_BLOCK(ATOMIC_FORCEON) { }
+      seen[n++] = irqOn();
+      NONATOMIC_BLOCK(NONATOMIC_FORCEOFF) { }
+      seen[n++] = irqOn();
+    }
+    seen[n++] = irqOn();
+    StreamString text;
+    text.print("ATOMIC=");
+    for (unsigned v : seen) text.print(v);
+    text.print(" tail");
+    const String head = text.readStringUntil('=');
+    CONSOLE.print(head);
+    CONSOLE.print(' ');
+    CONSOLE.print(text.parseInt());
+    CONSOLE.print(' ');
+    CONSOLE.print(text.length());
+    CONSOLE.print(text);
+    while (text.read() >= 0) { }
+    CONSOLE.print(' ');
+    CONSOLE.println(text.available());
   } else if (strncmp(command, "gpio ", 5) == 0) {
     char *end;
     unsigned long rawPin = strtoul(command + 5, &end, 10);

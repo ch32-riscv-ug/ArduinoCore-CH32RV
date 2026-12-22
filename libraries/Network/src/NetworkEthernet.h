@@ -1,8 +1,8 @@
 /* Ethernet on the chips with a Synopsys MAC and a PHY inside: CH32H417
  * (10/100), CH32V407 / V467 (10/100), CH32V307 (10BASE-T) and CH32V317
- * (10/100 on an internal RMII), as a NetworkInterface. Run on CH32H417; the
- * others are built from their EVTs and not yet run. The calls follow ESP32's
- * ETH (Arduino core 3.x):
+ * (10/100 on an internal RMII), and on those with the 10M MAC (CH32V208,
+ * CH32V203RB), as a NetworkInterface. The calls follow ESP32's ETH (Arduino
+ * core 3.x):
  *
  *   #include <Network.h>
  *   ETH.begin();                      // DHCP unless config() set an address

@@ -78,7 +78,7 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 
 ## Ethernet(H417)
 
-`ETH`(`NetworkEthernet.h`、`#include <Network.h>` で入る)。ESP32 の `ETH` と同じく `ETH.begin()` で DHCP を始めます。ヘッダーの名前は ESP32 の `ETH.h` にはしていません。
+`ETH`(`NetworkEthernet.h`、`#include <Network.h>` で入る)。ESP32 の `ETH` と同じく `ETH.begin()` で DHCP を始めます。`#include <ETH.h>` でも使えます。PHY は内蔵なので、`begin()` に PHY の引数はありません。
 
 - **中身:** 内蔵の MAC と 10/100 の PHY。割り込みは使わず、`poll()`(ネットワークの処理の中)で受信の記述子を見て、20 ms ごとに PHY を見ます。受信 8 本、送信 4 本の記述子(1536 B)で、RAM は約 18 KB です。
 - **クロック:** HSE(25 MHz)→ ETH の PLL(RCC CTLR の bit 26)→ MAC のクロック。コアの `SystemInit()` は、デバッガがクロックを動かしたあとに走り直し、HSE と ETH の PLL を切ります(CTLR を `&= 0x6aa6ffff`)。`poll()` は、それを見つけると入れ直します(`clockRestarts()` で数が分かる)。DMSeq のコンソールで試験をすると、毎回 1 回起きます。

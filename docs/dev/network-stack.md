@@ -107,8 +107,8 @@ Found in the trial implementation.
 
 ## Ethernet (H417)
 
-`ETH` (`NetworkEthernet.h`, included by `#include <Network.h>`). As with ESP32's `ETH`, `ETH.begin()` starts DHCP. The
-header is not named ESP32's `ETH.h`.
+`ETH` (`NetworkEthernet.h`, included by `#include <Network.h>`). As with ESP32's `ETH`, `ETH.begin()` starts DHCP.
+`#include <ETH.h>` works too; the PHY is inside the chip, so `begin()` takes no PHY arguments.
 
 - **Inside:** the internal MAC and 10/100 PHY. No interrupts: `poll()` (inside the network processing) looks at the
   receive descriptors, and the PHY is checked every 20 ms. 8 receive and 4 transmit descriptors (1536 B), about 18 KB RAM.

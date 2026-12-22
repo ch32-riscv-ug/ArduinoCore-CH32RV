@@ -20,6 +20,9 @@ def test_runtime_contract(dut, record_property):
     dut.expect_exact("PRINT ch321234 1234ABCD -42 1101", timeout=10)
     dut.write("heap")
     dut.expect_exact("HEAP 496", timeout=10)
+    # <util/atomic.h>: the interrupts' state (1 on) at each step of nested blocks; <StreamString.h> carries the answer.
+    dut.write("atomic")
+    dut.expect_exact("ATOMIC 1010101 5 tail 0", timeout=10)
     started = time.monotonic()
     dut.write("time")
     m = dut.expect(rb"TIME (\d+) (\d+) (\d+)\r?\n", timeout=10)
