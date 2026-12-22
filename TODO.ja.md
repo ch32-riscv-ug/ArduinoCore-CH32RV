@@ -136,6 +136,7 @@
   - 外すもの: istream・ostream・iostream・sstream・fstream・iomanip・streambuf・syncstream・strstream・print。
     残りの公開ヘッダーは gnu++17 / 20 / 23 で今までどおり通る（23.1.8-2 の写しで構文検査）。`scripts/build-runtimes.sh` の後で消す。
 - [ ] arduino-cli 1.6.0 / 1.6.1 の `upload` が固まることがある（上流の不具合 2 件。既存の報告は見つからず、報告はユーザーの判断待ち。1 の英語の下書きはできている）。
+  この機械の `~/.local/bin/arduino-cli` は 1.5.1 に戻してある（ビルド結果は 1.6.1 と同一。1 は起きない、2 は偽の 40 ポートで 8 回中 1 回）。上流で直るまで上げない。
   1. 書き込みの道具を起動する前: serial-discovery 1.5.2 が `add` を START_SYNC の `OK` より先に出し（30 回中 3 回）、それが 6 個以上あると、
      pluggable-discovery-protocol-handler v2.2.2 以降の `jsonDecodeLoop` が `statusMutex` を持ったまま 5 個の枠に送って止まる。
      `StartSync` の失敗の片付けも同じロックを待つので戻らない。1.5.1 までは固まらない（`add` を捨てる）。偽の discovery で毎回再現する。
@@ -144,7 +145,14 @@
   - 試験の側: pytest-embedded-arduino-cli の upload に時間切れが無い。時間切れと、道具が起動する前に限ったやり直しを案として出す。
 - [ ] ほかのコアによくあるヘッダーで、このコアに無いもの（esp32 4.0.0・arduino-pico 6.5.0 と比べた。公開の API なので、測って合意を取ってから）:
   - 足す候補: `HTTPUpdate.h`（HTTPClient と Update をつなぐ更新）、
-    `ArduinoOTA.h`（IDE から LAN 越しの書き込み。大きさと認証を先に調べる）、`DNSServer.h`。
+    `DNSServer.h`。
+- [ ] ネットワーク越しの書き込み（OTA）。受け側は試作（コアには未導入）、書き込み側は [ch32rv] に依頼済み（UDP 方式・espota 互換・UDP でのボード探し）。
+  - 方針: 標準は軽い UDP 方式（V307 で +3.3 KB、パスワードありで +5.0 KB、mDNS なし）、既存の道具を使う人向けに espota 互換（+11.4 KB、mDNS で +12.2 KB）。
+    PC から TCP でつなぐ方式は外す。V407 で UDP 方式の 13 ケースを確かめた（1 割の欠落、パスワード違い、壊れたイメージ、要求の重複）。
+  - 残り: ライブラリの名前と API（案と測定を出して合意を取ってから入れる）、`platform.txt` の書き込みの定義、文書、試験。
+  - 別の石のイメージを断る: イメージに系列/型番の印を置き、書き込み側が HELLO の型番と比べる（[ch32rv] の提案。V203RBT6 用のイメージが V407 に入り、SWIO も答えなくなった）。
+    受け側でも、書く前に印を見て断れるかを調べる。
+  - V203 / V208 は乱数の回路が無い: パスワードの nonce の作り方を決める。
 - [ ] これまでの最小の空きヒープ（ESP32 の `getMinFreeHeap()`）。公開の API なので、測って合意を取ってから。
   - 候補: sbrk の最高点から求める（malloc に手を入れない。free した塊を数えないので控えめな値）、malloc / free のたびに数える。flash・RAM・時間を比べる。
 - [ ] NetworkClient の受信バッファ: 接続ごとに TCP_WND（V307 / V317 の 128 KB で約 5.8 KB）を、最初の受信で確保する。

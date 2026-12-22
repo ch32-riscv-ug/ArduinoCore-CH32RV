@@ -12,6 +12,7 @@
 #pragma once
 #include <Arduino.h>
 #include <api/Client.h>
+#include <internal/ch32rv_printf.h>
 
 struct NetworkTcpConnection;
 
@@ -29,6 +30,7 @@ public:
     size_t write(uint8_t data) override;
     size_t write(const uint8_t *buf, size_t size) override;
     using Print::write;
+    CH32RV_PRINTF_MEMBER   /* arduino-esp32's Print::printf */
     int available() override;
     int read() override;
     int read(uint8_t *buf, size_t size) override;

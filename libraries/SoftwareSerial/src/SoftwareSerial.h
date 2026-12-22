@@ -64,6 +64,7 @@ public:
     operator bool() { return true; }
 
     using Print::write;
+    CH32RV_PRINTF_MEMBER   /* arduino-esp32's Print::printf */
 
     /* For the RX pin's interrupt only. */
     void recv();

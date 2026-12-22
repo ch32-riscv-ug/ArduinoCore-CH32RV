@@ -4,6 +4,7 @@
  * asked of the sender). */
 #pragma once
 #include <Arduino.h>
+#include <internal/ch32rv_printf.h>
 
 struct udp_pcb;
 struct pbuf;
@@ -27,6 +28,7 @@ public:
     size_t write(uint8_t) override;
     size_t write(const uint8_t *buffer, size_t size) override;
     using Print::write;
+    CH32RV_PRINTF_MEMBER   /* arduino-esp32's Print::printf */
     void flush() override {}
     int parsePacket() override;
     int available() override;

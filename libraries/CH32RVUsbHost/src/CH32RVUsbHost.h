@@ -1085,6 +1085,7 @@ public:
     size_t write(uint8_t c) override;
     size_t write(const uint8_t *data, size_t length) override;
     using Print::write;
+    CH32RV_PRINTF_MEMBER   /* arduino-esp32's Print::printf */
 
     bool setBaudRate(uint32_t baud);
     bool setConfig(const CH32RVUsbHostSerialConfig &config);

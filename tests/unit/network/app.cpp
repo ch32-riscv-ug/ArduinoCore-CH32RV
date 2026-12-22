@@ -308,7 +308,7 @@ static void serveCommands()
         at.begin(4000);
         from.begin(4001);
         from.beginPacket(to, 4000);
-        from.write((const uint8_t *)"loop", 4);
+        from.printf("%s%c", "loo", 'p');   /* printf(), as on arduino-esp32's Print */
         bool ok = from.endPacket() == 1;
         char got[8] = {0};
         const uint32_t start = millis();
