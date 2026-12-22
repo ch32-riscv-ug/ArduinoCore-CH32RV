@@ -25,6 +25,7 @@
 #error "CH32RV_VECTORS is required"
 #endif
 #define CH32RV_STR(s) #s
+#define CH32RV_STR2(s) CH32RV_STR(s)
 #define CH32RV_VECTORS_FILE(s) CH32RV_STR(internal/s)
 #ifndef CH32RV_MSTATUS_INIT
 #error "CH32RV_MSTATUS_INIT is required"
@@ -211,6 +212,16 @@ _vector_base:
     .purgem CH32RV_JMP
     .purgem CH32RV_EXTI
     .purgem CH32RV_EXTI_JMP
+
+/* What the image is built for, "<series>/<part>" ("CH32V307/CH32V307VCT6",
+   "CH32V307/ANY"), in the ELF only: a section that is not loaded, so it takes
+   no flash and is not in the .bin. An uploader compares it with the chip
+   before it writes. */
+    .pushsection .ch32rv.chip, "", @progbits
+    .ascii  CH32RV_STR2(CH32RV_SERIES_ID)
+    .ascii  "/"
+    .asciz  CH32RV_STR2(CH32RV_PART_ID)
+    .popsection
 
 /* ---- default handler and weak aliases (pass 2) ---- */
     .section  .text.vector_handler, "ax", @progbits
