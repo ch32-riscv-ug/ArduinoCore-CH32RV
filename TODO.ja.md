@@ -7,20 +7,7 @@
 
 ## 進める順番
 
-- [ ] 1. **H417 同士の SuperSpeed の線の誤り（約 0.5 % の CRC 誤り）**（除外中: 12-19 に探索が長くなりすぎて止めた）
-  - 落ちる試験: usb-peer-media（音声 OUT の和の完全一致）、usb-peer-host-media（マイクの欠落 0）、usb-peer-host の cdcbig、
-    usb-peer-host-storage の 64 ブロックの段。
-  - 分かっていること:
-    - 両端 low swing・スクランブルなしで学習する（84262cde）。
-    - 誤りの数は学習ごとの「状態」で決まり、0.5 秒あたり約 5・約 25・約 200〜300 の 3 段になる。PHY の 1 ビットの変更で 0 になるものは無い。
-    - LINK の 0x14 の下位が Recovery の原因を示す（bit 9 = 相手の TS1）。
-  - 再開の手:
-    - 学習の直後に悪い状態を見分ける指標を探す（PHY の 0x08 の上位バイトなど）。見つかれば学習し直す。
-    - ほかに、low swing でスクランブルありを両方向で測り直す、0x14 の bit 0・2・3 の意味を確かめる。
-  - 同じ台の関連:
-    - H417 のホストは LGO_U1/U2/U3 が効かず U3 に入れない。そのため usb-peer-power は SS の相手では飛ばす。
-    - デバイスの suspend の試験には、USB 2.0 の口どうしの CH32RV の対向が要る（配線待ち）。
-- [ ] 2. **未実装の残り**（各項目の詳細は未実装の一覧）
+- [ ] 1. **未実装の残り**（各項目の詳細は未実装の一覧）
   - [ ] I2C の DMA と CH32RVSPISlave のハードの NSS（除外: 待たない Wire の API と一緒に作る）
     - スレーブの上限クロックの測りには速いマスターが要る（ハードの SPI どうしの配線か、[oep] の dedicated GPIO）。
     - 今のプローブの spi-controller の上限は 750 kHz で、8 系列ともそこまでは正しく動く。
@@ -144,6 +131,30 @@
   - [oep] は OepH41xLogic をこのコアの `maxTransfer()` に合わせる。SuperSpeed の機器の backlog の既定を大きくするかは [oep] が判断する。
   - oep-probe-arduino に LA V2 の例を置くのは、安定して動いてから（ユーザー）。
   - 起動時の VIO18 は PA5 の DAC2 が基板のレギュレーターの電圧を決め、チップの LDO は切る。入力の前段の回路図が無いので、出力にしない。
+- [ ] ch32rv-toolchain から、中身が空の iostream 系のヘッダーを外す（ユーザーの判断待ち。ツールチェーンのリリースが要る）。
+  `#include <ArduinoJson.h>` だけのスケッチがビルドできない: `__has_include(<ostream>)` が真なのに `std::ostream` が無い。
+  - 外すもの: istream・ostream・iostream・sstream・fstream・iomanip・streambuf・syncstream・strstream・print。
+    残りの公開ヘッダーは gnu++17 / 20 / 23 で今までどおり通る（23.1.8-2 の写しで構文検査）。`scripts/build-runtimes.sh` の後で消す。
+- [ ] arduino-cli 1.6.0 / 1.6.1 の `upload` が固まることがある（上流の不具合 2 件。既存の報告は見つからず、報告はユーザーの判断待ち。1 の英語の下書きはできている）。
+  1. 書き込みの道具を起動する前: serial-discovery 1.5.2 が `add` を START_SYNC の `OK` より先に出し（30 回中 3 回）、それが 6 個以上あると、
+     pluggable-discovery-protocol-handler v2.2.2 以降の `jsonDecodeLoop` が `statusMutex` を持ったまま 5 個の枠に送って止まる。
+     `StartSync` の失敗の片付けも同じロックを待つので戻らない。1.5.1 までは固まらない（`add` を捨てる）。偽の discovery で毎回再現する。
+  2. 書き込みの後: ポートが多いと、`DiscoveryManager.Watch` が `watchersMutex` を持ったまま 10 個の枠に送って止まり、`PortWatcher.Close()` が
+     同じロックを待つ（偽の 40 ポートで 1.6.1 は 8 回中 5 回）。
+  - 試験の側: pytest-embedded-arduino-cli の upload に時間切れが無い。時間切れと、道具が起動する前に限ったやり直しを案として出す。
+- [ ] ほかのコアによくあるヘッダーで、このコアに無いもの（esp32 4.0.0・arduino-pico 6.5.0 と比べた。公開の API なので、測って合意を取ってから）:
+  - 足す候補: `HTTPUpdate.h`（HTTPClient と Update をつなぐ更新）、
+    `ArduinoOTA.h`（IDE から LAN 越しの書き込み。大きさと認証を先に調べる）、`DNSServer.h`。
+- [ ] これまでの最小の空きヒープ（ESP32 の `getMinFreeHeap()`）。公開の API なので、測って合意を取ってから。
+  - 候補: sbrk の最高点から求める（malloc に手を入れない。free した塊を数えないので控えめな値）、malloc / free のたびに数える。flash・RAM・時間を比べる。
+- [ ] NetworkClient の受信バッファ: 接続ごとに TCP_WND（V307 / V317 の 128 KB で約 5.8 KB）を、最初の受信で確保する。
+  8 接続で約 47 KB になり、128 KB の V307 では NetworkServer で多くの接続を持てない（[TinyMQ] は raw API に切り替えている）。
+  - [TinyMQ] の測定（V307、192k_128k、空き約 59 KB のスケッチ）: 1 接続につき約 5.6 KB 減り、10 接続まで。11 本目からは受信バッファが取れない。
+  - 候補（pbuf のまま持つ、大きさを選べるようにする、使う分だけ確保する）を RAM・速さ・受信の pbuf の枯渇で測ってから決める。
+- [ ] H417 同士の SuperSpeed の残り（誤りは 10 万パケットに 1 つほどまで下げた。設定と測定値は ch32rv_usbss.h の `ch32rv_usbss_phy_near()`）:
+  - スクランブルありでは、振幅と利得を直しても 0.5 秒に約 900 回 Recovery する。線の誤りとは別の原因で、未解明。
+    スクランブルなしで動くので、使う上の支障は無い。
+  - デバイスの suspend の試験（usb-peer-power）には、USB 2.0 の口どうしの CH32RV の対向が要る（配線待ち。SS のホストは U3 に入れない）。
 - [ ] USBSS のホストの未確認のもの:
   - U1/U2/U3 からの復帰（ホストの LGO が効かない）。
   - SS ハブ越し、ストリーム（UAS）、1 間隔に複数 burst の等時（Mult>0）。

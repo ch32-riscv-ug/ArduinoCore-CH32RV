@@ -20,6 +20,8 @@ lwIP の上の IPv4 のネットワークです。API は ESP32 の Arduino コ�
 `<Network.h>` が残りを読み込みます（`NetworkManager.h`、`NetworkInterface.h`、`NetworkClient.h`、`NetworkServer.h`、
 `NetworkUdp.h`、`NetworkTime.h`、`NetworkMdns.h`、`NetworkEthernet.h`）。`NetworkUsbNcm.h` と `NetworkUsbHost.h` は、
 そこでの `networkInterface()` の型 `NetworkUsbNcm`・`NetworkUsbHost` が要るスケッチが名前を指して読み込みます。
+`<ETH.h>` も `ETH` を使えるようにします（ESP32 のスケッチと同じ。Ethernet の無いチップではビルドエラー）。PHY は内蔵なので、
+`ETH.begin()` に PHY の種類・番地・端子は渡しません。
 
 ```cpp
 #include <Network.h>
@@ -91,7 +93,7 @@ TLS のときは、ホスト名で接続してください(証明書の名前と
 - lwIP は OS なし(NO_SYS)で、`loop()` の後と `delay()` の中で回ります(コアの `ch32rv_net_task()`)。`loop()` の中で長く止まると、通信も止まります。
 - 待つ呼び出し(`connect()`、`write()`、`Network.hostByName()`)は、待つ間もスタックを回します。`available()`、`read()`、`peek()`、`connected()`、`parsePacket()`、`accept()` も、データが無いときはスタックを 1 回回します。`Stream` の待ち付きの読み出し(`readStringUntil()`、`readBytes()` など)も、これで受信が進みます。
 - 割り込みの中からは呼べません。
-- `NetworkClient` は、受けたデータを自分のバッファ(TCP の窓と同じ大きさ)に写します。スケッチが読むにつれて窓が開くので、読むのが遅いと相手の送信が遅くなり、データは失われません。
+- `NetworkClient` は、受けたデータを自分のバッファ(TCP の窓と同じ大きさ)に写します。スケッチが読むにつれて窓が開くので、読むのが遅いと相手の送信が遅くなり、データは失われません。バッファは最初のデータが届いたときにヒープから取ります。1 秒たっても取れないときは、接続をリセットします(`connected()` は false になります)。
 - `write()` は、送信のバッファに空きができるまで待ちます。10 秒進まなければ諦めて、書けた分を返します。
 - DHCP サーバー(`dhcpServer(true, leases)`。動いているかは `dhcpServerRunning()`)は、固定アドレスの次から `leases` 個を、1 時間ずつ貸します。同じ MAC には同じアドレスを貸します。ゲートウェイ(`dhcpAdvertiseGateway()`)と DNS(`dhcpDns()`)は、指定したときだけ配ります。転送しない機器がゲートウェイを配ると、相手の PC の既定の経路を奪うからです。
 - `NetworkUDP` は、受けたデータグラムを 4 つまで溜めます。それ以上は捨てます。送れるのは 1 つ 1472 バイトまでです。

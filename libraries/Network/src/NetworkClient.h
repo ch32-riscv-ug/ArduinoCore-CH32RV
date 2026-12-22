@@ -3,7 +3,8 @@
  *
  * Received data is copied into a buffer of the client's own (TCP_WND bytes,
  * allocated while connected), and the window opens as the sketch reads, so a
- * slow reader slows the sender instead of losing data. write() waits for room
+ * slow reader slows the sender instead of losing data. When the heap has no
+ * room for that buffer for a second, the connection is reset. write() waits for room
  * in the stack's send buffer, running the stack meanwhile, and gives up after
  * 10 s without progress. available(), read(), peek() and connected() run the
  * stack once when nothing has arrived, so a sketch (or Stream's timed reads)

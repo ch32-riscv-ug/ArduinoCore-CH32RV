@@ -8,6 +8,8 @@ struct NetworkTcpConnection {
     uint8_t *rx = nullptr;           /* ring of TCP_WND bytes */
     uint16_t rxHead = 0, rxCount = 0;
     uint8_t refs = 1;
+    bool noMemory = false;           /* data waits in lwIP since noMemoryAt: no heap for rx */
+    uint32_t noMemoryAt = 0;
     bool connecting = false;
     bool established = false;
     bool peerClosed = false;         /* FIN received; what is in rx is the rest */

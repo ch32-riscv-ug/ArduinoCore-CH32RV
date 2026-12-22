@@ -7,6 +7,8 @@
 
 /* ---- the connection: lwIP's callbacks */
 
+static const uint32_t RX_NO_MEMORY_MS = 1000;
+
 static err_t on_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err)
 {
     auto *c = static_cast<NetworkTcpConnection *>(arg);
@@ -25,8 +27,21 @@ static err_t on_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err)
     if (!c->rx) {
         c->rx = static_cast<uint8_t *>(malloc(TCP_WND));
         if (!c->rx) {
-            return ERR_MEM;   /* lwIP keeps the data and offers it again */
+            /* lwIP keeps the data and offers it again (every 250 ms). When
+             * the heap stays short, a reset tells both ends; without it the
+             * peer waits for ever and the sketch sees an idle connection. */
+            if (!c->noMemory) {
+                c->noMemory = true;
+                c->noMemoryAt = millis();
+            } else if (millis() - c->noMemoryAt >= RX_NO_MEMORY_MS) {
+                log_e("NetworkClient: no memory for the receive buffer (%u bytes), connection reset", (unsigned)TCP_WND);
+                pbuf_free(p);
+                tcp_abort(pcb);   /* on_err() marks it closed */
+                return ERR_ABRT;
+            }
+            return ERR_MEM;
         }
+        c->noMemory = false;
     }
     /* The window never exceeds the free space, so this fits; if it does not,
      * lwIP holds the pbuf (refused data) and offers it again later. */

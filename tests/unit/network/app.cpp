@@ -210,6 +210,8 @@ static void reply(const char *text)
     command.endPacket();
 }
 
+extern bool host_no_rx_memory;   /* host/arduino_host.cpp */
+
 static void serveCommands()
 {
     if (!command.parsePacket()) {
@@ -317,6 +319,9 @@ static void serveCommands()
         at.stop();
         from.stop();
         reply(ok ? "LOOP OK" : "LOOP FAIL");
+    } else if (line[0] == 'M') {
+        host_no_rx_memory = line[2] == '1';
+        reply("MEM OK");
     } else if (line[0] == 'R' && ifc == &tap) {
         reply(tap.restart() ? "RELINK EARLY" : "RELINK OK");
     } else if (line[0] == 'D') {

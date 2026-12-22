@@ -1,4 +1,5 @@
 /* millis() and friends on the host, and a main() shaped like the core's. */
+#include "lwip/tcp.h"
 #include "Arduino.h"
 #include "link.h"
 #include <execinfo.h>
@@ -73,6 +74,14 @@ static void watchdog(int)
         void *frames[64];
         backtrace_symbols_fd(frames, backtrace(frames, 64), 1);
     }
+}
+
+/* The app sets it: NetworkClient's receive buffers (TCP_WND bytes) find no heap. */
+bool host_no_rx_memory;
+extern "C" void *__real_malloc(size_t);
+extern "C" void *__wrap_malloc(size_t n)
+{
+    return host_no_rx_memory && n == TCP_WND ? nullptr : __real_malloc(n);
 }
 
 int main()

@@ -20,6 +20,8 @@ Before `begin()`, `ETH` takes `setMacAddress(mac)` (by default a locally adminis
 `<Network.h>` includes the rest (`NetworkManager.h`, `NetworkInterface.h`, `NetworkClient.h`, `NetworkServer.h`,
 `NetworkUdp.h`, `NetworkTime.h`, `NetworkMdns.h`, `NetworkEthernet.h`). `NetworkUsbNcm.h` and `NetworkUsbHost.h` are
 included by name where a sketch needs `NetworkUsbNcm` or `NetworkUsbHost`, the types of `networkInterface()` there.
+`<ETH.h>` gives a sketch `ETH` too, as on ESP32 (a build error on a chip without Ethernet). The PHY is inside the chip:
+`ETH.begin()` takes no PHY type, address or pins.
 
 ```cpp
 #include <Network.h>
@@ -91,7 +93,7 @@ Over TLS, connect by host name: the certificate is checked against it.
 - lwIP runs without an OS (NO_SYS), after each `loop()` and inside `delay()` (the core's `ch32rv_net_task()`). A `loop()` that blocks for long stalls the network too.
 - Calls that wait (`connect()`, `write()`, `Network.hostByName()`) keep the stack running. `available()`, `read()`, `peek()`, `connected()`, `parsePacket()` and `accept()` run it once when they have nothing, so `Stream`'s timed reads (`readStringUntil()`, `readBytes()` ...) keep receiving.
 - Not callable from an interrupt.
-- `NetworkClient` copies received data into a buffer of its own (the TCP window's size); the window opens as the sketch reads, so a slow reader slows the sender instead of losing data.
+- `NetworkClient` copies received data into a buffer of its own (the TCP window's size); the window opens as the sketch reads, so a slow reader slows the sender instead of losing data. The buffer comes from the heap when the first data arrives; when there is no room for it for a second, the connection is reset (`connected()` turns false).
 - `write()` waits for room in the send buffer and gives up after 10 s without progress, returning what it wrote.
 - The DHCP server (`dhcpServer(true, leases)`; `dhcpServerRunning()` says it runs) lends `leases` addresses after the static one, an hour each, the same one again to the same MAC. It offers a router (`dhcpAdvertiseGateway()`) and DNS (`dhcpDns()`) only when told to: a device that does not forward would otherwise take over the peer's default route.
 - `NetworkUDP` queues up to four received datagrams and drops the rest; one datagram sent is at most 1472 bytes.

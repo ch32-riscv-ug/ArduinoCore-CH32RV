@@ -340,6 +340,38 @@ def command(text, timeout, tries):
     return u, None
 
 
+def tcp_no_rx_memory():
+    """No heap for the receive buffer: the echo connection waits while it is short for a moment, and is reset (not
+    left hanging) when it stays so."""
+    tries = 3 if LOSSY else 1
+
+    def memory(short):
+        u, reply = command(f"M {int(short)}", 10, tries)
+        u.close()
+        return reply == "MEM OK"
+
+    def echo(s):
+        try:
+            return s.recv(10)
+        except (ConnectionResetError, socket.timeout) as e:
+            return type(e).__name__
+
+    switched = memory(True)
+    with socket.create_connection((DUT, 7), timeout=10) as s:
+        s.sendall(b"short")
+        time.sleep(0.3)
+        switched = memory(False) and switched
+        brief = echo(s)
+    switched = memory(True) and switched
+    with socket.create_connection((DUT, 7), timeout=10) as s:
+        s.sendall(b"gone")
+        lasting = echo(s)
+    switched = memory(False) and switched
+    after = tcp_echo(4096)["ok"]
+    return {"ok": switched and brief == b"short" and lasting == "ConnectionResetError" and after,
+            "brief": str(brief), "lasting": str(lasting), "after": after}
+
+
 def loopback(address):
     """The sketch sending UDP to itself, through lwIP's loopback."""
     u, reply = command(f"L {address}", 10, 3 if LOSSY else 1)
@@ -571,6 +603,7 @@ if ip_line:
     run("tcp_sketch_to_host", tcp_sketch_to_host, 150)
     run("tcp_timed_read", tcp_timed_read, 60)
     run("tcp_parallel", tcp_parallel, 150)
+    run("tcp_no_rx_memory", tcp_no_rx_memory, 120)
     run("tcp_client", tcp_client, 120)
     run("udp_loopback", lambda: loopback("127.0.0.1"), 60)
     run("udp_own_address", lambda: loopback(DUT), 60)
