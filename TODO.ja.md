@@ -142,7 +142,7 @@
      `StartSync` の失敗の片付けも同じロックを待つので戻らない。1.5.1 までは固まらない（`add` を捨てる）。偽の discovery で毎回再現する。
   2. 書き込みの後: ポートが多いと、`DiscoveryManager.Watch` が `watchersMutex` を持ったまま 10 個の枠に送って止まり、`PortWatcher.Close()` が
      同じロックを待つ（偽の 40 ポートで 1.6.1 は 8 回中 5 回）。
-  - 試験の側: pytest-embedded-arduino-cli の upload に時間切れが無い。時間切れと、道具が起動する前に限ったやり直しを案として出す。
+  - 試験の側: pytest-embedded-arduino-cli 1.14.0 から、upload の出力が 300 秒止まるか全体が 1800 秒を超えると止める（道具が起動する前に限り 1 回やり直す）。
 - [ ] HTTPUpdate の自動試験が無い（V307 の実機で手で確かめた: 404、304、大きすぎ、壊れたイメージ、更新、chunked）。case `eth-http` の並びに足す。
 - [ ] ネットワーク越しの書き込み（OTA）。受け側は試作（コアには未導入）、書き込み側は [ch32rv] に依頼済み（UDP 方式・espota 互換・UDP でのボード探し）。
   - 方針: 標準は軽い UDP 方式（V307 で +3.3 KB、パスワードありで +5.0 KB、mDNS なし）、既存の道具を使う人向けに espota 互換（+11.4 KB、mDNS で +12.2 KB）。
