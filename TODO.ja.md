@@ -151,7 +151,7 @@
   - 残り: ライブラリの名前と API（案と測定を出して合意を取ってから入れる）、文書、試験。
   - `platform.txt` の定義は入れた（ch32rv 0.66.0）: `upload.tool.ch32rv-ota`、ELF と `--chip {build.ch32rv_chip}`、パスワードは `upload.field.password`（secret）を
     `"--password={upload.field.password}"` の形で渡す（`--password "{...}"` だと、欄が空のとき arduino-cli が引数を落として失敗する）。
-    同梱の 0.66.0 と arduino-cli 1.5.1 で V407 に書けることを確かめた（正しいパスワード、違うと 15、別の石の ELF は 23）。`ch32rv-ota://` の口にモニターの定義は無い。
+    同梱の 0.66.0 と arduino-cli 1.5.1 で V407 に書けることを確かめた（正しいパスワード、違うと 15、別の石の ELF は 23）。モニターの定義 2 行（`pluggable_monitor.pattern.ch32rv-ota` と `.ch32rv-iap`）は、[ch32rv] の次のリリース（b5a69fd 以降）を同梱するときに足す。0.66.0 はこの 2 つを exit 2 で断る。LA V2 の実機では試さない。
   - 別の石のイメージを断る: ELF の読み込まれない節 `.ch32rv.info` と、イメージの 0x18 の名前（`.bin` にも残る 8 文字）を置いた。照合は書き込み側（ch32rv）だけ。
     受け側（Update）は確かめない: 全 Update 利用者に +144〜168 バイト、ほかの道具のイメージを通す許可の手段も要るため。ch32rv 以外で送るときは守れない。
   - V203 / V208 は乱数の回路が無い: パスワードの nonce の作り方を決める。
