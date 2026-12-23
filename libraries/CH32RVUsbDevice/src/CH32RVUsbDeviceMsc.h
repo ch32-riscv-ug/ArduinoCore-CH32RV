@@ -306,7 +306,7 @@ private:
     uint32_t _blockCount = 0;
     uint16_t _nextCluster = 2;
     uint16_t _nextEntry = 0;
-    uint32_t _imageStart = 0;     /* the raw image's first sector, relative to the region */
+    uint32_t _imageStart = 0;     /* where the raw image began, in bytes from the data area's start */
     uint32_t _uf2Total = 0, _uf2Seen = 0;
     uint8_t *_uf2Bitmap = nullptr;
     uint8_t _format = 0;          /* 0 none, 1 raw, 2 UF2 */

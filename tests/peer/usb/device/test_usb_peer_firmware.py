@@ -161,10 +161,13 @@ def test_usb_peer_firmware(dut, peers, record_property):
     record_property("dfu_download_s", round(time.monotonic() - started, 3))
     assert after["generation"] == generation, "the downloaded image is not the one running"
 
-    # usb.peer-uf2-drive: every block, last first (UF2's blocks say where they go), then the restart.
+    # usb.peer-uf2-drive: every block, last first (UF2's blocks say where they go), then the restart. The file starts
+    # in the scratch area's last sector, as a host's does when the FAT has a free cluster there: copied from Linux,
+    # H417's drive once took 978 of 980 blocks and installed nothing.
     generation = set_generation(peer, image)
     started = time.monotonic()
-    m = command(peer, f"uf2w {after['ram_sectors']} {after['family']:x} 0 1", rb"UF2W (\d) (\d+) (\d+)", timeout=120)
+    m = command(peer, f"uf2w {after['ram_sectors'] - 1} {after['family']:x} 0 1", rb"UF2W (\d) (\d+) (\d+)",
+                timeout=120)
     written, total = int(m.group(2)), int(m.group(3))
     assert written >= total - 1, f"UF2: {written} of {total} blocks taken (the last may meet the device leaving)"
     after = come_back(peer, dut, build_id)

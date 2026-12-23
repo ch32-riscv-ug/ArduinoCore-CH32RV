@@ -353,7 +353,10 @@ bool CH32RVUsbDeviceMscFirmwareDisk::raw(uint32_t at, const uint8_t *data, uint3
         _format = FORMAT_RAW;
         _imageStart = at;
     }
-    if (at < _imageStart || at - _imageStart != ch32rv_update_progress()) {
+    if (at < _imageStart) {
+        return true;                                   /* another file's: the host's own, in the scratch area */
+    }
+    if (at - _imageStart != ch32rv_update_progress()) {
         fail(CH32RV_UPDATE_RAW_ORDER);
         return false;
     }
@@ -429,7 +432,8 @@ bool CH32RVUsbDeviceMscFirmwareDisk::uf2(const uint8_t *b)
     return true;
 }
 
-/* Bytes landing past the RAM sectors, `at` from the region's start. */
+/* Bytes landing in the data area (the scratch clusters, then the region over
+ * the staging flash), `at` from the data area's start. */
 bool CH32RVUsbDeviceMscFirmwareDisk::region(uint32_t at, const uint8_t *data, uint32_t size)
 {
     if (ch32rv_update_pending()) {
@@ -464,13 +468,13 @@ bool CH32RVUsbDeviceMscFirmwareDisk::region(uint32_t at, const uint8_t *data, ui
 }
 
 /* The length of the file being copied: the root entry whose first cluster
- * lies in the firmware region (0 until the host writes it). */
+ * is where the image began (0 until the host writes it). */
 void CH32RVUsbDeviceMscFirmwareDisk::checkLength()
 {
     if (_format != FORMAT_RAW) {
         return;
     }
-    const uint32_t scratchClusters = _scratchSectors / _sectorsPerCluster;
+    const uint32_t imageCluster = 2u + _imageStart / SECTOR / _sectorsPerCluster;   /* where the image began */
     for (uint16_t i = 0; i < _rootEntryCount; i++) {
         const uint8_t *e = rootEntry(i);
         if (e[0] == 0x00) {
@@ -481,7 +485,7 @@ void CH32RVUsbDeviceMscFirmwareDisk::checkLength()
         }
         const uint16_t first = le16(e + 26);
         const uint32_t size = le32(e + 28);
-        if (first < 2 || first - 2u < scratchClusters || !size) {
+        if (first != imageCluster || !size) {
             continue;
         }
         if (ch32rv_update_progress() >= size) {
@@ -503,8 +507,15 @@ int32_t CH32RVUsbDeviceMscFirmwareDisk::write(uint32_t lba, uint32_t offset, uin
         done = ram - at < size ? ram - at : size;
         memcpy(_storage + at, buffer, done);
     }
-    if (done < size && !region(at + done - ram, buffer + done, size - done)) {
-        return -1;
+    /* The whole data area is looked at, the scratch clusters too: a host puts
+     * a file's first clusters wherever the FAT has room, and the scratch
+     * area's free ones come first. */
+    const uint32_t data = _dataStart * SECTOR;
+    if (at + size > data) {
+        const uint32_t skip = at < data ? data - at : 0u;
+        if (!region(at + skip - data, buffer + skip, size - skip)) {
+            return -1;
+        }
     }
     checkLength();                                     /* the entry may come before, during or after the data */
     return (int32_t)size;
