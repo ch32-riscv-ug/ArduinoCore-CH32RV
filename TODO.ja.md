@@ -152,6 +152,14 @@
   - `platform.txt` の定義は入れた（ch32rv 0.66.0）: `upload.tool.ch32rv-ota`、ELF と `--chip {build.ch32rv_chip}`、パスワードは `upload.field.password`（secret）を
     `"--password={upload.field.password}"` の形で渡す（`--password "{...}"` だと、欄が空のとき arduino-cli が引数を落として失敗する）。
     同梱の 0.66.0 と arduino-cli 1.5.1 で V407 に書けることを確かめた（正しいパスワード、違うと 15、別の石の ELF は 23）。モニターの定義 2 行（`pluggable_monitor.pattern.ch32rv-ota` と `.ch32rv-iap`）は、[ch32rv] の次のリリース（b5a69fd 以降）を同梱するときに足す。0.66.0 はこの 2 つを exit 2 で断る。LA V2 の実機では試さない。
+  - 方式の残り 3 点の実験（V407・V307、ch32rv 0.66.0、未決定）:
+    - 書き込み後の確認: 今の道具は板の END の OK で 0 を返し、新しいスケッチで戻ったかは見ない。HELLO の末尾に走っているイメージの長さと CRC-32（`_ch32rv_image_end - _ch32rv_flash_origin`、
+      初回に計算）を足すと +128 バイト、長さだけなら +48 バイト（同じ長さの A/B は見分けられない）。0.66.0 は末尾を無視して読める（実機で確認）。A/B を 6 回入れ替え、道具の終了から 4.4〜6.9 秒で新しい値が返った。
+      答えが無いとき（新しいスケッチに OTA が無い・起動しない）は失敗と決められない。
+    - IDE のボード名: `boards.txt` に `<id>.upload_port.0.series=<系列>` を足すと、`ch32rv-ota://` の口が「Generic CH32V407」と出る（コア側だけ、受け側 0 バイト）。HELLO にボード名を足すと +16〜32 バイト（道具が property に出す必要あり）。
+    - espota 互換: arduino-cli 内蔵の mDNS が `network` の口として出す（TXT の `board` で `upload_port.0.board` の照合も効く）。`upload.tool.network` に
+      `ota flash … --device "espota://{upload.port.address}:{upload.port.properties.port}"` を当てて V307 に書けた（違うパスワードは 15）。espota は石を知らせないので道具は `chip-unchecked` の警告だけ。
+      別の石・ESP32 の口を選んだときの歯止めが無い（`{upload.port.properties.board}` は recipe に渡せる。照合するなら道具の引数が要る）。別の石のイメージを実際に送る試験はしていない。
   - 別の石のイメージを断る: ELF の読み込まれない節 `.ch32rv.info` と、イメージの 0x18 の名前（`.bin` にも残る 8 文字）を置いた。照合は書き込み側（ch32rv）だけ。
     受け側（Update）は確かめない: 全 Update 利用者に +144〜168 バイト、ほかの道具のイメージを通す許可の手段も要るため。ch32rv 以外で送るときは守れない。
   - V203 / V208 は乱数の回路が無い: パスワードの nonce の作り方を決める。
