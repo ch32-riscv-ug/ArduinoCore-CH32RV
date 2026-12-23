@@ -6,6 +6,10 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) New library `HTTPUpdate` (arduino-esp32's API): `httpUpdate.update(client, url, currentVersion)` fetches a new sketch over HTTP with HTTPClient, stages and checks it with Update, and restarts into it. The version goes to the server as `If-None-Match`, and a 304 is "no update". Example BasicHttpUpdate.
+- (JA) ライブラリ `HTTPUpdate` を追加（arduino-esp32 と同じ API）。`httpUpdate.update(client, url, currentVersion)` で、HTTPClient が新しいスケッチを取ってきて、Update が受け取って確かめ、入れ替えて再起動する。版は `If-None-Match` で送り、サーバーの 304 は「更新なし」。例は BasicHttpUpdate。
+- (EN) New library `DNSServer` (arduino-esp32's API): answers one name, or every name (`"*"`), with one address, for a board that hands out addresses itself with its DHCP server. Nothing to call from `loop()`. Example CaptivePortal.
+- (JA) ライブラリ `DNSServer` を追加（arduino-esp32 と同じ API）。1 つの名前、またはすべての名前（`"*"`）に 1 つのアドレスを答える。DHCP サーバーで自分からアドレスを配るボード向け。`loop()` から呼ぶものは無い。例は CaptivePortal。
 - (EN) The ELF carries what it is built for in a section that is not loaded, `.ch32rv.info`: lines of `name=value` (`chip=CH32V307/CH32V307VCT6`, the core's version, the board, the FQBN, `F_CPU`, the flash and RAM sizes, and the option-byte bits the image sets at boot). It takes no flash and is not in the `.bin` or `.hex`; an uploader can compare it with the chip before it writes. The lines are listed in the upload routes guide.
 - (JA) ELF に、何向けのビルドかを読み込まれない節 `.ch32rv.info` で持たせた。`名前=値` の行（`chip=CH32V307/CH32V307VCT6`、コアの版、ボード、FQBN、`F_CPU`、フラッシュと RAM の大きさ、起動時に設定するオプションバイトのビット）。フラッシュは使わず、`.bin` や `.hex` にも入らない。書き込みの道具が、書く前に石と比べられる。行の一覧は書き込み経路のガイドにある。
 - (EN) `printf()` on `NetworkClient` (and `NetworkClientSecure`), `NetworkUDP`, `SoftwareSerial` and `CH32RVUsbHostCdcSerial`, as on `Serial` and as arduino-esp32's `Print::printf`.

@@ -143,9 +143,7 @@
   2. 書き込みの後: ポートが多いと、`DiscoveryManager.Watch` が `watchersMutex` を持ったまま 10 個の枠に送って止まり、`PortWatcher.Close()` が
      同じロックを待つ（偽の 40 ポートで 1.6.1 は 8 回中 5 回）。
   - 試験の側: pytest-embedded-arduino-cli の upload に時間切れが無い。時間切れと、道具が起動する前に限ったやり直しを案として出す。
-- [ ] ほかのコアによくあるヘッダーで、このコアに無いもの（esp32 4.0.0・arduino-pico 6.5.0 と比べた。公開の API なので、測って合意を取ってから）:
-  - 足す候補: `HTTPUpdate.h`（HTTPClient と Update をつなぐ更新）、
-    `DNSServer.h`。
+- [ ] HTTPUpdate の自動試験が無い（V307 の実機で手で確かめた: 404、304、大きすぎ、壊れたイメージ、更新、chunked）。case `eth-http` の並びに足す。
 - [ ] ネットワーク越しの書き込み（OTA）。受け側は試作（コアには未導入）、書き込み側は [ch32rv] に依頼済み（UDP 方式・espota 互換・UDP でのボード探し）。
   - 方針: 標準は軽い UDP 方式（V307 で +3.3 KB、パスワードありで +5.0 KB、mDNS なし）、既存の道具を使う人向けに espota 互換（+11.4 KB、mDNS で +12.2 KB）。
     PC から TCP でつなぐ方式は外す。V407 で UDP 方式の 13 ケースを確かめた（1 割の欠落、パスワード違い、壊れたイメージ、要求の重複）。

@@ -15,6 +15,7 @@ Start with a small example, confirm wiring and I/O, then combine functions. Ever
 | Ethernet, TCP / UDP, HTTP, mDNS, NTP | [Network](../../libraries/Network/README.md) | EthernetStatus → EthernetDhcp → TcpEchoServer / UdpEcho → HttpGet → MdnsWebServer / NetworkTime |
 | HTTPS (TLS, certificate checked) | [NetworkClientSecure](../../libraries/NetworkClientSecure/examples/HttpsGet/README.md) | HttpGet → HttpsGet |
 | HTTP client and web server (ESP32's API) | [HTTPClient](../../libraries/HTTPClient/README.md), [WebServer](../../libraries/WebServer/README.md) | BasicHttpClient, HelloServer |
+| Updating the sketch over HTTP, a DNS server (ESP32's API) | [HTTPUpdate](../../libraries/HTTPUpdate/README.md), [DNSServer](../../libraries/DNSServer/README.md) | BasicHttpUpdate, CaptivePortal |
 | Files on FAT (RAM disk, shared with a PC over USB) | [FS](../../libraries/FS/README.md) | RamDisk → MSCFileSystem (CH32RVUsbDevice) |
 | SD cards (SPI, SDIO) | [SD](../../libraries/SD/README.md), [SD_MMC](../../libraries/SD_MMC/README.md) | CardInfo |
 | SPI slave | [CH32RVSPISlave](../../libraries/CH32RVSPISlave/README.md) | SPISlaveSelfTest |

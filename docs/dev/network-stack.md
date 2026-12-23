@@ -84,6 +84,9 @@ Found in the trial implementation.
      with ESP32's API are bundled (written for this core, holding none of ESP32's code). The PC tap test is
      `tests/unit/network/test_http_host.py`; on hardware, case `eth-http` (tests/instrumented/eth/test_eth_http.py:
      over Ethernet, a GET's CRC, chunked, POST, and the server's routes, 404 and an idle connection).
+   - Updating over HTTP is [HTTPUpdate](../../libraries/HTTPUpdate/README.md) (it joins HTTPClient and Update), and name
+     lookup for a board that hands out addresses itself is [DNSServer](../../libraries/DNSServer/README.md) (both with
+     ESP32's API, written for this core). DNSServer's PC tap test is `tests/unit/network/test_dns_host.py`.
    - MQTT is not bundled; users use an external library.
    - The following libraries were confirmed on a PC to work unmodified on `NetworkClient` / `NetworkClientSecure` /
      `NetworkServer`.

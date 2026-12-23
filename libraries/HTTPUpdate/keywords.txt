@@ -1,0 +1,21 @@
+#######################################
+# HTTPUpdate keyword highlighting
+#######################################
+
+HTTPUpdate	KEYWORD1
+httpUpdate	KEYWORD1
+
+update	KEYWORD2
+rebootOnUpdate	KEYWORD2
+setFollowRedirects	KEYWORD2
+setLedPin	KEYWORD2
+onStart	KEYWORD2
+onEnd	KEYWORD2
+onError	KEYWORD2
+onProgress	KEYWORD2
+getLastError	KEYWORD2
+getLastErrorString	KEYWORD2
+
+HTTP_UPDATE_FAILED	LITERAL1
+HTTP_UPDATE_NO_UPDATES	LITERAL1
+HTTP_UPDATE_OK	LITERAL1

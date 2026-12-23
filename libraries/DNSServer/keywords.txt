@@ -1,0 +1,16 @@
+#######################################
+# DNSServer keyword highlighting
+#######################################
+
+DNSServer	KEYWORD1
+DNSReplyCode	KEYWORD1
+
+start	KEYWORD2
+stop	KEYWORD2
+isUp	KEYWORD2
+isCaptive	KEYWORD2
+setErrorReplyCode	KEYWORD2
+setTTL	KEYWORD2
+processNextRequest	KEYWORD2
+
+DNS_DEFAULT_PORT	LITERAL1
