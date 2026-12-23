@@ -108,6 +108,20 @@ build.rtc_defines=
 # The code flash past the zero-wait part (CH32RV_FLASH_FAR_SIZE, CH32RV_FLASH_FAR_STORE in ch32rv_flash.h): the
 # generator sets it where the part has one the core knows (FLASH_FAR in the linker script).
 build.flash_far_size=0
+# The Remote Update menu (boards.txt; the series the update loader is built for): the loader in front of the sketch
+# (-DCH32RV_UPDATE_LOADER, its image's name, and the linker script's other layout). With it the code flash past the
+# zero-wait part is what the kept and the received sketch leave of it (build.flash_far_update, by part).
+build.update_defines=
+build.update_ld_flags=
+build.update_flash=0
+build.update_far=0
+# What the sketch is compiled with (CH32RV_FLASH_SIZE, CH32RV_FLASH_FAR_SIZE, CH32RV_RAM_SIZE): the part's, the
+# Flash / RAM Split's where the part has it, or Remote Update's. Each key is set by one menu and the others refer
+# to it: of two menus setting one key, arduino-cli takes either.
+build.flash_size={upload.maximum_size}
+build.ram_size={upload.maximum_data_size}
+build.flash_now={build.flash_size}
+build.flash_far_now={build.flash_far_size}
 # The Flash / RAM split menu (boards.txt) on the parts that have it (CH32V303/V307/V317 RC, VC, WC, SC);
 # empty: the linker script's split is the chip's own and nothing is checked (ch32rv_option_user.c).
 build.ramsplit_defines=
@@ -115,9 +129,9 @@ build.ramsplit_defines=
 build.rstpin_defines=
 # The Watchdog Auto Start menu's USER value and mask (ch32rv_option_user.c); empty for the factory entry and where the series has no such menu.
 build.iwdg_defines=
-compiler.c.flags={compiler.common_flags} -std=gnu11 {build.core_defines} {build.core_run_defines} {build.clock_defines} {build.clock_src_defines} {build.rtc_defines} {build.periph_defines} {build.vio18_defines} {build.stackcheck_defines} {build.ramsplit_defines} {build.rstpin_defines} {build.iwdg_defines} {build.fp_flags} {build.parse_defines} {compiler.stdio_flags} {compiler.vector_defines} "-I{build.core.path}/api/deprecated-avr-comp"
-compiler.cpp.flags={compiler.common_flags} {compiler.cpp.compat_flags} -std=gnu++17 {build.core_defines} {build.core_run_defines} {build.clock_defines} {build.clock_src_defines} {build.rtc_defines} {build.periph_defines} {build.vio18_defines} {build.stackcheck_defines} {build.ramsplit_defines} {build.rstpin_defines} {build.iwdg_defines} {build.fp_flags} {build.parse_defines} {compiler.stdio_flags} {compiler.vector_defines} -fno-exceptions -fno-rtti -fno-threadsafe-statics "-I{build.core.path}/api/deprecated-avr-comp" "-I{build.core.path}/api/deprecated"
-compiler.S.flags={compiler.common_flags} -x assembler-with-cpp {build.startup_defines} {build.core_run_defines} {build.ramsplit_defines} {build.rstpin_defines} {build.iwdg_defines} {build.stackcheck_defines} {build.clock_src_defines} {build.vio18_defines} -DCH32RV_BOARD_ID={build.board} -DCH32RV_FQBN={build.fqbn} -DCH32RV_VECTORS=vectors_{build.vector_variant}.inc
+compiler.c.flags={compiler.common_flags} {build.update_defines} -std=gnu11 {build.core_defines} {build.core_run_defines} {build.clock_defines} {build.clock_src_defines} {build.rtc_defines} {build.periph_defines} {build.vio18_defines} {build.stackcheck_defines} {build.ramsplit_defines} {build.rstpin_defines} {build.iwdg_defines} {build.fp_flags} {build.parse_defines} {compiler.stdio_flags} {compiler.vector_defines} "-I{build.core.path}/api/deprecated-avr-comp"
+compiler.cpp.flags={compiler.common_flags} {build.update_defines} {compiler.cpp.compat_flags} -std=gnu++17 {build.core_defines} {build.core_run_defines} {build.clock_defines} {build.clock_src_defines} {build.rtc_defines} {build.periph_defines} {build.vio18_defines} {build.stackcheck_defines} {build.ramsplit_defines} {build.rstpin_defines} {build.iwdg_defines} {build.fp_flags} {build.parse_defines} {compiler.stdio_flags} {compiler.vector_defines} -fno-exceptions -fno-rtti -fno-threadsafe-statics "-I{build.core.path}/api/deprecated-avr-comp" "-I{build.core.path}/api/deprecated"
+compiler.S.flags={compiler.common_flags} {build.update_defines} "-I{runtime.platform.path}/bootloaders/update-loader" -x assembler-with-cpp {build.startup_defines} {build.core_run_defines} {build.ramsplit_defines} {build.rstpin_defines} {build.iwdg_defines} {build.stackcheck_defines} {build.clock_src_defines} {build.vio18_defines} -DCH32RV_BOARD_ID={build.board} -DCH32RV_FQBN={build.fqbn} -DCH32RV_VECTORS=vectors_{build.vector_variant}.inc
 # The three generated interrupt tables share one stem, so a board - or a
 # single Part Number menu entry, for a part on a different die - selects all
 # three at once (CH32V203RBT6 is CH32V20x_D8 while the rest of CH32V203
@@ -133,7 +147,7 @@ compiler.vector_defines=-DCH32RV_IRQNS=irqn_{build.vector_variant}.h -DCH32RV_EX
 # log_v() are compiled in (cores/arduino/ch32rv_log.h). None unless a board
 # menu says otherwise.
 build.code_debug=0
-compiler.defines=-DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} -DCH32RV_SERIES_{build.series} -DCH32RV_PART_{build.part} -DCH32RV_SERIES_ID={build.series} -DCH32RV_PART_ID={build.part} -DCH32RV_FLASH_SIZE={upload.maximum_size} -DCH32RV_FLASH_FAR_SIZE={build.flash_far_size} -DCH32RV_RAM_SIZE={upload.maximum_data_size} {compiler.version_defines} -DCORE_DEBUG_LEVEL={build.code_debug}
+compiler.defines=-DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} -DCH32RV_SERIES_{build.series} -DCH32RV_PART_{build.part} -DCH32RV_SERIES_ID={build.series} -DCH32RV_PART_ID={build.part} -DCH32RV_FLASH_SIZE={build.flash_now} -DCH32RV_FLASH_FAR_SIZE={build.flash_far_now} -DCH32RV_RAM_SIZE={build.ram_size} {compiler.version_defines} -DCORE_DEBUG_LEVEL={build.code_debug}
 # The platform version as numbers, for `#if CH32RV_VERSION >= CH32RV_VERSION_VAL(0, 1, 0)`
 # (cores/arduino/ch32rv_version.h). Written from `version=` above by
 # tools/index/gen_index.py, which the release workflow runs before it commits
@@ -206,7 +220,7 @@ recipe.ar.pattern="{compiler.path}{compiler.ar.cmd}" rcs "{archive_file_path}" "
 # order the sketch includes them, and one library's archive may need
 # another's that came earlier (a sketch with NetworkClientSecure.h before
 # Network.h).
-recipe.c.combine.pattern="{compiler.path}{compiler.c.cmd}" {compiler.target_flags} -march={compiler.march} -mabi={build.mabi} -ffunction-sections -fdata-sections {compiler.optimization_flags} -nostartfiles {compiler.ld_flags} {build.lto_flags} {compiler.c.elf.extra_flags} -Wl,--gc-sections {build.ld_layout_flags} {build.app_start_flags} "-L{build.core.path}" "-L{build.variant.path}" "-T{build.variant.path}/{build.ldscript}" "-Wl,--defsym=__stack_size={build.stack_size}" "-Wl,-Map,{build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf" -Wl,--start-group {object_files} "{build.path}/{archive_file}" {compiler.libs} -Wl,--end-group
+recipe.c.combine.pattern="{compiler.path}{compiler.c.cmd}" {compiler.target_flags} -march={compiler.march} -mabi={build.mabi} -ffunction-sections -fdata-sections {compiler.optimization_flags} -nostartfiles {compiler.ld_flags} {build.lto_flags} {compiler.c.elf.extra_flags} -Wl,--gc-sections {build.ld_layout_flags} {build.app_start_flags} {build.update_ld_flags} "-L{build.core.path}" "-L{build.variant.path}" "-T{build.variant.path}/{build.ldscript}" "-Wl,--defsym=__stack_size={build.stack_size}" "-Wl,-Map,{build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf" -Wl,--start-group {object_files} "{build.path}/{archive_file}" {compiler.libs} -Wl,--end-group
 recipe.objcopy.hex.pattern="{compiler.path}{compiler.objcopy.cmd}" -O ihex "{build.path}/{build.project_name}.elf" "{build.path}/{build.project_name}.hex"
 recipe.objcopy.bin.pattern="{compiler.path}{compiler.objcopy.cmd}" -O binary "{build.path}/{build.project_name}.elf" "{build.path}/{build.project_name}.bin"
 

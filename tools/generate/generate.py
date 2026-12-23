@@ -279,7 +279,8 @@ MENU_HEADER = ("menu.part=Part Number\nmenu.clock=CPU Clock\nmenu.clocksrc=Clock
                + "menu.unprotect=Remove Read Protection Before Sketch Upload\n"
                + "menu.debuglevel=Core Debug Level\n"
                + "menu.stack=Stack Size\n"
-               + "menu.stackcheck=Stack Check\n")
+               + "menu.stackcheck=Stack Check\n"
+               + "menu.update=Remote Update\n")
 
 # Per-instance menus (ADR-0015): AUTO binds in begin(), Disable links
 # nothing, FIX fixes one route at build time. The point is to let a small
@@ -509,20 +510,33 @@ def ramsplit_part(pn: str) -> bool:
     return pn.startswith(RAMSPLIT_PARTS + RAMSPLIT_PARTS_V20X) or pn in RAMSPLIT_PARTS_V407
 
 
-def ramsplit_menu(board: str, series: str) -> list[str]:
+def ramsplit_menu(board: str, series: str, limits: bool) -> list[str]:
+    """No key here is one another menu sets: of two menus setting one key, arduino-cli (1.5.1) takes either, and
+    not the same one every build. The sizes go to keys of the menu's own (build.ramsplit_*), which the parts that
+    have the split refer to; upload.maximum_size / maximum_data_size, which cannot refer to anything, are set here
+    only where every part of the board has the split (limits) - elsewhere the Part Number menu sets them, a part
+    with the split to the largest of the splits, and the linker script of the split is what stops an overflow."""
     lines = []
+    loader = series in UPDATE_LOADER
     for key, label, flash, ram, user, mask in ramsplit_entries(series):
         pfx = f"{board}.menu.ramsplit.{key}"
         lines.append(f"{pfx}={label}")
         lines.append(f"{pfx}.build.ramsplit_ld={key}")
-        lines.append(f"{pfx}.upload.maximum_size={flash * 1024}")
-        lines.append(f"{pfx}.upload.maximum_data_size={ram * 1024}")
+        if limits:
+            lines.append(f"{pfx}.upload.maximum_size={flash * 1024}")
+            lines.append(f"{pfx}.upload.maximum_data_size={ram * 1024}")
+        lines.append(f"{pfx}.build.ramsplit_flash={flash * 1024}")
+        lines.append(f"{pfx}.build.ramsplit_ram={ram * 1024}")
         # The code flash past the split's zero-wait part (FLASH_FAR, CH32RV_FLASH_FAR_STORE): the 480K die of
         # V303/V305/V307/V317 RC / VC / WC / SC (CH32V307VCT6 erased and programmed to 0x08077FFF from a sketch, a
         # store at 0x08078000 faults, 2026-12-04), V407 / V467's 992K.
         # V208's whole flash is in no datasheet note: no FLASH_FAR there.
         die = 992 if series in ("CH32V407", "CH32V467") else flash if series == "CH32V208" else 480
-        lines.append(f"{pfx}.build.flash_far_size={(die - flash) * 1024}")
+        lines.append(f"{pfx}.build.ramsplit_far={(die - flash) * 1024}")
+        if loader:
+            u = update_layout(series, flash * 1024, die * 1024)
+            lines.append(f"{pfx}.build.ramsplit_update_flash={u['area']}")
+            lines.append(f"{pfx}.build.ramsplit_update_far={u['far']}")
         lines.append(f"{pfx}.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER={user:#04x}u -DCH32RV_RAMSPLIT_MASK={mask:#04x}u"
                      f" -DCH32RV_RAMSPLIT_RAM_KB={ram}")
     return lines
@@ -838,6 +852,53 @@ def app_start_menu(board: str, flash: int) -> list[str]:
             lines.append(f"{pfx}.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x{start:x} "
                          f"-Wl,--defsym=_ch32rv_app_size=0x{size:x}")
     return lines
+
+# Remote Update: a loader in front of the sketch (bootloaders/update-loader, carried by the sketch's own image:
+# cores/arduino/ch32rv_update_loader.S) that installs a received sketch, keeps the one before and goes back to it
+# when the new one is not confirmed. One rule for every part (update_layout): three records, one erase unit each,
+# at the end of the chip's flash; before them the kept sketch and the received one; the sketch behind the loader;
+# the three of one size, the sketch's inside the zero-wait part. The series are the ones the loader is built for.
+# series -> (the loader's image, its room in flash, the erase unit)
+UPDATE_LOADER = {
+    **{s: ("update-loader-256", 0x1000, 256)
+       for s in ("CH32V203", "CH32V208", "CH32V303", "CH32V305", "CH32V307", "CH32V317")},
+    **{s: ("update-loader-4k", 0x1000, 4096) for s in ("CH32V407", "CH32V467")},
+    **{s: ("update-loader-h41x", 0x2000, 8192) for s in ("CH32H415", "CH32H417")},
+    "CH32H416": ("update-loader-h416", 0x1000, 4096),
+}
+
+
+def update_layout(series: str, flash: int, total: int, base: int = 0) -> dict:
+    """Flash offsets for a part with `flash` bytes of zero-wait code flash out of `total`, the loader at `base`.
+    far: what is left of the flash past the zero-wait part (FLASH_FAR with the loader)."""
+    _, loader, unit = UPDATE_LOADER[series]
+    app = base + loader
+    apprec = total - 3 * unit
+    area = min(flash - app, (apprec - app) // 3) // unit * unit
+    backup = apprec - area
+    stage = backup - area
+    return {"base": base, "app": app, "area": area, "stage": stage, "backup": backup, "apprec": apprec,
+            "bdesc": apprec + unit, "journal": apprec + 2 * unit, "far": max(stage - flash, 0), "loader": loader}
+
+
+def update_menu(board: str, series: str, areas: list[int], slots: bool) -> list[str]:
+    """areas: the sketch's limit for each part and split of the board, for the label. No upload.maximum_size here
+    (see ramsplit_menu): the part's linker script stops a sketch past its limit (FLASH's LENGTH), and the sizes the
+    sketch is compiled with come from the part or the split (build.update_flash / build.update_far)."""
+    lo, hi = min(areas) // 1024, max(areas) // 1024
+    size = f"{hi} KB" if lo == hi else f"{lo}-{hi} KB by part"
+    if slots:
+        size += ", less behind App Start"
+    off = f"{board}.menu.update.off"
+    on = f"{board}.menu.update.on"
+    return [f"{off}=Off: the sketch has the whole flash, an update replaces it (default)",
+            f"{off}.build.update_defines=",
+            f"{off}.build.update_ld_flags=",
+            f"{on}=On: loader + sketch up to {size}, the previous sketch kept",
+            f"{on}.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE={UPDATE_LOADER[series][0]}.bin",
+            f"{on}.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image",
+            f"{on}.build.flash_now={{build.update_flash}}",
+            f"{on}.build.flash_far_now={{build.update_far}}"]
 
 # Optimisation (platform.txt build.optimize_flags): the level and LTO. -Oz
 # with LTO by default: on CH32V003 3-22% smaller than GCC's -Os was
@@ -6346,6 +6407,12 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
         name = f"{series.lower()}_{kb(flash)}k_{kb(sram)}k.ld"
         far = far_bytes(flash, split)
         far_line = (f"    FLASH_FAR (r) : ORIGIN = 0x{flash:08x}, LENGTH = {far}\n")
+        up = series in UPDATE_LOADER
+        on = "DEFINED(_ch32rv_update_loader)"
+        up_note = ("/* Remote Update (the menu: _ch32rv_update_loader): the loader, the sketch, a received one and the one\n"
+                   " * before, the three of one size; three records, one erase unit each, at the end of the flash. */\n")
+        up_tail = ("\nASSERT(!DEFINED(_ch32rv_update_loader) || _ch32rv_image_end - _ch32rv_ld_app <= _ch32rv_ld_area,\n"
+                   "       \"the sketch is larger than Remote Update takes: a third of the flash behind the loader\")\n")
         if name not in ld_files:
             if loadcode:
                 origin, length = loadcode
@@ -6355,14 +6422,47 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
                     + f" * 0x{origin:08x} holds the code and the data (CH32RV_LOADCODE).\n"
                     + " * The image's part of the code flash: all of it, or the App Start menu's\n"
                     + " * (_ch32rv_app_start / _ch32rv_app_size, --defsym) */\n"
-                    + "ENTRY( _start )\n\nMEMORY\n{\n"
-                    + "    FLASH (rx) : ORIGIN = DEFINED(_ch32rv_app_start) ? _ch32rv_app_start : 0x00000000,\n"
-                    + f"                 LENGTH = DEFINED(_ch32rv_app_size) ? _ch32rv_app_size : {flash}\n"
+                    + "ENTRY( _start )\n\n"
+                    + ((lambda u: up_note
+                        + "/* from App Start (0 without) */\n"
+                        + "_ch32rv_ld_base = DEFINED(_ch32rv_app_start) ? _ch32rv_app_start : 0;\n"
+                        + f"_ch32rv_ld_app = _ch32rv_ld_base + 0x{u['loader']:x};\n"
+                        + f"_ch32rv_ld_apprec = 0x{u['apprec']:x}; _ch32rv_ld_bdesc = 0x{u['bdesc']:x};"
+                        + f" _ch32rv_ld_journal = 0x{u['journal']:x};\n"
+                        + f"_ch32rv_ld_area = ((_ch32rv_ld_apprec - _ch32rv_ld_app) / 3) & ~0x{u['bdesc'] - u['apprec'] - 1:X};\n"
+                        + "_ch32rv_ld_backup = _ch32rv_ld_apprec - _ch32rv_ld_area;\n"
+                        + "_ch32rv_ld_stage = _ch32rv_ld_backup - _ch32rv_ld_area;\n\n")(update_layout(series, flash, flash))
+                       if up else "")
+                    + "MEMORY\n{\n"
+                    + (f"    LOADER (rx) : ORIGIN = _ch32rv_ld_base, LENGTH = {on} ? _ch32rv_ld_app - _ch32rv_ld_base : 0\n"
+                       + f"    FLASH (rx) : ORIGIN = {on} ? _ch32rv_ld_app : _ch32rv_ld_base,\n"
+                       + f"                 LENGTH = {on} ? _ch32rv_ld_area : DEFINED(_ch32rv_app_size) ? _ch32rv_app_size : {flash}\n"
+                       if up else
+                       "    FLASH (rx) : ORIGIN = DEFINED(_ch32rv_app_start) ? _ch32rv_app_start : 0x00000000,\n"
+                       + f"                 LENGTH = DEFINED(_ch32rv_app_size) ? _ch32rv_app_size : {flash}\n")
                     + far_line
                     + f"    RAM (xrw)  : ORIGIN = 0x{origin:08x}, LENGTH = {length}\n"
                     + "".join(f"    {name} (xrw) : ORIGIN = 0x{o:08x}, LENGTH = {n}\n"
                               for name, o, n in LOADCODE_TCM.get(cfg["family"], ()))
-                    + "}\n\nINCLUDE sections_loadcode.ld\n")
+                    + "}\n\n"
+                    + ("SECTIONS { .loader : { KEEP(*(.loader)) } >LOADER }\n" if up else "")
+                    + "INCLUDE sections_loadcode.ld\n"
+                    + (up_tail if up else ""))
+            elif up:
+                u = update_layout(series, flash, flash + far)
+                ld_files[name] = (
+                    ld_header()
+                    + f"/* FLASH {kb(flash)}K, SRAM {kb(sram)}K */\n"
+                    + "ENTRY( _start )\n\nMEMORY\n{\n"
+                    + f"    LOADER (rx) : ORIGIN = 0x00000000, LENGTH = {on} ? 0x{u['loader']:x} : 0\n"
+                    + f"    FLASH (rx) : ORIGIN = {on} ? 0x{u['app']:x} : 0x00000000, LENGTH = {on} ? 0x{u['area']:x} : {flash}\n"
+                    + f"    FLASH_FAR (r) : ORIGIN = 0x{flash:08x}, LENGTH = {on} ? {u['far']} : {far}\n"
+                    + f"    RAM (xrw)  : ORIGIN = 0x20000000, LENGTH = {sram}\n"
+                    + "}\n\n" + up_note
+                    + "".join(f"_ch32rv_ld_{k} = 0x{u[k]:x};" + ("\n" if k in ("area", "backup", "journal") else " ")
+                              for k in ("base", "app", "area", "stage", "backup", "apprec", "bdesc", "journal"))
+                    + "SECTIONS { .loader : { KEEP(*(.loader)) } >LOADER }\n"
+                    + "INCLUDE sections.ld\n" + up_tail)
             else:
                 ld_files[name] = (
                     ld_header()
@@ -6399,6 +6499,7 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
     # ANY has the split when every part of the series does (V307, V317; not V303).
     split_parts = {pn for pn, _, _, _ in entries[1:] if ramsplit_part(pn) and not loadcode}
     split_any = bool(split_parts) and len(split_parts) == len(entries) - 1
+    update_areas = []      # the sketch's limit with Remote Update, of every part and split
     for pn, label, flash, sram in entries:
         pfx = f"{board}.menu.part.{pn}"
         split = pn in split_parts or (pn == "ANY" and split_any)
@@ -6412,12 +6513,27 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
                 ld_for(f_kb * 1024, r_kb * 1024, split=True)
             lines.append(f"{pfx}.build.ldscript={series.lower()}_{{build.ramsplit_ld}}.ld")
             lines.append(f"{pfx}.build.ramsplit_defines={{build.ramsplit_user}}")
+            lines.append(f"{pfx}.build.flash_size={{build.ramsplit_flash}}")
+            lines.append(f"{pfx}.build.ram_size={{build.ramsplit_ram}}")
+            lines.append(f"{pfx}.build.flash_far_size={{build.ramsplit_far}}")
+            if not split_any:
+                # the largest of the splits: the entry has one number (ramsplit_menu)
+                lines.append(f"{pfx}.upload.maximum_size={max(e[2] for e in ramsplit_entries(series)) * 1024}")
+                lines.append(f"{pfx}.upload.maximum_data_size={max(e[3] for e in ramsplit_entries(series)) * 1024}")
+            if series in UPDATE_LOADER:
+                lines.append(f"{pfx}.build.update_flash={{build.ramsplit_update_flash}}")
+                lines.append(f"{pfx}.build.update_far={{build.ramsplit_update_far}}")
+                update_areas += [update_layout(series, f_kb * 1024, f_kb * 1024 + far_bytes(f_kb * 1024, True))["area"]
+                                 for _, _, f_kb, _, _, _ in ramsplit_entries(series)]
         else:
             lines.append(f"{pfx}.build.ldscript={ld_for(flash, sram)}")
-            # 0 written too where the board has the split menu: its entries' flash_far_size would stand otherwise
-            # (a part's own keys win over the menu's, the ones it leaves out do not)
-            if far_bytes(flash) or split_parts:
+            if far_bytes(flash):
                 lines.append(f"{pfx}.build.flash_far_size={far_bytes(flash)}")
+            if series in UPDATE_LOADER:
+                u = update_layout(series, flash, flash + far_bytes(flash))
+                update_areas.append(u["area"])
+                lines.append(f"{pfx}.build.update_flash={u['area']}")
+                lines.append(f"{pfx}.build.update_far={u['far']}")
             max_code, max_data = limits(flash, sram)
             lines.append(f"{pfx}.upload.maximum_size={max_code}")
             lines.append(f"{pfx}.upload.maximum_data_size={max_data}")
@@ -6474,7 +6590,7 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
         lines += app_start_menu(board, min_flash)
         lines.append("")
     if split_parts:
-        lines += ramsplit_menu(board, series)
+        lines += ramsplit_menu(board, series, split_any)
         lines.append("")
     if series in RSTPIN:
         lines += rstpin_menu(board, series)
@@ -6493,6 +6609,9 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
     lines.append("")
     lines += stackcheck_menu(board)
     lines.append("")
+    if series in UPDATE_LOADER:
+        lines += update_menu(board, series, update_areas, bool(fam.get("h41x_clock")))
+        lines.append("")
 
     return "\n".join(lines), ld_files
 

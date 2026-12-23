@@ -38,6 +38,12 @@ PROVIDE( _ch32rv_flash_length = LENGTH(FLASH) );
 /* The RAM linked for (internal/ch32rv_ram.h): the V5F's ITCM and DTCM and
  * the shared SRAM. */
 PROVIDE( _ch32rv_ram_length = LENGTH(ITCM) + LENGTH(DTCM) + LENGTH(RAM) );
+/* What the build reports as the sketch's size (platform.txt): the bytes it takes in flash and the room it has
+ * there (the RAM the code runs from is the linker's to check); the variables in DTCM, and all of DTCM. */
+_ch32rv_size_program = _ch32rv_image_end - ORIGIN(FLASH);
+_ch32rv_size_program_max = LENGTH(FLASH) - SIZEOF(.ch32rv_store);
+_ch32rv_size_data = _ebss - ORIGIN(DTCM);
+_ch32rv_size_data_max = LENGTH(DTCM);
 
 /* The HPE's save area at the DTCM's start (HW_POPDM_ADDR's reset value): the
  * EVT leaves 768 bytes; 1 KiB here. */

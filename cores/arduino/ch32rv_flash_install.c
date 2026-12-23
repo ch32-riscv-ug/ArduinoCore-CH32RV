@@ -13,6 +13,9 @@
 #define CH32RV_FLASH_OP        static inline __attribute__((always_inline))
 #define CH32RV_FLASH_OP_INLINE static inline __attribute__((always_inline))
 #include "internal/ch32rv_flash_ops.h"
+#ifdef CH32RV_UPDATE_LOADER
+#include "internal/ch32rv_update_layout.h"
+#endif
 #include "internal/ch32rv_irq.h"
 
 extern uint8_t _ch32rv_flash_origin[], _ch32rv_flash_length[], _ch32rv_image_end[], _ch32rv_store_start[];
@@ -30,12 +33,18 @@ extern uint8_t _ch32rv_flash_origin[], _ch32rv_flash_length[], _ch32rv_image_end
  * unit never reaches back into the image (H41x's 960K mode erases 8 KiB). */
 uint32_t ch32rv_flash_staging_offset(void)
 {
+#ifdef CH32RV_UPDATE_LOADER
+    return CH32RV_LD_STAGE;
+#endif
     const uint32_t end = (uint32_t)(uintptr_t)_ch32rv_image_end;
     return (end + CH32RV_FLASH_ERASE_SIZE - 1u) & ~(CH32RV_FLASH_ERASE_SIZE - 1u);
 }
 
 uint32_t ch32rv_flash_staging_size(void)
 {
+#ifdef CH32RV_UPDATE_LOADER
+    return CH32RV_LD_AREA;
+#endif
     const uint32_t from = ch32rv_flash_staging_offset();
     const uint32_t end = IMAGE_ORIGIN + (uint32_t)(uintptr_t)_ch32rv_flash_length;
     uint32_t to = (uint32_t)(uintptr_t)_ch32rv_store_start;

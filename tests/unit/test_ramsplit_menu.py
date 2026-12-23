@@ -41,7 +41,7 @@ def test_each_entry_sets_the_split_its_sizes_and_linker_script_name():
                          r" -DCH32RV_RAMSPLIT_RAM_KB=(\d+)",
                          b[e + ".build.ramsplit_user"])
         user, mask = int(m.group(1), 16), int(m.group(2), 16)
-        flash, ram = int(b[e + ".upload.maximum_size"]), int(b[e + ".upload.maximum_data_size"])
+        flash, ram = int(b[e + ".build.ramsplit_flash"]), int(b[e + ".build.ramsplit_ram"])
         assert int(m.group(3)) * 1024 == ram, e
         # every USER value the mask lets through is the same split
         if board in ("CH32V407", "CH32V467"):
@@ -58,7 +58,9 @@ def test_each_entry_sets_the_split_its_sizes_and_linker_script_name():
         assert b[e + ".build.ramsplit_ld"] == f"{flash // 1024}k_{ram // 1024}k"
         ld = REPO / "variants" / board / f"{board.lower()}_{b[e + '.build.ramsplit_ld']}.ld"
         text = ld.read_text(encoding="utf-8")
-        assert f"LENGTH = {flash}" in text and f"LENGTH = {ram}" in text, ld
+        # the flash's is the one without Remote Update where the series has that menu
+        assert re.search(rf"FLASH \(rx\) : .*LENGTH = (?:DEFINED\(_ch32rv_update_loader\) \? \w+ : )?{flash}\n", text), ld
+        assert f"LENGTH = {ram}\n" in text, ld
 
 
 def test_only_the_parts_with_the_split_follow_the_menu():

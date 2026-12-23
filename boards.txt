@@ -36,6 +36,7 @@ menu.unprotect=Remove Read Protection Before Sketch Upload
 menu.debuglevel=Core Debug Level
 menu.stack=Stack Size
 menu.stackcheck=Stack Check
+menu.update=Remote Update
 
 CH32V002.name=Generic CH32V002
 CH32V002.build.board=CH32V002
@@ -1637,6 +1638,8 @@ CH32V203.menu.part.ANY=Any CH32V203 (32K/10K)
 CH32V203.menu.part.ANY.build.part=ANY
 CH32V203.menu.part.ANY.build.ldscript=ch32v203_32k_10k.ld
 CH32V203.menu.part.ANY.build.flash_far_size=196608
+CH32V203.menu.part.ANY.build.update_flash=28672
+CH32V203.menu.part.ANY.build.update_far=138496
 CH32V203.menu.part.ANY.upload.maximum_size=32768
 CH32V203.menu.part.ANY.upload.maximum_data_size=10240
 CH32V203.menu.part.ANY.build.ch32rv_chip=CH32V20x
@@ -1645,6 +1648,8 @@ CH32V203.menu.part.CH32V203C6T6=CH32V203C6T6 (LQFP48, 32K/10K)
 CH32V203.menu.part.CH32V203C6T6.build.part=CH32V203C6T6
 CH32V203.menu.part.CH32V203C6T6.build.ldscript=ch32v203_32k_10k.ld
 CH32V203.menu.part.CH32V203C6T6.build.flash_far_size=196608
+CH32V203.menu.part.CH32V203C6T6.build.update_flash=28672
+CH32V203.menu.part.CH32V203C6T6.build.update_far=138496
 CH32V203.menu.part.CH32V203C6T6.upload.maximum_size=32768
 CH32V203.menu.part.CH32V203C6T6.upload.maximum_data_size=10240
 CH32V203.menu.part.CH32V203C6T6.build.ch32rv_chip=CH32V203C6T6
@@ -1653,6 +1658,8 @@ CH32V203.menu.part.CH32V203C6U6=CH32V203C6U6 (QFN48X7, 32K/10K)
 CH32V203.menu.part.CH32V203C6U6.build.part=CH32V203C6U6
 CH32V203.menu.part.CH32V203C6U6.build.ldscript=ch32v203_32k_10k.ld
 CH32V203.menu.part.CH32V203C6U6.build.flash_far_size=196608
+CH32V203.menu.part.CH32V203C6U6.build.update_flash=28672
+CH32V203.menu.part.CH32V203C6U6.build.update_far=138496
 CH32V203.menu.part.CH32V203C6U6.upload.maximum_size=32768
 CH32V203.menu.part.CH32V203C6U6.upload.maximum_data_size=10240
 CH32V203.menu.part.CH32V203C6U6.build.ch32rv_chip=CH32V203C6U6
@@ -1661,6 +1668,8 @@ CH32V203.menu.part.CH32V203F6P6=CH32V203F6P6 (TSSOP20, 32K/10K)
 CH32V203.menu.part.CH32V203F6P6.build.part=CH32V203F6P6
 CH32V203.menu.part.CH32V203F6P6.build.ldscript=ch32v203_32k_10k.ld
 CH32V203.menu.part.CH32V203F6P6.build.flash_far_size=196608
+CH32V203.menu.part.CH32V203F6P6.build.update_flash=28672
+CH32V203.menu.part.CH32V203F6P6.build.update_far=138496
 CH32V203.menu.part.CH32V203F6P6.upload.maximum_size=32768
 CH32V203.menu.part.CH32V203F6P6.upload.maximum_data_size=10240
 CH32V203.menu.part.CH32V203F6P6.build.ch32rv_chip=CH32V203F6P6
@@ -1669,6 +1678,8 @@ CH32V203.menu.part.CH32V203G6U6=CH32V203G6U6 (QFN28, 32K/10K)
 CH32V203.menu.part.CH32V203G6U6.build.part=CH32V203G6U6
 CH32V203.menu.part.CH32V203G6U6.build.ldscript=ch32v203_32k_10k.ld
 CH32V203.menu.part.CH32V203G6U6.build.flash_far_size=196608
+CH32V203.menu.part.CH32V203G6U6.build.update_flash=28672
+CH32V203.menu.part.CH32V203G6U6.build.update_far=138496
 CH32V203.menu.part.CH32V203G6U6.upload.maximum_size=32768
 CH32V203.menu.part.CH32V203G6U6.upload.maximum_data_size=10240
 CH32V203.menu.part.CH32V203G6U6.build.ch32rv_chip=CH32V203G6U6
@@ -1677,6 +1688,8 @@ CH32V203.menu.part.CH32V203C8T6=CH32V203C8T6 (LQFP48, 64K/20K)
 CH32V203.menu.part.CH32V203C8T6.build.part=CH32V203C8T6
 CH32V203.menu.part.CH32V203C8T6.build.ldscript=ch32v203_64k_20k.ld
 CH32V203.menu.part.CH32V203C8T6.build.flash_far_size=163840
+CH32V203.menu.part.CH32V203C8T6.build.update_flash=61440
+CH32V203.menu.part.CH32V203C8T6.build.update_far=40192
 CH32V203.menu.part.CH32V203C8T6.upload.maximum_size=65536
 CH32V203.menu.part.CH32V203C8T6.upload.maximum_data_size=20480
 CH32V203.menu.part.CH32V203C8T6.build.ch32rv_chip=CH32V203C8T6
@@ -1685,6 +1698,8 @@ CH32V203.menu.part.CH32V203C8U6=CH32V203C8U6 (QFN48X7, 64K/20K)
 CH32V203.menu.part.CH32V203C8U6.build.part=CH32V203C8U6
 CH32V203.menu.part.CH32V203C8U6.build.ldscript=ch32v203_64k_20k.ld
 CH32V203.menu.part.CH32V203C8U6.build.flash_far_size=163840
+CH32V203.menu.part.CH32V203C8U6.build.update_flash=61440
+CH32V203.menu.part.CH32V203C8U6.build.update_far=40192
 CH32V203.menu.part.CH32V203C8U6.upload.maximum_size=65536
 CH32V203.menu.part.CH32V203C8U6.upload.maximum_data_size=20480
 CH32V203.menu.part.CH32V203C8U6.build.ch32rv_chip=CH32V203C8U6
@@ -1693,6 +1708,8 @@ CH32V203.menu.part.CH32V203F8P6=CH32V203F8P6 (TSSOP20, 64K/20K)
 CH32V203.menu.part.CH32V203F8P6.build.part=CH32V203F8P6
 CH32V203.menu.part.CH32V203F8P6.build.ldscript=ch32v203_64k_20k.ld
 CH32V203.menu.part.CH32V203F8P6.build.flash_far_size=163840
+CH32V203.menu.part.CH32V203F8P6.build.update_flash=61440
+CH32V203.menu.part.CH32V203F8P6.build.update_far=40192
 CH32V203.menu.part.CH32V203F8P6.upload.maximum_size=65536
 CH32V203.menu.part.CH32V203F8P6.upload.maximum_data_size=20480
 CH32V203.menu.part.CH32V203F8P6.build.ch32rv_chip=CH32V203F8P6
@@ -1701,6 +1718,8 @@ CH32V203.menu.part.CH32V203F8U6=CH32V203F8U6 (QFN20, 64K/20K)
 CH32V203.menu.part.CH32V203F8U6.build.part=CH32V203F8U6
 CH32V203.menu.part.CH32V203F8U6.build.ldscript=ch32v203_64k_20k.ld
 CH32V203.menu.part.CH32V203F8U6.build.flash_far_size=163840
+CH32V203.menu.part.CH32V203F8U6.build.update_flash=61440
+CH32V203.menu.part.CH32V203F8U6.build.update_far=40192
 CH32V203.menu.part.CH32V203F8U6.upload.maximum_size=65536
 CH32V203.menu.part.CH32V203F8U6.upload.maximum_data_size=20480
 CH32V203.menu.part.CH32V203F8U6.build.ch32rv_chip=CH32V203F8U6
@@ -1709,6 +1728,8 @@ CH32V203.menu.part.CH32V203G8R6=CH32V203G8R6 (QSOP28, 64K/20K)
 CH32V203.menu.part.CH32V203G8R6.build.part=CH32V203G8R6
 CH32V203.menu.part.CH32V203G8R6.build.ldscript=ch32v203_64k_20k.ld
 CH32V203.menu.part.CH32V203G8R6.build.flash_far_size=163840
+CH32V203.menu.part.CH32V203G8R6.build.update_flash=61440
+CH32V203.menu.part.CH32V203G8R6.build.update_far=40192
 CH32V203.menu.part.CH32V203G8R6.upload.maximum_size=65536
 CH32V203.menu.part.CH32V203G8R6.upload.maximum_data_size=20480
 CH32V203.menu.part.CH32V203G8R6.build.ch32rv_chip=CH32V203G8R6
@@ -1717,6 +1738,8 @@ CH32V203.menu.part.CH32V203K8T6=CH32V203K8T6 (LQFP32, 64K/20K)
 CH32V203.menu.part.CH32V203K8T6.build.part=CH32V203K8T6
 CH32V203.menu.part.CH32V203K8T6.build.ldscript=ch32v203_64k_20k.ld
 CH32V203.menu.part.CH32V203K8T6.build.flash_far_size=163840
+CH32V203.menu.part.CH32V203K8T6.build.update_flash=61440
+CH32V203.menu.part.CH32V203K8T6.build.update_far=40192
 CH32V203.menu.part.CH32V203K8T6.upload.maximum_size=65536
 CH32V203.menu.part.CH32V203K8T6.upload.maximum_data_size=20480
 CH32V203.menu.part.CH32V203K8T6.build.ch32rv_chip=CH32V203K8T6
@@ -1725,6 +1748,8 @@ CH32V203.menu.part.CH32V203K8U7=CH32V203K8U7 (QFN32, 64K/20K)
 CH32V203.menu.part.CH32V203K8U7.build.part=CH32V203K8U7
 CH32V203.menu.part.CH32V203K8U7.build.ldscript=ch32v203_64k_20k.ld
 CH32V203.menu.part.CH32V203K8U7.build.flash_far_size=163840
+CH32V203.menu.part.CH32V203K8U7.build.update_flash=61440
+CH32V203.menu.part.CH32V203K8U7.build.update_far=40192
 CH32V203.menu.part.CH32V203K8U7.upload.maximum_size=65536
 CH32V203.menu.part.CH32V203K8U7.upload.maximum_data_size=20480
 CH32V203.menu.part.CH32V203K8U7.build.ch32rv_chip=CH32V203K8U7
@@ -1733,6 +1758,13 @@ CH32V203.menu.part.CH32V203RBT6=CH32V203RBT6 (LQFP64M, 128K/64K)
 CH32V203.menu.part.CH32V203RBT6.build.part=CH32V203RBT6
 CH32V203.menu.part.CH32V203RBT6.build.ldscript=ch32v203_{build.ramsplit_ld}.ld
 CH32V203.menu.part.CH32V203RBT6.build.ramsplit_defines={build.ramsplit_user}
+CH32V203.menu.part.CH32V203RBT6.build.flash_size={build.ramsplit_flash}
+CH32V203.menu.part.CH32V203RBT6.build.ram_size={build.ramsplit_ram}
+CH32V203.menu.part.CH32V203RBT6.build.flash_far_size={build.ramsplit_far}
+CH32V203.menu.part.CH32V203RBT6.upload.maximum_size=163840
+CH32V203.menu.part.CH32V203RBT6.upload.maximum_data_size=65536
+CH32V203.menu.part.CH32V203RBT6.build.update_flash={build.ramsplit_update_flash}
+CH32V203.menu.part.CH32V203RBT6.build.update_far={build.ramsplit_update_far}
 CH32V203.menu.part.CH32V203RBT6.build.ch32rv_chip=CH32V203RBT6
 CH32V203.menu.part.CH32V203RBT6.build.vector_variant=v20x_d8
 
@@ -1817,21 +1849,27 @@ CH32V203.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
 
 CH32V203.menu.ramsplit.128k_64k=128 KB flash + 64 KB RAM (factory)
 CH32V203.menu.ramsplit.128k_64k.build.ramsplit_ld=128k_64k
-CH32V203.menu.ramsplit.128k_64k.upload.maximum_size=131072
-CH32V203.menu.ramsplit.128k_64k.upload.maximum_data_size=65536
-CH32V203.menu.ramsplit.128k_64k.build.flash_far_size=360448
+CH32V203.menu.ramsplit.128k_64k.build.ramsplit_flash=131072
+CH32V203.menu.ramsplit.128k_64k.build.ramsplit_ram=65536
+CH32V203.menu.ramsplit.128k_64k.build.ramsplit_far=360448
+CH32V203.menu.ramsplit.128k_64k.build.ramsplit_update_flash=126976
+CH32V203.menu.ramsplit.128k_64k.build.ramsplit_update_far=105728
 CH32V203.menu.ramsplit.128k_64k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x00u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=64
 CH32V203.menu.ramsplit.144k_48k=144 KB flash + 48 KB RAM
 CH32V203.menu.ramsplit.144k_48k.build.ramsplit_ld=144k_48k
-CH32V203.menu.ramsplit.144k_48k.upload.maximum_size=147456
-CH32V203.menu.ramsplit.144k_48k.upload.maximum_data_size=49152
-CH32V203.menu.ramsplit.144k_48k.build.flash_far_size=344064
+CH32V203.menu.ramsplit.144k_48k.build.ramsplit_flash=147456
+CH32V203.menu.ramsplit.144k_48k.build.ramsplit_ram=49152
+CH32V203.menu.ramsplit.144k_48k.build.ramsplit_far=344064
+CH32V203.menu.ramsplit.144k_48k.build.ramsplit_update_flash=143360
+CH32V203.menu.ramsplit.144k_48k.build.ramsplit_update_far=56576
 CH32V203.menu.ramsplit.144k_48k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x40u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=48
 CH32V203.menu.ramsplit.160k_32k=160 KB flash + 32 KB RAM
 CH32V203.menu.ramsplit.160k_32k.build.ramsplit_ld=160k_32k
-CH32V203.menu.ramsplit.160k_32k.upload.maximum_size=163840
-CH32V203.menu.ramsplit.160k_32k.upload.maximum_data_size=32768
-CH32V203.menu.ramsplit.160k_32k.build.flash_far_size=327680
+CH32V203.menu.ramsplit.160k_32k.build.ramsplit_flash=163840
+CH32V203.menu.ramsplit.160k_32k.build.ramsplit_ram=32768
+CH32V203.menu.ramsplit.160k_32k.build.ramsplit_far=327680
+CH32V203.menu.ramsplit.160k_32k.build.ramsplit_update_flash=159744
+CH32V203.menu.ramsplit.160k_32k.build.ramsplit_update_far=7424
 CH32V203.menu.ramsplit.160k_32k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x80u -DCH32RV_RAMSPLIT_MASK=0x80u -DCH32RV_RAMSPLIT_RAM_KB=32
 
 CH32V203.menu.wdtautostart.keep=Keep chip setting (default)
@@ -1876,6 +1914,15 @@ CH32V203.menu.stackcheck.off=Off (default)
 CH32V203.menu.stackcheck.off.build.stackcheck_defines=
 CH32V203.menu.stackcheck.on=Reset on overflow
 CH32V203.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+CH32V203.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
+CH32V203.menu.update.off.build.update_defines=
+CH32V203.menu.update.off.build.update_ld_flags=
+CH32V203.menu.update.on=On: loader + sketch up to 28-156 KB by part, the previous sketch kept
+CH32V203.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-256.bin
+CH32V203.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
+CH32V203.menu.update.on.build.flash_now={build.update_flash}
+CH32V203.menu.update.on.build.flash_far_now={build.update_far}
 CH32V203.menu.pin_usart1.auto=Auto (default)
 CH32V203.menu.pin_usart1.auto.build.usart1_mode=
 CH32V203.menu.pin_usart1.off=Off
@@ -2378,30 +2425,55 @@ CH32V208.menu.part.ANY=Any CH32V208 (128K/64K)
 CH32V208.menu.part.ANY.build.part=ANY
 CH32V208.menu.part.ANY.build.ldscript=ch32v208_{build.ramsplit_ld}.ld
 CH32V208.menu.part.ANY.build.ramsplit_defines={build.ramsplit_user}
+CH32V208.menu.part.ANY.build.flash_size={build.ramsplit_flash}
+CH32V208.menu.part.ANY.build.ram_size={build.ramsplit_ram}
+CH32V208.menu.part.ANY.build.flash_far_size={build.ramsplit_far}
+CH32V208.menu.part.ANY.build.update_flash={build.ramsplit_update_flash}
+CH32V208.menu.part.ANY.build.update_far={build.ramsplit_update_far}
 CH32V208.menu.part.ANY.build.ch32rv_chip=CH32V20x
 
 CH32V208.menu.part.CH32V208CBU6=CH32V208CBU6 (QFN48, 128K/64K)
 CH32V208.menu.part.CH32V208CBU6.build.part=CH32V208CBU6
 CH32V208.menu.part.CH32V208CBU6.build.ldscript=ch32v208_{build.ramsplit_ld}.ld
 CH32V208.menu.part.CH32V208CBU6.build.ramsplit_defines={build.ramsplit_user}
+CH32V208.menu.part.CH32V208CBU6.build.flash_size={build.ramsplit_flash}
+CH32V208.menu.part.CH32V208CBU6.build.ram_size={build.ramsplit_ram}
+CH32V208.menu.part.CH32V208CBU6.build.flash_far_size={build.ramsplit_far}
+CH32V208.menu.part.CH32V208CBU6.build.update_flash={build.ramsplit_update_flash}
+CH32V208.menu.part.CH32V208CBU6.build.update_far={build.ramsplit_update_far}
 CH32V208.menu.part.CH32V208CBU6.build.ch32rv_chip=CH32V208CBU6
 
 CH32V208.menu.part.CH32V208GBU6=CH32V208GBU6 (QFN28, 128K/64K)
 CH32V208.menu.part.CH32V208GBU6.build.part=CH32V208GBU6
 CH32V208.menu.part.CH32V208GBU6.build.ldscript=ch32v208_{build.ramsplit_ld}.ld
 CH32V208.menu.part.CH32V208GBU6.build.ramsplit_defines={build.ramsplit_user}
+CH32V208.menu.part.CH32V208GBU6.build.flash_size={build.ramsplit_flash}
+CH32V208.menu.part.CH32V208GBU6.build.ram_size={build.ramsplit_ram}
+CH32V208.menu.part.CH32V208GBU6.build.flash_far_size={build.ramsplit_far}
+CH32V208.menu.part.CH32V208GBU6.build.update_flash={build.ramsplit_update_flash}
+CH32V208.menu.part.CH32V208GBU6.build.update_far={build.ramsplit_update_far}
 CH32V208.menu.part.CH32V208GBU6.build.ch32rv_chip=CH32V208GBU6
 
 CH32V208.menu.part.CH32V208RBT6=CH32V208RBT6 (LQFP64M, 128K/64K)
 CH32V208.menu.part.CH32V208RBT6.build.part=CH32V208RBT6
 CH32V208.menu.part.CH32V208RBT6.build.ldscript=ch32v208_{build.ramsplit_ld}.ld
 CH32V208.menu.part.CH32V208RBT6.build.ramsplit_defines={build.ramsplit_user}
+CH32V208.menu.part.CH32V208RBT6.build.flash_size={build.ramsplit_flash}
+CH32V208.menu.part.CH32V208RBT6.build.ram_size={build.ramsplit_ram}
+CH32V208.menu.part.CH32V208RBT6.build.flash_far_size={build.ramsplit_far}
+CH32V208.menu.part.CH32V208RBT6.build.update_flash={build.ramsplit_update_flash}
+CH32V208.menu.part.CH32V208RBT6.build.update_far={build.ramsplit_update_far}
 CH32V208.menu.part.CH32V208RBT6.build.ch32rv_chip=CH32V208RBT6
 
 CH32V208.menu.part.CH32V208WBU6=CH32V208WBU6 (QFN68, 128K/64K)
 CH32V208.menu.part.CH32V208WBU6.build.part=CH32V208WBU6
 CH32V208.menu.part.CH32V208WBU6.build.ldscript=ch32v208_{build.ramsplit_ld}.ld
 CH32V208.menu.part.CH32V208WBU6.build.ramsplit_defines={build.ramsplit_user}
+CH32V208.menu.part.CH32V208WBU6.build.flash_size={build.ramsplit_flash}
+CH32V208.menu.part.CH32V208WBU6.build.ram_size={build.ramsplit_ram}
+CH32V208.menu.part.CH32V208WBU6.build.flash_far_size={build.ramsplit_far}
+CH32V208.menu.part.CH32V208WBU6.build.update_flash={build.ramsplit_update_flash}
+CH32V208.menu.part.CH32V208WBU6.build.update_far={build.ramsplit_update_far}
 CH32V208.menu.part.CH32V208WBU6.build.ch32rv_chip=CH32V208WBU6
 
 CH32V208.menu.clock.144=144 MHz (USB, no Ethernet) (default)
@@ -2487,19 +2559,31 @@ CH32V208.menu.ramsplit.128k_64k=128 KB flash + 64 KB RAM (factory)
 CH32V208.menu.ramsplit.128k_64k.build.ramsplit_ld=128k_64k
 CH32V208.menu.ramsplit.128k_64k.upload.maximum_size=131072
 CH32V208.menu.ramsplit.128k_64k.upload.maximum_data_size=65536
-CH32V208.menu.ramsplit.128k_64k.build.flash_far_size=0
+CH32V208.menu.ramsplit.128k_64k.build.ramsplit_flash=131072
+CH32V208.menu.ramsplit.128k_64k.build.ramsplit_ram=65536
+CH32V208.menu.ramsplit.128k_64k.build.ramsplit_far=0
+CH32V208.menu.ramsplit.128k_64k.build.ramsplit_update_flash=41984
+CH32V208.menu.ramsplit.128k_64k.build.ramsplit_update_far=0
 CH32V208.menu.ramsplit.128k_64k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x00u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=64
 CH32V208.menu.ramsplit.144k_48k=144 KB flash + 48 KB RAM
 CH32V208.menu.ramsplit.144k_48k.build.ramsplit_ld=144k_48k
 CH32V208.menu.ramsplit.144k_48k.upload.maximum_size=147456
 CH32V208.menu.ramsplit.144k_48k.upload.maximum_data_size=49152
-CH32V208.menu.ramsplit.144k_48k.build.flash_far_size=0
+CH32V208.menu.ramsplit.144k_48k.build.ramsplit_flash=147456
+CH32V208.menu.ramsplit.144k_48k.build.ramsplit_ram=49152
+CH32V208.menu.ramsplit.144k_48k.build.ramsplit_far=0
+CH32V208.menu.ramsplit.144k_48k.build.ramsplit_update_flash=47360
+CH32V208.menu.ramsplit.144k_48k.build.ramsplit_update_far=0
 CH32V208.menu.ramsplit.144k_48k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x40u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=48
 CH32V208.menu.ramsplit.160k_32k=160 KB flash + 32 KB RAM
 CH32V208.menu.ramsplit.160k_32k.build.ramsplit_ld=160k_32k
 CH32V208.menu.ramsplit.160k_32k.upload.maximum_size=163840
 CH32V208.menu.ramsplit.160k_32k.upload.maximum_data_size=32768
-CH32V208.menu.ramsplit.160k_32k.build.flash_far_size=0
+CH32V208.menu.ramsplit.160k_32k.build.ramsplit_flash=163840
+CH32V208.menu.ramsplit.160k_32k.build.ramsplit_ram=32768
+CH32V208.menu.ramsplit.160k_32k.build.ramsplit_far=0
+CH32V208.menu.ramsplit.160k_32k.build.ramsplit_update_flash=52992
+CH32V208.menu.ramsplit.160k_32k.build.ramsplit_update_far=0
 CH32V208.menu.ramsplit.160k_32k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x80u -DCH32RV_RAMSPLIT_MASK=0x80u -DCH32RV_RAMSPLIT_RAM_KB=32
 
 CH32V208.menu.wdtautostart.keep=Keep chip setting (default)
@@ -2550,6 +2634,15 @@ CH32V208.menu.stackcheck.off=Off (default)
 CH32V208.menu.stackcheck.off.build.stackcheck_defines=
 CH32V208.menu.stackcheck.on=Reset on overflow
 CH32V208.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+CH32V208.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
+CH32V208.menu.update.off.build.update_defines=
+CH32V208.menu.update.off.build.update_ld_flags=
+CH32V208.menu.update.on=On: loader + sketch up to 41-51 KB by part, the previous sketch kept
+CH32V208.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-256.bin
+CH32V208.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
+CH32V208.menu.update.on.build.flash_now={build.update_flash}
+CH32V208.menu.update.on.build.flash_far_now={build.update_far}
 CH32V208.menu.pin_usart1.auto=Auto (default)
 CH32V208.menu.pin_usart1.auto.build.usart1_mode=
 CH32V208.menu.pin_usart1.off=Off
@@ -2645,7 +2738,8 @@ CH32V303.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=8000000 -DCH32RV_CLOCK_HS
 CH32V303.menu.part.ANY=Any CH32V303 (128K/32K)
 CH32V303.menu.part.ANY.build.part=ANY
 CH32V303.menu.part.ANY.build.ldscript=ch32v303_128k_32k.ld
-CH32V303.menu.part.ANY.build.flash_far_size=0
+CH32V303.menu.part.ANY.build.update_flash=41984
+CH32V303.menu.part.ANY.build.update_far=0
 CH32V303.menu.part.ANY.upload.maximum_size=131072
 CH32V303.menu.part.ANY.upload.maximum_data_size=32768
 CH32V303.menu.part.ANY.build.ch32rv_chip=CH32V307
@@ -2653,7 +2747,8 @@ CH32V303.menu.part.ANY.build.ch32rv_chip=CH32V307
 CH32V303.menu.part.CH32V303CBT6=CH32V303CBT6 (LQFP48, 128K/32K)
 CH32V303.menu.part.CH32V303CBT6.build.part=CH32V303CBT6
 CH32V303.menu.part.CH32V303CBT6.build.ldscript=ch32v303_128k_32k.ld
-CH32V303.menu.part.CH32V303CBT6.build.flash_far_size=0
+CH32V303.menu.part.CH32V303CBT6.build.update_flash=41984
+CH32V303.menu.part.CH32V303CBT6.build.update_far=0
 CH32V303.menu.part.CH32V303CBT6.upload.maximum_size=131072
 CH32V303.menu.part.CH32V303CBT6.upload.maximum_data_size=32768
 CH32V303.menu.part.CH32V303CBT6.build.ch32rv_chip=CH32V303CBT6
@@ -2661,7 +2756,8 @@ CH32V303.menu.part.CH32V303CBT6.build.ch32rv_chip=CH32V303CBT6
 CH32V303.menu.part.CH32V303RBT6=CH32V303RBT6 (LQFP64M, 128K/32K)
 CH32V303.menu.part.CH32V303RBT6.build.part=CH32V303RBT6
 CH32V303.menu.part.CH32V303RBT6.build.ldscript=ch32v303_128k_32k.ld
-CH32V303.menu.part.CH32V303RBT6.build.flash_far_size=0
+CH32V303.menu.part.CH32V303RBT6.build.update_flash=41984
+CH32V303.menu.part.CH32V303RBT6.build.update_far=0
 CH32V303.menu.part.CH32V303RBT6.upload.maximum_size=131072
 CH32V303.menu.part.CH32V303RBT6.upload.maximum_data_size=32768
 CH32V303.menu.part.CH32V303RBT6.build.ch32rv_chip=CH32V303RBT6
@@ -2670,18 +2766,39 @@ CH32V303.menu.part.CH32V303RCT6=CH32V303RCT6 (LQFP64M, 256K/64K)
 CH32V303.menu.part.CH32V303RCT6.build.part=CH32V303RCT6
 CH32V303.menu.part.CH32V303RCT6.build.ldscript=ch32v303_{build.ramsplit_ld}.ld
 CH32V303.menu.part.CH32V303RCT6.build.ramsplit_defines={build.ramsplit_user}
+CH32V303.menu.part.CH32V303RCT6.build.flash_size={build.ramsplit_flash}
+CH32V303.menu.part.CH32V303RCT6.build.ram_size={build.ramsplit_ram}
+CH32V303.menu.part.CH32V303RCT6.build.flash_far_size={build.ramsplit_far}
+CH32V303.menu.part.CH32V303RCT6.upload.maximum_size=294912
+CH32V303.menu.part.CH32V303RCT6.upload.maximum_data_size=196608
+CH32V303.menu.part.CH32V303RCT6.build.update_flash={build.ramsplit_update_flash}
+CH32V303.menu.part.CH32V303RCT6.build.update_far={build.ramsplit_update_far}
 CH32V303.menu.part.CH32V303RCT6.build.ch32rv_chip=CH32V303RCT6
 
 CH32V303.menu.part.CH32V303RCT7=CH32V303RCT7 (LQFP64M, 256K/64K)
 CH32V303.menu.part.CH32V303RCT7.build.part=CH32V303RCT7
 CH32V303.menu.part.CH32V303RCT7.build.ldscript=ch32v303_{build.ramsplit_ld}.ld
 CH32V303.menu.part.CH32V303RCT7.build.ramsplit_defines={build.ramsplit_user}
+CH32V303.menu.part.CH32V303RCT7.build.flash_size={build.ramsplit_flash}
+CH32V303.menu.part.CH32V303RCT7.build.ram_size={build.ramsplit_ram}
+CH32V303.menu.part.CH32V303RCT7.build.flash_far_size={build.ramsplit_far}
+CH32V303.menu.part.CH32V303RCT7.upload.maximum_size=294912
+CH32V303.menu.part.CH32V303RCT7.upload.maximum_data_size=196608
+CH32V303.menu.part.CH32V303RCT7.build.update_flash={build.ramsplit_update_flash}
+CH32V303.menu.part.CH32V303RCT7.build.update_far={build.ramsplit_update_far}
 CH32V303.menu.part.CH32V303RCT7.build.ch32rv_chip=CH32V303RCT7
 
 CH32V303.menu.part.CH32V303VCT6=CH32V303VCT6 (LQFP100, 256K/64K)
 CH32V303.menu.part.CH32V303VCT6.build.part=CH32V303VCT6
 CH32V303.menu.part.CH32V303VCT6.build.ldscript=ch32v303_{build.ramsplit_ld}.ld
 CH32V303.menu.part.CH32V303VCT6.build.ramsplit_defines={build.ramsplit_user}
+CH32V303.menu.part.CH32V303VCT6.build.flash_size={build.ramsplit_flash}
+CH32V303.menu.part.CH32V303VCT6.build.ram_size={build.ramsplit_ram}
+CH32V303.menu.part.CH32V303VCT6.build.flash_far_size={build.ramsplit_far}
+CH32V303.menu.part.CH32V303VCT6.upload.maximum_size=294912
+CH32V303.menu.part.CH32V303VCT6.upload.maximum_data_size=196608
+CH32V303.menu.part.CH32V303VCT6.build.update_flash={build.ramsplit_update_flash}
+CH32V303.menu.part.CH32V303VCT6.build.update_far={build.ramsplit_update_far}
 CH32V303.menu.part.CH32V303VCT6.build.ch32rv_chip=CH32V303VCT6
 
 CH32V303.menu.clock.144=144 MHz (USB) (default)
@@ -2757,33 +2874,43 @@ CH32V303.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
 
 CH32V303.menu.ramsplit.256k_64k=256 KB flash + 64 KB RAM (factory)
 CH32V303.menu.ramsplit.256k_64k.build.ramsplit_ld=256k_64k
-CH32V303.menu.ramsplit.256k_64k.upload.maximum_size=262144
-CH32V303.menu.ramsplit.256k_64k.upload.maximum_data_size=65536
-CH32V303.menu.ramsplit.256k_64k.build.flash_far_size=229376
+CH32V303.menu.ramsplit.256k_64k.build.ramsplit_flash=262144
+CH32V303.menu.ramsplit.256k_64k.build.ramsplit_ram=65536
+CH32V303.menu.ramsplit.256k_64k.build.ramsplit_far=229376
+CH32V303.menu.ramsplit.256k_64k.build.ramsplit_update_flash=162048
+CH32V303.menu.ramsplit.256k_64k.build.ramsplit_update_far=0
 CH32V303.menu.ramsplit.256k_64k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0xa0u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=64
 CH32V303.menu.ramsplit.224k_96k=224 KB flash + 96 KB RAM
 CH32V303.menu.ramsplit.224k_96k.build.ramsplit_ld=224k_96k
-CH32V303.menu.ramsplit.224k_96k.upload.maximum_size=229376
-CH32V303.menu.ramsplit.224k_96k.upload.maximum_data_size=98304
-CH32V303.menu.ramsplit.224k_96k.build.flash_far_size=262144
+CH32V303.menu.ramsplit.224k_96k.build.ramsplit_flash=229376
+CH32V303.menu.ramsplit.224k_96k.build.ramsplit_ram=98304
+CH32V303.menu.ramsplit.224k_96k.build.ramsplit_far=262144
+CH32V303.menu.ramsplit.224k_96k.build.ramsplit_update_flash=162048
+CH32V303.menu.ramsplit.224k_96k.build.ramsplit_update_far=0
 CH32V303.menu.ramsplit.224k_96k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x60u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=96
 CH32V303.menu.ramsplit.192k_128k=192 KB flash + 128 KB RAM
 CH32V303.menu.ramsplit.192k_128k.build.ramsplit_ld=192k_128k
-CH32V303.menu.ramsplit.192k_128k.upload.maximum_size=196608
-CH32V303.menu.ramsplit.192k_128k.upload.maximum_data_size=131072
-CH32V303.menu.ramsplit.192k_128k.build.flash_far_size=294912
+CH32V303.menu.ramsplit.192k_128k.build.ramsplit_flash=196608
+CH32V303.menu.ramsplit.192k_128k.build.ramsplit_ram=131072
+CH32V303.menu.ramsplit.192k_128k.build.ramsplit_far=294912
+CH32V303.menu.ramsplit.192k_128k.build.ramsplit_update_flash=162048
+CH32V303.menu.ramsplit.192k_128k.build.ramsplit_update_far=0
 CH32V303.menu.ramsplit.192k_128k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x20u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=128
 CH32V303.menu.ramsplit.288k_32k=288 KB flash + 32 KB RAM
 CH32V303.menu.ramsplit.288k_32k.build.ramsplit_ld=288k_32k
-CH32V303.menu.ramsplit.288k_32k.upload.maximum_size=294912
-CH32V303.menu.ramsplit.288k_32k.upload.maximum_data_size=32768
-CH32V303.menu.ramsplit.288k_32k.build.flash_far_size=196608
+CH32V303.menu.ramsplit.288k_32k.build.ramsplit_flash=294912
+CH32V303.menu.ramsplit.288k_32k.build.ramsplit_ram=32768
+CH32V303.menu.ramsplit.288k_32k.build.ramsplit_far=196608
+CH32V303.menu.ramsplit.288k_32k.build.ramsplit_update_flash=162048
+CH32V303.menu.ramsplit.288k_32k.build.ramsplit_update_far=0
 CH32V303.menu.ramsplit.288k_32k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0xe0u -DCH32RV_RAMSPLIT_MASK=0xe0u -DCH32RV_RAMSPLIT_RAM_KB=32
 CH32V303.menu.ramsplit.128k_192k=128 KB flash + 192 KB RAM (newer lots only)
 CH32V303.menu.ramsplit.128k_192k.build.ramsplit_ld=128k_192k
-CH32V303.menu.ramsplit.128k_192k.upload.maximum_size=131072
-CH32V303.menu.ramsplit.128k_192k.upload.maximum_data_size=196608
-CH32V303.menu.ramsplit.128k_192k.build.flash_far_size=360448
+CH32V303.menu.ramsplit.128k_192k.build.ramsplit_flash=131072
+CH32V303.menu.ramsplit.128k_192k.build.ramsplit_ram=196608
+CH32V303.menu.ramsplit.128k_192k.build.ramsplit_far=360448
+CH32V303.menu.ramsplit.128k_192k.build.ramsplit_update_flash=126976
+CH32V303.menu.ramsplit.128k_192k.build.ramsplit_update_far=105728
 CH32V303.menu.ramsplit.128k_192k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0xc0u -DCH32RV_RAMSPLIT_MASK=0xe0u -DCH32RV_RAMSPLIT_RAM_KB=192
 
 CH32V303.menu.wdtautostart.keep=Keep chip setting (default)
@@ -2832,6 +2959,15 @@ CH32V303.menu.stackcheck.off=Off (default)
 CH32V303.menu.stackcheck.off.build.stackcheck_defines=
 CH32V303.menu.stackcheck.on=Reset on overflow
 CH32V303.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+CH32V303.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
+CH32V303.menu.update.off.build.update_defines=
+CH32V303.menu.update.off.build.update_ld_flags=
+CH32V303.menu.update.on=On: loader + sketch up to 41-158 KB by part, the previous sketch kept
+CH32V303.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-256.bin
+CH32V303.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
+CH32V303.menu.update.on.build.flash_now={build.update_flash}
+CH32V303.menu.update.on.build.flash_far_now={build.update_far}
 CH32V303.menu.pin_usart1.auto=Auto (default)
 CH32V303.menu.pin_usart1.auto.build.usart1_mode=
 CH32V303.menu.pin_usart1.off=Off
@@ -2989,6 +3125,8 @@ CH32V305.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=8000000 -DCH32RV_CLOCK_HS
 CH32V305.menu.part.ANY=Any CH32V305 (128K/32K)
 CH32V305.menu.part.ANY.build.part=ANY
 CH32V305.menu.part.ANY.build.ldscript=ch32v305_128k_32k.ld
+CH32V305.menu.part.ANY.build.update_flash=41984
+CH32V305.menu.part.ANY.build.update_far=0
 CH32V305.menu.part.ANY.upload.maximum_size=131072
 CH32V305.menu.part.ANY.upload.maximum_data_size=32768
 CH32V305.menu.part.ANY.build.ch32rv_chip=CH32V307
@@ -2996,6 +3134,8 @@ CH32V305.menu.part.ANY.build.ch32rv_chip=CH32V307
 CH32V305.menu.part.CH32V305FBP6=CH32V305FBP6 (TSSOP20, 128K/32K)
 CH32V305.menu.part.CH32V305FBP6.build.part=CH32V305FBP6
 CH32V305.menu.part.CH32V305FBP6.build.ldscript=ch32v305_128k_32k.ld
+CH32V305.menu.part.CH32V305FBP6.build.update_flash=41984
+CH32V305.menu.part.CH32V305FBP6.build.update_far=0
 CH32V305.menu.part.CH32V305FBP6.upload.maximum_size=131072
 CH32V305.menu.part.CH32V305FBP6.upload.maximum_data_size=32768
 CH32V305.menu.part.CH32V305FBP6.build.ch32rv_chip=CH32V305FBP6
@@ -3003,6 +3143,8 @@ CH32V305.menu.part.CH32V305FBP6.build.ch32rv_chip=CH32V305FBP6
 CH32V305.menu.part.CH32V305GBU6=CH32V305GBU6 (QFN28, 128K/32K)
 CH32V305.menu.part.CH32V305GBU6.build.part=CH32V305GBU6
 CH32V305.menu.part.CH32V305GBU6.build.ldscript=ch32v305_128k_32k.ld
+CH32V305.menu.part.CH32V305GBU6.build.update_flash=41984
+CH32V305.menu.part.CH32V305GBU6.build.update_far=0
 CH32V305.menu.part.CH32V305GBU6.upload.maximum_size=131072
 CH32V305.menu.part.CH32V305GBU6.upload.maximum_data_size=32768
 CH32V305.menu.part.CH32V305GBU6.build.ch32rv_chip=CH32V305GBU6
@@ -3010,6 +3152,8 @@ CH32V305.menu.part.CH32V305GBU6.build.ch32rv_chip=CH32V305GBU6
 CH32V305.menu.part.CH32V305RBT6=CH32V305RBT6 (LQFP64M, 128K/32K)
 CH32V305.menu.part.CH32V305RBT6.build.part=CH32V305RBT6
 CH32V305.menu.part.CH32V305RBT6.build.ldscript=ch32v305_128k_32k.ld
+CH32V305.menu.part.CH32V305RBT6.build.update_flash=41984
+CH32V305.menu.part.CH32V305RBT6.build.update_far=0
 CH32V305.menu.part.CH32V305RBT6.upload.maximum_size=131072
 CH32V305.menu.part.CH32V305RBT6.upload.maximum_data_size=32768
 CH32V305.menu.part.CH32V305RBT6.build.ch32rv_chip=CH32V305RBT6
@@ -3017,6 +3161,8 @@ CH32V305.menu.part.CH32V305RBT6.build.ch32rv_chip=CH32V305RBT6
 CH32V305.menu.part.CH32V305CCT6=CH32V305CCT6 (LQFP48, 256K/64K)
 CH32V305.menu.part.CH32V305CCT6.build.part=CH32V305CCT6
 CH32V305.menu.part.CH32V305CCT6.build.ldscript=ch32v305_256k_64k.ld
+CH32V305.menu.part.CH32V305CCT6.build.update_flash=85760
+CH32V305.menu.part.CH32V305CCT6.build.update_far=0
 CH32V305.menu.part.CH32V305CCT6.upload.maximum_size=262144
 CH32V305.menu.part.CH32V305CCT6.upload.maximum_data_size=65536
 CH32V305.menu.part.CH32V305CCT6.build.ch32rv_chip=CH32V305CCT6
@@ -3138,6 +3284,15 @@ CH32V305.menu.stackcheck.off=Off (default)
 CH32V305.menu.stackcheck.off.build.stackcheck_defines=
 CH32V305.menu.stackcheck.on=Reset on overflow
 CH32V305.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+CH32V305.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
+CH32V305.menu.update.off.build.update_defines=
+CH32V305.menu.update.off.build.update_ld_flags=
+CH32V305.menu.update.on=On: loader + sketch up to 41-83 KB by part, the previous sketch kept
+CH32V305.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-256.bin
+CH32V305.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
+CH32V305.menu.update.on.build.flash_now={build.update_flash}
+CH32V305.menu.update.on.build.flash_far_now={build.update_far}
 CH32V305.menu.pin_usart1.auto=Auto (default)
 CH32V305.menu.pin_usart1.auto.build.usart1_mode=
 CH32V305.menu.pin_usart1.off=Off
@@ -3282,24 +3437,44 @@ CH32V307.menu.part.ANY=Any CH32V307 (256K/64K)
 CH32V307.menu.part.ANY.build.part=ANY
 CH32V307.menu.part.ANY.build.ldscript=ch32v307_{build.ramsplit_ld}.ld
 CH32V307.menu.part.ANY.build.ramsplit_defines={build.ramsplit_user}
+CH32V307.menu.part.ANY.build.flash_size={build.ramsplit_flash}
+CH32V307.menu.part.ANY.build.ram_size={build.ramsplit_ram}
+CH32V307.menu.part.ANY.build.flash_far_size={build.ramsplit_far}
+CH32V307.menu.part.ANY.build.update_flash={build.ramsplit_update_flash}
+CH32V307.menu.part.ANY.build.update_far={build.ramsplit_update_far}
 CH32V307.menu.part.ANY.build.ch32rv_chip=CH32V307
 
 CH32V307.menu.part.CH32V307RCT6=CH32V307RCT6 (LQFP64M, 256K/64K)
 CH32V307.menu.part.CH32V307RCT6.build.part=CH32V307RCT6
 CH32V307.menu.part.CH32V307RCT6.build.ldscript=ch32v307_{build.ramsplit_ld}.ld
 CH32V307.menu.part.CH32V307RCT6.build.ramsplit_defines={build.ramsplit_user}
+CH32V307.menu.part.CH32V307RCT6.build.flash_size={build.ramsplit_flash}
+CH32V307.menu.part.CH32V307RCT6.build.ram_size={build.ramsplit_ram}
+CH32V307.menu.part.CH32V307RCT6.build.flash_far_size={build.ramsplit_far}
+CH32V307.menu.part.CH32V307RCT6.build.update_flash={build.ramsplit_update_flash}
+CH32V307.menu.part.CH32V307RCT6.build.update_far={build.ramsplit_update_far}
 CH32V307.menu.part.CH32V307RCT6.build.ch32rv_chip=CH32V307RCT6
 
 CH32V307.menu.part.CH32V307VCT6=CH32V307VCT6 (LQFP100, 256K/64K)
 CH32V307.menu.part.CH32V307VCT6.build.part=CH32V307VCT6
 CH32V307.menu.part.CH32V307VCT6.build.ldscript=ch32v307_{build.ramsplit_ld}.ld
 CH32V307.menu.part.CH32V307VCT6.build.ramsplit_defines={build.ramsplit_user}
+CH32V307.menu.part.CH32V307VCT6.build.flash_size={build.ramsplit_flash}
+CH32V307.menu.part.CH32V307VCT6.build.ram_size={build.ramsplit_ram}
+CH32V307.menu.part.CH32V307VCT6.build.flash_far_size={build.ramsplit_far}
+CH32V307.menu.part.CH32V307VCT6.build.update_flash={build.ramsplit_update_flash}
+CH32V307.menu.part.CH32V307VCT6.build.update_far={build.ramsplit_update_far}
 CH32V307.menu.part.CH32V307VCT6.build.ch32rv_chip=CH32V307VCT6
 
 CH32V307.menu.part.CH32V307WCU6=CH32V307WCU6 (QFN68, 256K/64K)
 CH32V307.menu.part.CH32V307WCU6.build.part=CH32V307WCU6
 CH32V307.menu.part.CH32V307WCU6.build.ldscript=ch32v307_{build.ramsplit_ld}.ld
 CH32V307.menu.part.CH32V307WCU6.build.ramsplit_defines={build.ramsplit_user}
+CH32V307.menu.part.CH32V307WCU6.build.flash_size={build.ramsplit_flash}
+CH32V307.menu.part.CH32V307WCU6.build.ram_size={build.ramsplit_ram}
+CH32V307.menu.part.CH32V307WCU6.build.flash_far_size={build.ramsplit_far}
+CH32V307.menu.part.CH32V307WCU6.build.update_flash={build.ramsplit_update_flash}
+CH32V307.menu.part.CH32V307WCU6.build.update_far={build.ramsplit_update_far}
 CH32V307.menu.part.CH32V307WCU6.build.ch32rv_chip=CH32V307WCU6
 
 CH32V307.menu.clock.144=144 MHz (USB FS and HS) (default)
@@ -3377,31 +3552,51 @@ CH32V307.menu.ramsplit.256k_64k=256 KB flash + 64 KB RAM (factory)
 CH32V307.menu.ramsplit.256k_64k.build.ramsplit_ld=256k_64k
 CH32V307.menu.ramsplit.256k_64k.upload.maximum_size=262144
 CH32V307.menu.ramsplit.256k_64k.upload.maximum_data_size=65536
-CH32V307.menu.ramsplit.256k_64k.build.flash_far_size=229376
+CH32V307.menu.ramsplit.256k_64k.build.ramsplit_flash=262144
+CH32V307.menu.ramsplit.256k_64k.build.ramsplit_ram=65536
+CH32V307.menu.ramsplit.256k_64k.build.ramsplit_far=229376
+CH32V307.menu.ramsplit.256k_64k.build.ramsplit_update_flash=162048
+CH32V307.menu.ramsplit.256k_64k.build.ramsplit_update_far=0
 CH32V307.menu.ramsplit.256k_64k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0xa0u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=64
 CH32V307.menu.ramsplit.224k_96k=224 KB flash + 96 KB RAM
 CH32V307.menu.ramsplit.224k_96k.build.ramsplit_ld=224k_96k
 CH32V307.menu.ramsplit.224k_96k.upload.maximum_size=229376
 CH32V307.menu.ramsplit.224k_96k.upload.maximum_data_size=98304
-CH32V307.menu.ramsplit.224k_96k.build.flash_far_size=262144
+CH32V307.menu.ramsplit.224k_96k.build.ramsplit_flash=229376
+CH32V307.menu.ramsplit.224k_96k.build.ramsplit_ram=98304
+CH32V307.menu.ramsplit.224k_96k.build.ramsplit_far=262144
+CH32V307.menu.ramsplit.224k_96k.build.ramsplit_update_flash=162048
+CH32V307.menu.ramsplit.224k_96k.build.ramsplit_update_far=0
 CH32V307.menu.ramsplit.224k_96k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x60u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=96
 CH32V307.menu.ramsplit.192k_128k=192 KB flash + 128 KB RAM
 CH32V307.menu.ramsplit.192k_128k.build.ramsplit_ld=192k_128k
 CH32V307.menu.ramsplit.192k_128k.upload.maximum_size=196608
 CH32V307.menu.ramsplit.192k_128k.upload.maximum_data_size=131072
-CH32V307.menu.ramsplit.192k_128k.build.flash_far_size=294912
+CH32V307.menu.ramsplit.192k_128k.build.ramsplit_flash=196608
+CH32V307.menu.ramsplit.192k_128k.build.ramsplit_ram=131072
+CH32V307.menu.ramsplit.192k_128k.build.ramsplit_far=294912
+CH32V307.menu.ramsplit.192k_128k.build.ramsplit_update_flash=162048
+CH32V307.menu.ramsplit.192k_128k.build.ramsplit_update_far=0
 CH32V307.menu.ramsplit.192k_128k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x20u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=128
 CH32V307.menu.ramsplit.288k_32k=288 KB flash + 32 KB RAM
 CH32V307.menu.ramsplit.288k_32k.build.ramsplit_ld=288k_32k
 CH32V307.menu.ramsplit.288k_32k.upload.maximum_size=294912
 CH32V307.menu.ramsplit.288k_32k.upload.maximum_data_size=32768
-CH32V307.menu.ramsplit.288k_32k.build.flash_far_size=196608
+CH32V307.menu.ramsplit.288k_32k.build.ramsplit_flash=294912
+CH32V307.menu.ramsplit.288k_32k.build.ramsplit_ram=32768
+CH32V307.menu.ramsplit.288k_32k.build.ramsplit_far=196608
+CH32V307.menu.ramsplit.288k_32k.build.ramsplit_update_flash=162048
+CH32V307.menu.ramsplit.288k_32k.build.ramsplit_update_far=0
 CH32V307.menu.ramsplit.288k_32k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0xe0u -DCH32RV_RAMSPLIT_MASK=0xe0u -DCH32RV_RAMSPLIT_RAM_KB=32
 CH32V307.menu.ramsplit.128k_192k=128 KB flash + 192 KB RAM (newer lots only)
 CH32V307.menu.ramsplit.128k_192k.build.ramsplit_ld=128k_192k
 CH32V307.menu.ramsplit.128k_192k.upload.maximum_size=131072
 CH32V307.menu.ramsplit.128k_192k.upload.maximum_data_size=196608
-CH32V307.menu.ramsplit.128k_192k.build.flash_far_size=360448
+CH32V307.menu.ramsplit.128k_192k.build.ramsplit_flash=131072
+CH32V307.menu.ramsplit.128k_192k.build.ramsplit_ram=196608
+CH32V307.menu.ramsplit.128k_192k.build.ramsplit_far=360448
+CH32V307.menu.ramsplit.128k_192k.build.ramsplit_update_flash=126976
+CH32V307.menu.ramsplit.128k_192k.build.ramsplit_update_far=105728
 CH32V307.menu.ramsplit.128k_192k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0xc0u -DCH32RV_RAMSPLIT_MASK=0xe0u -DCH32RV_RAMSPLIT_RAM_KB=192
 
 CH32V307.menu.wdtautostart.keep=Keep chip setting (default)
@@ -3452,6 +3647,15 @@ CH32V307.menu.stackcheck.off=Off (default)
 CH32V307.menu.stackcheck.off.build.stackcheck_defines=
 CH32V307.menu.stackcheck.on=Reset on overflow
 CH32V307.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+CH32V307.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
+CH32V307.menu.update.off.build.update_defines=
+CH32V307.menu.update.off.build.update_ld_flags=
+CH32V307.menu.update.on=On: loader + sketch up to 124-158 KB by part, the previous sketch kept
+CH32V307.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-256.bin
+CH32V307.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
+CH32V307.menu.update.on.build.flash_now={build.update_flash}
+CH32V307.menu.update.on.build.flash_far_now={build.update_far}
 CH32V307.menu.pin_usart1.auto=Auto (default)
 CH32V307.menu.pin_usart1.auto.build.usart1_mode=
 CH32V307.menu.pin_usart1.off=Off
@@ -3610,18 +3814,33 @@ CH32V317.menu.part.ANY=Any CH32V317 (256K/64K)
 CH32V317.menu.part.ANY.build.part=ANY
 CH32V317.menu.part.ANY.build.ldscript=ch32v317_{build.ramsplit_ld}.ld
 CH32V317.menu.part.ANY.build.ramsplit_defines={build.ramsplit_user}
+CH32V317.menu.part.ANY.build.flash_size={build.ramsplit_flash}
+CH32V317.menu.part.ANY.build.ram_size={build.ramsplit_ram}
+CH32V317.menu.part.ANY.build.flash_far_size={build.ramsplit_far}
+CH32V317.menu.part.ANY.build.update_flash={build.ramsplit_update_flash}
+CH32V317.menu.part.ANY.build.update_far={build.ramsplit_update_far}
 CH32V317.menu.part.ANY.build.ch32rv_chip=CH32V307
 
 CH32V317.menu.part.CH32V317VCT6=CH32V317VCT6 (LQFP100, 256K/64K)
 CH32V317.menu.part.CH32V317VCT6.build.part=CH32V317VCT6
 CH32V317.menu.part.CH32V317VCT6.build.ldscript=ch32v317_{build.ramsplit_ld}.ld
 CH32V317.menu.part.CH32V317VCT6.build.ramsplit_defines={build.ramsplit_user}
+CH32V317.menu.part.CH32V317VCT6.build.flash_size={build.ramsplit_flash}
+CH32V317.menu.part.CH32V317VCT6.build.ram_size={build.ramsplit_ram}
+CH32V317.menu.part.CH32V317VCT6.build.flash_far_size={build.ramsplit_far}
+CH32V317.menu.part.CH32V317VCT6.build.update_flash={build.ramsplit_update_flash}
+CH32V317.menu.part.CH32V317VCT6.build.update_far={build.ramsplit_update_far}
 CH32V317.menu.part.CH32V317VCT6.build.ch32rv_chip=CH32V317VCT6
 
 CH32V317.menu.part.CH32V317WCU6=CH32V317WCU6 (QFN68, 256K/64K)
 CH32V317.menu.part.CH32V317WCU6.build.part=CH32V317WCU6
 CH32V317.menu.part.CH32V317WCU6.build.ldscript=ch32v317_{build.ramsplit_ld}.ld
 CH32V317.menu.part.CH32V317WCU6.build.ramsplit_defines={build.ramsplit_user}
+CH32V317.menu.part.CH32V317WCU6.build.flash_size={build.ramsplit_flash}
+CH32V317.menu.part.CH32V317WCU6.build.ram_size={build.ramsplit_ram}
+CH32V317.menu.part.CH32V317WCU6.build.flash_far_size={build.ramsplit_far}
+CH32V317.menu.part.CH32V317WCU6.build.update_flash={build.ramsplit_update_flash}
+CH32V317.menu.part.CH32V317WCU6.build.update_far={build.ramsplit_update_far}
 CH32V317.menu.part.CH32V317WCU6.build.ch32rv_chip=CH32V317WCU6
 
 CH32V317.menu.clock.144=144 MHz (USB FS and HS) (default)
@@ -3699,31 +3918,51 @@ CH32V317.menu.ramsplit.256k_64k=256 KB flash + 64 KB RAM (factory)
 CH32V317.menu.ramsplit.256k_64k.build.ramsplit_ld=256k_64k
 CH32V317.menu.ramsplit.256k_64k.upload.maximum_size=262144
 CH32V317.menu.ramsplit.256k_64k.upload.maximum_data_size=65536
-CH32V317.menu.ramsplit.256k_64k.build.flash_far_size=229376
+CH32V317.menu.ramsplit.256k_64k.build.ramsplit_flash=262144
+CH32V317.menu.ramsplit.256k_64k.build.ramsplit_ram=65536
+CH32V317.menu.ramsplit.256k_64k.build.ramsplit_far=229376
+CH32V317.menu.ramsplit.256k_64k.build.ramsplit_update_flash=162048
+CH32V317.menu.ramsplit.256k_64k.build.ramsplit_update_far=0
 CH32V317.menu.ramsplit.256k_64k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0xa0u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=64
 CH32V317.menu.ramsplit.224k_96k=224 KB flash + 96 KB RAM
 CH32V317.menu.ramsplit.224k_96k.build.ramsplit_ld=224k_96k
 CH32V317.menu.ramsplit.224k_96k.upload.maximum_size=229376
 CH32V317.menu.ramsplit.224k_96k.upload.maximum_data_size=98304
-CH32V317.menu.ramsplit.224k_96k.build.flash_far_size=262144
+CH32V317.menu.ramsplit.224k_96k.build.ramsplit_flash=229376
+CH32V317.menu.ramsplit.224k_96k.build.ramsplit_ram=98304
+CH32V317.menu.ramsplit.224k_96k.build.ramsplit_far=262144
+CH32V317.menu.ramsplit.224k_96k.build.ramsplit_update_flash=162048
+CH32V317.menu.ramsplit.224k_96k.build.ramsplit_update_far=0
 CH32V317.menu.ramsplit.224k_96k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x60u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=96
 CH32V317.menu.ramsplit.192k_128k=192 KB flash + 128 KB RAM
 CH32V317.menu.ramsplit.192k_128k.build.ramsplit_ld=192k_128k
 CH32V317.menu.ramsplit.192k_128k.upload.maximum_size=196608
 CH32V317.menu.ramsplit.192k_128k.upload.maximum_data_size=131072
-CH32V317.menu.ramsplit.192k_128k.build.flash_far_size=294912
+CH32V317.menu.ramsplit.192k_128k.build.ramsplit_flash=196608
+CH32V317.menu.ramsplit.192k_128k.build.ramsplit_ram=131072
+CH32V317.menu.ramsplit.192k_128k.build.ramsplit_far=294912
+CH32V317.menu.ramsplit.192k_128k.build.ramsplit_update_flash=162048
+CH32V317.menu.ramsplit.192k_128k.build.ramsplit_update_far=0
 CH32V317.menu.ramsplit.192k_128k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x20u -DCH32RV_RAMSPLIT_MASK=0xc0u -DCH32RV_RAMSPLIT_RAM_KB=128
 CH32V317.menu.ramsplit.288k_32k=288 KB flash + 32 KB RAM
 CH32V317.menu.ramsplit.288k_32k.build.ramsplit_ld=288k_32k
 CH32V317.menu.ramsplit.288k_32k.upload.maximum_size=294912
 CH32V317.menu.ramsplit.288k_32k.upload.maximum_data_size=32768
-CH32V317.menu.ramsplit.288k_32k.build.flash_far_size=196608
+CH32V317.menu.ramsplit.288k_32k.build.ramsplit_flash=294912
+CH32V317.menu.ramsplit.288k_32k.build.ramsplit_ram=32768
+CH32V317.menu.ramsplit.288k_32k.build.ramsplit_far=196608
+CH32V317.menu.ramsplit.288k_32k.build.ramsplit_update_flash=162048
+CH32V317.menu.ramsplit.288k_32k.build.ramsplit_update_far=0
 CH32V317.menu.ramsplit.288k_32k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0xe0u -DCH32RV_RAMSPLIT_MASK=0xe0u -DCH32RV_RAMSPLIT_RAM_KB=32
 CH32V317.menu.ramsplit.128k_192k=128 KB flash + 192 KB RAM (newer lots only)
 CH32V317.menu.ramsplit.128k_192k.build.ramsplit_ld=128k_192k
 CH32V317.menu.ramsplit.128k_192k.upload.maximum_size=131072
 CH32V317.menu.ramsplit.128k_192k.upload.maximum_data_size=196608
-CH32V317.menu.ramsplit.128k_192k.build.flash_far_size=360448
+CH32V317.menu.ramsplit.128k_192k.build.ramsplit_flash=131072
+CH32V317.menu.ramsplit.128k_192k.build.ramsplit_ram=196608
+CH32V317.menu.ramsplit.128k_192k.build.ramsplit_far=360448
+CH32V317.menu.ramsplit.128k_192k.build.ramsplit_update_flash=126976
+CH32V317.menu.ramsplit.128k_192k.build.ramsplit_update_far=105728
 CH32V317.menu.ramsplit.128k_192k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0xc0u -DCH32RV_RAMSPLIT_MASK=0xe0u -DCH32RV_RAMSPLIT_RAM_KB=192
 
 CH32V317.menu.wdtautostart.keep=Keep chip setting (default)
@@ -3774,6 +4013,15 @@ CH32V317.menu.stackcheck.off=Off (default)
 CH32V317.menu.stackcheck.off.build.stackcheck_defines=
 CH32V317.menu.stackcheck.on=Reset on overflow
 CH32V317.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+CH32V317.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
+CH32V317.menu.update.off.build.update_defines=
+CH32V317.menu.update.off.build.update_ld_flags=
+CH32V317.menu.update.on=On: loader + sketch up to 124-158 KB by part, the previous sketch kept
+CH32V317.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-256.bin
+CH32V317.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
+CH32V317.menu.update.on.build.flash_now={build.update_flash}
+CH32V317.menu.update.on.build.flash_far_now={build.update_far}
 CH32V317.menu.pin_usart1.auto=Auto (default)
 CH32V317.menu.pin_usart1.auto.build.usart1_mode=
 CH32V317.menu.pin_usart1.off=Off
@@ -3921,7 +4169,8 @@ CH32V407.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=25000000 -DCH32RV_CLOCK_H
 CH32V407.menu.part.ANY=Any CH32V407 (480K/200K)
 CH32V407.menu.part.ANY.build.part=ANY
 CH32V407.menu.part.ANY.build.ldscript=ch32v407_480k_200k.ld
-CH32V407.menu.part.ANY.build.flash_far_size=0
+CH32V407.menu.part.ANY.build.update_flash=155648
+CH32V407.menu.part.ANY.build.update_far=0
 CH32V407.menu.part.ANY.upload.maximum_size=491520
 CH32V407.menu.part.ANY.upload.maximum_data_size=204800
 CH32V407.menu.part.ANY.build.ch32rv_chip=CH32V407
@@ -3929,7 +4178,8 @@ CH32V407.menu.part.ANY.build.ch32rv_chip=CH32V407
 CH32V407.menu.part.CH32V407KEU6=CH32V407KEU6 (QFN32, 480K/200K)
 CH32V407.menu.part.CH32V407KEU6.build.part=CH32V407KEU6
 CH32V407.menu.part.CH32V407KEU6.build.ldscript=ch32v407_480k_200k.ld
-CH32V407.menu.part.CH32V407KEU6.build.flash_far_size=0
+CH32V407.menu.part.CH32V407KEU6.build.update_flash=155648
+CH32V407.menu.part.CH32V407KEU6.build.update_far=0
 CH32V407.menu.part.CH32V407KEU6.upload.maximum_size=491520
 CH32V407.menu.part.CH32V407KEU6.upload.maximum_data_size=204800
 CH32V407.menu.part.CH32V407KEU6.build.ch32rv_chip=CH32V407KEU6
@@ -3938,18 +4188,39 @@ CH32V407.menu.part.CH32V407RET6=CH32V407RET6 (LQFP64, 512K/200K)
 CH32V407.menu.part.CH32V407RET6.build.part=CH32V407RET6
 CH32V407.menu.part.CH32V407RET6.build.ldscript=ch32v407_{build.ramsplit_ld}.ld
 CH32V407.menu.part.CH32V407RET6.build.ramsplit_defines={build.ramsplit_user}
+CH32V407.menu.part.CH32V407RET6.build.flash_size={build.ramsplit_flash}
+CH32V407.menu.part.CH32V407RET6.build.ram_size={build.ramsplit_ram}
+CH32V407.menu.part.CH32V407RET6.build.flash_far_size={build.ramsplit_far}
+CH32V407.menu.part.CH32V407RET6.upload.maximum_size=589824
+CH32V407.menu.part.CH32V407RET6.upload.maximum_data_size=204800
+CH32V407.menu.part.CH32V407RET6.build.update_flash={build.ramsplit_update_flash}
+CH32V407.menu.part.CH32V407RET6.build.update_far={build.ramsplit_update_far}
 CH32V407.menu.part.CH32V407RET6.build.ch32rv_chip=CH32V407RET6
 
 CH32V407.menu.part.CH32V407VET6=CH32V407VET6 (LQFP100, 512K/200K)
 CH32V407.menu.part.CH32V407VET6.build.part=CH32V407VET6
 CH32V407.menu.part.CH32V407VET6.build.ldscript=ch32v407_{build.ramsplit_ld}.ld
 CH32V407.menu.part.CH32V407VET6.build.ramsplit_defines={build.ramsplit_user}
+CH32V407.menu.part.CH32V407VET6.build.flash_size={build.ramsplit_flash}
+CH32V407.menu.part.CH32V407VET6.build.ram_size={build.ramsplit_ram}
+CH32V407.menu.part.CH32V407VET6.build.flash_far_size={build.ramsplit_far}
+CH32V407.menu.part.CH32V407VET6.upload.maximum_size=589824
+CH32V407.menu.part.CH32V407VET6.upload.maximum_data_size=204800
+CH32V407.menu.part.CH32V407VET6.build.update_flash={build.ramsplit_update_flash}
+CH32V407.menu.part.CH32V407VET6.build.update_far={build.ramsplit_update_far}
 CH32V407.menu.part.CH32V407VET6.build.ch32rv_chip=CH32V407VET6
 
 CH32V407.menu.part.CH32V407WEU6=CH32V407WEU6 (QFN68, 512K/200K)
 CH32V407.menu.part.CH32V407WEU6.build.part=CH32V407WEU6
 CH32V407.menu.part.CH32V407WEU6.build.ldscript=ch32v407_{build.ramsplit_ld}.ld
 CH32V407.menu.part.CH32V407WEU6.build.ramsplit_defines={build.ramsplit_user}
+CH32V407.menu.part.CH32V407WEU6.build.flash_size={build.ramsplit_flash}
+CH32V407.menu.part.CH32V407WEU6.build.ram_size={build.ramsplit_ram}
+CH32V407.menu.part.CH32V407WEU6.build.flash_far_size={build.ramsplit_far}
+CH32V407.menu.part.CH32V407WEU6.upload.maximum_size=589824
+CH32V407.menu.part.CH32V407WEU6.upload.maximum_data_size=204800
+CH32V407.menu.part.CH32V407WEU6.build.update_flash={build.ramsplit_update_flash}
+CH32V407.menu.part.CH32V407WEU6.build.update_far={build.ramsplit_update_far}
 CH32V407.menu.part.CH32V407WEU6.build.ch32rv_chip=CH32V407WEU6
 
 CH32V407.menu.clock.200=200 MHz (default)
@@ -4021,15 +4292,19 @@ CH32V407.menu.parsefloat.double.build.parse_defines=-DCH32RV_PARSE_FLOAT=1
 
 CH32V407.menu.ramsplit.512k_200k=512 KB flash + 200 KB RAM (factory)
 CH32V407.menu.ramsplit.512k_200k.build.ramsplit_ld=512k_200k
-CH32V407.menu.ramsplit.512k_200k.upload.maximum_size=524288
-CH32V407.menu.ramsplit.512k_200k.upload.maximum_data_size=204800
-CH32V407.menu.ramsplit.512k_200k.build.flash_far_size=491520
+CH32V407.menu.ramsplit.512k_200k.build.ramsplit_flash=524288
+CH32V407.menu.ramsplit.512k_200k.build.ramsplit_ram=204800
+CH32V407.menu.ramsplit.512k_200k.build.ramsplit_far=491520
+CH32V407.menu.ramsplit.512k_200k.build.ramsplit_update_flash=331776
+CH32V407.menu.ramsplit.512k_200k.build.ramsplit_update_far=0
 CH32V407.menu.ramsplit.512k_200k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x00u -DCH32RV_RAMSPLIT_MASK=0x40u -DCH32RV_RAMSPLIT_RAM_KB=200
 CH32V407.menu.ramsplit.576k_136k=576 KB flash + 136 KB RAM
 CH32V407.menu.ramsplit.576k_136k.build.ramsplit_ld=576k_136k
-CH32V407.menu.ramsplit.576k_136k.upload.maximum_size=589824
-CH32V407.menu.ramsplit.576k_136k.upload.maximum_data_size=139264
-CH32V407.menu.ramsplit.576k_136k.build.flash_far_size=425984
+CH32V407.menu.ramsplit.576k_136k.build.ramsplit_flash=589824
+CH32V407.menu.ramsplit.576k_136k.build.ramsplit_ram=139264
+CH32V407.menu.ramsplit.576k_136k.build.ramsplit_far=425984
+CH32V407.menu.ramsplit.576k_136k.build.ramsplit_update_flash=331776
+CH32V407.menu.ramsplit.576k_136k.build.ramsplit_update_far=0
 CH32V407.menu.ramsplit.576k_136k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x40u -DCH32RV_RAMSPLIT_MASK=0x40u -DCH32RV_RAMSPLIT_RAM_KB=136
 
 CH32V407.menu.wdtautostart.keep=Keep chip setting (default)
@@ -4082,6 +4357,15 @@ CH32V407.menu.stackcheck.off=Off (default)
 CH32V407.menu.stackcheck.off.build.stackcheck_defines=
 CH32V407.menu.stackcheck.on=Reset on overflow
 CH32V407.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+CH32V407.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
+CH32V407.menu.update.off.build.update_defines=
+CH32V407.menu.update.off.build.update_ld_flags=
+CH32V407.menu.update.on=On: loader + sketch up to 152-324 KB by part, the previous sketch kept
+CH32V407.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-4k.bin
+CH32V407.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
+CH32V407.menu.update.on.build.flash_now={build.update_flash}
+CH32V407.menu.update.on.build.flash_far_now={build.update_far}
 CH32V407.menu.pin_usart1.auto=Auto (default)
 CH32V407.menu.pin_usart1.auto.build.usart1_mode=
 CH32V407.menu.pin_usart1.off=Off
@@ -4252,24 +4536,44 @@ CH32V467.menu.part.ANY=Any CH32V467 (512K/200K)
 CH32V467.menu.part.ANY.build.part=ANY
 CH32V467.menu.part.ANY.build.ldscript=ch32v467_{build.ramsplit_ld}.ld
 CH32V467.menu.part.ANY.build.ramsplit_defines={build.ramsplit_user}
+CH32V467.menu.part.ANY.build.flash_size={build.ramsplit_flash}
+CH32V467.menu.part.ANY.build.ram_size={build.ramsplit_ram}
+CH32V467.menu.part.ANY.build.flash_far_size={build.ramsplit_far}
+CH32V467.menu.part.ANY.build.update_flash={build.ramsplit_update_flash}
+CH32V467.menu.part.ANY.build.update_far={build.ramsplit_update_far}
 CH32V467.menu.part.ANY.build.ch32rv_chip=CH32V407
 
 CH32V467.menu.part.CH32V467RET6=CH32V467RET6 (LQFP64, 512K/200K)
 CH32V467.menu.part.CH32V467RET6.build.part=CH32V467RET6
 CH32V467.menu.part.CH32V467RET6.build.ldscript=ch32v467_{build.ramsplit_ld}.ld
 CH32V467.menu.part.CH32V467RET6.build.ramsplit_defines={build.ramsplit_user}
+CH32V467.menu.part.CH32V467RET6.build.flash_size={build.ramsplit_flash}
+CH32V467.menu.part.CH32V467RET6.build.ram_size={build.ramsplit_ram}
+CH32V467.menu.part.CH32V467RET6.build.flash_far_size={build.ramsplit_far}
+CH32V467.menu.part.CH32V467RET6.build.update_flash={build.ramsplit_update_flash}
+CH32V467.menu.part.CH32V467RET6.build.update_far={build.ramsplit_update_far}
 CH32V467.menu.part.CH32V467RET6.build.ch32rv_chip=CH32V467RET6
 
 CH32V467.menu.part.CH32V467VET6=CH32V467VET6 (LQFP100, 512K/200K)
 CH32V467.menu.part.CH32V467VET6.build.part=CH32V467VET6
 CH32V467.menu.part.CH32V467VET6.build.ldscript=ch32v467_{build.ramsplit_ld}.ld
 CH32V467.menu.part.CH32V467VET6.build.ramsplit_defines={build.ramsplit_user}
+CH32V467.menu.part.CH32V467VET6.build.flash_size={build.ramsplit_flash}
+CH32V467.menu.part.CH32V467VET6.build.ram_size={build.ramsplit_ram}
+CH32V467.menu.part.CH32V467VET6.build.flash_far_size={build.ramsplit_far}
+CH32V467.menu.part.CH32V467VET6.build.update_flash={build.ramsplit_update_flash}
+CH32V467.menu.part.CH32V467VET6.build.update_far={build.ramsplit_update_far}
 CH32V467.menu.part.CH32V467VET6.build.ch32rv_chip=CH32V467VET6
 
 CH32V467.menu.part.CH32V467WEU6=CH32V467WEU6 (QFN68, 512K/200K)
 CH32V467.menu.part.CH32V467WEU6.build.part=CH32V467WEU6
 CH32V467.menu.part.CH32V467WEU6.build.ldscript=ch32v467_{build.ramsplit_ld}.ld
 CH32V467.menu.part.CH32V467WEU6.build.ramsplit_defines={build.ramsplit_user}
+CH32V467.menu.part.CH32V467WEU6.build.flash_size={build.ramsplit_flash}
+CH32V467.menu.part.CH32V467WEU6.build.ram_size={build.ramsplit_ram}
+CH32V467.menu.part.CH32V467WEU6.build.flash_far_size={build.ramsplit_far}
+CH32V467.menu.part.CH32V467WEU6.build.update_flash={build.ramsplit_update_flash}
+CH32V467.menu.part.CH32V467WEU6.build.update_far={build.ramsplit_update_far}
 CH32V467.menu.part.CH32V467WEU6.build.ch32rv_chip=CH32V467WEU6
 
 CH32V467.menu.clock.200=200 MHz (default)
@@ -4343,13 +4647,21 @@ CH32V467.menu.ramsplit.512k_200k=512 KB flash + 200 KB RAM (factory)
 CH32V467.menu.ramsplit.512k_200k.build.ramsplit_ld=512k_200k
 CH32V467.menu.ramsplit.512k_200k.upload.maximum_size=524288
 CH32V467.menu.ramsplit.512k_200k.upload.maximum_data_size=204800
-CH32V467.menu.ramsplit.512k_200k.build.flash_far_size=491520
+CH32V467.menu.ramsplit.512k_200k.build.ramsplit_flash=524288
+CH32V467.menu.ramsplit.512k_200k.build.ramsplit_ram=204800
+CH32V467.menu.ramsplit.512k_200k.build.ramsplit_far=491520
+CH32V467.menu.ramsplit.512k_200k.build.ramsplit_update_flash=331776
+CH32V467.menu.ramsplit.512k_200k.build.ramsplit_update_far=0
 CH32V467.menu.ramsplit.512k_200k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x00u -DCH32RV_RAMSPLIT_MASK=0x40u -DCH32RV_RAMSPLIT_RAM_KB=200
 CH32V467.menu.ramsplit.576k_136k=576 KB flash + 136 KB RAM
 CH32V467.menu.ramsplit.576k_136k.build.ramsplit_ld=576k_136k
 CH32V467.menu.ramsplit.576k_136k.upload.maximum_size=589824
 CH32V467.menu.ramsplit.576k_136k.upload.maximum_data_size=139264
-CH32V467.menu.ramsplit.576k_136k.build.flash_far_size=425984
+CH32V467.menu.ramsplit.576k_136k.build.ramsplit_flash=589824
+CH32V467.menu.ramsplit.576k_136k.build.ramsplit_ram=139264
+CH32V467.menu.ramsplit.576k_136k.build.ramsplit_far=425984
+CH32V467.menu.ramsplit.576k_136k.build.ramsplit_update_flash=331776
+CH32V467.menu.ramsplit.576k_136k.build.ramsplit_update_far=0
 CH32V467.menu.ramsplit.576k_136k.build.ramsplit_user=-DCH32RV_RAMSPLIT_USER=0x40u -DCH32RV_RAMSPLIT_MASK=0x40u -DCH32RV_RAMSPLIT_RAM_KB=136
 
 CH32V467.menu.wdtautostart.keep=Keep chip setting (default)
@@ -4402,6 +4714,15 @@ CH32V467.menu.stackcheck.off=Off (default)
 CH32V467.menu.stackcheck.off.build.stackcheck_defines=
 CH32V467.menu.stackcheck.on=Reset on overflow
 CH32V467.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+CH32V467.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
+CH32V467.menu.update.off.build.update_defines=
+CH32V467.menu.update.off.build.update_ld_flags=
+CH32V467.menu.update.on=On: loader + sketch up to 324 KB, the previous sketch kept
+CH32V467.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-4k.bin
+CH32V467.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
+CH32V467.menu.update.on.build.flash_now={build.update_flash}
+CH32V467.menu.update.on.build.flash_far_now={build.update_far}
 CH32V467.menu.pin_usart1.auto=Auto (default)
 CH32V467.menu.pin_usart1.auto.build.usart1_mode=
 CH32V467.menu.pin_usart1.off=Off
@@ -6973,6 +7294,8 @@ CH32H415.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=25000000 -DCH32RV_CLOCK_H
 CH32H415.menu.part.ANY=Any CH32H415 (960K/896K)
 CH32H415.menu.part.ANY.build.part=ANY
 CH32H415.menu.part.ANY.build.ldscript=ch32h415_960k_896k.ld
+CH32H415.menu.part.ANY.build.update_flash=311296
+CH32H415.menu.part.ANY.build.update_far=0
 CH32H415.menu.part.ANY.upload.maximum_size=524288
 CH32H415.menu.part.ANY.upload.maximum_data_size=524288
 CH32H415.menu.part.ANY.build.ch32rv_chip=CH32H417
@@ -6980,6 +7303,8 @@ CH32H415.menu.part.ANY.build.ch32rv_chip=CH32H417
 CH32H415.menu.part.CH32H415REU6=CH32H415REU6 (QFN60X6, 960K/896K)
 CH32H415.menu.part.CH32H415REU6.build.part=CH32H415REU6
 CH32H415.menu.part.CH32H415REU6.build.ldscript=ch32h415_960k_896k.ld
+CH32H415.menu.part.CH32H415REU6.build.update_flash=311296
+CH32H415.menu.part.CH32H415REU6.build.update_far=0
 CH32H415.menu.part.CH32H415REU6.upload.maximum_size=524288
 CH32H415.menu.part.CH32H415REU6.upload.maximum_data_size=524288
 CH32H415.menu.part.CH32H415REU6.build.ch32rv_chip=CH32H415REU6
@@ -7136,6 +7461,15 @@ CH32H415.menu.stackcheck.off=Off (default)
 CH32H415.menu.stackcheck.off.build.stackcheck_defines=
 CH32H415.menu.stackcheck.on=Reset on overflow
 CH32H415.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+CH32H415.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
+CH32H415.menu.update.off.build.update_defines=
+CH32H415.menu.update.off.build.update_ld_flags=
+CH32H415.menu.update.on=On: loader + sketch up to 304 KB, less behind App Start, the previous sketch kept
+CH32H415.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-h41x.bin
+CH32H415.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
+CH32H415.menu.update.on.build.flash_now={build.update_flash}
+CH32H415.menu.update.on.build.flash_far_now={build.update_far}
 CH32H415.menu.pin_usart1.auto=Auto (default)
 CH32H415.menu.pin_usart1.auto.build.usart1_mode=
 CH32H415.menu.pin_usart1.off=Off
@@ -7388,6 +7722,8 @@ CH32H416.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=25000000 -DCH32RV_CLOCK_H
 CH32H416.menu.part.ANY=Any CH32H416 (480K/896K)
 CH32H416.menu.part.ANY.build.part=ANY
 CH32H416.menu.part.ANY.build.ldscript=ch32h416_480k_896k.ld
+CH32H416.menu.part.ANY.build.update_flash=155648
+CH32H416.menu.part.ANY.build.update_far=0
 CH32H416.menu.part.ANY.upload.maximum_size=491520
 CH32H416.menu.part.ANY.upload.maximum_data_size=524288
 CH32H416.menu.part.ANY.build.ch32rv_chip=CH32H417
@@ -7395,6 +7731,8 @@ CH32H416.menu.part.ANY.build.ch32rv_chip=CH32H417
 CH32H416.menu.part.CH32H416RDU6=CH32H416RDU6 (QFN60X6, 480K/896K)
 CH32H416.menu.part.CH32H416RDU6.build.part=CH32H416RDU6
 CH32H416.menu.part.CH32H416RDU6.build.ldscript=ch32h416_480k_896k.ld
+CH32H416.menu.part.CH32H416RDU6.build.update_flash=155648
+CH32H416.menu.part.CH32H416RDU6.build.update_far=0
 CH32H416.menu.part.CH32H416RDU6.upload.maximum_size=491520
 CH32H416.menu.part.CH32H416RDU6.upload.maximum_data_size=524288
 CH32H416.menu.part.CH32H416RDU6.build.ch32rv_chip=CH32H416RDU6
@@ -7547,6 +7885,15 @@ CH32H416.menu.stackcheck.off=Off (default)
 CH32H416.menu.stackcheck.off.build.stackcheck_defines=
 CH32H416.menu.stackcheck.on=Reset on overflow
 CH32H416.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+CH32H416.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
+CH32H416.menu.update.off.build.update_defines=
+CH32H416.menu.update.off.build.update_ld_flags=
+CH32H416.menu.update.on=On: loader + sketch up to 152 KB, less behind App Start, the previous sketch kept
+CH32H416.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-h416.bin
+CH32H416.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
+CH32H416.menu.update.on.build.flash_now={build.update_flash}
+CH32H416.menu.update.on.build.flash_far_now={build.update_far}
 CH32H416.menu.pin_usart1.auto=Auto (default)
 CH32H416.menu.pin_usart1.auto.build.usart1_mode=
 CH32H416.menu.pin_usart1.off=Off
@@ -7723,6 +8070,8 @@ CH32H417.build.clock_hse_defines=-DCH32RV_CLOCK_HSE_HZ=25000000 -DCH32RV_CLOCK_H
 CH32H417.menu.part.ANY=Any CH32H417 (960K/896K)
 CH32H417.menu.part.ANY.build.part=ANY
 CH32H417.menu.part.ANY.build.ldscript=ch32h417_960k_896k.ld
+CH32H417.menu.part.ANY.build.update_flash=311296
+CH32H417.menu.part.ANY.build.update_far=0
 CH32H417.menu.part.ANY.upload.maximum_size=524288
 CH32H417.menu.part.ANY.upload.maximum_data_size=524288
 CH32H417.menu.part.ANY.build.ch32rv_chip=CH32H417
@@ -7730,6 +8079,8 @@ CH32H417.menu.part.ANY.build.ch32rv_chip=CH32H417
 CH32H417.menu.part.CH32H417MEU6=CH32H417MEU6 (QFN88, 960K/896K)
 CH32H417.menu.part.CH32H417MEU6.build.part=CH32H417MEU6
 CH32H417.menu.part.CH32H417MEU6.build.ldscript=ch32h417_960k_896k.ld
+CH32H417.menu.part.CH32H417MEU6.build.update_flash=311296
+CH32H417.menu.part.CH32H417MEU6.build.update_far=0
 CH32H417.menu.part.CH32H417MEU6.upload.maximum_size=524288
 CH32H417.menu.part.CH32H417MEU6.upload.maximum_data_size=524288
 CH32H417.menu.part.CH32H417MEU6.build.ch32rv_chip=CH32H417MEU6
@@ -7737,6 +8088,8 @@ CH32H417.menu.part.CH32H417MEU6.build.ch32rv_chip=CH32H417MEU6
 CH32H417.menu.part.CH32H417QEU6=CH32H417QEU6 (QFN128, 960K/896K)
 CH32H417.menu.part.CH32H417QEU6.build.part=CH32H417QEU6
 CH32H417.menu.part.CH32H417QEU6.build.ldscript=ch32h417_960k_896k.ld
+CH32H417.menu.part.CH32H417QEU6.build.update_flash=311296
+CH32H417.menu.part.CH32H417QEU6.build.update_far=0
 CH32H417.menu.part.CH32H417QEU6.upload.maximum_size=524288
 CH32H417.menu.part.CH32H417QEU6.upload.maximum_data_size=524288
 CH32H417.menu.part.CH32H417QEU6.build.ch32rv_chip=CH32H417QEU6
@@ -7744,6 +8097,8 @@ CH32H417.menu.part.CH32H417QEU6.build.ch32rv_chip=CH32H417QEU6
 CH32H417.menu.part.CH32H417WEU6=CH32H417WEU6 (QFN68, 960K/896K)
 CH32H417.menu.part.CH32H417WEU6.build.part=CH32H417WEU6
 CH32H417.menu.part.CH32H417WEU6.build.ldscript=ch32h417_960k_896k.ld
+CH32H417.menu.part.CH32H417WEU6.build.update_flash=311296
+CH32H417.menu.part.CH32H417WEU6.build.update_far=0
 CH32H417.menu.part.CH32H417WEU6.upload.maximum_size=524288
 CH32H417.menu.part.CH32H417WEU6.upload.maximum_data_size=524288
 CH32H417.menu.part.CH32H417WEU6.build.ch32rv_chip=CH32H417WEU6
@@ -7900,6 +8255,15 @@ CH32H417.menu.stackcheck.off=Off (default)
 CH32H417.menu.stackcheck.off.build.stackcheck_defines=
 CH32H417.menu.stackcheck.on=Reset on overflow
 CH32H417.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+CH32H417.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
+CH32H417.menu.update.off.build.update_defines=
+CH32H417.menu.update.off.build.update_ld_flags=
+CH32H417.menu.update.on=On: loader + sketch up to 304 KB, less behind App Start, the previous sketch kept
+CH32H417.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-h41x.bin
+CH32H417.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
+CH32H417.menu.update.on.build.flash_now={build.update_flash}
+CH32H417.menu.update.on.build.flash_far_now={build.update_far}
 CH32H417.menu.pin_usart1.auto=Auto (default)
 CH32H417.menu.pin_usart1.auto.build.usart1_mode=
 CH32H417.menu.pin_usart1.off=Off
@@ -8777,6 +9141,8 @@ WEACT_LA_V2.upload.tool.ch32rv-iap=ch32rv_iap
 WEACT_LA_V2.menu.part.ANY=CH32H417WEU6 (fixed on the WeAct Logic Analyzer V2)
 WEACT_LA_V2.menu.part.ANY.build.part=CH32H417WEU6
 WEACT_LA_V2.menu.part.ANY.build.ldscript=ch32h417_960k_896k.ld
+WEACT_LA_V2.menu.part.ANY.build.update_flash=311296
+WEACT_LA_V2.menu.part.ANY.build.update_far=0
 WEACT_LA_V2.menu.part.ANY.upload.maximum_size=524288
 WEACT_LA_V2.menu.part.ANY.upload.maximum_data_size=524288
 WEACT_LA_V2.menu.part.ANY.build.ch32rv_chip=CH32H417WEU6

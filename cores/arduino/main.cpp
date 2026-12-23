@@ -97,12 +97,22 @@ extern "C" __attribute__((weak)) void initVariant(void)
 {
 }
 
+#ifdef CH32RV_UPDATE_LOADER
+extern "C" void ch32rv_update_confirm(void);
+__attribute__((weak)) bool updateConfirmLater() { return false; }
+#endif
+
 int main(void)
 {
 #if CH32RV_STACK_CHECK
     ch32rv_stack_fill();             /* the Stack Check menu */
 #endif
     initVariant();
+#ifdef CH32RV_UPDATE_LOADER
+    if (!updateConfirmLater()) {     /* an update is kept once it starts, unless the sketch confirms it itself */
+        ch32rv_update_confirm();
+    }
+#endif
 #if defined(CH32RV_RUN_V5F)
     if (setup1 != ch32rv_no_setup1 || loop1 != ch32rv_no_loop1) {
         ch32rv_v3f_sketch_start();

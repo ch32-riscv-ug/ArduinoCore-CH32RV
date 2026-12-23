@@ -5,9 +5,19 @@ ENTRY( _start )
 
 MEMORY
 {
-    FLASH (rx) : ORIGIN = 0x00000000, LENGTH = 65536
-    FLASH_FAR (r) : ORIGIN = 0x00010000, LENGTH = 163840
+    LOADER (rx) : ORIGIN = 0x00000000, LENGTH = DEFINED(_ch32rv_update_loader) ? 0x1000 : 0
+    FLASH (rx) : ORIGIN = DEFINED(_ch32rv_update_loader) ? 0x1000 : 0x00000000, LENGTH = DEFINED(_ch32rv_update_loader) ? 0xf000 : 65536
+    FLASH_FAR (r) : ORIGIN = 0x00010000, LENGTH = DEFINED(_ch32rv_update_loader) ? 40192 : 163840
     RAM (xrw)  : ORIGIN = 0x20000000, LENGTH = 20480
 }
 
+/* Remote Update (the menu: _ch32rv_update_loader): the loader, the sketch, a received one and the one
+ * before, the three of one size; three records, one erase unit each, at the end of the flash. */
+_ch32rv_ld_base = 0x0; _ch32rv_ld_app = 0x1000; _ch32rv_ld_area = 0xf000;
+_ch32rv_ld_stage = 0x19d00; _ch32rv_ld_backup = 0x28d00;
+_ch32rv_ld_apprec = 0x37d00; _ch32rv_ld_bdesc = 0x37e00; _ch32rv_ld_journal = 0x37f00;
+SECTIONS { .loader : { KEEP(*(.loader)) } >LOADER }
 INCLUDE sections.ld
+
+ASSERT(!DEFINED(_ch32rv_update_loader) || _ch32rv_image_end - _ch32rv_ld_app <= _ch32rv_ld_area,
+       "the sketch is larger than Remote Update takes: a third of the flash behind the loader")

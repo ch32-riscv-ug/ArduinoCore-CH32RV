@@ -6,14 +6,29 @@
  * (_ch32rv_app_start / _ch32rv_app_size, --defsym) */
 ENTRY( _start )
 
+/* Remote Update (the menu: _ch32rv_update_loader): the loader, the sketch, a received one and the one
+ * before, the three of one size; three records, one erase unit each, at the end of the flash. */
+/* from App Start (0 without) */
+_ch32rv_ld_base = DEFINED(_ch32rv_app_start) ? _ch32rv_app_start : 0;
+_ch32rv_ld_app = _ch32rv_ld_base + 0x1000;
+_ch32rv_ld_apprec = 0x75000; _ch32rv_ld_bdesc = 0x76000; _ch32rv_ld_journal = 0x77000;
+_ch32rv_ld_area = ((_ch32rv_ld_apprec - _ch32rv_ld_app) / 3) & ~0xFFF;
+_ch32rv_ld_backup = _ch32rv_ld_apprec - _ch32rv_ld_area;
+_ch32rv_ld_stage = _ch32rv_ld_backup - _ch32rv_ld_area;
+
 MEMORY
 {
-    FLASH (rx) : ORIGIN = DEFINED(_ch32rv_app_start) ? _ch32rv_app_start : 0x00000000,
-                 LENGTH = DEFINED(_ch32rv_app_size) ? _ch32rv_app_size : 491520
+    LOADER (rx) : ORIGIN = _ch32rv_ld_base, LENGTH = DEFINED(_ch32rv_update_loader) ? _ch32rv_ld_app - _ch32rv_ld_base : 0
+    FLASH (rx) : ORIGIN = DEFINED(_ch32rv_update_loader) ? _ch32rv_ld_app : _ch32rv_ld_base,
+                 LENGTH = DEFINED(_ch32rv_update_loader) ? _ch32rv_ld_area : DEFINED(_ch32rv_app_size) ? _ch32rv_app_size : 491520
     FLASH_FAR (r) : ORIGIN = 0x00078000, LENGTH = 0
     RAM (xrw)  : ORIGIN = 0x20100000, LENGTH = 524288
     ITCM (xrw) : ORIGIN = 0x200a0000, LENGTH = 131072
     DTCM (xrw) : ORIGIN = 0x200c0000, LENGTH = 262144
 }
 
+SECTIONS { .loader : { KEEP(*(.loader)) } >LOADER }
 INCLUDE sections_loadcode.ld
+
+ASSERT(!DEFINED(_ch32rv_update_loader) || _ch32rv_image_end - _ch32rv_ld_app <= _ch32rv_ld_area,
+       "the sketch is larger than Remote Update takes: a third of the flash behind the loader")

@@ -16,6 +16,12 @@ PROVIDE( _ch32rv_flash_far_length = LENGTH(FLASH_FAR) );
 /* The RAM linked for (internal/ch32rv_ram.h). */
 PROVIDE( _ch32rv_ram_end = ORIGIN(RAM) + LENGTH(RAM) );
 PROVIDE( _ch32rv_ram_length = LENGTH(RAM) );
+/* What the build reports as the sketch's size (platform.txt): the bytes it takes in flash and the room it has
+ * there; the RAM its code and variables take, and all of it. */
+_ch32rv_size_program = _ch32rv_image_end - ORIGIN(FLASH);
+_ch32rv_size_program_max = LENGTH(FLASH) - SIZEOF(.ch32rv_store);
+_ch32rv_size_data = _ebss - ORIGIN(RAM);
+_ch32rv_size_data_max = LENGTH(RAM);
 
 SECTIONS
 {
@@ -195,5 +201,5 @@ ASSERT(_data_lma - _highcode_lma == _data_vma - _highcode_vma_start,
        "crt0 copies .highcode and .data in one loop: they must sit alike in flash and RAM")
 ASSERT(_ch32rv_image_end <= _ch32rv_store_start,
        "the sketch and its CH32RV_FLASH_STORE do not fit in this part's flash: choose a part with more flash, or keep less")
-ASSERT(_vector_base == 0,
+ASSERT(_vector_base == ORIGIN(FLASH),
        "the interrupt vector table must start at the reset address")

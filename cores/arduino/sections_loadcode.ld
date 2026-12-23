@@ -21,6 +21,12 @@ PROVIDE( _ch32rv_flash_far_length = LENGTH(FLASH_FAR) );
 /* The RAM linked for (internal/ch32rv_ram.h). */
 PROVIDE( _ch32rv_ram_end = ORIGIN(RAM) + LENGTH(RAM) );
 PROVIDE( _ch32rv_ram_length = LENGTH(RAM) );
+/* What the build reports as the sketch's size (platform.txt): the bytes it takes in flash and the room it has
+ * there, which is the RAM it runs from when that is the smaller; the RAM its code and variables take, and all of it. */
+_ch32rv_size_program = _ch32rv_image_end - ORIGIN(FLASH);
+_ch32rv_size_program_max = MIN(LENGTH(FLASH) - SIZEOF(.ch32rv_store), LENGTH(RAM));
+_ch32rv_size_data = _ebss - ORIGIN(RAM);
+_ch32rv_size_data_max = LENGTH(RAM);
 
 SECTIONS
 {

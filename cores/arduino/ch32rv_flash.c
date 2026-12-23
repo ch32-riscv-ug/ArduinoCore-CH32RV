@@ -1,4 +1,7 @@
 /* See ch32rv_flash.h. */
+#ifdef CH32RV_UPDATE_LOADER
+#include "internal/ch32rv_update_layout.h"
+#endif
 #include "ch32rv_flash.h"
 
 #include "internal/ch32rv_flash_ops.h"
@@ -49,7 +52,12 @@ static bool unit_ok(uint32_t addr, uint32_t size)
 #else
     const uint32_t from = FLASH_MEM | (uint32_t)(uintptr_t)_ch32rv_image_end;
 #endif
+#ifdef CH32RV_UPDATE_LOADER
+    /* the received sketch, the one before and the records are past the sketch's own part */
+    return addr - from < FLASH_MEM + CH32RV_LD_JOURNAL + CH32RV_FLASH_UNIT_SIZE - from;
+#else
     return addr - from < FLASH_MEM + ch32rv_flash_size() + ch32rv_flash_far_size() - from;
+#endif
 }
 
 /* A unit is whole erases (CH32RV_FLASH_UNIT_SIZE is the larger of the erase

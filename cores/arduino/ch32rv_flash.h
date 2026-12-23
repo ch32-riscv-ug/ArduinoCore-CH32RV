@@ -184,6 +184,13 @@ typedef struct {
 #else
 #define CH32RV_FLASH_STATIC_ASSERT _Static_assert
 #endif
+#if defined(CH32RV_UPDATE_LOADER) && CH32RV_FLASH_FAR_SIZE == 0
+/* with Remote Update the flash past the sketch's part holds the received sketch and the one before, so
+ * what is asked to go there is kept in the sketch's own part: the store with CH32RV_FLASH_STORE's, the constants
+ * with the image's. */
+#define CH32RV_FLASH_FAR_STORE(T, name) CH32RV_FLASH_STORE(T, name)
+#define CH32RV_FLASH_FAR_CONST __attribute__((used))
+#else
 #define CH32RV_FLASH_FAR_STORE(T, name)                                                                  \
     CH32RV_FLASH_STATIC_ASSERT(CH32RV_FLASH_UNITS_FOR(sizeof(T)) * CH32RV_FLASH_UNIT_SIZE <=             \
                                    CH32RV_FLASH_FAR_SIZE,                                                \
@@ -198,6 +205,7 @@ typedef struct {
  * probe needs its firmware 0.0.68 or later). Where the part has none the
  * link fails. */
 #define CH32RV_FLASH_FAR_CONST __attribute__((section(".ch32rv_far_const"), used))
+#endif
 
 #ifdef __cplusplus
 extern "C" {

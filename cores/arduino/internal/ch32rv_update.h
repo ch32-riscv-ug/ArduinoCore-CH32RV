@@ -72,6 +72,24 @@ uint32_t ch32rv_update_crc32(void);
 /* Install the pending image and reset into it; with none, a plain reset. */
 __attribute__((noreturn)) void ch32rv_update_restart(void);
 
+/* Remote Update (the Tools menu; without it the answers are PLAIN and false, and nothing happens).
+ * The loader starts a sketch it installed with one kept once on trial: the core confirms it before setup()
+ * unless the sketch defines updateConfirmLater() to return true, and a sketch still on trial at the next
+ * start is replaced by the kept one. */
+#define CH32RV_UPDATE_STATE_CONFIRMED 0u     /* installed by the loader, and staying */
+#define CH32RV_UPDATE_STATE_TRIAL     1u     /* installed by the loader, not confirmed yet */
+#define CH32RV_UPDATE_STATE_PLAIN     0xFFu  /* not installed by the loader (a probe, USB), or no loader */
+uint8_t ch32rv_update_state(void);
+/* A sketch from before the last update is kept. */
+bool ch32rv_update_can_rollback(void);
+void ch32rv_update_confirm(void);
+/* Back to the kept sketch: does not return when there is one. */
+bool ch32rv_update_rollback(void);
+/* Whether the next install keeps the running sketch (the default) or not (faster, and no way back). */
+void ch32rv_update_keep_previous(bool keep);
+/* The CRC-32 of the running sketch in flash, without the loader (0 without Remote Update). */
+uint32_t ch32rv_update_running_crc32(void);
+
 #ifdef __cplusplus
 }
 #endif
