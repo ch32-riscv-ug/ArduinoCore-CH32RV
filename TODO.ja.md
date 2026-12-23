@@ -151,6 +151,9 @@
     PC から TCP でつなぐ方式は外す。V407 で UDP 方式の 13 ケースを確かめた（1 割の欠落、パスワード違い、壊れたイメージ、要求の重複）。
   - [ch32rv] の書き込み側（未リリース）: V307 で espota（66 KB が約 7 秒）と UDP 方式（45 KB が 3.4〜8.0 秒、24 回）を確かめた。V407 では UDP 方式だけ。
   - 残り: ライブラリの名前と API（案と測定を出して合意を取ってから入れる）、`platform.txt` の書き込みの定義、文書、試験。
+  - `platform.txt` の定義（[ch32rv] のリリース後に入れる）: `upload.tool.ch32rv-ota`、ELF と `--chip {build.ch32rv_chip}` を渡す。パスワードは `upload.field.password`（secret）を
+    `"--password={upload.field.password}"` の形で渡す（`--password "{...}"` だと、欄が空のとき arduino-cli が引数を落として失敗する）。
+    候補の ch32rv（8b0dce6）と写しの `platform.txt` で、V407 に `arduino-cli upload` から書けることを確かめた（パスワードあり・なし・違い、別の石の ELF は断られる）。
   - 別の石のイメージを断る: ELF に、読み込まれない節 `.ch32rv.info`（`chip=系列/型番` などの行。型番を選ばないボードは `ANY`）を置いた。フラッシュは使わず `.bin` にも入らない。
     書き込み側が HELLO の型番と比べる（[ch32rv] に依頼）。`.bin` を直接渡すときは確かめられない（イメージの中の印と受け側の確認は、費用が見合わないので入れない）。
   - V203 / V208 は乱数の回路が無い: パスワードの nonce の作り方を決める。
