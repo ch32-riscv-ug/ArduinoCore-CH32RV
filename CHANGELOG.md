@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) The ELF has no bytes of the flash image left outside every section: up to 4 bytes after `.fini_array` were in none, so a probe's write left there what the flash held before while the `.bin` has 0, and a CRC of the flash did not match the file's.
+- (JA) ELF で、フラッシュのイメージのうちどの節にも入らないバイトを無くした。`.fini_array` の後ろの最大 4 バイトがどの節にも無く、プローブの書き込みでは前の中身が残り、`.bin` では 0 になるので、フラッシュの CRC がファイルと合わなかった。
 - (EN) `CH32RVUsbDeviceMscFirmwareDisk`: a `.uf2` or `.bin` copied from a PC is installed when the drive's scratch area has a free cluster too. A host puts a file's first clusters there, the drive did not look at them, and the update never ended (FirmwareMSC with its 8 KB on CH32H417: 978 of 980 UF2 blocks). The whole data area is looked at now.
 - (JA) `CH32RVUsbDeviceMscFirmwareDisk`: ドライブの scratch 領域に空きクラスタがあるときも、PC からコピーした `.uf2` / `.bin` が入るようにした。ホストはファイルの先頭のクラスタをそこに置くが、ドライブはそこを見ていなかったので、更新が終わらなかった（CH32H417 の FirmwareMSC、8 KB のとき: UF2 の 980 ブロック中 978）。データ領域の全体を見るようにした。
 - (EN) ch32rv 0.66.0: the uploader refuses an image built for another chip before it writes (exit 23), from the ELF's `.ch32rv.info` or the name at 0x18 of a `.bin` / `.hex`; `--allow-other-chip` writes it anyway, and an image that names nothing is written as before. An upload over the sketch's USB DFU (CH32H41x) now passes the ELF and the chip, so it is checked too. New upload port `ch32rv-ota://<address>` for a sketch that takes its replacement over UDP, with a password field at upload.

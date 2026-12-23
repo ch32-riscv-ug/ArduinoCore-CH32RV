@@ -63,6 +63,10 @@ SECTIONS
         PROVIDE_HIDDEN(__fini_array_start = .);
         KEEP(*(.fini_array* .dtors*))
         PROVIDE_HIDDEN(__fini_array_end = .);
+        /* Up to where .highcode / .data load from (8-byte boundaries): no bytes
+         * between that belong to no section. A probe leaves such bytes as they
+         * were and a .bin has them as 0, so the flash and the file differed. */
+        . = ALIGN(8);
     } >FLASH
 
     /* The PIOC's program SRAM where it is the bottom 4 KiB of RAM (V205):
