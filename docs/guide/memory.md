@@ -110,24 +110,22 @@ How it is linked depends on the CPU Core menu.
 `CH32RV_FLASH_SIZE` and `CH32RV_RAM_SIZE` are both 512 KiB. H41x copies the code from flash to RAM and runs it there, so
 the limit the IDE checks is set by RAM.
 
-### App Start (H415, H416, H417)
+### App Start (WeAct Logic Analyzer V2)
 
-The App Start menu chooses where in code flash the image is linked. The default is the start (0x08000000), using all of
-flash. The other items are for setups where another bootloader comes first and jumps to that address.
+The WeAct Logic Analyzer V2 board keeps WeAct's IAP at the start of the flash, and the IAP jumps to one of three slots.
+The App Start menu of that board chooses the slot the image is linked for. The generic CH32H415 / H416 / H417 boards
+have no such menu: their image starts at 0x08000000 and has all of the flash.
 
 | Item | Address | Size available for the image |
 |---|---|---|
-| 0x08000000 (default) | 0x08000000 | All of flash |
-| 0x08006000 | 0x08006000 | 304 KB |
-| 0x08052000 | 0x08052000 | 304 KB |
-| 0x0809E000 | 0x0809E000 | 304 KB |
+| Slot 0 | 0x08006000 | 304 KB |
+| Slot 1 | 0x08052000 | 304 KB |
+| Slot 2 (default) | 0x0809E000 | 304 KB |
 
-- H416 (480 KB) has only up to 0x08006000.
 - An image over 304 KB stops at link time. The limit the IDE shows (512 KB) does not change here.
 - `CH32RV_FLASH_STORE` is placed at the end of that range. `Update`, USB DFU and UF2 also stage the new image inside that
-  range before swapping it in. The bootloader in front is not touched.
-- The addresses are the same as the IAP slots of the WeAct Logic Analyzer V2. On that board the item names are the slots
-  ([support status](../reference/support-status.md)).
+  range before swapping it in. The IAP in front is not touched.
+- What each slot holds on the board: [support status](../reference/support-status.md).
 
 ## Heap and stack
 

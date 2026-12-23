@@ -1,6 +1,8 @@
 # Changelog / 変更履歴
 
-Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a pair of lines, `- (EN) ...` and
+Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a pair of lines, `- (EN) CH32H415 / H416 / H417: the Tools > App Start menu is gone from the generic boards (they have no bootloader that jumps to a slot); the image starts at 0x08000000 as it does by default. The WeAct Logic Analyzer V2 board keeps the menu and its slots.
+- (JA) CH32H415 / H416 / H417: 汎用のボードからツール → App Start のメニューを外した（スロットへ飛ぶブートローダーが無いため）。像はこれまでの既定と同じ 0x08000000 から始まる。WeAct Logic Analyzer V2 のボードのメニューとスロットはそのまま。
+- (EN) ...` and
 `- (JA) ...`; the release workflow moves them under the version and puts that section in the GitHub Release.
 0.8.0 から後の変更です。利用者に見える変更を `## Unreleased` に `- (EN) ...` と `- (JA) ...` の組で書きます。リリースの
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。

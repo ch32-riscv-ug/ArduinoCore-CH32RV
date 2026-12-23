@@ -822,10 +822,11 @@ def vio18_menu(board: str) -> list[str]:
     return lines
 
 
-# App Start (H41x, the series that copy their code into RAM): where in the code flash the image is linked and
-# how much of it is the image's. The default is the flash's start; the others leave what is in front of them to
-# a bootloader that jumps there - the slots of WeAct Studio's Logic Analyzer V2 IAP (24 KB at 0x08000000, three
-# 304 KB slots, 24 KB of settings at 0x080EA000), its product board's menu over this one. The linker takes them
+# App Start (a product board on H41x, the series that copy their code into RAM, that asks for it with
+# add_menus = ["appstart"]): where in the code flash the image is linked and how much of it is the image's. The
+# first entry is the flash's start; the others leave what is in front of them to a bootloader that jumps there -
+# the slots of WeAct Studio's Logic Analyzer V2 IAP (24 KB at 0x08000000, three 304 KB slots, 24 KB of settings
+# at 0x080EA000). The generic boards have no such bootloader and no such menu. The linker takes them
 # as _ch32rv_app_start / _ch32rv_app_size (the MEMORY of the generated .ld); everything that writes or installs
 # an image goes by the linked range (_ch32rv_flash_origin), so Update installs into the slot, not over the
 # bootloader. An entry the series' smallest flash cannot hold is left out (H416, 480 KB: the first slot only).
@@ -881,14 +882,12 @@ def update_layout(series: str, flash: int, total: int, base: int = 0) -> dict:
             "bdesc": apprec + unit, "journal": apprec + 2 * unit, "far": max(stage - flash, 0), "loader": loader}
 
 
-def update_menu(board: str, series: str, areas: list[int], slots: bool) -> list[str]:
+def update_menu(board: str, series: str, areas: list[int]) -> list[str]:
     """areas: the sketch's limit for each part and split of the board, for the label. No upload.maximum_size here
     (see ramsplit_menu): the part's linker script stops a sketch past its limit (FLASH's LENGTH), and the sizes the
     sketch is compiled with come from the part or the split (build.update_flash / build.update_far)."""
     lo, hi = min(areas) // 1024, max(areas) // 1024
     size = f"{hi} KB" if lo == hi else f"{lo}-{hi} KB by part"
-    if slots:
-        size += ", less behind App Start"
     off = f"{board}.menu.update.off"
     on = f"{board}.menu.update.on"
     return [f"{off}=Off: the sketch has the whole flash, an update replaces it (default)",
@@ -6424,18 +6423,17 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
                     + " * (_ch32rv_app_start / _ch32rv_app_size, --defsym) */\n"
                     + "ENTRY( _start )\n\n"
                     + ((lambda u: up_note
-                        + "/* from App Start (0 without) */\n"
-                        + "_ch32rv_ld_base = DEFINED(_ch32rv_app_start) ? _ch32rv_app_start : 0;\n"
-                        + f"_ch32rv_ld_app = _ch32rv_ld_base + 0x{u['loader']:x};\n"
+                        + f"_ch32rv_ld_base = 0x{u['base']:x}; _ch32rv_ld_app = 0x{u['app']:x};"
+                        + f" _ch32rv_ld_area = 0x{u['area']:x};\n"
+                        + f"_ch32rv_ld_stage = 0x{u['stage']:x}; _ch32rv_ld_backup = 0x{u['backup']:x};\n"
                         + f"_ch32rv_ld_apprec = 0x{u['apprec']:x}; _ch32rv_ld_bdesc = 0x{u['bdesc']:x};"
                         + f" _ch32rv_ld_journal = 0x{u['journal']:x};\n"
-                        + f"_ch32rv_ld_area = ((_ch32rv_ld_apprec - _ch32rv_ld_app) / 3) & ~0x{u['bdesc'] - u['apprec'] - 1:X};\n"
-                        + "_ch32rv_ld_backup = _ch32rv_ld_apprec - _ch32rv_ld_area;\n"
-                        + "_ch32rv_ld_stage = _ch32rv_ld_backup - _ch32rv_ld_area;\n\n")(update_layout(series, flash, flash))
+                        + "ASSERT(!(DEFINED(_ch32rv_update_loader) && DEFINED(_ch32rv_app_start)),\n"
+                        + "       \"Remote Update is not for an image behind another bootloader (App Start)\")\n\n")(update_layout(series, flash, flash))
                        if up else "")
                     + "MEMORY\n{\n"
                     + (f"    LOADER (rx) : ORIGIN = _ch32rv_ld_base, LENGTH = {on} ? _ch32rv_ld_app - _ch32rv_ld_base : 0\n"
-                       + f"    FLASH (rx) : ORIGIN = {on} ? _ch32rv_ld_app : _ch32rv_ld_base,\n"
+                       + f"    FLASH (rx) : ORIGIN = {on} ? _ch32rv_ld_app : DEFINED(_ch32rv_app_start) ? _ch32rv_app_start : 0,\n"
                        + f"                 LENGTH = {on} ? _ch32rv_ld_area : DEFINED(_ch32rv_app_size) ? _ch32rv_app_size : {flash}\n"
                        if up else
                        "    FLASH (rx) : ORIGIN = DEFINED(_ch32rv_app_start) ? _ch32rv_app_start : 0x00000000,\n"
@@ -6587,8 +6585,6 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
         lines.append("")
         lines += vio18_menu(board)
         lines.append("")
-        lines += app_start_menu(board, min_flash)
-        lines.append("")
     if split_parts:
         lines += ramsplit_menu(board, series, split_any)
         lines.append("")
@@ -6610,10 +6606,14 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
     lines += stackcheck_menu(board)
     lines.append("")
     if series in UPDATE_LOADER:
-        lines += update_menu(board, series, update_areas, bool(fam.get("h41x_clock")))
+        lines += update_menu(board, series, update_areas)
         lines.append("")
 
     return "\n".join(lines), ld_files
+
+
+# Menus only a product board has (add_menus in its toml): what its own bootloader or wiring brings.
+ADD_MENUS = {"appstart": lambda board: app_start_menu(board, 1 << 30)}
 
 
 def product_board(spec: dict, base_block: str, pin_menus: list, source: str) -> str:
@@ -6640,6 +6640,12 @@ def product_board(spec: dict, base_block: str, pin_menus: list, source: str) -> 
         if menu in drop:
             continue
         menus.setdefault(menu, {}).setdefault(entry, []).append(key)
+    for menu in spec.get("add_menus", []):
+        if menu not in ADD_MENUS or menu in menus:
+            raise SystemExit(f"ERROR: {source}: {menu!r} is not a menu a product board can add to {base}")
+        for ln in ADD_MENUS[menu](board):
+            entry = re.match(rf"{board}\.menu\.{menu}\.([\w-]+)", ln).group(1)
+            menus.setdefault(menu, {}).setdefault(entry, []).append(ln)
     for menu, entry in spec.get("defaults", {}).items():
         entries = menus.get(menu)
         if not entries or entry not in entries:

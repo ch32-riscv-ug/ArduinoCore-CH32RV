@@ -7400,15 +7400,6 @@ CH32H415.menu.vio18.1v8.build.vio18_defines=-DCH32RV_VIO18_MV=1800
 CH32H415.menu.vio18.1v2=1.2 V
 CH32H415.menu.vio18.1v2.build.vio18_defines=-DCH32RV_VIO18_MV=1200
 
-CH32H415.menu.appstart.flash=0x08000000 (default)
-CH32H415.menu.appstart.flash.build.app_start_flags=
-CH32H415.menu.appstart.slot0=0x08006000 (304 KB)
-CH32H415.menu.appstart.slot0.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x6000 -Wl,--defsym=_ch32rv_app_size=0x4c000
-CH32H415.menu.appstart.slot1=0x08052000 (304 KB)
-CH32H415.menu.appstart.slot1.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x52000 -Wl,--defsym=_ch32rv_app_size=0x4c000
-CH32H415.menu.appstart.slot2=0x0809E000 (304 KB)
-CH32H415.menu.appstart.slot2.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x9e000 -Wl,--defsym=_ch32rv_app_size=0x4c000
-
 CH32H415.menu.wdtautostart.keep=Keep chip setting (default)
 CH32H415.menu.wdtautostart.keep.build.iwdg_defines=
 CH32H415.menu.wdtautostart.off=Off: starts at wdtEnable() (factory)
@@ -7465,7 +7456,7 @@ CH32H415.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
 CH32H415.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
 CH32H415.menu.update.off.build.update_defines=
 CH32H415.menu.update.off.build.update_ld_flags=
-CH32H415.menu.update.on=On: loader + sketch up to 304 KB, less behind App Start, the previous sketch kept
+CH32H415.menu.update.on=On: loader + sketch up to 304 KB, the previous sketch kept
 CH32H415.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-h41x.bin
 CH32H415.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
 CH32H415.menu.update.on.build.flash_now={build.update_flash}
@@ -7828,11 +7819,6 @@ CH32H416.menu.vio18.1v8.build.vio18_defines=-DCH32RV_VIO18_MV=1800
 CH32H416.menu.vio18.1v2=1.2 V
 CH32H416.menu.vio18.1v2.build.vio18_defines=-DCH32RV_VIO18_MV=1200
 
-CH32H416.menu.appstart.flash=0x08000000 (default)
-CH32H416.menu.appstart.flash.build.app_start_flags=
-CH32H416.menu.appstart.slot0=0x08006000 (304 KB)
-CH32H416.menu.appstart.slot0.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x6000 -Wl,--defsym=_ch32rv_app_size=0x4c000
-
 CH32H416.menu.wdtautostart.keep=Keep chip setting (default)
 CH32H416.menu.wdtautostart.keep.build.iwdg_defines=
 CH32H416.menu.wdtautostart.off=Off: starts at wdtEnable() (factory)
@@ -7889,7 +7875,7 @@ CH32H416.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
 CH32H416.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
 CH32H416.menu.update.off.build.update_defines=
 CH32H416.menu.update.off.build.update_ld_flags=
-CH32H416.menu.update.on=On: loader + sketch up to 152 KB, less behind App Start, the previous sketch kept
+CH32H416.menu.update.on=On: loader + sketch up to 152 KB, the previous sketch kept
 CH32H416.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-h416.bin
 CH32H416.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
 CH32H416.menu.update.on.build.flash_now={build.update_flash}
@@ -8194,15 +8180,6 @@ CH32H417.menu.vio18.1v8.build.vio18_defines=-DCH32RV_VIO18_MV=1800
 CH32H417.menu.vio18.1v2=1.2 V
 CH32H417.menu.vio18.1v2.build.vio18_defines=-DCH32RV_VIO18_MV=1200
 
-CH32H417.menu.appstart.flash=0x08000000 (default)
-CH32H417.menu.appstart.flash.build.app_start_flags=
-CH32H417.menu.appstart.slot0=0x08006000 (304 KB)
-CH32H417.menu.appstart.slot0.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x6000 -Wl,--defsym=_ch32rv_app_size=0x4c000
-CH32H417.menu.appstart.slot1=0x08052000 (304 KB)
-CH32H417.menu.appstart.slot1.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x52000 -Wl,--defsym=_ch32rv_app_size=0x4c000
-CH32H417.menu.appstart.slot2=0x0809E000 (304 KB)
-CH32H417.menu.appstart.slot2.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x9e000 -Wl,--defsym=_ch32rv_app_size=0x4c000
-
 CH32H417.menu.wdtautostart.keep=Keep chip setting (default)
 CH32H417.menu.wdtautostart.keep.build.iwdg_defines=
 CH32H417.menu.wdtautostart.off=Off: starts at wdtEnable() (factory)
@@ -8259,7 +8236,7 @@ CH32H417.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
 CH32H417.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
 CH32H417.menu.update.off.build.update_defines=
 CH32H417.menu.update.off.build.update_ld_flags=
-CH32H417.menu.update.on=On: loader + sketch up to 304 KB, less behind App Start, the previous sketch kept
+CH32H417.menu.update.on=On: loader + sketch up to 304 KB, the previous sketch kept
 CH32H417.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-h41x.bin
 CH32H417.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
 CH32H417.menu.update.on.build.flash_now={build.update_flash}
@@ -9239,15 +9216,6 @@ WEACT_LA_V2.menu.vio18.1v8.build.vio18_defines=-DCH32RV_VIO18_MV=1800
 WEACT_LA_V2.menu.vio18.1v2=1.2 V (PA5 sets the board's regulator)
 WEACT_LA_V2.menu.vio18.1v2.build.vio18_defines=-DCH32RV_VIO18_MV=1200
 
-WEACT_LA_V2.menu.appstart.slot2=Slot 2 (0x0809E000, the user's slot) (default)
-WEACT_LA_V2.menu.appstart.slot2.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x9e000 -Wl,--defsym=_ch32rv_app_size=0x4c000
-WEACT_LA_V2.menu.appstart.flash=0x08000000: over WeAct's IAP (not for this board)
-WEACT_LA_V2.menu.appstart.flash.build.app_start_flags=
-WEACT_LA_V2.menu.appstart.slot0=Slot 0 (0x08006000, over the logic analyzer)
-WEACT_LA_V2.menu.appstart.slot0.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x6000 -Wl,--defsym=_ch32rv_app_size=0x4c000
-WEACT_LA_V2.menu.appstart.slot1=Slot 1 (0x08052000, over the USB-serial + DAP)
-WEACT_LA_V2.menu.appstart.slot1.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x52000 -Wl,--defsym=_ch32rv_app_size=0x4c000
-
 WEACT_LA_V2.menu.wdtautostart.keep=Keep chip setting (default)
 WEACT_LA_V2.menu.wdtautostart.keep.build.iwdg_defines=
 WEACT_LA_V2.menu.wdtautostart.off=Off: starts at wdtEnable() (factory)
@@ -9299,6 +9267,15 @@ WEACT_LA_V2.menu.stackcheck.off=Off (default)
 WEACT_LA_V2.menu.stackcheck.off.build.stackcheck_defines=
 WEACT_LA_V2.menu.stackcheck.on=Reset on overflow
 WEACT_LA_V2.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
+
+WEACT_LA_V2.menu.appstart.slot2=Slot 2 (0x0809E000, the user's slot) (default)
+WEACT_LA_V2.menu.appstart.slot2.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x9e000 -Wl,--defsym=_ch32rv_app_size=0x4c000
+WEACT_LA_V2.menu.appstart.flash=0x08000000: over WeAct's IAP (not for this board)
+WEACT_LA_V2.menu.appstart.flash.build.app_start_flags=
+WEACT_LA_V2.menu.appstart.slot0=Slot 0 (0x08006000, over the logic analyzer)
+WEACT_LA_V2.menu.appstart.slot0.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x6000 -Wl,--defsym=_ch32rv_app_size=0x4c000
+WEACT_LA_V2.menu.appstart.slot1=Slot 1 (0x08052000, over the USB-serial + DAP)
+WEACT_LA_V2.menu.appstart.slot1.build.app_start_flags=-Wl,--defsym=_ch32rv_app_start=0x52000 -Wl,--defsym=_ch32rv_app_size=0x4c000
 
 WEACT_LA_V2.menu.pin_usart1.auto=Auto (default)
 WEACT_LA_V2.menu.pin_usart1.auto.build.usart1_mode=

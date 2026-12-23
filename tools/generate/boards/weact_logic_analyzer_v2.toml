@@ -10,6 +10,8 @@ part_label = "CH32H417WEU6 (fixed on the WeAct Logic Analyzer V2)"
 # No Remote Update: its loader would take the place of the app WeAct's IAP starts, and its records the IAP's
 # settings (0x080EA000).
 drop_menus = ["update"]
+# App Start: only this board has the menu (the generic CH32H41x boards have no bootloader to jump to a slot).
+add_menus = ["appstart"]
 
 # Slot 2 by default: the one WeAct leaves for the user's own app, so the logic analyzer (slot 0) and the
 # USB-serial + DAP (slot 1) stay.
