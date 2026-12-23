@@ -23,7 +23,11 @@ RECIPES = {
     'tools.ch32rv_isp.upload.pattern':
         '"{path}/{cmd}" --non-interactive --progress none isp flash "{build.path}/{build.project_name}.elf" --chip {build.ch32rv_chip} --entry auto {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}',
     'tools.ch32rv_dfu.upload.pattern':
-        '"{path}/{cmd}" --non-interactive --progress none boot dfu flash "{build.path}/{build.project_name}.bin" --format bin {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}',
+        '"{path}/{cmd}" --non-interactive --progress none boot dfu flash "{build.path}/{build.project_name}.elf" --format elf --chip {build.ch32rv_chip} {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}',
+    'tools.ch32rv_ota.upload.pattern':
+        '"{path}/{cmd}" --non-interactive --progress none ota flash "{build.path}/{build.project_name}.elf" --format elf --chip {build.ch32rv_chip} "--password={upload.field.password}" --device "{upload.port.address}" {upload.verbose}',
+    'upload.tool.ch32rv-ota':
+        'ch32rv_ota',
     'tools.ch32rv_hid.upload.pattern':
         '"{path}/{cmd}" --non-interactive --progress none boot hid flash "{build.path}/{build.project_name}.elf" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}',
     'upload.erase_args':

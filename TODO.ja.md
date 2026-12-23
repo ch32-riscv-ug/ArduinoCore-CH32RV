@@ -147,11 +147,11 @@
 - [ ] ネットワーク越しの書き込み（OTA）。受け側は試作（コアには未導入）、書き込み側は [ch32rv] に依頼済み（UDP 方式・espota 互換・UDP でのボード探し）。
   - 方針: 標準は軽い UDP 方式（V307 で +3.3 KB、パスワードありで +5.0 KB、mDNS なし）、既存の道具を使う人向けに espota 互換（+11.4 KB、mDNS で +12.2 KB）。
     PC から TCP でつなぐ方式は外す。V407 で UDP 方式の 13 ケースを確かめた（1 割の欠落、パスワード違い、壊れたイメージ、要求の重複）。
-  - [ch32rv] の書き込み側（未リリース）: V307 で espota（66 KB が約 7 秒）と UDP 方式（45 KB が 3.4〜8.0 秒、24 回）を確かめた。V407 では UDP 方式だけ。
-  - 残り: ライブラリの名前と API（案と測定を出して合意を取ってから入れる）、`platform.txt` の書き込みの定義、文書、試験。
-  - `platform.txt` の定義（[ch32rv] のリリース後に入れる）: `upload.tool.ch32rv-ota`、ELF と `--chip {build.ch32rv_chip}` を渡す。パスワードは `upload.field.password`（secret）を
+  - [ch32rv] の書き込み側（0.66.0）: V307 で espota（66 KB が約 7 秒）と UDP 方式（45 KB が 3.4〜8.0 秒、24 回）を確かめた。V407 では UDP 方式だけ。
+  - 残り: ライブラリの名前と API（案と測定を出して合意を取ってから入れる）、文書、試験。
+  - `platform.txt` の定義は入れた（ch32rv 0.66.0）: `upload.tool.ch32rv-ota`、ELF と `--chip {build.ch32rv_chip}`、パスワードは `upload.field.password`（secret）を
     `"--password={upload.field.password}"` の形で渡す（`--password "{...}"` だと、欄が空のとき arduino-cli が引数を落として失敗する）。
-    候補の ch32rv（8b0dce6）と写しの `platform.txt` で、V407 に `arduino-cli upload` から書けることを確かめた（パスワードあり・なし・違い、別の石の ELF は断られる）。
+    同梱の 0.66.0 と arduino-cli 1.5.1 で V407 に書けることを確かめた（正しいパスワード、違うと 15、別の石の ELF は 23）。`ch32rv-ota://` の口にモニターの定義は無い。
   - 別の石のイメージを断る: ELF の読み込まれない節 `.ch32rv.info` と、イメージの 0x18 の名前（`.bin` にも残る 8 文字）を置いた。照合は書き込み側（ch32rv）だけ。
     受け側（Update）は確かめない: 全 Update 利用者に +144〜168 バイト、ほかの道具のイメージを通す許可の手段も要るため。ch32rv 以外で送るときは守れない。
   - V203 / V208 は乱数の回路が無い: パスワードの nonce の作り方を決める。

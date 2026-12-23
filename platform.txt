@@ -258,6 +258,8 @@ tools.ch32rv.cmd.windows=ch32rv.exe
 #   ch32rv-isp  ch32rv-isp://<USB position>, the factory USB bootloader (1a86:55e0)
 #   ch32rv-iap  ch32rv-iap://<USB position>, WeAct's IAP bootloader or its firmware (WeAct
 #            Logic Analyzer V2, ch32rv 0.61.0); boards.txt names the tool where it applies
+#   ch32rv-ota  ch32rv-ota://<address>, a running sketch that answers ch32rv's UDP search on the
+#            network (ch32rv 0.66.0); written over the network, with the password the upload asks for
 #   ch32rv-bootloader  ch32rv-bootloader://WAIT_FOR_BOOT, always listed (ch32rv
 #            after 0.29.1): the upload waits for the board's USB bootloader to
 #            appear - the user presses BOOT - and writes the one that does.
@@ -279,6 +281,7 @@ upload.tool.ch32rv-hid=ch32rv_hid
 upload.tool.ch32rv-app=ch32rv_isp
 upload.tool.ch32rv-isp=ch32rv_isp
 upload.tool.ch32rv-bootloader=ch32rv_isp
+upload.tool.ch32rv-ota=ch32rv_ota
 
 # --progress none because a recipe's stdout is not a tty; ch32rv defaults to a
 # progress bar only on one, but saying so keeps the log identical either way.
@@ -331,7 +334,7 @@ tools.ch32rv_dfu.cmd=ch32rv
 tools.ch32rv_dfu.cmd.windows=ch32rv.exe
 tools.ch32rv_dfu.upload.params.verbose=--verbose
 tools.ch32rv_dfu.upload.params.quiet=
-tools.ch32rv_dfu.upload.pattern="{path}/{cmd}" --non-interactive --progress none boot dfu flash "{build.path}/{build.project_name}.bin" --format bin {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}
+tools.ch32rv_dfu.upload.pattern="{path}/{cmd}" --non-interactive --progress none boot dfu flash "{build.path}/{build.project_name}.elf" --format elf --chip {build.ch32rv_chip} {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}
 
 # The HID bootloaders (rv003usb: the UIAPduino and WeAct CH32V00x boards). ch32rv gets the ELF and
 # sends the bootloader its loaded bytes, as from the .bin; from the ELF it also refuses, before
@@ -342,6 +345,20 @@ tools.ch32rv_hid.cmd.windows=ch32rv.exe
 tools.ch32rv_hid.upload.params.verbose=--verbose
 tools.ch32rv_hid.upload.params.quiet=
 tools.ch32rv_hid.upload.pattern="{path}/{cmd}" --non-interactive --progress none boot hid flash "{build.path}/{build.project_name}.elf" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}
+
+# A running sketch that takes its own replacement over UDP (ch32rv 0.66.0), listed as ch32rv-ota://.
+# ch32rv gets the ELF and --chip, so an image built for another chip stops before anything is sent
+# (exit 23). The password is asked for at each upload and kept out of the log; in one argument with
+# its flag, because arduino-cli drops an argument that expands to nothing and the flag would then
+# take the next word.
+tools.ch32rv_ota.path={runtime.tools.ch32rv.path}
+tools.ch32rv_ota.cmd=ch32rv
+tools.ch32rv_ota.cmd.windows=ch32rv.exe
+tools.ch32rv_ota.upload.field.password=Password
+tools.ch32rv_ota.upload.field.password.secret=true
+tools.ch32rv_ota.upload.params.verbose=--verbose
+tools.ch32rv_ota.upload.params.quiet=
+tools.ch32rv_ota.upload.pattern="{path}/{cmd}" --non-interactive --progress none ota flash "{build.path}/{build.project_name}.elf" --format elf --chip {build.ch32rv_chip} "--password={upload.field.password}" --device "{upload.port.address}" {upload.verbose}
 
 # WeAct's IAP bootloader (WeAct Logic Analyzer V2): ch32rv writes the ELF into the slot it is linked
 # for (App Start), checks it and makes it the boot slot. From a running sketch's port it asks for the
