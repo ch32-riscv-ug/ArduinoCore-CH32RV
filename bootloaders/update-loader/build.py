@@ -11,12 +11,13 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-# (image, a series of the kind, flash for the loader, RAM start)
+# (image, a series of the kind, flash for the loader, RAM start, RAM used: the body, a CRC table, one erase unit
+# and the stack - under the 10 KB of the smallest CH32V203)
 KINDS = (
-    ("update-loader-256", "CH32V307", 0x1000, 0x20000000),      # 256-byte units: CH32V20x / V30x
-    ("update-loader-4k", "CH32V407", 0x1000, 0x20000000),       # 4 KiB units: CH32V407 / V467
-    ("update-loader-h41x", "CH32H417", 0x2000, 0x20100000),     # 8 KiB units, HCLK divided before a page is written
-    ("update-loader-h416", "CH32H416", 0x1000, 0x20100000),     # the same flash, 4 KiB units (480K)
+    ("update-loader-256", "CH32V307", 0x1000, 0x20000000, 0x1800),      # 256-byte units: CH32V20x / V30x
+    ("update-loader-4k", "CH32V407", 0x1000, 0x20000000, 0x3000),       # 4 KiB units: CH32V407 / V467
+    ("update-loader-h41x", "CH32H417", 0x2000, 0x20100000, 0x4000),     # 8 KiB units, HCLK divided before a page is written
+    ("update-loader-h416", "CH32H416", 0x1000, 0x20100000, 0x3000),     # the same flash, 4 KiB units (480K)
 )
 
 
@@ -41,12 +42,12 @@ def toolchain() -> pathlib.Path:
 
 def build(out: pathlib.Path) -> None:
     tools = toolchain()
-    for name, series, size, ram in KINDS:
+    for name, series, size, ram, span in KINDS:
         elf = out / f"{name}.elf"
         subprocess.run([str(tools / "clang"), "--target=riscv32-unknown-elf", "-march=rv32imac_zicsr", "-mabi=ilp32",
                         "-Oz", "-ffreestanding", "-nostdlib", "-fno-builtin", "-Wall", "-Wextra", "-Werror",
-                        f"-I{ROOT / 'cores' / 'arduino'}", f"-I{ROOT / 'variants' / series}", *series_defines(series), f"-DLD_SP={ram + 0x4000:#x}",
-                        f"-Wl,--defsym=LDSIZE={size:#x}", f"-Wl,--defsym=LDRAM={ram:#x}",
+                        f"-I{ROOT / 'cores' / 'arduino'}", f"-I{ROOT / 'variants' / series}", *series_defines(series), f"-DLD_SP={ram + span:#x}",
+                        f"-Wl,--defsym=LDSIZE={size:#x}", f"-Wl,--defsym=LDRAM={ram:#x}", f"-Wl,--defsym=LDSPAN={span:#x}",
                         f"-Wl,-T,{HERE / 'src' / 'loader.ld'}", str(HERE / "src" / "start.S"),
                         str(HERE / "src" / "loader.c"), "-o", str(elf)], check=True)
         subprocess.run([str(tools / "llvm-objcopy"), "-O", "binary", str(elf), str(out / f"{name}.bin")], check=True)
