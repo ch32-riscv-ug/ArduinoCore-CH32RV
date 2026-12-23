@@ -233,6 +233,11 @@ recipe.size.pattern="{compiler.path}{compiler.size.cmd}" -A "{build.path}/{build
 # 632 B more RAM and flash than it had.
 recipe.size.regex=^(?:\.init|\.vector|\.text|\.rodata|\.highcode|\.data|\.init_array|\.preinit_array|\.fini_array|\.reset|\.image|\.itcm)\s+([0-9]+).*
 recipe.size.regex.data=^(?:\.highcode|\.data|\.bss|\.image)\s+([0-9]+).*
+# What the IDE prints after a build: sizes and limits as the linker has them (the ELF's _ch32rv_size_*
+# symbols: sections.ld, sections_loadcode.ld), read by ch32rv (0.67.0). upload.maximum_size is one number a
+# board, so it cannot follow Remote Update, a part's Flash / RAM Split or App Start; this can. When this recipe
+# is there arduino-cli uses it and leaves recipe.size.* alone.
+recipe.advanced_size.pattern="{runtime.tools.ch32rv.path}/ch32rv" arduino size "{build.path}/{build.project_name}.elf"
 
 # ---------------------------------------------------------------- upload
 # ch32rv (ADR-0008). `flash --reset run --confirm-run` writes the image, starts
@@ -273,7 +278,7 @@ tools.ch32rv.cmd.windows=ch32rv.exe
 #   ch32rv-iap  ch32rv-iap://<USB position>, WeAct's IAP bootloader or its firmware (WeAct
 #            Logic Analyzer V2, ch32rv 0.61.0); boards.txt names the tool where it applies
 #   ch32rv-ota  ch32rv-ota://<address>, a running sketch that answers ch32rv's UDP search on the
-#            network (ch32rv 0.66.0); written over the network, with the password the upload asks for
+#            network (ch32rv 0.66.0 or later); written over the network, with the password the upload asks for
 #   ch32rv-bootloader  ch32rv-bootloader://WAIT_FOR_BOOT, always listed (ch32rv
 #            after 0.29.1): the upload waits for the board's USB bootloader to
 #            appear - the user presses BOOT - and writes the one that does.
@@ -419,6 +424,10 @@ pluggable_monitor.pattern.ch32rv-app="{runtime.tools.ch32rv.path}/ch32rv" arduin
 pluggable_monitor.pattern.ch32rv-isp="{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-isp
 pluggable_monitor.pattern.ch32rv-hid="{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-hid
 pluggable_monitor.pattern.ch32rv-bootloader="{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-bootloader
+# ch32rv-ota (a sketch's network upload port) and ch32rv-iap (WeAct's IAP) have no console either: they
+# refuse and say which port to pick (ch32rv 0.67.0).
+pluggable_monitor.pattern.ch32rv-ota="{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-ota
+pluggable_monitor.pattern.ch32rv-iap="{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-iap
 
 # ---------------------------------------------------------------- debug
 # `arduino-cli debug` and the IDE's debugger (IDE 2: vscode-arduino-tools ->

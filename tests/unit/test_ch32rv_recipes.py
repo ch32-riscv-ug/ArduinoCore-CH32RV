@@ -44,6 +44,13 @@ RECIPES = {
         '"{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol oep',
     'pluggable_monitor.pattern.ch32rv-bootloader':
         '"{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-bootloader',
+    'pluggable_monitor.pattern.ch32rv-ota':
+        '"{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-ota',
+    'pluggable_monitor.pattern.ch32rv-iap':
+        '"{runtime.tools.ch32rv.path}/ch32rv" arduino monitor --protocol ch32rv-iap',
+    # The sizes the IDE prints: the linker's, read from the ELF (upload.maximum_size cannot follow the menus).
+    'recipe.advanced_size.pattern':
+        '"{runtime.tools.ch32rv.path}/ch32rv" arduino size "{build.path}/{build.project_name}.elf"',
     # The always-listed port that waits for BOOT: ch32rv's ISP command, which waits for the HID bootloader
     # instead for a chip without USB (V00x, M007).
     'upload.tool.ch32rv-bootloader':

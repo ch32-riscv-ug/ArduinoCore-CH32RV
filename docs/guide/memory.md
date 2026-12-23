@@ -107,8 +107,10 @@ How it is linked depends on the CPU Core menu.
   in the shared SRAM. `getRamSize()` is the sum of the three (896 KiB).
 - **V3F:** everything goes in the shared SRAM. `getRamSize()` is 512 KiB.
 
-`CH32RV_FLASH_SIZE` and `CH32RV_RAM_SIZE` are both 512 KiB. H41x copies the code from flash to RAM and runs it there, so
-the limit the IDE checks is set by RAM.
+`CH32RV_FLASH_SIZE` and `CH32RV_RAM_SIZE` are both 512 KiB. H41x copies the code from flash to RAM and runs it there.
+The limits the IDE shows after a build are the linker's: for the program, the flash range the image is stored in (on V3F
+no more than the 512 KiB of shared SRAM); for global variables, DTCM's 256 KiB on V5F and the shared SRAM's 512 KiB on
+V3F.
 
 ### App Start (WeAct Logic Analyzer V2)
 
@@ -122,7 +124,7 @@ have no such menu: their image starts at 0x08000000 and has all of the flash.
 | Slot 1 | 0x08052000 | 304 KB |
 | Slot 2 (default) | 0x0809E000 | 304 KB |
 
-- An image over 304 KB stops at link time. The limit the IDE shows (512 KB) does not change here.
+- An image over 304 KB stops at link time. The limit the IDE shows is the 304 KB too.
 - `CH32RV_FLASH_STORE` is placed at the end of that range. `Update`, USB DFU and UF2 also stage the new image inside that
   range before swapping it in. The IAP in front is not touched.
 - What each slot holds on the board: [support status](../reference/support-status.md).

@@ -104,8 +104,9 @@ ITCM の下は例外になります。共有の SRAM の上は、共有の SRAM 
   （896 KiB）です。
 - **V3F:** すべてを共有の SRAM に置きます。`getRamSize()` は 512 KiB です。
 
-`CH32RV_FLASH_SIZE`・`CH32RV_RAM_SIZE` はどちらも 512 KiB です。H41x はコードを flash から RAM に写して動かすので、
-IDE が調べる上限は RAM で決まります。
+`CH32RV_FLASH_SIZE`・`CH32RV_RAM_SIZE` はどちらも 512 KiB です。H41x はコードを flash から RAM に写して動かします。
+ビルドの後に IDE が示す上限は、リンカが決めた値です。プログラムは像を置く flash の範囲（V3F では共有の SRAM の 512 KiB まで）、
+グローバル変数は V5F で DTCM の 256 KiB、V3F で共有の SRAM の 512 KiB です。
 
 ### App Start（WeAct Logic Analyzer V2）
 
@@ -119,7 +120,7 @@ WeAct Logic Analyzer V2 のボードは、flash の先頭に WeAct の IAP を�
 | Slot 1 | 0x08052000 | 304 KB |
 | Slot 2（既定） | 0x0809E000 | 304 KB |
 
-- 304 KB を超える像はリンクで止まります。IDE が示す上限（512 KB）は、ここでは変わりません。
+- 304 KB を超える像はリンクで止まります。IDE が示す上限も 304 KB になります。
 - `CH32RV_FLASH_STORE` はその範囲の終わりに置かれます。`Update`・USB の DFU・UF2 も、その範囲の中に一時置きして入れ替えます。前にある IAP には触りません。
 - 各スロットに入っているもの: [サポート状況](../reference/support-status.ja.md)。
 
