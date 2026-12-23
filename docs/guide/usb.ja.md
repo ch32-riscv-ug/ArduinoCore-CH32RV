@@ -287,6 +287,8 @@ H41x の自己書き換えに対応した構成では、DFU_DETACH 後に DFU mo
 どれも同じコアの部品（`internal/ch32rv_update.h`、`ch32rv_flash.h` の staging と `ch32rv_flash_install()`）で書きます。
 使わないスケッチには何もリンクされません。
 
+ツール → Remote Update が On のビルドでは、どれもローダーを通って入れ替わり、前のスケッチへの巻き戻しが使えます。渡すファイルは On でビルドした `.bin` / `.uf2` です（[Update の Remote Update](../../libraries/Update/README.ja.md#remote-updateローダーつきの更新)）。
+
 費用（X035、`USBDevice.begin()` だけのスケッチとの差）: `CH32RVUsbDeviceDfu` は Flash +3.6 KB、
 RAM +1.0 KB（うちコピーの処理 600 B は RAM で動くので両方に数える）と、最初のダウンロードでヒープから
 `transferBytes`（既定 1 KB）。`CH32RVUsbDeviceMscFirmwareDisk` は MSC の RAM ディスクとの差で Flash +5.1 KB、

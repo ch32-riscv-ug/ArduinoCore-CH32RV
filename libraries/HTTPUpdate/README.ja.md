@@ -49,7 +49,7 @@ case HTTP_UPDATE_OK:           // 既定ではここに来ない（入れ替え�
 
 ## 注意
 
-- 受け取れる大きさは `Update.capacity()`（flash − 今のスケッチ）までです。更新を受けるスケッチは flash の半分より小さくしてください。
+- 受け取れる大きさは `Update.capacity()`（flash − 今のスケッチ）までです。更新を受けるスケッチは flash の半分より小さくしてください。ツール → Remote Update が On のときは、サーバーに置くのは On でビルドした `.bin` そのままで、上限と巻き戻しは [Update](../Update/README.ja.md#remote-updateローダーつきの更新) のとおりです。
 - イメージが、このボードの石向けかどうかは確かめません。別の石向けのイメージも受け取り、入れ替えた後に起動しなくなります。サーバーには、このボード向けにビルドした `.bin` を置いてください。
 - HTTP は暗号化も認証もしません。外から届く場所では、`NetworkClientSecure` を渡して HTTPS にしてください（[NetworkClientSecure](../NetworkClientSecure/README.ja.md) が動く系列だけ）。
 - 入れ替え（先頭へのコピー）の間に電源が切れると、スケッチは書きかけになります（プローブか工場のブートローダーで直せます）。

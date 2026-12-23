@@ -90,6 +90,8 @@ probe 側を SWIO だけにする必要があります。
 | Disabled（既定） | 何も渡さない（ch32rv の既定 `--erase keep-store`） | スケッチの入るページだけを消して書き、ほかは残す。`CH32RV_FLASH_STORE` で確保した末尾も残す。WCH-Link と OEP では、ch32rv が退避して書き戻す（[フラッシュへの保存](flash-store.ja.md)） |
 | Enabled | `--erase chip` | 先にチップ全体を消す。WCH-Link、OEP、工場の ISP で効く |
 
+ツール → Remote Update が On のビルドでは、書き込むのはローダーとスケッチです。Disabled では、受け取り用の領域、前のスケッチ、flash の末尾の記録は残りますが、書き込んだスケッチとは対応しないので使われません（次の更新で上書きされます）。Enabled ではそれらも消えます。
+
 - 値は書き込みの設定（`upload.erase_args`）なので、切り替えても再ビルドは起きません。
 - H41x の DFU の経路は、チップ全体を消せません。Enabled を選ぶと、ch32rv が書き込みを断ります（exit 24）。
 - `ch32rv-hid://` の口（UIAPduino・WeAct の板の標準の経路）へ書くときは、HID のブートローダーが全体を消せないので、Enabled を

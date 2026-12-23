@@ -298,6 +298,8 @@ the sketch keeps its USB identity while receiving, and with a broken image it ch
 All of them write with the same core parts (`internal/ch32rv_update.h`, the staging in `ch32rv_flash.h` and
 `ch32rv_flash_install()`). Nothing is linked into sketches that do not use them.
 
+In a build with Tools → Remote Update On, all of them install through the loader, and going back to the sketch before works. The file to give is the `.bin` / `.uf2` of a build with On ([Remote Update in Update](../../libraries/Update/README.md#remote-update-updates-through-a-loader)).
+
 Cost (X035, difference from a sketch with only `USBDevice.begin()`): `CH32RVUsbDeviceDfu` is flash +3.6 KB, RAM +1.0 KB (of
 which the 600 B copy routine runs from RAM and counts in both), plus `transferBytes` (default 1 KB) from the heap on the
 first download. `CH32RVUsbDeviceMscFirmwareDisk` is flash +5.1 KB and RAM +1.0 KB plus `storage`, compared with an MSC RAM

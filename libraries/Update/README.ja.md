@@ -33,6 +33,45 @@ if (Update.end()) {
 詳しくは [USB ガイドのファームウェア更新](../../docs/guide/usb.ja.md#ファームウェア更新dfu-のダウンロードuf2-のドライブ) と
 コアの `internal/ch32rv_update.h` にあります。
 
+## Remote Update（ローダーつきの更新）
+
+ツール → Remote Update を On にすると、同じ書き込みでスケッチの前に小さなローダーが入り、更新が次のように変わります。
+CH32V203・V208・V303・V305・V307・V317・V407・V467・H415・H416・H417 にあります。既定は Off で、上の「仕組み」のとおりに動きます。
+
+- flash は「ローダー + スケッチ」「受け取り用」「前のスケッチ」の 3 つに同じ大きさで分かれます。スケッチの上限は
+  メニューの項目に出ます（例: `On: loader + sketch up to 158 KB`）。`CH32RV_FLASH_STORE` の領域はスケッチの側の末尾に入り、
+  更新しても残ります。
+- 渡すイメージは、On でビルドした `.bin` そのままです（ローダーから始まります）。`Update.capacity()` がその最大です。
+- 入れ替えは、再起動（`CH32RV.restart()` / `Update.restart()`）の後にローダーが行います。flash の記録をもとに進めるので、
+  途中で電源が切れてもリセットされても、次の起動で続きからやり直します。入れる前に CRC-32 を確かめ直します。
+- 前のスケッチを残します。新しいスケッチは `setup()` の直前に確定します。確定する前に再起動したスケッチ（電源、
+  ウォッチドッグ、NRST のどれでも）は、前のスケッチに戻ります。
+- 自分で確かめてから確定するスケッチは、`updateConfirmLater()` を定義して `Update.confirm()` を呼びます。
+
+```cpp
+bool updateConfirmLater() { return true; }     // setup() の直前に確定しない
+
+void loop() {
+    if (Update.isTrial() && serverAnswered()) {
+        Update.confirm();                      // ここから先は、再起動しても戻らない
+    }
+}
+```
+
+| 関数 | 動き |
+|---|---|
+| `Update.isTrial()` | 入れたばかりで、まだ確定していないスケッチのとき true |
+| `Update.confirm()` | 今のスケッチを確定する |
+| `Update.canRollBack()` | 戻せる前のスケッチがあるとき true |
+| `Update.rollBack()` | 前のスケッチに戻して再起動する（戻せないとき false） |
+| `Update.keepPrevious(false)` | 次の更新で前のスケッチを残さない（入れ替えが速くなり、戻せなくなる） |
+
+- 動いているウォッチドッグは、ローダーが入れ替えの間も叩きます。確定していないスケッチが止まってウォッチドッグで
+  再起動すると、前のスケッチに戻ります。
+- プローブなどでスケッチを書き込み直すと、ローダーとスケッチが置き換わります。前に残したスケッチは対応しなくなるので、
+  次の更新まで `canRollBack()` は false です。
+- CH32H41x では、USB の DFU のダウンロードとファームウェアのドライブも同じローダーを通ります。
+
 ## arduino-esp32 との違い
 
 | arduino-esp32 | ここ |
@@ -40,7 +79,8 @@ if (Update.end()) {
 | `begin(size, command, ledPin, ledOn, label)` | 同じ。`command` は `U_FLASH` だけ（ほかは `UPDATE_ERROR_BAD_ARGUMENT`）。`label` は区画が無いので無視 |
 | `write()`、`writeStream()`、`end(evenIfRemaining)`、`abort()`、`printError()`、`errorString()`、`getError()`、`clearError()`、`hasError()`、`isRunning()`、`isFinished()`、`size()`、`progress()`、`remaining()`、`onProgress()` | 同じ |
 | `setMD5()`、`md5String()` | 無い（staging の CRC-32 で確かめる。`crc32()`） |
-| `canRollBack()`、`rollBack()` | 前のイメージを残さないので false |
+| `canRollBack()`、`rollBack()` | Remote Update が On のとき使える。Off では前のイメージを残さないので false |
+| — | Remote Update が On のとき: `isTrial()`、`confirm()`、`keepPrevious()`、`updateConfirmLater()` |
 | — | `capacity()`、`beginRandomAccess()` / `writeAt()`（順不同、UF2 用）、`isPending()` / `cancelPending()`、`restart()`、`UPDATE_ERROR_VERIFY`（20） |
 
 ## 例

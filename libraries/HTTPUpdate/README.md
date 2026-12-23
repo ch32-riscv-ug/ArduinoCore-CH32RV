@@ -49,7 +49,7 @@ After a failure the sketch keeps running as it was. `getLastError()` is one of t
 
 ## Notes
 
-- The largest image is `Update.capacity()` (the flash less the running sketch). Keep a sketch that takes updates under half the flash.
+- The largest image is `Update.capacity()` (the flash less the running sketch). Keep a sketch that takes updates under half the flash. With Tools → Remote Update On, the file on the server is the `.bin` of a build with On as it is, and the limit and going back are as [Update](../Update/README.md#remote-update-updates-through-a-loader) says.
 - The image is not checked against this board's chip. An image built for another chip is taken too, and the board does not start after it is installed. Put the `.bin` built for this board on the server.
 - HTTP is neither encrypted nor authenticated. Where others can reach the board, pass a `NetworkClientSecure` for HTTPS (only on the series [NetworkClientSecure](../NetworkClientSecure/README.md) runs on).
 - Losing power during the install (the copy to the start of the flash) leaves a part-written sketch (a probe or the factory bootloader repairs it).

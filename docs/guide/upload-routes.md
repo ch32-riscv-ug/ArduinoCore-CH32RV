@@ -94,6 +94,8 @@ sketch are rewritten either way.
 | Disabled (default) | Nothing (ch32rv's default `--erase keep-store`) | Erases and writes only the pages holding the sketch and keeps the rest, including the end reserved with `CH32RV_FLASH_STORE`. With WCH-Link and OEP, ch32rv saves it and writes it back ([saving to flash](flash-store.md)) |
 | Enabled | `--erase chip` | Erases the whole chip first. Works with WCH-Link, OEP and the factory ISP |
 
+A build with Tools → Remote Update On writes the loader and the sketch. With Disabled, the receiving area, the sketch kept before and the records at the end of the flash stay, but they do not belong to the sketch just written and are not used (the next update overwrites them). With Enabled they are erased too.
+
 - The value is an upload setting (`upload.erase_args`), so switching it does not trigger a rebuild.
 - H41x's DFU route cannot erase the whole chip. With Enabled, ch32rv refuses to write (exit 24).
 - When writing to a `ch32rv-hid://` port (the standard route of the UIAPduino and WeAct boards), the HID bootloader cannot
