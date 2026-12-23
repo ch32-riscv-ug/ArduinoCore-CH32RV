@@ -169,6 +169,9 @@ bool ch32rv_update_begin(uint32_t size, bool random)
         /* Out-of-order pieces cannot erase around themselves: all of it now. */
         const uint32_t span = (size + UNIT - 1u) & ~(UNIT - 1u);
         for (; u.erased_to < span; u.erased_to += UNIT) {
+#ifdef CH32RV_IWDG_BASE
+            CH32RV_IWDG_CTLR = CH32RV_IWDG_KEY_FEED;    /* the sketch cannot feed from inside this call */
+#endif
             if (!ch32rv_flash_erase_unit(CH32RV_FLASH_CODE_START + u.base + u.erased_to)) {
                 return fail(CH32RV_UPDATE_ERASE);
             }

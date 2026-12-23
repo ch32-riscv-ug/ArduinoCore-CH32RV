@@ -38,6 +38,10 @@ jobs:
         run: uv run --no-project python tools/generate/generate.py --tables .tools/ch32-device-data --platform . --check
       - name: Check bundled example profiles
         run: uv run --no-project python tools/generate/sync_example_profiles.py --check
+      - name: Fetch pinned toolchain
+        run: uv run --no-project python tools/index/fetch_tools.py --tool ch32rv-toolchain
+      - name: Check the update loader's images are what its source builds
+        run: python3 bootloaders/update-loader/build.py --check
 
   vendor-provenance:
     name: Upstream source provenance
