@@ -184,12 +184,12 @@ typedef struct {
 #else
 #define CH32RV_FLASH_STATIC_ASSERT _Static_assert
 #endif
+/* With Remote Update (the Tools menu) the flash past the sketch's part holds the received sketch and the one
+ * before. The constants are kept in the sketch's own part, always: an update carries the sketch's part only.
+ * The store is kept with CH32RV_FLASH_STORE's where nothing is left past the zero-wait part
+ * (CH32RV_FLASH_FAR_SIZE is what is left). */
 #if defined(CH32RV_UPDATE_LOADER) && CH32RV_FLASH_FAR_SIZE == 0
-/* with Remote Update the flash past the sketch's part holds the received sketch and the one before, so
- * what is asked to go there is kept in the sketch's own part: the store with CH32RV_FLASH_STORE's, the constants
- * with the image's. */
 #define CH32RV_FLASH_FAR_STORE(T, name) CH32RV_FLASH_STORE(T, name)
-#define CH32RV_FLASH_FAR_CONST __attribute__((used))
 #else
 #define CH32RV_FLASH_FAR_STORE(T, name)                                                                  \
     CH32RV_FLASH_STATIC_ASSERT(CH32RV_FLASH_UNITS_FOR(sizeof(T)) * CH32RV_FLASH_UNIT_SIZE <=             \
@@ -197,6 +197,7 @@ typedef struct {
                                "CH32RV_FLASH_FAR_STORE: more than this part's flash past the zero-wait " \
                                "part (CH32RV_FLASH_FAR_SIZE; 0 where the core knows of none)");          \
     CH32RV_FLASH_STORE_IN_(".ch32rv_far_store", T, name)
+#endif
 
 /* Constant data in the same flash, part of the uploaded image: `static const
  * T name CH32RV_FLASH_FAR_CONST = {...};` (tables, fonts, sounds). It reads
@@ -204,6 +205,9 @@ typedef struct {
  * the far store comes after it. The upload writes it with the rest (an OEP
  * probe needs its firmware 0.0.68 or later). Where the part has none the
  * link fails. */
+#ifdef CH32RV_UPDATE_LOADER
+#define CH32RV_FLASH_FAR_CONST __attribute__((used))
+#else
 #define CH32RV_FLASH_FAR_CONST __attribute__((section(".ch32rv_far_const"), used))
 #endif
 

@@ -18,6 +18,10 @@
 
 #include <ch32rv_flash.h>
 #include <internal/ch32rv_flash_pages.h>
+#ifdef CH32RV_UPDATE_LOADER
+#include <internal/ch32rv_update.h>
+#include <internal/ch32rv_update_layout.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -45,6 +49,7 @@ extern "C" uint8_t _ch32rv_flash_origin[];   /* the linker script's ORIGIN(FLASH
 #define ST_OK        0x00
 #define ST_ERR_WRITE 0x03
 #define ST_ERR_ERASE 0x04
+#define ST_ERR_VERIFY 0x07
 #define ST_ERR_ADDR  0x08
 #define ST_ERR_STALLEDPKT 0x0F
 
@@ -149,6 +154,17 @@ void CH32RVUsbDeviceDfuRuntime::setState(uint8_t state, uint8_t status)
  * the upload: a bootloader below it is never touched. */
 bool CH32RVUsbDeviceDfuRuntime::writeBlock(uint16_t length)
 {
+#ifdef CH32RV_UPDATE_LOADER
+    /* Remote Update: the download is received as any update is (it starts with the loader, which is passed
+     * over), and the loader installs it after the restart. */
+    if ((_offset == 0 && !ch32rv_update_begin(CH32RV_UPDATE_SIZE_UNKNOWN, false)) ||
+        !ch32rv_update_write(_block, length)) {
+        setState(DFU_ERROR, ST_ERR_WRITE);
+        return false;
+    }
+    _offset += length;
+    return true;
+#else
     const uint32_t origin = (uint32_t)(uintptr_t)_ch32rv_flash_origin;
     const uint32_t base = CH32RV_FLASH_CODE_START + origin;
     const uint32_t padded = (length + CH32RV_FLASH_WRITE_SIZE - 1u) & ~(CH32RV_FLASH_WRITE_SIZE - 1u);
@@ -176,6 +192,7 @@ bool CH32RVUsbDeviceDfuRuntime::writeBlock(uint16_t length)
     }
     _offset += padded;
     return true;
+#endif
 }
 #endif
 
@@ -207,6 +224,12 @@ bool CH32RVUsbDeviceDfuRuntime::usbControl(CH32RVUsbControlStage stage, const CH
             if (state == DFU_DNLOAD_SYNC) {
                 setState(DFU_DNLOAD_IDLE, ST_OK);        /* the block was written in its data stage */
             } else if (state == DFU_MANIFEST_SYNC) {
+#ifdef CH32RV_UPDATE_LOADER
+                if (!ch32rv_update_end(true)) {      /* not a whole image for this layout */
+                    setState(DFU_ERROR, ST_ERR_VERIFY);
+                    return device().controlIn(_status, sizeof _status);
+                }
+#endif
                 setState(DFU_MANIFEST, ST_OK);
             }
             return device().controlIn(_status, sizeof _status);
@@ -285,7 +308,9 @@ bool CH32RVUsbDeviceDfuRuntime::usbControl(CH32RVUsbControlStage stage, const CH
             }
             /* The image's part of the flash: from where it was linked (0, or
              * on H41x the App Start menu's) to the chip's end. */
-#if CH32RV_FLASH_SELF_WRITE
+#if defined(CH32RV_UPDATE_LOADER)
+            const uint32_t origin = CH32RV_LD_BASE;   /* Remote Update: an image starts with the loader */
+#elif CH32RV_FLASH_SELF_WRITE
             const uint32_t origin = (uint32_t)(uintptr_t)_ch32rv_flash_origin;
 #else
             const uint32_t origin = 0;   /* App Start is H41x's only */

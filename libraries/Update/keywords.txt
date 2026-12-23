@@ -15,3 +15,9 @@ onProgress	KEYWORD2
 capacity	KEYWORD2
 isPending	KEYWORD2
 cancelPending	KEYWORD2
+canRollBack	KEYWORD2
+rollBack	KEYWORD2
+isTrial	KEYWORD2
+confirm	KEYWORD2
+keepPrevious	KEYWORD2
+updateConfirmLater	KEYWORD2

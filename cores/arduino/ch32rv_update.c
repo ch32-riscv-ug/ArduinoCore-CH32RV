@@ -357,6 +357,12 @@ void ch32rv_update_restart(void)
     }
 }
 
+uint32_t ch32rv_update_capacity(void)
+{
+    const uint32_t room = ch32rv_flash_staging_size();
+    return room ? room + SKIP : 0;
+}
+
 uint32_t ch32rv_update_running_crc32(void)
 {
 #ifdef CH32RV_UPDATE_LOADER

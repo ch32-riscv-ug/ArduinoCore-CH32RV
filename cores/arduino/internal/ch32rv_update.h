@@ -87,6 +87,9 @@ void ch32rv_update_confirm(void);
 bool ch32rv_update_rollback(void);
 /* Whether the next install keeps the running sketch (the default) or not (faster, and no way back). */
 void ch32rv_update_keep_previous(bool keep);
+/* The largest image file an update takes: with Remote Update a file starts with the loader, which is passed
+ * over, so this is that much more than the sketch may be. */
+uint32_t ch32rv_update_capacity(void);
 /* The CRC-32 of the running sketch in flash, without the loader (0 without Remote Update). */
 uint32_t ch32rv_update_running_crc32(void);
 

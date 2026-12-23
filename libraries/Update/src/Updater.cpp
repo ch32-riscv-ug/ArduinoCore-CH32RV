@@ -7,7 +7,7 @@ UpdateClass Update;
 
 size_t UpdateClass::capacity()
 {
-    return ch32rv_flash_staging_size();
+    return ch32rv_update_capacity();
 }
 
 void UpdateClass::led(bool on)

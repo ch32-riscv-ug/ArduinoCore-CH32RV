@@ -13,6 +13,9 @@
 
 #include <ch32rv_flash.h>
 #include <internal/ch32rv_update.h>
+#ifdef CH32RV_UPDATE_LOADER
+#include <internal/ch32rv_update_layout.h>
+#endif
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -104,7 +107,7 @@ uint32_t CH32RVUsbDeviceMscFirmwareDisk::uf2FamilyId()
 bool CH32RVUsbDeviceMscFirmwareDisk::begin(const char *volumeLabel)
 {
     _formatted = false;
-    const uint32_t capacity = ch32rv_flash_staging_size();
+    const uint32_t capacity = ch32rv_update_capacity();
     if (!_storage || _size < 8u * SECTOR || !capacity) {
         log_e("USB firmware disk: no RAM for the disk, or no staging area in flash");
         return false;
@@ -329,7 +332,7 @@ int32_t CH32RVUsbDeviceMscFirmwareDisk::read(uint32_t lba, uint32_t offset, void
     }
     if (done < size) {
         const uint32_t from = at + done - ram;
-        const uint32_t capacity = ch32rv_flash_staging_size();
+        const uint32_t capacity = ch32rv_update_capacity();
         uint32_t n = size - done;
         if (from < capacity) {
             const uint32_t m = capacity - from < n ? capacity - from : n;
@@ -386,7 +389,9 @@ bool CH32RVUsbDeviceMscFirmwareDisk::uf2(const uint8_t *b)
     /* Addresses as the code flash's own (0x08000000) or its alias at 0, from
      * where this sketch was linked (0, or on H41x the App Start menu's): an
      * image for the same slot starts there. */
-#if CH32RV_FLASH_SELF_WRITE
+#if defined(CH32RV_UPDATE_LOADER)
+    const uint32_t origin = CH32RV_LD_BASE;   /* Remote Update: an image starts with the loader */
+#elif CH32RV_FLASH_SELF_WRITE
     const uint32_t origin = (uint32_t)(uintptr_t)_ch32rv_flash_origin;
 #else
     const uint32_t origin = 0;   /* App Start is H41x's only */
@@ -447,7 +452,7 @@ bool CH32RVUsbDeviceMscFirmwareDisk::region(uint32_t at, const uint8_t *data, ui
          * neither is a stray file or the host's metadata, left alone. */
         if (size >= SECTOR && !(at % SECTOR) && is_uf2(data)) {
             /* UF2: its first block starts the update below */
-        } else if (size >= 4 && ch32rv_flash_image_plausible(le32(data), ch32rv_flash_staging_size())) {
+        } else if (size >= 4 && ch32rv_flash_image_plausible(le32(data), ch32rv_update_capacity())) {
             return raw(at, data, size);
         } else {
             return true;

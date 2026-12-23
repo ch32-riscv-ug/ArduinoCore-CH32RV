@@ -22,10 +22,21 @@
  * itself (about a second for 64 KB) leaves a part-written sketch; the
  * factory bootloader and the debug interface still reach the chip.
  *
+ * With the Tools menu's Remote Update (the series that have it), a loader in
+ * front of the sketch does the install after the restart, from a record in
+ * flash: losing power or a reset during it only makes it start again. The
+ * sketch before is kept (keepPrevious(false): not kept), and the new one
+ * starts on trial: it is confirmed right before setup(), or - when the sketch
+ * defines `bool updateConfirmLater() { return true; }` - when the sketch calls
+ * confirm(); one that restarts without being confirmed is replaced by the
+ * one before. rollBack() goes back to the one before at any time. A sketch
+ * takes a third of the flash at most (the menu's entry says how much), and an
+ * image file starts with the loader, which an update passes over.
+ *
  * Not here (arduino-esp32 has them): setMD5() / md5String(), U_SPIFFS and the
- * other commands, rollback (canRollBack() is false: no previous image is
- * kept). Added: capacity(), beginRandomAccess() / writeAt() (UF2), crc32(),
- * isPending() / cancelPending(), restart(). */
+ * other commands. Added: capacity(), beginRandomAccess() / writeAt() (UF2),
+ * crc32(), isPending() / cancelPending(), restart(), confirm() / isTrial() /
+ * keepPrevious(). */
 #pragma once
 
 #include <Arduino.h>
@@ -105,9 +116,19 @@ public:
     size_t progress();
     size_t remaining() { return size() - progress(); }
 
-    /* No previous image is kept: false. */
-    bool canRollBack() { return false; }
-    bool rollBack() { return false; }
+    /* Remote Update (the Tools menu); without it false, and nothing happens.
+     * The sketch before the last update is kept, to go back to. */
+    bool canRollBack() { return ch32rv_update_can_rollback(); }
+    /* Back to it, with a restart: does not return when there is one. */
+    bool rollBack() { return ch32rv_update_rollback(); }
+    /* The running sketch came by an update and is not confirmed yet: a restart
+     * now goes back to the one before. Only seen with updateConfirmLater(). */
+    bool isTrial() { return ch32rv_update_state() == CH32RV_UPDATE_STATE_TRIAL; }
+    /* The running sketch stays. */
+    void confirm() { ch32rv_update_confirm(); }
+    /* Whether the next update keeps the running sketch (the default). Without
+     * it the install is shorter, and there is nothing to go back to. */
+    void keepPrevious(bool keep) { ch32rv_update_keep_previous(keep); }
 
     /* The largest image this sketch can stage. */
     static size_t capacity();
