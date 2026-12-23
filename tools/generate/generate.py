@@ -1450,8 +1450,16 @@ def gen_vectors(variant: str, entries: list, form: str, exti: set = frozenset())
     macro = "CH32RV_JMP" if form == "jump" else "CH32RV_IRQ"
     exti_macro = "CH32RV_EXTI_JMP" if form == "jump" else "CH32RV_EXTI"
     width = max((len(h) for h in entries if h), default=0)
+    # Slots 6 and 7 (offset 0x18 of the image) hold the image's name, the part number without "CH32"
+    # (crt0_ch32.S, CH32RV_ID). Every series reserves them; one that does not needs another place for the name.
+    if entries[5] is not None or entries[6] is not None:
+        raise SystemExit(f"vector variant {variant}: slots 6 and 7 are not reserved (the image's name goes there)")
     for slot, handler in enumerate(entries, start=1):
-        if handler is None:
+        if slot in (6, 7):
+            body = f"    CH32RV_ID {slot - 6}"
+            pad = " " * max(1, 9 + width + 1 - len(body) + 4)
+            out.append(f"{body}{pad}/* {slot:3d} reserved: the image's name */")
+        elif handler is None:
             body = "    CH32RV_RSV"
             pad = " " * max(1, 9 + width + 1 - len(body) + 4)
             out.append(f"{body}{pad}/* {slot:3d} reserved */")

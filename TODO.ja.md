@@ -152,8 +152,8 @@
   - `platform.txt` の定義（[ch32rv] のリリース後に入れる）: `upload.tool.ch32rv-ota`、ELF と `--chip {build.ch32rv_chip}` を渡す。パスワードは `upload.field.password`（secret）を
     `"--password={upload.field.password}"` の形で渡す（`--password "{...}"` だと、欄が空のとき arduino-cli が引数を落として失敗する）。
     候補の ch32rv（8b0dce6）と写しの `platform.txt` で、V407 に `arduino-cli upload` から書けることを確かめた（パスワードあり・なし・違い、別の石の ELF は断られる）。
-  - 別の石のイメージを断る: ELF に、読み込まれない節 `.ch32rv.info`（`chip=系列/型番` などの行。型番を選ばないボードは `ANY`）を置いた。フラッシュは使わず `.bin` にも入らない。
-    書き込み側が HELLO の型番と比べる（[ch32rv] に依頼）。`.bin` を直接渡すときは確かめられない（イメージの中の印と受け側の確認は、費用が見合わないので入れない）。
+  - 別の石のイメージを断る: ELF の読み込まれない節 `.ch32rv.info` と、イメージの 0x18 の名前（`.bin` にも残る 8 文字）を置いた。照合は書き込み側（ch32rv）だけ。
+    受け側（Update）は確かめない: 全 Update 利用者に +144〜168 バイト、ほかの道具のイメージを通す許可の手段も要るため。ch32rv 以外で送るときは守れない。
   - V203 / V208 は乱数の回路が無い: パスワードの nonce の作り方を決める。
 - [ ] 別の石のイメージが起動時にオプションバイトを書き換える。V203RBT6 用のイメージが V407 に入ったとき、USER が 0xbf から 0x3f になった（bit7 は V407 では Reserved で既定 1）。
   起動時の分割の確認の側で防げるかを調べる。V407 の台は BOOT0 + リセットで戻り、USER も 0xbf に戻した。USER が 0x3f でも SWIO はつながるので、

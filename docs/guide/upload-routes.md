@@ -242,6 +242,21 @@ A line is left out on a board that has no such setting.
 
 To read it: `llvm-objcopy --dump-section .ch32rv.info=info.txt sketch.elf`.
 
+## The name an image carries (0x18 of the `.bin` / `.hex`)
+
+A sketch's image says what it is built for in the 8 bytes at offset 0x18. They stay in the `.bin` and `.hex`, so a tool
+handed one of those can tell an image for another chip before it writes, as it does from the ELF's `.ch32rv.info`.
+
+- It is the part number without its leading `CH32`, eight characters (`V307VCT6`). On a board with no part chosen it is
+  the series' four characters and four zero bytes (`V307`).
+- The place is two reserved entries of the vector table (6 and 7), so the sketch does not grow. On CH32H41x the image
+  starts with code, so a jump is put first and the name goes at the same 0x18 (32 bytes more, only in a build that
+  runs the sketch on the V3F).
+- Nothing on the chip reads it. A running sketch does not check the name of an image it is given: hand Update,
+  HTTPUpdate, and USB UF2 or DFU an image built for this board.
+- An image built with another tool has 0 or something else there. A tool takes what does not look like a name (one
+  capital letter and three digits first) as an image that names nothing.
+
 ## Assumptions for adding routes that use USB
 
 - To enter write mode from the app, the app must run USB with `CH32RVUsbDevice` ([Using USB (device, host, PD)](usb.md)).

@@ -6,6 +6,8 @@ Changes from 0.8.0 on. Write each user-facing change under `## Unreleased` as a 
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+- (EN) An image carries the name of what it is built for at offset 0x18, in the `.bin` and `.hex` too: the part number without `CH32` (`V307VCT6`; `V307` and four zero bytes with no part chosen). An uploader can refuse an image for another chip from a `.bin` as it does from the ELF. It sits in two reserved vectors, so sketches do not grow; on CH32H41x a build that runs the sketch on the V3F grows by 32 bytes. Nothing on the chip reads it.
+- (JA) イメージが、何向けのビルドかの名前を先頭から 0x18 に持つようにした。`.bin` と `.hex` にも残る。型番から `CH32` を除いた 8 文字（`V307VCT6`。型番を選ばないボードは `V307` と 0 が 4 つ）。書き込みの道具が、`.bin` でも ELF と同じように別の石向けのイメージを断れる。予約のベクター 2 つに置くのでスケッチは大きくならない。CH32H41x では、V3F で動かすビルドだけ 32 バイト増える。石の上では誰も読まない。
 - (EN) New library `HTTPUpdate` (arduino-esp32's API): `httpUpdate.update(client, url, currentVersion)` fetches a new sketch over HTTP with HTTPClient, stages and checks it with Update, and restarts into it. The version goes to the server as `If-None-Match`, and a 304 is "no update". Example BasicHttpUpdate.
 - (JA) ライブラリ `HTTPUpdate` を追加（arduino-esp32 と同じ API）。`httpUpdate.update(client, url, currentVersion)` で、HTTPClient が新しいスケッチを取ってきて、Update が受け取って確かめ、入れ替えて再起動する。版は `If-None-Match` で送り、サーバーの 304 は「更新なし」。例は BasicHttpUpdate。
 - (EN) New library `DNSServer` (arduino-esp32's API): answers one name, or every name (`"*"`), with one address, for a board that hands out addresses itself with its DHCP server. Nothing to call from `loop()`. Example CaptivePortal.

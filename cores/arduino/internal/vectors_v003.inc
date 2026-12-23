@@ -8,8 +8,8 @@
     CH32RV_IRQ HardFault_Handler               /*   3 */
     CH32RV_RSV                        /*   4 reserved */
     CH32RV_RSV                        /*   5 reserved */
-    CH32RV_RSV                        /*   6 reserved */
-    CH32RV_RSV                        /*   7 reserved */
+    CH32RV_ID 0                       /*   6 reserved: the image's name */
+    CH32RV_ID 1                       /*   7 reserved: the image's name */
     CH32RV_RSV                        /*   8 reserved */
     CH32RV_RSV                        /*   9 reserved */
     CH32RV_RSV                        /*  10 reserved */

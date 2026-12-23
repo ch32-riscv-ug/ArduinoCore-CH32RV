@@ -1,7 +1,7 @@
 /*
  * crt0_ch32.S - unified startup for CH32
  * Parameters via -D:
- *   CH32RV_VECTORS        include file (unquoted) with CH32RV_IRQ/CH32RV_RSV/CH32RV_JMP lines
+ *   CH32RV_VECTORS        include file (unquoted) with CH32RV_IRQ/CH32RV_RSV/CH32RV_ID/CH32RV_JMP lines
  *   CH32RV_MSTATUS_INIT   e.g. 0x1880 (V2), 0x88 (V3/V4), 0x6088 (+FPU), 0x688 (+RVV)
  *   CH32RV_INTSYSCR_INIT  optional, value for csr 0x804 (absent on V103)
  *   CH32RV_MTVEC_MODE     optional, mtvec mode bits (default 3 = address table,
@@ -62,6 +62,40 @@
     .macro CH32RV_RSV
     .word   0
     .endm
+/* The image's name: the part number without its "CH32", eight characters at
+ * offset 0x18 of the image ("V307VCT6"; "V307" and four zero bytes where no
+ * part is chosen). It is in the .bin and .hex, so that an uploader handed one
+ * of those can tell an image for another chip before it writes, as it does
+ * from the ELF's .ch32rv.info. It costs nothing where the two reserved vectors
+ * 6 and 7 are at 0x18 (every series but CH32H41x, whose image starts with code:
+ * see _start below). Nothing on the chip reads it. */
+    .macro ch32rv_chars text, from, to
+    .set    ch32rv_chars_i, 0
+    .irpc   c, \text
+    .if     ch32rv_chars_i >= \from && ch32rv_chars_i < \to
+    .ascii  "\c"
+    .endif
+    .set    ch32rv_chars_i, ch32rv_chars_i + 1
+    .endr
+    .endm
+    .macro ch32rv_image_name half
+    .if     \half == 0
+    ch32rv_chars CH32RV_SERIES_ID, 4, 8
+    .else
+#ifdef CH32RV_PART_ANY
+    .word   0
+#else
+    ch32rv_chars CH32RV_PART_ID, 8, 12
+#endif
+    .endif
+    .endm
+    .macro CH32RV_ID half
+#ifdef CH32RV_LOADCODE
+    .word   0                           /* the table is in RAM: the name is at _start */
+#else
+    ch32rv_image_name \half
+#endif
+    .endm
     .macro CH32RV_JMP name
     j       \name
     .endm
@@ -87,6 +121,16 @@
     .section  .reset, "ax", @progbits
     .globl    _start
 _start:
+/* The image's name at offset 0x18, where the other series have it: a jump
+ * over it first, the bytes between left zero. */
+    .option push
+    .option norvc
+    j       8f
+    .option pop
+    .space  20
+    ch32rv_image_name 0
+    ch32rv_image_name 1
+8:
 #ifdef CH32RV_RUN_V5F
 .option push
 .option norelax                         /* no gp-relative addresses: gp is not set here */
@@ -208,6 +252,7 @@ _vector_base:
 
     .purgem CH32RV_IRQ
     .purgem CH32RV_RSV
+    .purgem CH32RV_ID
     .purgem CH32RV_JMP
     .purgem CH32RV_EXTI
     .purgem CH32RV_EXTI_JMP
@@ -288,6 +333,8 @@ ch32rv_irq_unhandled:
     .set    \name, Default_Handler
     .endm
     .macro CH32RV_RSV
+    .endm
+    .macro CH32RV_ID half
     .endm
     .macro CH32RV_JMP name
     .weak   \name
