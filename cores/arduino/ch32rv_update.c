@@ -41,11 +41,21 @@ static uint32_t running_crc(void)
     }
     return crc;
 }
-/* The sketch's record, when it is about the running sketch (not one written over a probe since). */
+/* The sketch's record, when it is about the running sketch (not one written over a probe since). What was
+ * received may be longer than the sketch (a UF2's last block, a drive's sectors): the record's own length is
+ * what its CRC is over. */
 static bool running_record(struct ch32rv_ld_record *a)
 {
+    static uint32_t len, crc;
     *a = *rec_at(CH32RV_LD_APPREC);
-    return rec_ok(a) && a->len == running_length() && a->crc == running_crc();
+    if (!rec_ok(a) || a->len < running_length() || a->len > CH32RV_LD_AREA) {
+        return false;
+    }
+    if (len != a->len) {
+        crc = a->len == running_length() ? running_crc() : ch32rv_crc32((const void *)FLASH_AT(CH32RV_LD_APP), a->len);
+        len = a->len;
+    }
+    return a->crc == crc;
 }
 #endif
 
