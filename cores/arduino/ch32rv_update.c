@@ -399,7 +399,10 @@ uint8_t ch32rv_update_state(void)
 bool ch32rv_update_can_rollback(void)
 {
 #ifdef CH32RV_UPDATE_LOADER
-    return rec_ok(rec_at(CH32RV_LD_BDESC));
+    /* Only from a sketch the loader installed: after an upload by a probe the
+     * sketch kept before belongs to another one. */
+    struct ch32rv_ld_record a;
+    return rec_ok(rec_at(CH32RV_LD_BDESC)) && running_record(&a);
 #else
     return false;
 #endif
