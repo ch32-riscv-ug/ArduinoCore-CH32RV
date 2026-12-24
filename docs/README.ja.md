@@ -77,6 +77,7 @@ Board Manager での入れ方、Linux の権限、最初の書き込みは、リ
 | [ソフトウェア実装ペリフェラル](dev/software-peripherals.ja.md) | SoftSPI / SoftWire などを同梱する基準 |
 | [時間・休止・クロックの仕組み](dev/time-sleep-clock.ja.md) | 時間の段、HSE、時刻源、休止と WDT、RTC と BKP、タイマーの入力、TouchKey の決まり |
 | [IP スタックの設計](dev/network-stack.ja.md) | Network と NetworkClientSecure の範囲、作り、測った値 |
+| [Remote Update の仕組み](dev/remote-update.ja.md) | 更新のローダー、flash の配置、入れ替えと巻き戻しの流れ |
 | [ファイルシステム](dev/filesystem.ja.md) | FS ライブラリの要件と、FatFs を選んだ理由 |
 | [EspUsbDevice v3 との API の合わせ方](dev/usb-espusbdevice-v3.ja.md) | CH32RVUsbDevice と EspUsbDevice の API の違いと、その理由 |
 

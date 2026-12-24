@@ -78,6 +78,7 @@ Read these from the top when working on the core.
 | [Software peripherals](dev/software-peripherals.md) | Criteria for bundling SoftSPI, SoftWire and the like |
 | [Time, sleep and clocks](dev/time-sleep-clock.md) | The rules for the time ladder, HSE, the time source, sleep and the WDT, RTC and BKP, timer input and TouchKey |
 | [IP stack design](dev/network-stack.md) | Network and NetworkClientSecure: scope, structure, measured values |
+| [How Remote Update works](dev/remote-update.md) | The update loader, the flash layout, installing and rolling back |
 | [File system](dev/filesystem.md) | What the FS library needs, and why it uses FatFs |
 | [Aligning the API with EspUsbDevice v3](dev/usb-espusbdevice-v3.md) | Where CH32RVUsbDevice's API differs from EspUsbDevice's, and why |
 
