@@ -566,6 +566,13 @@ scope = "series"            # the staging and the copy over the program use each
 any_of = ["USBFS", "USBHS", "USBHS1", "USBHS2", "USBD", "USB", "USBSS", "OTG_FS"]
 
 [[item]]
+id = "usb-peer-firmware-loader"   # the same with Tools > Remote Update: the loader installs what DFU and the drive took
+test = "usb-peer-firmware-loader"
+scope = "series"
+any_of = ["USBFS", "USBHS", "USBHS1", "USBHS2", "USBD", "USB", "USBSS", "OTG_FS"]
+not_on = ["CH32V103", "CH32L103", "CH32X033", "CH32X035", "CH32X305", "CH32X315", "CH32V205"]   # no Remote Update menu
+
+[[item]]
 id = "usb-classes"
 test = "usb-classes"
 scope = "once"

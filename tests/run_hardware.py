@@ -83,6 +83,7 @@ MODULES = {
     "usb-peer-net": TESTS / "peer/usb/device/test_usb_peer_net.py",
     "usb-peer-fs": TESTS / "peer/usb/device/test_usb_peer_fs.py",
     "usb-peer-firmware": TESTS / "peer/usb/device/test_usb_peer_firmware.py",
+    "usb-peer-firmware-loader": TESTS / "peer/usb/device/test_usb_peer_firmware.py",
     "usb-peer-input": TESTS / "peer/usb/device/test_usb_peer_input.py",
     "usb-peer-power": TESTS / "peer/usb/device/test_usb_peer_power.py",
     "usb-peer-host": TESTS / "peer/usb/host/hid/test_usb_peer_host.py",
@@ -200,6 +201,7 @@ SKETCHES = {
     "usb-peer-net": TESTS / "sketch_support/usb_net/usb_net.ino",
     "usb-peer-fs": TESTS / "sketch_support/usb_fs/usb_fs.ino",
     "usb-peer-firmware": TESTS / "sketch_support/usb_firmware/usb_firmware.ino",
+    "usb-peer-firmware-loader": TESTS / "sketch_support/usb_firmware/usb_firmware.ino",
     "usb-peer-input": TESTS / "sketch_support/usb_input/usb_input.ino",
     "usb-peer-power": TESTS / "sketch_support/usb_contracts/usb_contracts.ino",
     "usb-peer-host": TESTS / "sketch_support/usb_peer_host/usb_peer_host.ino",
@@ -225,6 +227,7 @@ BUILD_OPTS = {
     "usb-peer-fs": "-DFF_USE_MKFS=1\n",
     # Rewrites the whole program flash: a part-written image stays reachable from the probe.
     "usb-peer-firmware": "-DCH32RV_BOOT_HOLD_MS=1000\n",
+    "usb-peer-firmware-loader": "-DCH32RV_BOOT_HOLD_MS=1000\n",
     # One spi.ino for both: CH32V003's 16 KB keeps only the case's own slave (the hardware or the soft one).
     "spi": "-DBENCH_CASE_SPI=1\n",
     "softspi": "-DBENCH_CASE_SOFTSPI=1\n",
@@ -237,6 +240,7 @@ PEERS = {
     "usb-peer-net": TESTS / "sketch_support/usb_peer/device/peer_s3",
     "usb-peer-fs": TESTS / "sketch_support/usb_peer/device/peer_s3",
     "usb-peer-firmware": TESTS / "sketch_support/usb_peer/device/peer_s3",
+    "usb-peer-firmware-loader": TESTS / "sketch_support/usb_peer/device/peer_s3",
     "usb-peer-input": TESTS / "sketch_support/usb_peer/device/peer_s3",
     "usb-peer-host": TESTS / "sketch_support/usb_peer/host_hid/peer_s3",
     "usb-peer-host-classes": TESTS / "sketch_support/usb_peer/host_classes/peer_s3",
@@ -253,6 +257,7 @@ PICO_PEERS = {
     "usb-peer-net": TESTS / "sketch_support/usb_peer/device/peer_pico",
     "usb-peer-fs": TESTS / "sketch_support/usb_peer/device/peer_pico",
     "usb-peer-firmware": TESTS / "sketch_support/usb_peer/device/peer_pico",
+    "usb-peer-firmware-loader": TESTS / "sketch_support/usb_peer/device/peer_pico",
     "usb-peer-input": TESTS / "sketch_support/usb_peer/device/peer_pico",
     "usb-peer-host": TESTS / "sketch_support/usb_peer/host_hid/peer_pico",
     "usb-peer-host-classes": TESTS / "sketch_support/usb_peer/host_classes/peer_pico",
@@ -272,6 +277,7 @@ CH32RV_PEERS = {
     "usb-peer-input": TESTS / "sketch_support/usb_peer/device/peer_ch32rv",
     "usb-peer-power": TESTS / "sketch_support/usb_peer/device/peer_ch32rv",
     "usb-peer-firmware": TESTS / "sketch_support/usb_peer/device/peer_ch32rv",
+    "usb-peer-firmware-loader": TESTS / "sketch_support/usb_peer/device/peer_ch32rv",
     "usb-peer-net": TESTS / "sketch_support/usb_peer/device/peer_ch32rv",
     "usb-peer-media": TESTS / "sketch_support/usb_peer/device/peer_ch32rv",
     "usb-peer-host": TESTS / "sketch_support/usb_peer/host_hid/peer_ch32rv",
@@ -320,6 +326,7 @@ HELPERS = {
     "usb-peer-net": [TESTS / "peer/usb/device/device_peer.py"],
     "usb-peer-fs": [TESTS / "peer/usb/device/device_peer.py"],
     "usb-peer-firmware": [TESTS / "peer/usb/device/device_peer.py"],
+    "usb-peer-firmware-loader": [TESTS / "peer/usb/device/device_peer.py"],
     "usb-peer-input": [TESTS / "peer/usb/device/device_peer.py"],
     "usb-peer-power": [TESTS / "peer/usb/device/device_peer.py"],
     "usb-peer-host": [TESTS / "peer/usb/host/host_peer.py"],
@@ -537,7 +544,7 @@ def stage_case(work, name, case, target):
         clocked = places.ethernet_clock(target["fqbn"])
         if clocked:
             target = dict(target, fqbn=clocked[0], f_cpu=clocked[1])
-    if case == "eth-update-loader":
+    if case in ("eth-update-loader", "usb-peer-firmware-loader"):
         # Tools > Remote Update: the loader in front of the sketch (the image the test serves starts with it).
         target = dict(target, fqbn=places.with_options(target["fqbn"], target["f_cpu"], "update=on")[0])
     build_id = uuid.uuid4().hex[:12]

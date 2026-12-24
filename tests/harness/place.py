@@ -51,7 +51,7 @@ PRODUCT_BOARD_CASES = {UIAPDUINO_BOARD: ("runtime", "hid") + SOFTUSB_CASES,
                        # generic X035 boards run the rest (the user, 2026-11-27).
                        WEACT_X035_BOARD: ("runtime", "usb", "usb-upload")}
 USB_CASES = ("usb", "usb-classes", "usb-media", "usb-ss-iso")
-PEER_DEVICE_CASES = ("usb-peer", "usb-peer-classes", "usb-peer-media", "usb-peer-net", "usb-peer-fs", "usb-peer-firmware", "usb-peer-input",
+PEER_DEVICE_CASES = ("usb-peer", "usb-peer-classes", "usb-peer-media", "usb-peer-net", "usb-peer-fs", "usb-peer-firmware", "usb-peer-firmware-loader", "usb-peer-input",
                      "usb-peer-power")
 PEER_HOST_CASES = ("usb-peer-host", "usb-peer-host-classes", "usb-peer-host-input", "usb-peer-host-storage",
                    "usb-peer-host-fs", "usb-peer-host-power", "usb-peer-host-net", "usb-peer-host-media")
@@ -299,6 +299,13 @@ def ethernet_clock(fqbn, path=REPO / "boards.txt"):
     return f"{fqbn},clock={m.group(1)}", int(hz.group(1))
 
 
+def has_menu(fqbn, menu, value, path=REPO / "boards.txt"):
+    """Whether the fqbn's board has the menu entry in boards.txt."""
+    board = fqbn.split(":")[2]
+    return re.search(rf"^{re.escape(board)}\.menu\.{re.escape(menu)}\.{re.escape(value)}=",
+                     path.read_text(encoding="utf-8"), re.M) is not None
+
+
 def with_options(fqbn, f_cpu, options, path=REPO / "boards.txt"):
     """The fqbn with CH32_TEST_OPTIONS's menu values ("clock=48,opt=os") in place of the defaults, and the f_cpu
     a chosen entry sets (CPU Clock, CPU Core). An option boards.txt does not have for the board is an error."""
@@ -468,6 +475,8 @@ def choose_cases(place, items=None, caps=None):
         out[case] = ("run" if peer and device and not lacks else
                      f"skip: {part} has no USB controller" if not device else
                      lacks if peer else not_peer)
+    if out["usb-peer-firmware-loader"] == "run" and not has_menu(place.get("fqbn") or fqbn_of(part)[0], "update", "on"):
+        out["usb-peer-firmware-loader"] = "skip: the board has no Tools > Remote Update"
     for case in PEER_HOST_CASES:
         lacks = ({"esp32-s3": S3_LACKS, "esp32-p4": P4_LACKS, "rp2040": PICO_DEVICE_LACKS}.get(peer_usb.get("to"), {}).get(case) or
                  (CH32RV_PEER_LACKS.get(case) if ch32rv else None) or
