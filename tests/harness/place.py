@@ -107,7 +107,7 @@ ALWAYS = ("runtime", "uart", "uart-dma", "uart-sync", "software-serial", "pioc",
 # PMSM board): every case that makes a pad of its choosing an output; selfcheck keeps its clock, transmit and
 # reference checks and skips the ones that drive pads (it reads the record itself).
 FEATURE_CASES = {"i2c": ("wire",), "spi": ("spi",), "usb": USB_CASES + PEER_DEVICE_CASES + PEER_HOST_CASES,
-                 "uart": ("uart", "uart-dma", "uart-sync"), "sd": ("sd",), "pd": ("pd",), "eth": ("eth", "eth-libs", "eth-http"),
+                 "uart": ("uart", "uart-dma", "uart-sync"), "sd": ("sd",), "pd": ("pd",), "eth": ("eth", "eth-libs", "eth-http", "eth-update", "eth-update-loader"),
                  "gpio-drive": ("gpio", "logic", "logicout", "spi", "softspi", "wire", "softwire", "periph", "signals", "analog",
                                 "software-serial", "pioc")}
 
@@ -421,7 +421,7 @@ def choose_cases(place, items=None, caps=None):
     out["sd"] = "run" if "sd" in parts else "skip: no sd in the record's parts"
     out["eth"] = ("run" if "eth" in parts and series_has("eth", series, items, caps, part)
                   else "skip: no eth in the record's parts" if "eth" not in parts else f"skip: {series} has no Ethernet")
-    out["eth-libs"] = out["eth-http"] = out["eth"]
+    out["eth-libs"] = out["eth-http"] = out["eth-update"] = out["eth-update-loader"] = out["eth"]
     out["pd"] = ("run" if "pd" in core and series_has("pd", series, items, caps)
                  else "skip: no pd in the record" if "pd" not in core else f"skip: {series} has no USB PD")
     # The record's usb, single or per controller: the port each kind of case runs on (records.usb_ports).

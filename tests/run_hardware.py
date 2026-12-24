@@ -53,6 +53,8 @@ MODULES = {
     "eth": TESTS / "instrumented/eth/test_eth_contract.py",
     "eth-libs": TESTS / "instrumented/eth/test_eth_libs.py",
     "eth-http": TESTS / "instrumented/eth/test_eth_http.py",
+    "eth-update": TESTS / "instrumented/eth/test_eth_update.py",
+    "eth-update-loader": TESTS / "instrumented/eth/test_eth_update.py",
     "logic": TESTS / "instrumented/logic/test_logic_contract.py",
     "logicout": TESTS / "instrumented/logicout/test_logic_output.py",
     "pd": TESTS / "instrumented/pd/test_pd_contract.py",
@@ -163,6 +165,8 @@ SKETCHES = {
     "eth": TESTS / "sketch_support/eth/eth.ino",
     "eth-libs": TESTS / "sketch_support/eth_libs/eth_libs.ino",
     "eth-http": TESTS / "sketch_support/eth_http/eth_http.ino",
+    "eth-update": TESTS / "sketch_support/eth_update/eth_update.ino",
+    "eth-update-loader": TESTS / "sketch_support/eth_update/eth_update.ino",
     "logic": TESTS / "sketch_support/logic/logic.ino",
     "logicout": TESTS / "sketch_support/logicout/logicout.ino",
     "pd": TESTS / "sketch_support/pd/pd.ino",
@@ -529,10 +533,13 @@ def stage_case(work, name, case, target):
         target = dict(target, gpio_keep_off=places.gpio_keep_off(target["chip"]))
     if case == "selfsys":
         target = dict(target, selfsys_pins=places.gpio_pads(target["chip"]))
-    if case in ("eth", "eth-libs", "eth-http"):
+    if case in ("eth", "eth-libs", "eth-http", "eth-update", "eth-update-loader"):
         clocked = places.ethernet_clock(target["fqbn"])
         if clocked:
             target = dict(target, fqbn=clocked[0], f_cpu=clocked[1])
+    if case == "eth-update-loader":
+        # Tools > Remote Update: the loader in front of the sketch (the image the test serves starts with it).
+        target = dict(target, fqbn=places.with_options(target["fqbn"], target["f_cpu"], "update=on")[0])
     build_id = uuid.uuid4().hex[:12]
     staged = {k: v for k, v in target.items() if k != "snapshot"}
     settings = dict(build_id=build_id, target=staged, f_cpu=target["f_cpu"], case=case)
@@ -861,7 +868,10 @@ def main(argv=None):
                         # A peer case builds the ESP32 sketch inside pytest too; on a loaded
                         # host that alone can take minutes. signals streams a capture per test (two dozen of them,
                         # 204 s on X035 with the probe busy, 2026-11-19).
-                        timeout = 900 if case in PEER_CASES else 600 if case == "signals" else 300
+                        # eth-update-loader installs five images, each copied twice by the loader (the
+                        # previous sketch kept): minutes on the parts with 256-byte pages.
+                        timeout = (900 if case in PEER_CASES or case == "eth-update-loader"
+                                   else 600 if case in ("signals", "eth-update") else 300)
                         # A test still running at half of that writes every thread's stack to pytest.log (and goes
                         # on): a case killed at the timeout leaves where it hung. v407 signals once ran out its 600 s
                         # after the build with nothing logged.

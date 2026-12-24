@@ -86,7 +86,10 @@ Found in the trial implementation.
      over Ethernet, a GET's CRC, chunked, POST, and the server's routes, 404 and an idle connection).
    - Updating over HTTP is [HTTPUpdate](../../libraries/HTTPUpdate/README.md) (it joins HTTPClient and Update), and name
      lookup for a board that hands out addresses itself is [DNSServer](../../libraries/DNSServer/README.md) (both with
-     ESP32's API, written for this core). DNSServer's PC tap test is `tests/unit/network/test_dns_host.py`.
+     ESP32's API, written for this core). DNSServer's PC tap test is `tests/unit/network/test_dns_host.py`. On
+     hardware HTTPUpdate runs as cases `eth-update` and `eth-update-loader` (tests/instrumented/eth/test_eth_update.py:
+     the refusals, a pending image across a reset, an update, and with Tools > Remote Update the rollback, the trial
+     and its confirmation).
    - MQTT is not bundled; users use an external library.
    - The following libraries were confirmed on a PC to work unmodified on `NetworkClient` / `NetworkClientSecure` /
      `NetworkServer`.

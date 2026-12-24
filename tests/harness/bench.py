@@ -2,7 +2,7 @@
 (tests/fixtures/bench.*.toml, CH32_TEST_CONFIG) is gone."""
 
 CASES = {"runtime", "uart", "uart-dma", "uart-sync", "software-serial", "pioc", "gpio", "hid", "softusb", "softusb-upload", "softusb-hid", "softusb-mouse", "softusb-gamepad", "softusb-consumer", "softusb-system", "softusb-custom", "power", "usb", "usb-classes", "usb-media", "usb-ss-iso", "usb-upload",
-         "eth", "eth-libs", "eth-http", "logic", "logicout", "pd", "synckit",
+         "eth", "eth-libs", "eth-http", "eth-update", "eth-update-loader", "logic", "logicout", "pd", "synckit",
          "flash", "wire", "softwire", "softspi", "spi", "sd", "periph", "signals", "system",
          "console-dmdata", "console-sdi", "analog", "selfcheck", "selfbus", "selfsys", "selfapi",
          "selfexti", "memory",

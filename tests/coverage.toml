@@ -459,6 +459,22 @@ also = ["CH32V208", "CH32V203RBT6"]
 not_on = ["CH32V208CBU6"]
 
 [[item]]
+id = "eth-update"           # HTTPUpdate without the loader: refusals, a pending image and NRST, an update
+test = "eth-update"
+scope = "once"
+any_of = ["ETH_MAC", "ETH"]
+also = ["CH32V208", "CH32V203RBT6"]
+not_on = ["CH32V208CBU6"]
+
+[[item]]
+id = "eth-update-loader"    # Remote Update's loader (per flash kind): update, rollBack(), trial and confirm(), keepPrevious()
+test = "eth-update-loader"
+scope = "series"
+any_of = ["ETH_MAC", "ETH"]
+also = ["CH32V208", "CH32V203RBT6"]
+not_on = ["CH32V208CBU6"]
+
+[[item]]
 id = "eth-libs"             # PubSubClient, ArduinoMqttClient, ArduinoHttpClient, aWOT unchanged on ETH
 test = "eth-libs"
 scope = "once"
