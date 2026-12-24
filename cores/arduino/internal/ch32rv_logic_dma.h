@@ -14,6 +14,8 @@
  *   CH32V002-V007, M007, V003,
  *   CH32X033/X035               TIM2 -> DMA1 channel 2
  *   CH32M030                    TIM3 -> DMA1 channel 3
+ *   CH32V006, V007, M007        TIM3's compare 4 -> DMA1 channel 4 first (ch32rv_sltim.h; no prescaler:
+ *                               not below HCLK / 65536), so TIM2 stays free, and both libraries at once
  *
  * A basic timer where there is one; elsewhere the general-purpose timer whose
  * request lands on a channel below 9 (the flags of channels 9 and up are in
@@ -62,6 +64,14 @@
 #define CH32RV_LOGIC_DMA_CH 2u
 #define CH32RV_LOGIC_DMA_IRQN CH32RV_IRQN_DMA1_Channel2
 #define CH32RV_LOGIC_DMA_HANDLER DMA1_Channel2_IRQHandler
+#endif
+
+#if defined(CH32RV_SLTIM_BASE)
+#define CH32RV_LOGIC_SLTIM 1
+#define CH32RV_LOGIC_SLTIM_CH 4u
+#define CH32RV_LOGIC_SLTIM_IRQN CH32RV_IRQN_DMA1_Channel4
+#else
+#define CH32RV_LOGIC_SLTIM 0
 #endif
 
 /* 1 or 2, for ch32rv_dma_claim(). */

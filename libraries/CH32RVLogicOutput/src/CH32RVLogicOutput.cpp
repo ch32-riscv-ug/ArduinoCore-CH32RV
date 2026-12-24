@@ -6,10 +6,17 @@
 #include "internal/ch32rv_dma.h"
 #include "internal/ch32rv_gpio.h"
 #include "internal/ch32rv_registers.h"
+#include "internal/ch32rv_sltim.h"
 #include "ch32rv_priority.h"
 
 #define LO_DMA CH32RV_LOGIC_DMA_BASE
-#define LO_CH  CH32RV_LOGIC_DMA_CH
+#if CH32RV_LOGIC_SLTIM   /* the channel of the timer begin() took */
+#define LO_CH   (_sltim ? CH32RV_LOGIC_SLTIM_CH : CH32RV_LOGIC_DMA_CH)
+#define LO_IRQN (_sltim ? CH32RV_LOGIC_SLTIM_IRQN : CH32RV_LOGIC_DMA_IRQN)
+#else
+#define LO_CH   CH32RV_LOGIC_DMA_CH
+#define LO_IRQN CH32RV_LOGIC_DMA_IRQN
+#endif
 
 #define DMA_INTFR  CH32RV_REG32(LO_DMA + 0x00u)
 #define DMA_INTFCR CH32RV_REG32(LO_DMA + 0x04u)
@@ -36,9 +43,15 @@
 #define TIM_DMAINTENR 0x0Cu
 #define TIM_UDE       (1u << 8)
 
+#if CH32RV_LOGIC_SLTIM
+static uint8_t paces = CH32RV_LOGIC_TIMER;          /* what the last begin() took */
+#else
+static constexpr uint8_t paces = CH32RV_LOGIC_TIMER;
+#endif
+
 uint8_t CH32RVLogicOutput::timer()
 {
-    return (uint8_t)CH32RV_LOGIC_TIMER;
+    return paces;
 }
 
 void CH32RVLogicOutput::quiesce(void *context, uint8_t, uint8_t)
@@ -77,23 +90,41 @@ bool CH32RVLogicOutput::begin(CH32RVLogicPort port, uint32_t sampleRate, uint16_
     _rate = clock / (psc * arr);
     const CH32RVTimerRequest request = {CH32RV_LOGIC_TIMER, CH32RV_TIMER_WHOLE,
                                         {(uint16_t)(psc - 1u), arr - 1u, 0}};
-    _lease = ch32rv_timer_try_acquire(&request, &_owner);
-    if (!ch32rv_timer_lease_valid(&_lease) || !ch32rv_timer_apply_base(&_lease)) {
-        log_e("CH32RVLogicOutput: its timer is in use");
-        return false;
+#if CH32RV_LOGIC_SLTIM
+    /* TIM3 first, unless its channel is another's (a Serial's DMA buffer, CH32RVLogicCapture): then TIM2. */
+    paces = CH32RV_LOGIC_TIMER;
+    _sltim = ch32rv_sltim_take(ticks, CH32RV_LOGIC_SLTIM_CH);
+    if (_sltim) {
+        if (ch32rv_dma_claim(CH32RV_LOGIC_DMA_NUM, LO_CH)) {
+            ch32rv_dma_release(CH32RV_LOGIC_DMA_NUM, LO_CH);      /* taken below */
+            _rate = clock / ticks;
+            paces = 3;
+        } else {
+            ch32rv_sltim_give();
+            _sltim = false;
+        }
+    }
+    if (!_sltim)
+#endif
+    {
+        _lease = ch32rv_timer_try_acquire(&request, &_owner);
+        if (!ch32rv_timer_lease_valid(&_lease) || !ch32rv_timer_apply_base(&_lease)) {
+            log_e("CH32RVLogicOutput: its timer is in use");
+            return false;
+        }
     }
     if (!ch32rv_dma_claim(CH32RV_LOGIC_DMA_NUM, LO_CH)) {
-        ch32rv_timer_release(&_lease);
+        releaseTimer();
         log_e("CH32RVLogicOutput: its DMA channel is in use");
         return false;
     }
-    if (!ch32rv_irq_attach(CH32RV_LOGIC_DMA_IRQN, CH32RVLogicOutputIrq::run, this)) {
+    if (!ch32rv_irq_attach(LO_IRQN, CH32RVLogicOutputIrq::run, this)) {
         ch32rv_dma_release(CH32RV_LOGIC_DMA_NUM, LO_CH);
-        ch32rv_timer_release(&_lease);
+        releaseTimer();
         log_e("CH32RVLogicOutput: its DMA channel's interrupt is linked by another library (CH32RVLogicCapture?)");
         return false;
     }
-    ch32rv_irq_disable(CH32RV_LOGIC_DMA_IRQN);
+    ch32rv_irq_disable(LO_IRQN);
 #if LO_DMA == 0x40020400u
     ch32rv_clock_enable(DMA2);
 #else
@@ -117,18 +148,44 @@ void CH32RVLogicOutput::end()
     if (!_begun) {
         return;
     }
-    ch32rv_irq_detach(CH32RV_LOGIC_DMA_IRQN);
+    ch32rv_irq_detach(LO_IRQN);
     ch32rv_dma_release(CH32RV_LOGIC_DMA_NUM, LO_CH);
+    releaseTimer();
+    _begun = false;
+}
+
+void CH32RVLogicOutput::releaseTimer()
+{
+#if CH32RV_LOGIC_SLTIM
+    if (_sltim) {
+        ch32rv_sltim_give();
+        _sltim = false;
+    }
+#endif
     if (ch32rv_timer_lease_valid(&_lease)) {
         ch32rv_timer_release(&_lease);
     }
-    _begun = false;
+}
+
+/* The timer still, its requests off. */
+void CH32RVLogicOutput::stopTimer()
+{
+#if CH32RV_LOGIC_SLTIM
+    if (_sltim) {
+        CH32RV_SLTIM_CTLR = 0;
+        CH32RV_SLTIM_DMAINTENR = 0;
+        return;
+    }
+#endif
+    if (ch32rv_timer_lease_valid(&_lease)) {
+        ch32rv_timer_stop(&_lease);
+        CH32RV_REG32(ch32rv_timer_capability_for(CH32RV_LOGIC_TIMER)->register_base + TIM_DMAINTENR) &= ~TIM_UDE;
+    }
 }
 
 /* The channel set up for `count` words from `samples` to BSHR at the timer's
  * pace, then the timer started. */
-static void start_paced(CH32RVTimerLease *lease, uint32_t bshr, const uint32_t *samples, uint32_t count,
-                        uint32_t extra)
+void CH32RVLogicOutput::startPaced(const uint32_t *samples, uint32_t count, uint32_t extra)
 {
 #if CH32RV_LOGIC_DMAMUX
     CH32RV_REG32(CH32RV_LOGIC_DMAMUX_REG) =
@@ -136,14 +193,22 @@ static void start_paced(CH32RVTimerLease *lease, uint32_t bshr, const uint32_t *
         ((CH32RV_LOGIC_DMAMUX_REQ - 1u) << CH32RV_LOGIC_DMAMUX_SHIFT);
 #endif
     DMA_INTFCR = CH_ALL;
-    CH_PADDR = bshr;
+    CH_PADDR = _bshr;
     CH_MADDR = (uint32_t)(uintptr_t)samples;
     CH_CNTR = count;
     CH_CFGR = CFGR_PL_VHIGH | CFGR_32BIT | CFGR_MINC | CFGR_DIR | CFGR_TCIE | extra;
     CH_CFGR |= CFGR_EN;
-    ch32rv_irq_enable(CH32RV_LOGIC_DMA_IRQN);
+    ch32rv_irq_enable(LO_IRQN);
+#if CH32RV_LOGIC_SLTIM
+    if (_sltim) {
+        CH32RV_SLTIM_CNT = 0;
+        CH32RV_SLTIM_DMAINTENR = CH32RV_SLTIM_CC4DE;
+        CH32RV_SLTIM_CTLR = 1u;
+        return;
+    }
+#endif
     CH32RV_REG32(ch32rv_timer_capability_for(CH32RV_LOGIC_TIMER)->register_base + TIM_DMAINTENR) |= TIM_UDE;
-    ch32rv_timer_start(lease);
+    ch32rv_timer_start(&_lease);
 }
 
 bool CH32RVLogicOutput::play(const uint32_t *samples, uint32_t count)
@@ -156,7 +221,7 @@ bool CH32RVLogicOutput::play(const uint32_t *samples, uint32_t count)
     __asm__ volatile("fence rw, rw" ::: "memory");     /* the samples written before the DMA reads them */
     _circular = false;
     _running = true;
-    start_paced(&_lease, _bshr, samples, count, 0);
+    startPaced(samples, count, 0);
     return true;
 }
 
@@ -181,7 +246,7 @@ bool CH32RVLogicOutput::startContinuous(uint32_t *buffer, uint32_t count)
     _underruns = _sent = 0;
     _circular = true;
     _running = true;
-    start_paced(&_lease, _bshr, buffer, count, CFGR_CIRC | CFGR_HTIE);
+    startPaced(buffer, count, CFGR_CIRC | CFGR_HTIE);
     return true;
 }
 
@@ -203,11 +268,8 @@ void CH32RVLogicOutput::stop()
     if (!_begun) {
         return;
     }
-    if (ch32rv_timer_lease_valid(&_lease)) {
-        ch32rv_timer_stop(&_lease);
-        CH32RV_REG32(ch32rv_timer_capability_for(CH32RV_LOGIC_TIMER)->register_base + TIM_DMAINTENR) &= ~TIM_UDE;
-    }
-    ch32rv_irq_disable(CH32RV_LOGIC_DMA_IRQN);
+    stopTimer();
+    ch32rv_irq_disable(LO_IRQN);
     CH_CFGR = 0;
     DMA_INTFCR = CH_ALL;
     _running = false;
@@ -219,9 +281,7 @@ void CH32RVLogicOutput::isr()
     DMA_INTFCR = CH_ALL;
     if (!_circular) {
         if (f & CH_TCIF) {                             /* the last word is out: stop the timer's requests */
-            ch32rv_timer_stop(&_lease);
-            CH32RV_REG32(ch32rv_timer_capability_for(CH32RV_LOGIC_TIMER)->register_base + TIM_DMAINTENR) &=
-                ~TIM_UDE;
+            stopTimer();
             CH_CFGR = 0;
             _running = false;
         }

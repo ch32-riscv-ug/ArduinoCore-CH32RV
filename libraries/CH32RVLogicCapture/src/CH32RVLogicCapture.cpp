@@ -23,12 +23,19 @@
 
 #include "internal/ch32rv_dma.h"
 #include "internal/ch32rv_registers.h"
+#include "internal/ch32rv_sltim.h"
+#include "ch32rv_priority.h"
 
 /* By family: internal/ch32rv_logic_dma.h. */
 #define LC_TIMER   CH32RV_LOGIC_TIMER
 #define LC_DMA     CH32RV_LOGIC_DMA_BASE
+#if CH32RV_LOGIC_SLTIM   /* in the class's functions: the channel of the timer begin() took */
+#define LC_CH      (_sltim ? CH32RV_LOGIC_SLTIM_CH : CH32RV_LOGIC_DMA_CH)
+#define LC_IRQN    (_sltim ? CH32RV_LOGIC_SLTIM_IRQN : CH32RV_LOGIC_DMA_IRQN)
+#else
 #define LC_CH      CH32RV_LOGIC_DMA_CH
 #define LC_IRQN    CH32RV_LOGIC_DMA_IRQN
+#endif
 #define LC_HANDLER CH32RV_LOGIC_DMA_HANDLER
 #if CH32RV_LOGIC_DMAMUX
 #define DMAMUX_C12_15 CH32RV_REG32(CH32RV_LOGIC_DMAMUX_REG)
@@ -67,11 +74,20 @@
  * stale marker for exactly this reason). */
 #define DMA_DONE() __asm__ volatile("fence rw, rw" ::: "memory")
 
+#if CH32RV_LOGIC_SLTIM
+static uint8_t paces = LC_TIMER;          /* what the last begin() took */
+#else
 static CH32RVLogicCapture *active;
+static constexpr uint8_t paces = LC_TIMER;
+#endif
+
+struct CH32RVLogicCaptureIrq {
+    static void run(void *capture) { static_cast<CH32RVLogicCapture *>(capture)->isr(); }
+};
 
 uint8_t CH32RVLogicCapture::timer()
 {
-    return (uint8_t)LC_TIMER;
+    return paces;
 }
 
 void CH32RVLogicCapture::quiesce(void *context, uint8_t, uint8_t)
@@ -98,6 +114,23 @@ bool CH32RVLogicCapture::begin(CH32RVLogicPort port, uint32_t sampleRate)
     if (ticks < 8u) {
         ticks = 8u;
     }
+#if CH32RV_LOGIC_SLTIM
+    /* TIM3 first. Its channel's interrupt and TIM2's are attached, not linked: CH32RVLogicOutput can have the other. */
+    _sltim = ch32rv_sltim_take(ticks, CH32RV_LOGIC_SLTIM_CH);
+    if (_sltim) {
+        if (ch32rv_dma_claim(LC_DMA_NUM, LC_CH)) {
+            if (ch32rv_irq_attach(LC_IRQN, CH32RVLogicCaptureIrq::run, this)) {
+                _rate = clock / ticks;
+                paces = 3;
+                return opened(port);
+            }
+            ch32rv_dma_release(LC_DMA_NUM, LC_CH);
+        }
+        ch32rv_sltim_give();                    /* its channel is a Serial's: TIM2 */
+        _sltim = false;
+    }
+    paces = LC_TIMER;
+#endif
     uint32_t psc = 1;
     while (ticks / psc > 65536u) {
         psc++;
@@ -117,6 +150,22 @@ bool CH32RVLogicCapture::begin(CH32RVLogicPort port, uint32_t sampleRate)
         log_e("CH32RVLogicCapture: its DMA channel is in use");
         return false;
     }
+#if CH32RV_LOGIC_SLTIM
+    if (!ch32rv_irq_attach(LC_IRQN, CH32RVLogicCaptureIrq::run, this)) {
+        ch32rv_dma_release(LC_DMA_NUM, LC_CH);
+        ch32rv_timer_release(&_lease);
+        log_e("CH32RVLogicCapture: its DMA channel's interrupt is in use");
+        return false;
+    }
+#else
+    active = this;
+#endif
+    return opened(port);
+}
+
+/* begin() has its timer and its channel. */
+bool CH32RVLogicCapture::opened(CH32RVLogicPort port)
+{
     _port = 0x40010808u + 0x400u * (uint32_t)port;     /* GPIOx_INDR, the same on every family */
     CH32RV_REG32(CH32RV_CLKEN_GPIO_ADDR) |= 1u << (CH32RV_CLKEN_GPIO_BIT0 + (uint32_t)port);
 #if LC_DMA == 0x40020400u
@@ -125,7 +174,6 @@ bool CH32RVLogicCapture::begin(CH32RVLogicPort port, uint32_t sampleRate)
     ch32rv_clock_enable(DMA1);
 #endif
     _begun = true;
-    active = this;
     return true;
 }
 
@@ -140,12 +188,22 @@ void CH32RVLogicCapture::end()
         ch32rv_timer_release(&_lease);
     }
     if (_begun) {
+#if CH32RV_LOGIC_SLTIM
+        ch32rv_irq_detach(LC_IRQN);
+#endif
         ch32rv_dma_release(LC_DMA_NUM, LC_CH);
     }
     _begun = false;
+#if CH32RV_LOGIC_SLTIM
+    if (_sltim) {
+        ch32rv_sltim_give();
+        _sltim = false;
+    }
+#else
     if (active == this) {
         active = nullptr;
     }
+#endif
 }
 
 bool CH32RVLogicCapture::startContinuous(uint16_t *buffer, uint32_t samples)
@@ -174,6 +232,15 @@ bool CH32RVLogicCapture::startContinuous(uint16_t *buffer, uint32_t samples)
     CH_CFGR = CFGR_PL_VHIGH | CFGR_16BIT | CFGR_MINC | CFGR_CIRC | CFGR_HTIE | CFGR_TCIE;
     CH_CFGR |= CFGR_EN;
     ch32rv_irq_enable(LC_IRQN);
+#if CH32RV_LOGIC_SLTIM
+    if (_sltim) {
+        _running = true;
+        CH32RV_SLTIM_CNT = 0;
+        CH32RV_SLTIM_DMAINTENR = CH32RV_SLTIM_CC4DE;
+        CH32RV_SLTIM_CTLR = 1u;
+        return true;
+    }
+#endif
     const uint32_t tim = ch32rv_timer_capability_for(LC_TIMER)->register_base;
     CH32RV_REG32(tim + TIM_DMAINTENR) |= TIM_UDE;
     _running = true;
@@ -191,6 +258,12 @@ void CH32RVLogicCapture::stop()
         _running = false;
         return;
     }
+#if CH32RV_LOGIC_SLTIM
+    if (_sltim) {
+        CH32RV_SLTIM_CTLR = 0;
+        CH32RV_SLTIM_DMAINTENR = 0;
+    }
+#endif
     if (ch32rv_timer_lease_valid(&_lease)) {
         ch32rv_timer_stop(&_lease);
         CH32RV_REG32(ch32rv_timer_capability_for(LC_TIMER)->register_base + TIM_DMAINTENR) &= ~TIM_UDE;
@@ -284,10 +357,7 @@ uint32_t CH32RVLogicCapture::captureBurst(uint16_t *buffer, uint16_t samples)
     return done && us ? (uint32_t)((uint64_t)samples * 1000000u / us) : 0;
 }
 
-struct CH32RVLogicCaptureIrq {
-    static void run(CH32RVLogicCapture *capture) { capture->isr(); }
-};
-
+#if !CH32RV_LOGIC_SLTIM
 extern "C" CH32RV_INTERRUPT void LC_HANDLER(void)
 {
     if (active) {
@@ -296,5 +366,6 @@ extern "C" CH32RV_INTERRUPT void LC_HANDLER(void)
         DMA_INTFCR = CH_ALL;
     }
 }
+#endif
 
 #endif

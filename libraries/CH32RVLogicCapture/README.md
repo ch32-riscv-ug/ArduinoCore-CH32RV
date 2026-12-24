@@ -10,12 +10,15 @@ logic analyzer. Every family.
 | CH32H415-H417 | TIM6 | DMA2 channel 8 (DMAMUX request 122) |
 | CH32V303 / V305 / V307 / V317, V407 / V467 | TIM6 | DMA2 channel 3 |
 | CH32V103, V203 / V208, V205, L103 / M103, X305 / X315 | TIM4 | DMA1 channel 7 |
-| CH32V002-V007, M007, V003, X033 / X035 | TIM2 | DMA1 channel 2 |
+| CH32V002-V005, V003, X033 / X035 | TIM2 | DMA1 channel 2 |
+| CH32V006, V007, M007 | TIM3 (TIM2 below 733 Hz, or while TIM3 is in use) | DMA1 channel 4 (channel 2 with TIM2) |
 | CH32M030 | TIM3 | DMA1 channel 3 |
 
 - The 24-pin ports (X033 / X035, X305 / X315) are sampled on their low 16 pins.
 - On the small parts whose TIM2 also drives PWM and `tone()`, `begin()` fails
-  while those hold it.
+  while those hold it. CH32V006 / V007 / M007 take TIM3, which has no pads,
+  first: they run beside a PWM on TIM2, and together with CH32RVLogicOutput
+  (the other one on TIM2).
 - The rate limit (`maxContinuousRate()`) is F_CPU / 11.
 
 ```cpp

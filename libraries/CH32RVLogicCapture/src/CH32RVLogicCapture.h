@@ -36,7 +36,8 @@
  * is taken through the core's timer resource manager (CH32RVTimer.h), so
  * analogWrite() / tone() / Servo leave it alone and the other way round: on
  * the small parts, whose TIM2 also drives PWM and tone(), begin() fails while
- * they hold it. Only the low 16 pins of the 24-pin ports (X033/X035,
+ * they hold it - but on CH32V006 / V007 / M007 it takes TIM3, which drives no
+ * pad, for rates from F_CPU / 65536 (733 Hz) up while that is free. Only the low 16 pins of the 24-pin ports (X033/X035,
  * X305/X315) are sampled.
  * The buffer must be in RAM the DMA reaches (globals and statics). */
 #pragma once
@@ -123,6 +124,7 @@ private:
 
     static void quiesce(void *context, uint8_t timer, uint8_t channel);
     void halfFilled(uint8_t k);
+    bool opened(CH32RVLogicPort port);
 
     uint32_t _port = 0;           /* the INDR address */
     uint32_t _rate = 0;
@@ -138,6 +140,9 @@ private:
     void setBackend(const Backend *) {}
 #endif
     bool _begun = false, _running = false;
+#if CH32RV_LOGIC_SLTIM
+    bool _sltim = false;          /* begin() took TIM3 (internal/ch32rv_sltim.h), not TIM2 */
+#endif
     uint16_t *_buf = nullptr;
     uint32_t _half = 0;
     volatile uint8_t _ready = 0, _last = 0;

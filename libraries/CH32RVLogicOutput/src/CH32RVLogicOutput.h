@@ -75,12 +75,18 @@ private:
     friend struct CH32RVLogicOutputIrq;
     void isr();
     static void quiesce(void *context, uint8_t timer, uint8_t channel);
+    void startPaced(const uint32_t *samples, uint32_t count, uint32_t extra);
+    void stopTimer();
+    void releaseTimer();
     uint32_t _bshr = 0;
     uint32_t _rate = 0;
     const CH32RVTimerOwner _owner = {this, quiesce, this};   /* the manager keeps a pointer */
     CH32RVTimerLease _lease = {};
     uint16_t _pins = 0;
     bool _begun = false;
+#if CH32RV_LOGIC_SLTIM
+    bool _sltim = false;          /* begin() took TIM3 (internal/ch32rv_sltim.h), not TIM2 */
+#endif
     volatile bool _running = false;
     bool _circular = false;
     uint32_t *_buf = nullptr;

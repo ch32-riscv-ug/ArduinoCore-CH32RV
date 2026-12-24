@@ -40,7 +40,7 @@ dma.startCircular(ring, &CH32RV_REG16(other + 0x24), 64, 2);   // a halfword eac
 
 | Function | What it does |
 |---|---|
-| `beginRequest(line)` | Takes the channel a request reaches: a line the variant names, `CH32RV_<PERIPHERAL>_DMA_<REQUEST>` (`CH32RV_TIM2_DMA_UP`, `CH32RV_SPI1_DMA_RX`, `CH32RV_SERIAL1_DMA_TX` ...; on CH32H41x DMAMUX gives the channel the request). false while another user holds that channel or links its interrupt |
+| `beginRequest(line)` | Takes the channel a request reaches: a line the variant names, `CH32RV_<PERIPHERAL>_DMA_<REQUEST>` (`CH32RV_TIM2_DMA_UP`, `CH32RV_SPI1_DMA_RX`, `CH32RV_SERIAL1_DMA_TX` ..., and `CH32RV_TIM3_DMA_CC3` / `_CC4` for TIM3's compares on CH32V006 / V007 / M007; on CH32H41x DMAMUX gives the channel the request). false while another user holds that channel or links its interrupt |
 | `startCircular(dst, src, count, width)` / `startOnce(...)` | `count` units (1..65535) of `width` bytes (1, 2 or 4), one each time the peripheral asks: round the buffer until `abort()`, or once through it. The direction follows the addresses: the one in the peripherals' space (from `0x40000000`) is the peripheral's end. false before `beginRequest()`, while a transfer runs, or for wrong arguments |
 | `onHalf(cb)` / `onDone(cb)` | `cb()` in the channel's interrupt each time the transfer reaches the buffer's middle / its end |
 | `halvesFilled()` | Halves the transfer has filled (or emptied) since its start: the reader takes the half it has not seen yet |

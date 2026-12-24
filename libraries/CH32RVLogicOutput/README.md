@@ -39,13 +39,14 @@ uint32_t rate = out.playBurst(buf, 64);   // once, as fast as the DMA goes
 | CH32H415-H417 | TIM6 | DMA2 channel 8 (DMAMUX request 122) |
 | CH32V303 / V305 / V307 / V317, V407 / V467 | TIM6 | DMA2 channel 3 |
 | CH32V103, V203 / V208, V205, L103 / M103, X305 / X315 | TIM4 | DMA1 channel 7 |
-| CH32V002-V007, M007, V003, X033 / X035 | TIM2 | DMA1 channel 2 |
+| CH32V002-V005, V003, X033 / X035 | TIM2 | DMA1 channel 2 |
+| CH32V006, V007, M007 | TIM3 (TIM2 below 733 Hz, or while TIM3 is in use) | DMA1 channel 4 (channel 2 with TIM2) |
 | CH32M030 | TIM3 | DMA1 channel 3 |
 
 - The timer is borrowed through the core's timer manager (`CH32RVTimer.h`): on the small parts, whose TIM2 also drives
-  PWM and `tone()`, `begin()` fails while they hold it.
+  PWM and `tone()`, `begin()` fails while they hold it. CH32V006 / V007 / M007 take TIM3, which has no pads, first.
 - The channel's interrupt is attached at run time (`ch32rv_irq_attach()`): in a sketch that links CH32RVLogicCapture,
-  whose handler owns it, `begin()` fails.
+  whose handler owns it, `begin()` fails (on CH32V006 / V007 / M007 the two run at once, on TIM3 and TIM2).
 - Keep the buffer in RAM (globals and statics).
 
 ## Speed

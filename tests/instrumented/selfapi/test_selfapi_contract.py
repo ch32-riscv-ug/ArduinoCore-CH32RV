@@ -318,6 +318,25 @@ def test_adc_fastest(dut, ready, record_property):
         f"{pad(found[0])} at 1 read down to {high}, {pad(found[1])} at 0 up to {low}, of {full}, at {rate} rounds/s"
 
 
+def test_logic_two(dut, ready, record_property):
+    """CH32V006 / V007 / M007: CH32RVLogicCapture and CH32RVLogicOutput take TIM3 first, so both run at once and one
+    runs beside a PWM on TIM2; TIM2 where TIM3 has no prescaler for the rate."""
+    if not ready.get("chip", "").startswith(("CH32V006", "CH32V007", "CH32M007")):
+        pytest.skip("n/a: V006, V007 and M007 only (the streamlined timer)")
+    pads, left = adc_free_pads(dut, ready)
+    pin = next((p for p, *_ in pads), None)
+    if pin is None:
+        pytest.skip("no pad is free" + (": " + ", ".join(left) if left else ""))
+    m = ask(dut, f"logic {pin}", rb"LOGIC (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)")
+    output, capture, edges, beside_pwm, second, slow, last = (int(x) for x in m.groups())
+    record_property("logic_two", json.dumps(dict(pad=pad(pin), output=output, capture=capture, edges=edges,
+                                                 beside_pwm=beside_pwm, slow=slow, last=last)))
+    assert (output, capture) == (3, 2), "output and capture running together: not on TIM3 and TIM2"
+    assert 5 <= edges <= 7, f"the capture saw {edges} edges in 64 samples of 10 us, one every 100 us played"
+    assert beside_pwm == 3 and not second, "with TIM2 taken: one on TIM3, no second"
+    assert slow == 2 and last == 3, "500 Hz is TIM2's, and TIM3 is free again after end()"
+
+
 def test_priorities(dut, ready, record_property):
     m = ask(dut, "prio", rb"PRIO (?:(NONE)|(\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+))", timeout=15)
     if m.group(1):

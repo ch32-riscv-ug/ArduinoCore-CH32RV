@@ -3412,6 +3412,22 @@ ADC_TRIGGERS: dict = {}
 # and its base by family (register_map.csv's TIM3 TIM3_CTLR).
 SLTIM_SERIES = ("CH32V006", "CH32V007", "CH32M007")
 SLTIM_BASE: dict = {}
+# Its compares 3 and 4 ask the DMA (dma.csv TIM3_CH3 / TIM3_CH4): family -> {compare: dma_line tuple}. M007's reach
+# three channels each, V006's and V007's the lowest of the three (the manual's notes 1 and 2): the lowest.
+SLTIM_DMA: dict = {}
+
+
+def load_sltim_dma(tables: pathlib.Path) -> dict:
+    blocks = load_dma_blocks(tables)
+    rows: dict = {}
+    for r in read_table(tables, "dma.csv", ("family", "dma", "channel", "request")):
+        m = re.fullmatch(r"TIM3_CH([34])", r["request"])
+        if m and r["family"] in SLTIM_BASE and r["dma"]:
+            at = (int(r["dma"].removeprefix("DMA")), int(r["channel"]))
+            have = rows.setdefault(r["family"], {})
+            have[int(m.group(1))] = min(at, have.get(int(m.group(1)), at))
+    return {f: {n: dma_line(blocks, f, d, ch, 0, f"TIM3_CH{n}") for n, (d, ch) in lines.items()}
+            for f, lines in rows.items()}
 
 
 def load_adc_jtriggers(tables: pathlib.Path, group: str = "injected", field: str = "JEXTSEL",
@@ -6072,6 +6088,10 @@ def gen_pins(series: str, rows: list, pads: dict, adc: dict, uarts: dict,
                            "start the injected group: { compare, JEXTSEL value } ---- */")
                 out.append(f"#define CH32RV_SLTIM_BASE 0x{base:08x}u")
                 out.append("#define CH32RV_ADC_JSLTIM { " + ", ".join(f"{{{e}, {v}}}" for e, v in sl) + " }")
+                for n, (dma, ch, cbase, flags, shift, request) in sorted(
+                        SLTIM_DMA.get(SERIES_CONFIG[series]["family"], {}).items()):
+                    out.append(f"#define CH32RV_TIM3_DMA_CC{n} CH32RV_DMA_LINE({dma}, {ch}, {cbase:#010x}u, "
+                               f"{flags:#010x}u, {shift}u, {request}u)   /* CH32RVDma::beginRequest() */")
         out.append("")
     out.append("")
     out.extend(timer_pad_block(series, parts, union, timer_pads, timer_remaps,
@@ -6733,6 +6753,7 @@ def main() -> int:
     SLTIM_BASE.update({r["family"]: int(r["address"], 16)
                        for r in read_table(args.tables, "register_map.csv", ("family", "block", "register", "address"))
                        if r["block"] == "TIM3" and r["register"] == "TIM3_CTLR"})
+    SLTIM_DMA.update(load_sltim_dma(args.tables))
     OPA_CMP_SELECTS.update(load_opa_cmp_selects(args.tables))
     CMP_PADS.update(load_cmp_pads(args.tables))
     TIMER_ITR.update(load_timer_itr(args.tables))

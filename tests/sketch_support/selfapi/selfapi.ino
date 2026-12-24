@@ -8,6 +8,9 @@
  *   adcpins                   ADCPINS <pin> ...: every bonded pad with an ADC channel
  *   fast <a> <b>              CH32RVAdcStream on the two pads at its fastest step, a driven 1 and b 0 by this chip:
  *                             FAST <begin() 1/0> <rate> <step> <rounds> <a's lowest> <b's highest> <full scale>
+ *   logic <pin>              V006 / V007 / M007: CH32RVLogicOutput and CH32RVLogicCapture on TIM3 and TIM2 (logic_two()):
+ *                             LOGIC <the output's timer> <the capture's, both running> <edges it saw in 64 samples>
+ *                             <the capture's with TIM2 taken> <a second one then 1/0> <at 500 Hz> <at the end>
  *   mv <pin>                  the pad driven 1 then 0 as an output, converted by analogReadMilliVolts()'s own path
  *                             (ch32rv_adc_millivolts(): it leaves the pad as it is):
  *                             MV <pin> <channel> <mV at 1> <mV at 0> <CH32RV.getVddMillivolts()>,
@@ -279,6 +282,64 @@ static void adc_fast(int a, int b)
     CONSOLE.printf("FAST %d %lu %u %lu %lu %lu %lu\r\n", ok ? 1 : 0, (unsigned long)adc.sampleRate(), adc.sampleTimeStep(),
                    (unsigned long)rounds, (unsigned long)low1, (unsigned long)high0, (1ul << CH32RV_ADC_BITS) - 1u);
     adc.end();
+}
+#endif
+
+#if defined(CH32RV_SLTIM_BASE)
+#include <CH32RVLogicCapture.h>
+#include <CH32RVLogicOutput.h>
+/* CH32V006 / V007 / M007: CH32RVLogicCapture and CH32RVLogicOutput pace with TIM3 and leave TIM2 - or have it, the
+ * second of the two and a rate TIM3 has no prescaler for. The output plays 0 1 on one pad, the capture reads it. */
+static void logic_two(int pin)
+{
+    static CH32RVLogicOutput play;
+    static CH32RVLogicCapture capture;
+    static uint32_t wave[2];
+    static uint16_t got[128];
+    const pin_size_t pad = CH32RV_PIN_RESOLVE(pin);
+    const CH32RVLogicPort port = (CH32RVLogicPort)CH32RV_PIN_PORT(pad);
+    const uint16_t bit = (uint16_t)(1u << CH32RV_PIN_BIT(pad));
+    uint8_t timers[5] = {}, edges = 0;
+    if (play.begin(port, 10000, bit)) {
+        timers[0] = play.timer();
+        wave[0] = play.sample(0);
+        wave[1] = play.sample(0xFFFF);
+        play.startContinuous(wave, 2);
+    }
+    if (capture.begin(port, 100000)) {
+        timers[1] = capture.timer();
+        capture.startContinuous(got, 128);
+        const uint32_t t0 = millis();
+        const uint16_t *half = nullptr;
+        for (uint8_t n = 0; n < 3 && millis() - t0 < 50u;) {
+            const uint16_t *h = capture.readBuffer();
+            if (h) {
+                half = h;
+                n++;
+            }
+        }
+        capture.stop();
+        for (uint8_t i = 1; half && i < 64; i++) {      /* 64 samples of 10 us, an edge every 100 us */
+            edges += ((half[i] ^ half[i - 1]) & bit) != 0;
+        }
+    }
+    capture.end();
+    play.end();
+    const CH32RVTimerOwner owner = {&owner, nullptr, nullptr};
+    const CH32RVTimerRequest whole = {2, CH32RV_TIMER_WHOLE, {0, 999, 0}};
+    CH32RVTimerLease tim2 = ch32rv_timer_try_acquire(&whole, &owner);
+    timers[2] = capture.begin(port, 100000) ? capture.timer() : 0;       /* TIM2 a PWM's */
+    const bool second = play.begin(port, 10000, bit);                    /* nothing left */
+    play.end();
+    capture.end();
+    ch32rv_timer_release(&tim2);
+    timers[3] = capture.begin(port, 500) ? capture.timer() : 0;          /* below TIM3's 733 Hz */
+    capture.end();
+    timers[4] = capture.begin(port, 100000) ? capture.timer() : 0;       /* all given back */
+    capture.end();
+    pinMode(pad, INPUT);
+    CONSOLE.printf("LOGIC %u %u %u %u %u %u %u\r\n", timers[0], timers[1], edges, timers[2], second ? 1 : 0, timers[3],
+                   timers[4]);
 }
 #endif
 
@@ -2111,6 +2172,10 @@ static void reply(char *command)
         adc_pins();
     } else if (!strcmp(argv[0], "mv") && argc == 2) {
         mv_check(atoi(argv[1]));
+#endif
+#if defined(CH32RV_SLTIM_BASE)
+    } else if (!strcmp(argv[0], "logic") && argc == 2) {
+        logic_two(atoi(argv[1]));
 #endif
 #if SELFAPI_ADC_FAST
     } else if (!strcmp(argv[0], "fast") && argc == 3) {

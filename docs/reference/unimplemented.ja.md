@@ -42,7 +42,6 @@
 | 機能 | 系列 | 優先 | 試験 | 要るもの | 出発点 |
 |---|---|---|---|---|---|
 | ADC をタイマーで捕捉（TIM/ADC_Capture） | M030 | 2 | 自動 | プローブ | EVT CH32M030 TIM/ADC_Capture |
-| SLTIM（V006 の小さいタイマー）の DMA（ADC トリガは CH32RVAdcInjected の startTimer() で実装済み） | V006・V007・M007 | 2 | 自動 | プローブ | EVT CH32V006 TIM/SLTIM_DMA, ADC/SLTIM_Trigger |
 
 ## アナログ
 
@@ -174,5 +173,3 @@
 | 独自 bootloader（UF2 / UART） | 全系列 | 2 | 自動 | PC | — |
 | user flash に置く自前の DFU bootloader（BOOT0 だけの系列向け） | V20x、V30x、V103、L103、V205、M030、V4x7 | 2 | 自動 | PC | — |
 | 書き込み経路の未確認（参考。実装はある） | V002/V004/V005/V007/M007/V208/V303/V305/V317/M103/X033/X305/V467/H415/H416 | 2 | 単発 | 各石 | — |
-
-計 90 行（BLE の除外を含む）。

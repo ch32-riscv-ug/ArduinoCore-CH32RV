@@ -40,7 +40,7 @@ dma.startCircular(ring, &CH32RV_REG16(other + 0x24), 64, 2);   // 要求ごと�
 
 | 関数 | 内容 |
 |---|---|
-| `beginRequest(line)` | 要求が届くチャネルを取る。line はバリアントが名前を付けた線 `CH32RV_<周辺>_DMA_<要求>`（`CH32RV_TIM2_DMA_UP`、`CH32RV_SPI1_DMA_RX`、`CH32RV_SERIAL1_DMA_TX` など。CH32H41x では DMAMUX でチャネルに要求をつなぐ）。そのチャネルをほかが持っている、または割り込みのハンドラーがリンクされていれば false |
+| `beginRequest(line)` | 要求が届くチャネルを取る。line はバリアントが名前を付けた線 `CH32RV_<周辺>_DMA_<要求>`（`CH32RV_TIM2_DMA_UP`、`CH32RV_SPI1_DMA_RX`、`CH32RV_SERIAL1_DMA_TX`、CH32V006 / V007 / M007 の TIM3 の比較 3・4 は `CH32RV_TIM3_DMA_CC3` / `_CC4` など。CH32H41x では DMAMUX でチャネルに要求をつなぐ）。そのチャネルをほかが持っている、または割り込みのハンドラーがリンクされていれば false |
 | `startCircular(dst, src, count, width)` / `startOnce(...)` | `width` バイト（1・2・4）を `count` 個（1〜65535）、周辺が要求するたびに 1 つ動かす。`abort()` までバッファを回り続けるか、1 回だけ通る。向きはアドレスで決まり、周辺の空間（`0x40000000` から）にある方が周辺の側。`beginRequest()` の前、転送の途中、引数の誤りは false |
 | `onHalf(cb)` / `onDone(cb)` | 転送がバッファの中ほど／終わりに来るたびに、チャネルの割り込みの中で `cb()` |
 | `halvesFilled()` | 始めてから埋めた（または空けた）半分の数。読む側はまだ見ていない半分を取る |

@@ -45,7 +45,6 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
 | Capturing the ADC with a timer (TIM/ADC_Capture) | M030 | 2 | Auto | Probe | EVT CH32M030 TIM/ADC_Capture |
-| SLTIM (V006's small timer)'s DMA (the ADC trigger is in CH32RVAdcInjected's startTimer()) | V006, V007, M007 | 2 | Auto | Probe | EVT CH32V006 TIM/SLTIM_DMA, ADC/SLTIM_Trigger |
 
 ## Analog
 
@@ -177,5 +176,3 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | A bootloader of our own (UF2 / UART) | Every series | 2 | Auto | PC | — |
 | A DFU bootloader of our own in user flash (for series with only BOOT0) | V20x, V30x, V103, L103, V205, M030, V4x7 | 2 | Auto | PC | — |
 | Upload routes not yet checked (for reference; the implementation exists) | V002/V004/V005/V007/M007/V208/V303/V305/V317/M103/X033/X305/V467/H415/H416 | 2 | One-off | Each chip | — |
-
-90 rows in all (including the BLE exclusion).

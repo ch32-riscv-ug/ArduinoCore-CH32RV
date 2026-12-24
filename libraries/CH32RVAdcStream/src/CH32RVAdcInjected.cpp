@@ -4,6 +4,7 @@
 #include "internal/ch32rv_adc_run.h"
 #include "internal/ch32rv_irq.h"
 #include "internal/ch32rv_registers.h"
+#include "internal/ch32rv_sltim.h"
 
 #if defined(CH32RV_ADC_JEXTSEL_SHIFT) && defined(CH32RV_ADC_IRQ_HANDLER)
 #define INJECTED_READY 1
@@ -291,11 +292,6 @@ bool CH32RVAdcInjected::convert(uint16_t *out)
 #endif
 }
 
-#if defined(CH32RV_SLTIM_BASE)
-/* The instance whose startTimer() runs the streamlined timer: one at a time. */
-static const CH32RVAdcInjected *sltimOwner;
-#endif
-
 bool CH32RVAdcInjected::startTimer(uint32_t hz)
 {
 #if defined(INJECTED_READY) && defined(CH32RV_ADC_JTRIGGERS)
@@ -305,22 +301,15 @@ bool CH32RVAdcInjected::startTimer(uint32_t hz)
     }
     stop();
 #if defined(CH32RV_SLTIM_BASE)
-    /* The streamlined timer first: nothing else of the core uses it, and TIM1 / TIM2 stay free for PWM. HCLK
-     * straight into a 16-bit counter (no prescaler): from HCLK / 65536 (732 Hz at 48 MHz) up. */
+    /* The streamlined timer first: TIM1 / TIM2 stay free for PWM. HCLK straight into a 16-bit counter: from
+     * HCLK / 65536 (732 Hz at 48 MHz) up. */
+    static const uint8_t compares[][2] = CH32RV_ADC_JSLTIM;   /* compare, JEXTSEL value */
     const uint32_t sl = CH32RV_HCLK_HZ / hz;
-    if (!sltimOwner && sl >= 2u && sl <= 0x10000u) {
-        static const uint8_t compares[][2] = CH32RV_ADC_JSLTIM;   /* compare, JEXTSEL value */
-        const uint32_t b = CH32RV_SLTIM_BASE;
-        ch32rv_clock_enable(TIM3);
-        CH32RV_REG16(b + 0x00u) = 0;                                    /* CTLR: stopped, counting up */
-        CH32RV_REG16(b + 0x08u) = 0;                                    /* CNT */
-        CH32RV_REG16(b + 0x0Cu) = (uint16_t)(sl - 1u);                  /* ATRLR */
-        CH32RV_REG16(b + 0x10u + 4u * (compares[0][0] - 1u)) = (uint16_t)(sl / 2u);   /* CHnCVR: halfway */
+    if (ch32rv_sltim_take(sl, compares[0][0])) {
         source(compares[0][1]);
-        sltimOwner = this;
         _sltim = true;
         _rate = CH32RV_HCLK_HZ / sl;
-        CH32RV_REG16(b + 0x00u) = 1u;                                   /* CEN */
+        CH32RV_SLTIM_CTLR = 1u;                                         /* CEN */
         return true;
     }
 #endif
@@ -380,9 +369,8 @@ void CH32RVAdcInjected::stop()
 {
 #if defined(CH32RV_SLTIM_BASE)
     if (_sltim) {
-        CH32RV_REG16(CH32RV_SLTIM_BASE + 0x00u) = 0;
+        ch32rv_sltim_give();
         _sltim = false;
-        sltimOwner = nullptr;
     }
 #endif
     if (ch32rv_timer_lease_valid(&_lease)) {

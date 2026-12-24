@@ -1202,6 +1202,14 @@ not_on = ["CH32V003", "CH32V002", "CH32V004"]  # 16 KB: the stream does not fit 
 kind = "self"
 
 [[item]]
+id = "selfapi-logic-two"    # CH32RVLogicCapture and CH32RVLogicOutput at once, on TIM3 and TIM2
+test = "selfapi::test_logic_two"
+scope = "series"
+needs = ["TIM3"]
+not_on = ["CH32V002", "CH32V004", "CH32V005", "CH32V103", "CH32V203", "CH32V205", "CH32V208", "CH32V303", "CH32V305", "CH32V307", "CH32V317", "CH32V407", "CH32V467", "CH32L103", "CH32M103", "CH32M030", "CH32X033", "CH32X035", "CH32X305", "CH32X315", "CH32H415", "CH32H416", "CH32H417"]  # the streamlined timer only
+kind = "self"
+
+[[item]]
 id = "selfapi-millivolts"   # analogReadMilliVolts() on its own pads driven 1 and 0 (a wide band; accuracy is manual)
 test = "selfapi::test_millivolts"
 scope = "series"

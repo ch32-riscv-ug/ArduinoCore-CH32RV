@@ -509,6 +509,8 @@ static const uint8_t SS = PIN_SPI_SS;
 /* ---- the streamlined timer (SLTM, TIM3; CH32V00XRM chapter 13): its base and the compares that start the injected group: { compare, JEXTSEL value } ---- */
 #define CH32RV_SLTIM_BASE 0x40000800u
 #define CH32RV_ADC_JSLTIM { {1, 4}, {2, 5} }
+#define CH32RV_TIM3_DMA_CC3 CH32RV_DMA_LINE(1, 1, 0x40020008u, 0x40020000u, 0u, 0u)   /* CH32RVDma::beginRequest() */
+#define CH32RV_TIM3_DMA_CC4 CH32RV_DMA_LINE(1, 4, 0x40020044u, 0x40020000u, 12u, 0u)   /* CH32RVDma::beginRequest() */
 
 
 /* ---- Timer pads (CH32RVTimer.h ch32rv_timer_pad_find): every pad a
