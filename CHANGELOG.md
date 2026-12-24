@@ -50,6 +50,8 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) `NetworkClient`（`NetworkClientSecure` も）・`NetworkUDP`・`SoftwareSerial`・`CH32RVUsbHostCdcSerial` で `printf()` を使えるようにした。`Serial` や arduino-esp32 の `Print::printf` と同じ。
 - (EN) Network README: on CH32H41x's two cores, the Network library and lwIP are called only from the core that called `Network.begin()`.
 - (JA) Network の README: CH32H41x の 2 つのコアでは、Network ライブラリと lwIP を `Network.begin()` を呼んだ側のコアからだけ呼ぶ。
+- (EN) USB at SuperSpeed (CH32H416 / H417, CH32X315), audio and camera streams: while `loop()` took longer than a packet's interval (125 us), a packet of zeros now and then went out in place of the samples. What comes late now goes out whole in the next packet.
+- (JA) SuperSpeed の USB（CH32H416 / H417、CH32X315）のオーディオとカメラ: `loop()` にパケットの間隔（125 µs）より長くかかっている間、まれに、サンプルの代わりに 0 の並んだパケットが出る不具合を直した。遅れた分は、次のパケットで壊れずに出る。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.

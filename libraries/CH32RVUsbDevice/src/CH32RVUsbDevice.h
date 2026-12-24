@@ -42,14 +42,13 @@ class CH32RVUsbDevice;
 
 /* Which USB controller the device runs on (EspUsbController). Auto is the
  * series' usual one; the others name a controller on series that have more
- * than one (V30x: FS and HS, V20x: USBD and USBFS - not supported yet, see
- * docs/guide/usb.ja.md). */
+ * than one (docs/guide/usb.md). */
 enum class CH32RVUsbController : uint8_t {
     Auto = 0,
     FullSpeed,     /* USBFS / OTG_FS */
     HighSpeed,     /* USBHS */
     Usbd,          /* the device-only USBD of CH32V20x */
-    SuperSpeed,    /* USBSS (CH32H417/H416) */
+    SuperSpeed,    /* USBSS (CH32H417/H416, CH32X315) */
     HighSpeed2,    /* the second USBHS of CH32V407/V467 (USBHS2) */
 };
 

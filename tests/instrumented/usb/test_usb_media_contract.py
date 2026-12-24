@@ -21,6 +21,29 @@ from usb_iso import iso_transfer  # noqa: E402
 import bench_ready   # staged beside the test (run_hardware.py)
 
 
+def check_ramp(packets, statuses, packet_size):
+    """The samples count up by one across the packets; one lost to an error may skip what it held."""
+    most = packet_size // 2
+    breaks, last, missed = [], None, 0
+    for k, (p, st) in enumerate(zip(packets, statuses)):
+        if st != 0:
+            missed += 1
+            continue
+        s = struct.unpack(f"<{len(p) // 2}H", p[:len(p) // 2 * 2])
+        if not s:
+            continue
+        gap = (s[0] - last) & 0xFFFF if last is not None else 1
+        if gap != 1 and not (missed and 1 < gap <= missed * most + 1):
+            breaks.append(k)
+        breaks += [k for j in range(len(s) - 1) if (s[j + 1] - s[j]) & 0xFFFF != 1][:1]
+        last, missed = s[-1], 0
+    assert not breaks, f"the ramp breaks in {len(breaks)} packets: " + ", ".join(
+        f"{k} (sizes {[len(p) for p in packets[max(k - 3, 0):k + 2]]}, statuses "
+        f"{statuses[max(k - 3, 0):k + 2]}, starting "
+        f"{[struct.unpack_from('<H', p)[0] if len(p) >= 2 else None for p in packets[max(k - 3, 0):k + 2]]})"
+        for k in breaks[:5])
+
+
 def test_usb_media_contract(dut, record_property):
     settings = json.loads(pathlib.Path(__file__).with_name("case.json").read_text())
     build_id = settings["build_id"]
@@ -64,26 +87,28 @@ def test_usb_media_contract(dut, record_property):
         bad = sum(1 for st in statuses if st != 0)
         record_property("audio_capture_bad_packets", bad)
         assert bad <= len(packets) // 100, f"{bad} of {len(packets)} microphone packets arrived with errors"
-        most = mic[0].wMaxPacketSize // 2
-        breaks, last, missed = [], None, 0
-        for k, (p, st) in enumerate(zip(packets, statuses)):
-            if st != 0:
-                missed += 1
-                continue
-            s = struct.unpack(f"<{len(p) // 2}H", p[:len(p) // 2 * 2])
-            if not s:
-                continue
-            gap = (s[0] - last) & 0xFFFF if last is not None else 1
-            if gap != 1 and not (missed and 1 < gap <= missed * most + 1):
-                breaks.append(k)
-            breaks += [k for j in range(len(s) - 1) if (s[j + 1] - s[j]) & 0xFFFF != 1][:1]
-            last, missed = s[-1], 0
-        assert not breaks, "the ramp breaks in packets " + ", ".join(
-            f"{k} (sizes {[len(p) for p in packets[max(k - 3, 0):k + 2]]}, statuses "
-            f"{statuses[max(k - 3, 0):k + 2]}, starting "
-            f"{[struct.unpack_from('<H', p)[0] if len(p) >= 2 else None for p in packets[max(k - 3, 0):k + 2]]})"
-            for k in breaks[:5])
+        check_ramp(packets, statuses, mic[0].wMaxPacketSize)
         record_property("audio_capture_bytes_per_200ms", len(data))
+
+        # A sketch whose loop() takes longer than a packet's interval: the packet it was late for is
+        # empty, and what it writes then goes out whole in a later one. The driver has the most to
+        # get wrong when the write lands right on the host's request, so a second of it.
+        dut.write("slow 150")
+        dut.expect(rb"SLOW 150\r?\n", timeout=5)
+        dev.set_interface_altsetting(interface=mic.bInterfaceNumber, alternate_setting=1)
+        time.sleep(0.05)
+        empty = 0
+        for _ in range(5):
+            statuses = []
+            packets = iso_transfer(dev, mic[0].bEndpointAddress, mic[0].wMaxPacketSize, 200 * per_ms,
+                                   statuses=statuses)
+            assert any(packets), "no samples with a slow loop()"
+            empty += sum(1 for p, st in zip(packets, statuses) if st == 0 and not p)
+            check_ramp(packets, statuses, mic[0].wMaxPacketSize)
+        dev.set_interface_altsetting(interface=mic.bInterfaceNumber, alternate_setting=0)
+        record_property("audio_capture_slow_empty_packets", empty)
+        dut.write("slow 0")
+        dut.expect(rb"SLOW 0\r?\n", timeout=5)
 
         # usb.audio-playback: 100 ms of speaker data arrives whole.
         dut.write("audio")

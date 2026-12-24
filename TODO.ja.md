@@ -166,8 +166,6 @@
 - [ ] USBSS の IN で、リンクの再送のパケットを 384 B 先から読み直す（ハードの不具合。docs/guide/usb.ja.md に書いた）。
   - WCH から NLP の報告に返事が来たら、追加で知らせる。
   - bMaxBurst 0 で消えるかは未確認（速さは大きく落ちる見込み）。
-- [ ] usb-media（SS のオーディオ）: 準備が遅れた瞬間の競合が残る（loop に 150 µs の待ちを入れると増える）。
-  直すには 2 段の予約（Core の transfer と全 DCD）が要る。
 - [ ] USBHS のドライバの実機確認。PB8 / PB9 が SWD と兼用なので、デバッガを外して確かめる。
 - [ ] UHSIF の残り:
   - CH32RVLogicCapture に PC へ流すための深いリング。

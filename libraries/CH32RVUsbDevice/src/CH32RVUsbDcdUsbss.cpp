@@ -220,6 +220,8 @@ struct Xfer {
     uint8_t chain;               /* isochronous IN: the chain the transfer's packets are in */
     uint8_t fill;                /* isochronous IN: the chain of the filler */
     bool filling;                /* isochronous IN: a filler is armed */
+    uint32_t asked;              /* isochronous IN: micros() when the host last asked */
+    uint32_t period;             /* isochronous IN: microseconds between its requests, 0: not known */
 };
 }  // namespace
 static Xfer xin[8], xout[8];
@@ -405,7 +407,8 @@ static void arm_in(uint8_t ep)
  * (bench: nanoCH32H417 camera to a CH32H417 host, frames of zeros after the
  * first idle interval). So the interval with no transfer gets a zero-length
  * packet (the EVT's camera keeps an empty payload armed the same way), and a
- * transfer that comes while it is still armed takes its place. */
+ * transfer that comes while it is still armed takes its place - or, close to
+ * the host's next request, goes in the chain behind it (filler_may_go). */
 static void arm_filler(uint8_t ep)
 {
     Xfer &x = xin[ep];
@@ -418,6 +421,33 @@ static void arm_filler(uint8_t ep)
     x.filling = true;
     EP_CHAIN_NUMP(b) = 1;
     EP_ST(b) = EP_FC_ST;
+}
+
+/* Taking the filler's place is only safe while the host is not asking: a
+ * request that lands between the clear and the new chain (0.6 us) is answered
+ * with the transfer's length from the filler's address, a packet of zeros
+ * for the samples (bench: 40 of 8000 transfers that came late). So the times
+ * of its requests are followed, and near the next one the filler stays. */
+static const uint32_t ISO_GUARD_US = 16;
+static const uint32_t ISO_BYTES_PER_US = 500;    /* what 5 Gbit/s carries at the most */
+
+/* A chain of this many bytes ended: the host asked for it that much earlier.
+ * It asks every service interval, a multiple of 125 us. */
+static void iso_asked(Xfer &x, uint32_t bytes)
+{
+    const uint32_t at = micros() - bytes / ISO_BYTES_PER_US;
+    const uint32_t gap = at - x.asked;
+    if (x.period && gap > x.period + 1u && gap <= x.period + x.period / 2u) {
+        x.asked += x.period + 1u;       /* the chain or this interrupt took longer, the host is on time */
+        return;
+    }
+    x.period = x.period && gap > x.period + 1u ? 0 : (gap + 62u) / 125u * 125u;    /* 0: the host paused */
+    x.asked = at;
+}
+
+static bool filler_may_go(const Xfer &x)
+{
+    return micros() - x.asked + ISO_GUARD_US < x.period;
 }
 
 /* An IN endpoint's chains start over at 0 with none armed. */
@@ -613,6 +643,7 @@ static bool dcd_ep_open(uint8_t address, uint8_t type, uint16_t mps)
                           : (EP_CHAIN_AUTO | EP_ERDY_AUTO | EP_SEQ_AUTO | EP_EOB_MODE);
         in_clear(ep);
         if (x.iso) {
+            x.period = 0;
             arm_filler(ep);
         }
         UEP_TX_EN |= (uint16_t)(1u << ep);
@@ -720,7 +751,7 @@ static bool dcd_xfer(uint8_t address, uint8_t *buffer, uint32_t length)
         x.done = 0;
         x.active = true;
         if (address & 0x80) {
-            if (x.iso && x.filling && (EP_ST(EP_TX(ep)) & (1u << x.fill))) {
+            if (x.iso && x.filling && (EP_ST(EP_TX(ep)) & (1u << x.fill)) && filler_may_go(x)) {
                 in_clear(ep);                /* the filler has not gone: the transfer takes its place */
             }
             arm_in(ep);
@@ -1047,7 +1078,9 @@ static void ep_in_isr(uint8_t ep)
     const uint8_t no = (uint8_t)(EP_CHAIN_ST(b) & 3u);   /* CHAIN_NO: the chain that ended */
     EP_CHAIN_ST(b) = (uint8_t)(EP_CHAIN_IF | no);
     if (x.iso) {
-        if (x.filling && no == x.fill) {
+        const bool filler = x.filling && no == x.fill;
+        iso_asked(x, filler ? 0 : x.armed);
+        if (filler) {
             x.filling = false;
             if (!x.active) {
                 arm_filler(ep);

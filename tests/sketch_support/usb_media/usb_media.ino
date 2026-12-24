@@ -9,11 +9,13 @@
  *   ready <nonce>   READY <nonce> <build id> <USB started 0/1> <last error>
  *   audio           AUDIO <speaker bytes> <speaker byte sum> <mic writes refused>
  *                   <current rate> <SampleRateChanged events>
+ *   slow <us>       SLOW <us>: loop() waits this long every time round
  *   video           VIDEO <frames sent> <streaming 0/1> */
 #include <Arduino.h>
 #include <CH32RV.h>
 #include "bench_console.h"
 #include <CH32RVUsbDevice.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifndef BENCH_BUILD_ID
@@ -34,6 +36,7 @@ static uint32_t rateChanges;
 static volatile uint32_t frames;
 static uint32_t drawing;
 static uint32_t nextFrameMs;
+static uint32_t slowUs;
 static char line[80];
 static uint8_t used;
 
@@ -71,6 +74,10 @@ static void reply(const char *command)
         CONSOLE.print((unsigned long)audio.currentSampleRate());
         CONSOLE.print(' ');
         CONSOLE.println((unsigned long)rateChanges);
+    } else if (strncmp(command, "slow ", 5) == 0) {
+        slowUs = strtoul(command + 5, nullptr, 10);
+        CONSOLE.print("SLOW ");
+        CONSOLE.println((unsigned long)slowUs);
     } else if (strcmp(command, "video") == 0) {
         CONSOLE.print("VIDEO ");
         CONSOLE.print((unsigned long)frames);
@@ -111,6 +118,9 @@ void setup()
 
 void loop()
 {
+    if (slowUs) {
+        delayMicroseconds(slowUs);
+    }
     deliverEvents();   /* the callbacks set in setup() run here */
     CH32RVUsbAudioEvent event;
     while (audio.pollEvent(event)) {
