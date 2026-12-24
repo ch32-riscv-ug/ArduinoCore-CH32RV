@@ -5,10 +5,11 @@
  *
  * Where the image goes, without Remote Update (with it, a loader installs the
  * image: ch32rv_update_layout.h): the chips boot the code flash at 0, and
- * there is no second slot to boot from, so the image is staged in the flash after the program (ch32rv_flash.h,
- * ch32rv_flash_staging_offset()) and copied over it at the restart
- * (ch32rv_update_restart(), ch32rv_flash_install()). The largest image is
- * ch32rv_flash_staging_size(): roughly the flash less the running program.
+ * there is no second slot to boot from, so the image is staged in the flash
+ * after the program (ch32rv_flash.h, ch32rv_flash_staging_offset()) and
+ * copied over it at the restart (ch32rv_update_restart(),
+ * ch32rv_flash_install()). The largest image is ch32rv_flash_staging_size():
+ * roughly the flash less the running program.
  *
  * Checked before the copy, so a broken image never starts:
  *   - each page as it is programmed reads back as written (WRITE);
