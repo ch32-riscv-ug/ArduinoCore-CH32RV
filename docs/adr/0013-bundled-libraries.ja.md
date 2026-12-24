@@ -17,7 +17,7 @@
 USB（CH32RVUsbDevice / CH32RVUsbHost / CH32RVUsbPd）と IP スタック（Network / NetworkClientSecure）は同梱します。コアの
 サービス（`loop()` / `delay()` から回る）、variant の生成データ（クロック許可、IRQ 番号）、`ch32rv_registers.h` を直接使い、2 と 3
 に当たるためです。ファイルシステム（`libraries/FS`、FatFs）も、USB の MSC と SD の置き場が同じ API を使えるように同梱します
-（[ファイルシステム](../dev/filesystem.ja.md)）。HTTPClient・WebServer・HTTPUpdate・DNSServer は、ESP32 で事実上標準の API を IP スタックの上で出すので 1 に当たり、同梱します。
+（[ファイルシステム](../dev/filesystem.ja.md)）。HTTPClient・WebServer・HTTPUpdate・ArduinoOTA・DNSServer は、ESP32 で事実上標準の API を IP スタックの上で出すので 1 に当たり、同梱します。
 
 Arduino IDE は library 配下の examples を列挙するため、core API の examples は `libraries/CH32RV/examples/` に置きます。
 各同梱 library は README、examples、`keywords.txt` を持ち、利用条件を自身で説明します。

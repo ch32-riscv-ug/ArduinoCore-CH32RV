@@ -18,6 +18,7 @@ designed, see §3 of [Development workflow including OEP](../dev/oep-workflow.md
 | Factory USB ISP, X305 / X315 | USB | ○ automatic from a running app | Not needed (by the option bytes' default it boots from the BOOT area at power-up; below) | Possible: the same steps as X033 / X035 | Implemented (`isp flash`) | Wired (same recipe) |
 | Factory UART ISP | USB-UART adapter | — | — | Through the app on V00x, BOOT pins on others | Not implemented | Not implemented ([list of unimplemented features](../reference/unimplemented.md)) |
 | DFU (the app's DFU runtime, CH32H41x) | USB only | ○ entered with DFU_DETACH to the running app | Not needed | Possible (the DFU runtime is included by default) | Implemented (`boot dfu flash` / `boot dfu info`) | Wired (CH32H41x's `ch32rv-app://` port, platform.txt's ch32rv_dfu) |
+| Network (the sketch's ArduinoOTA) | A network such as Ethernet, and a sketch running ArduinoOTA | ○ select the network port and upload | Not needed | Possible (the sketch receives the image and installs it at a restart) | Implemented (`ota list` / `ota flash`) | Wired (the `ch32rv-ota://` port, platform.txt's ch32rv_ota) |
 | Own bootloader (UF2 / UART) | Depends on the board | — | — | — | `boot uf2` / `boot uart` are reserved only | Not implemented ([list of unimplemented features](../reference/unimplemented.md)) |
 
 Even on the debug-line routes, a connection is not possible if the app has turned SWIO into a GPIO
@@ -217,6 +218,21 @@ Windows, it enters with a 1200 bps touch.
 On X305 / X315, booting from the BOOT area at power-up (`START_MD`) and "USBFS download without key operation"
 (`USBFSDLEN`) are enabled in the option byte defaults (CH32X315 reference manual). With these defaults, it is set to enter
 the USB ISP without a button.
+
+## Uploading over the network (ArduinoOTA)
+
+A sketch that runs [ArduinoOTA](../../libraries/ArduinoOTA/README.md) can be replaced from a PC on the same LAN. The
+first time, that sketch is written by another route.
+
+- The Arduino IDE and arduino-cli show it as a `ch32rv-ota://<address>` port (ch32rv finds it with a UDP broadcast).
+  Uploading to it makes ch32rv send the image; the board receives and checks it, restarts and installs it.
+- When the sketch set a password, the IDE asks for it at the upload. With arduino-cli it is
+  `--upload-field password=<password>`.
+- ch32rv refuses before sending when the chip the board answers with is not the image's (exit 23).
+- If the uploaded sketch does not run ArduinoOTA too, the port does not appear again.
+- The port has no serial monitor.
+- The largest image, and going back to the sketch before with Tools > Remote Update On, are as
+  [Update](../../libraries/Update/README.md) says.
 
 ## What the ELF says about its build (`.ch32rv.info`)
 

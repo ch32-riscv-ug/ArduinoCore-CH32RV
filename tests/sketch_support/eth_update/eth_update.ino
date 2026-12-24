@@ -1,6 +1,6 @@
-/* HTTPUpdate on this core's Ethernet, with and without the Remote Update
- * loader (tests/instrumented/eth/test_eth_update.py). Console on CONSOLE
- * (bench_console.h):
+/* HTTPUpdate and ArduinoOTA on this core's Ethernet, with and without the
+ * Remote Update loader (tests/instrumented/eth/test_eth_update.py and
+ * test_eth_ota.py). Console on CONSOLE (bench_console.h):
  *
  *   ready <nonce>          READY <nonce> <build id> <ETH.begin 0/1>
  *   ip                     IP <address>
@@ -16,19 +16,26 @@
  *   rollback               Update.rollBack(): ROLLBACK 0 when refused, otherwise the board restarts
  *   keep <0/1>             Update.keepPrevious(): KEEP <0/1>
  *   cancel                 Update.cancelPending(): CANCEL <isPending after it>
+ *   ota                    ArduinoOTA's callbacks so far: OTA <onStart> <onEnd> <onError> <last error or -1>
+ *                          <onProgress calls>
  *   restart                CH32RV.restart()
  *   hang                   the watchdog at 500 ms, never fed: a reset that is not a restart
  *
  * The tag is 16 characters of the image the test rewrites in the .bin it
  * serves, so an installed image tells which one it is. A tag that starts
  * with L makes updateConfirmLater() true: that image stays on trial until
- * `confirm`. */
+ * `confirm`. One that starts with H is on trial too and never gets to its
+ * console: setup() starts the watchdog and stops, so the loader brings the
+ * sketch before back.
+ *
+ * Always: ArduinoOTA on UDP 3232, password "bench". */
 #include <Arduino.h>
 #include <CH32RV.h>
 #include "bench_console.h"
 #include <Network.h>
 #include <HTTPClient.h>
 #include <HTTPUpdate.h>
+#include <ArduinoOTA.h>
 #include <Update.h>
 #include <lwip/etharp.h>
 #include <string.h>
@@ -46,7 +53,10 @@ static bool begun;
 static char line[200];
 static uint8_t used;
 
-bool updateConfirmLater() { return tag[0] == 'L'; }
+static uint16_t otaStarts, otaEnds, otaErrors, otaProgress;
+static int otaLastError = -1;
+
+bool updateConfirmLater() { return tag[0] == 'L' || tag[0] == 'H'; }
 
 static void info()
 {
@@ -175,6 +185,8 @@ static void reply(char *command)
     } else if (strcmp(command, "cancel") == 0) {
         Update.cancelPending();
         CONSOLE.printf("CANCEL %d\n", Update.isPending() ? 1 : 0);
+    } else if (strcmp(command, "ota") == 0) {
+        CONSOLE.printf("OTA %u %u %u %d %u\n", otaStarts, otaEnds, otaErrors, otaLastError, otaProgress);
     } else if (strcmp(command, "restart") == 0) {
         CONSOLE.flush();
         CH32RV.restart();
@@ -193,11 +205,26 @@ void setup()
     CONSOLE_BEGIN(115200);
     CONSOLE.print("STARTUP ");
     CONSOLE.println(CH32RV.getResetReasonName());
+    if (tag[0] == 'H') {
+        CH32RV.wdtEnable(500);
+        for (;;) {
+        }
+    }
     begun = ETH.begin();
+    ArduinoOTA.setPassword("bench");
+    ArduinoOTA.onStart([] { otaStarts++; });
+    ArduinoOTA.onEnd([] { otaEnds++; });
+    ArduinoOTA.onProgress([](unsigned int, unsigned int) { otaProgress++; });
+    ArduinoOTA.onError([](ota_error_t error) {
+        otaErrors++;
+        otaLastError = (int)error;
+    });
+    ArduinoOTA.begin();
 }
 
 void loop()
 {
+    ArduinoOTA.handle();
     while (CONSOLE.available()) {
         const int c = CONSOLE.read();
         if (c == '\n') {

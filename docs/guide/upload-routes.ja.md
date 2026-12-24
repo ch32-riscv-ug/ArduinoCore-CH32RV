@@ -18,6 +18,7 @@ IDE port と経路の対応、discovery の設計は [OEP を含む開発ワー�
 | factory USB ISP、X305 / X315 | USB | ○ 動いているアプリからは自動 | 不要（option byte の既定で、電源投入時に BOOT 領域から起動する。下記） | 可能: X033 / X035 と同じ手順 | 実装済（`isp flash`） | 結線済（同じ recipe） |
 | factory UART ISP | USB-UART 変換 | — | — | V00x はアプリ経由、他は BOOT ピン | 未実装 | 未実装（[未実装の一覧](../reference/unimplemented.ja.md)） |
 | DFU（アプリの DFU runtime、CH32H41x） | USB のみ | ○ 動いているアプリの DFU_DETACH で入る | 不要 | 可能（DFU runtime は既定で付く） | 実装済（`boot dfu flash` / `boot dfu info`） | 結線済（CH32H41x の `ch32rv-app://` の口、platform.txt の ch32rv_dfu） |
+| ネットワーク（スケッチの ArduinoOTA） | Ethernet などのネットワーク、ArduinoOTA を動かしているスケッチ | ○ ネットワークのポートを選んで書く | 不要 | 可能（スケッチが受け取り、再起動で入れ替える） | 実装済（`ota list` / `ota flash`） | 結線済（`ch32rv-ota://` の口、platform.txt の ch32rv_ota） |
 | 独自 bootloader（UF2 / UART） | 板による | — | — | — | `boot uf2` / `boot uart` は予約のみ | 未実装（[未実装の一覧](../reference/unimplemented.ja.md)） |
 
 デバッグ線の経路でも、アプリが SWIO を GPIO にした場合（`pinV32_DisconnectDebug()`）や深い sleep 中は接続できません。
@@ -203,6 +204,19 @@ CH32RV のスケッチのシリアルポートだと見分けて、`isp flash --
 X305 / X315 は、電源投入時に BOOT 領域から起動する設定（`START_MD`）と、
 「キー操作なしの USBFS ダウンロード」（`USBFSDLEN`）が option byte の既定で有効です（CH32X315 リファレンスマニュアル）。
 この既定のままなら、ボタンなしで USB ISP に入る設定です。
+
+## ネットワークから書く（ArduinoOTA）
+
+[ArduinoOTA](../../libraries/ArduinoOTA/README.ja.md) を動かしているスケッチは、同じ LAN の PC から書き換えられます。
+最初の 1 回は、ほかの経路でそのスケッチを書きます。
+
+- Arduino IDE と arduino-cli には `ch32rv-ota://<アドレス>` の口として現れます（ch32rv が UDP のブロードキャストで探します）。
+  選んで書き込むと、ch32rv がイメージを送り、ボードが受け取って確かめ、再起動して入れ替えます。
+- スケッチがパスワードを設定していれば、IDE が書き込みのときに聞きます。arduino-cli では `--upload-field password=<パスワード>` です。
+- ch32rv は、ボードが答えた石とイメージの石が違えば、送る前に断ります（終了コード 23）。
+- 書き込んだスケッチも ArduinoOTA を動かしていないと、次からこの口は現れません。
+- この口にシリアルモニタはありません。
+- 受け取れる大きさ、ツール → Remote Update を On にしたときの巻き戻しは [Update](../../libraries/Update/README.ja.md) のとおりです。
 
 ## ELF が持つビルドの情報（`.ch32rv.info`）
 

@@ -475,6 +475,22 @@ also = ["CH32V208", "CH32V203RBT6"]
 not_on = ["CH32V208CBU6"]
 
 [[item]]
+id = "eth-ota"              # ArduinoOTA from `ch32rv ota flash` and arduino-cli's upload: password, an upload, the same again
+test = "eth-ota"
+scope = "once"
+any_of = ["ETH_MAC", "ETH"]
+also = ["CH32V208", "CH32V203RBT6"]
+not_on = ["CH32V208CBU6"]
+
+[[item]]
+id = "eth-ota-loader"       # the same through Remote Update's loader (per flash kind), and an image that never starts
+test = "eth-ota-loader"
+scope = "series"
+any_of = ["ETH_MAC", "ETH"]
+also = ["CH32V208", "CH32V203RBT6"]
+not_on = ["CH32V208CBU6"]
+
+[[item]]
 id = "eth-libs"             # PubSubClient, ArduinoMqttClient, ArduinoHttpClient, aWOT unchanged on ETH
 test = "eth-libs"
 scope = "once"

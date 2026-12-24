@@ -61,6 +61,7 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 9. 段 3: mDNS と SNTP(lwIP の apps。PC で試験)。
    - HTTP は、ESP32 と同じ API の [HTTPClient](../../libraries/HTTPClient/README.ja.md) と [WebServer](../../libraries/WebServer/README.ja.md) を同梱します（このコアのために書いたもので、ESP32 のコードは含まない）。PC の tap の試験は `tests/unit/network/test_http_host.py`、実機は case `eth-http`（tests/instrumented/eth/test_eth_http.py。Ethernet で、GET の CRC・chunked・POST と、サーバーの道・404・待機中の接続）です。
    - HTTP での更新は [HTTPUpdate](../../libraries/HTTPUpdate/README.ja.md)（HTTPClient と Update をつなぐ）、ボードが自分でアドレスを配るときの名前引きは [DNSServer](../../libraries/DNSServer/README.ja.md) です（どちらも ESP32 と同じ API、このコアのために書いたもの）。DNSServer の PC の tap の試験は `tests/unit/network/test_dns_host.py` です。HTTPUpdate の実機の試験は case `eth-update` と `eth-update-loader`（tests/instrumented/eth/test_eth_update.py。断る場合、受け取ったままのイメージとリセット、更新、ツール → Remote Update での巻き戻し・試用・確定）です。
+   - ネットワーク越しの IDE からの書き込みは [ArduinoOTA](../../libraries/ArduinoOTA/README.ja.md) です（名前は ESP32 と同じ、通信の手順はこのコアのもので、書く側は ch32rv）。実機の試験は case `eth-ota` と `eth-ota-loader`（tests/instrumented/eth/test_eth_ota.py: `ch32rv ota list`、違うパスワード、`ch32rv ota flash`、arduino-cli の upload。スケッチの状態を読む ch32rv では、同じイメージの省略、大きすぎるイメージ、ツール → Remote Update での起動しないイメージ）です。
    - MQTT は同梱しません。外部のライブラリを使ってもらいます。
    - 次のライブラリが、手を入れずに `NetworkClient` / `NetworkClientSecure` / `NetworkServer` の上で動くことを、PC 上で確かめました。
 

@@ -18,8 +18,10 @@
 /* The flash at its own address: 0x0 shows the system flash when the BOOT area started us. */
 #define FLASH_AT(offset) ((const volatile uint32_t *)(uintptr_t)(0x08000000u + (offset)))
 
-#ifdef CH32RV_UPDATE_LOADER
 extern uint8_t _ch32rv_image_end[], _ch32rv_flash_origin[];
+/* The sketch that is running: its length in flash (without the loader), as the loader's records name one. */
+static uint32_t running_length(void) { return (uint32_t)(_ch32rv_image_end - _ch32rv_flash_origin); }
+#ifdef CH32RV_UPDATE_LOADER
 static bool keep_previous = true;
 
 static uint32_t rec_sum(const struct ch32rv_ld_record *r)
@@ -29,8 +31,6 @@ static uint32_t rec_sum(const struct ch32rv_ld_record *r)
 static bool rec_ok(const struct ch32rv_ld_record *r) { return r->magic == CH32RV_LD_MAGIC && r->check == rec_sum(r); }
 static const struct ch32rv_ld_record *rec_at(uint32_t offset) { return (const struct ch32rv_ld_record *)FLASH_AT(offset); }
 
-/* The sketch that is running, as the records name one: its length in flash and its CRC (computed once). */
-static uint32_t running_length(void) { return (uint32_t)(_ch32rv_image_end - _ch32rv_flash_origin); }
 static uint32_t running_crc(void)
 {
     static uint32_t crc;
@@ -376,12 +376,37 @@ uint32_t ch32rv_update_capacity(void)
     return room ? room + SKIP : 0;
 }
 
+uint32_t ch32rv_update_image_start(void)
+{
+    return SKIP;
+}
+
+uint32_t ch32rv_update_sketch_limit(void)
+{
+#ifdef CH32RV_UPDATE_LOADER
+    return CH32RV_LD_AREA;
+#else
+    return 0;
+#endif
+}
+
+uint32_t ch32rv_update_running_length(void)
+{
+    return running_length();
+}
+
 uint32_t ch32rv_update_running_crc32(void)
 {
 #ifdef CH32RV_UPDATE_LOADER
     return running_crc();
 #else
-    return 0;
+    static uint32_t crc;
+    static bool known;
+    if (!known) {
+        crc = ch32rv_crc32(_ch32rv_flash_origin, running_length());
+        known = true;
+    }
+    return crc;
 #endif
 }
 

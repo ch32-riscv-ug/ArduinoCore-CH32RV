@@ -90,7 +90,13 @@ void ch32rv_update_keep_previous(bool keep);
 /* The largest image file an update takes: with Remote Update a file starts with the loader, which is passed
  * over, so this is that much more than the sketch may be. */
 uint32_t ch32rv_update_capacity(void);
-/* The CRC-32 of the running sketch in flash, without the loader (0 without Remote Update). */
+/* What an image file holds before the sketch: the loader with Remote Update, 0 without. */
+uint32_t ch32rv_update_image_start(void);
+/* The most a sketch may be with Remote Update (one of the three areas); 0 without (not known here). */
+uint32_t ch32rv_update_sketch_limit(void);
+/* The running sketch in flash, without the loader: its length and its CRC-32 (ch32rv_crc32(), computed at the
+ * first call). What an image file has from ch32rv_update_image_start() on. */
+uint32_t ch32rv_update_running_length(void);
 uint32_t ch32rv_update_running_crc32(void);
 
 #ifdef __cplusplus

@@ -90,6 +90,11 @@ Found in the trial implementation.
      hardware HTTPUpdate runs as cases `eth-update` and `eth-update-loader` (tests/instrumented/eth/test_eth_update.py:
      the refusals, a pending image across a reset, an update, and with Tools > Remote Update the rollback, the trial
      and its confirmation).
+   - Uploading from the IDE over the network is [ArduinoOTA](../../libraries/ArduinoOTA/README.md) (arduino-esp32's
+     names, this core's own UDP protocol, spoken by ch32rv). Its hardware cases are `eth-ota` and `eth-ota-loader`
+     (tests/instrumented/eth/test_eth_ota.py: `ch32rv ota list`, a wrong password, `ch32rv ota flash`, arduino-cli's
+     upload, and with a ch32rv that reads the sketch's state the same image skipped, an image over the capacity and,
+     with Tools > Remote Update, an image that never starts).
    - MQTT is not bundled; users use an external library.
    - The following libraries were confirmed on a PC to work unmodified on `NetworkClient` / `NetworkClientSecure` /
      `NetworkServer`.

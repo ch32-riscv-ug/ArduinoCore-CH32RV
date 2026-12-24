@@ -55,6 +55,8 @@ MODULES = {
     "eth-http": TESTS / "instrumented/eth/test_eth_http.py",
     "eth-update": TESTS / "instrumented/eth/test_eth_update.py",
     "eth-update-loader": TESTS / "instrumented/eth/test_eth_update.py",
+    "eth-ota": TESTS / "instrumented/eth/test_eth_ota.py",
+    "eth-ota-loader": TESTS / "instrumented/eth/test_eth_ota.py",
     "logic": TESTS / "instrumented/logic/test_logic_contract.py",
     "logicout": TESTS / "instrumented/logicout/test_logic_output.py",
     "pd": TESTS / "instrumented/pd/test_pd_contract.py",
@@ -168,6 +170,8 @@ SKETCHES = {
     "eth-http": TESTS / "sketch_support/eth_http/eth_http.ino",
     "eth-update": TESTS / "sketch_support/eth_update/eth_update.ino",
     "eth-update-loader": TESTS / "sketch_support/eth_update/eth_update.ino",
+    "eth-ota": TESTS / "sketch_support/eth_update/eth_update.ino",
+    "eth-ota-loader": TESTS / "sketch_support/eth_update/eth_update.ino",
     "logic": TESTS / "sketch_support/logic/logic.ino",
     "logicout": TESTS / "sketch_support/logicout/logicout.ino",
     "pd": TESTS / "sketch_support/pd/pd.ino",
@@ -298,6 +302,8 @@ PICO_TINYUSB = dict(version="3.8.0",
                     sha256="d52b86fb494be87e6eb0aa25919c45a39ecbf37a6ca226be47f711cfb25ae2a4",
                     patch=TESTS / "sketch_support/usb_peer/pico/adafruit-tinyusb-3.8.0.patch")
 HELPERS = {
+    "eth-ota": [TESTS / "instrumented/eth/test_eth_update.py"],
+    "eth-ota-loader": [TESTS / "instrumented/eth/test_eth_update.py"],
     "softusb": [TESTS / "instrumented/softusb/softusb_link.py"],
     "softusb-upload": [TESTS / "instrumented/softusb/softusb_link.py"],
     "usb": [TESTS / "instrumented/usb/usb_host.py"],
@@ -540,11 +546,11 @@ def stage_case(work, name, case, target):
         target = dict(target, gpio_keep_off=places.gpio_keep_off(target["chip"]))
     if case == "selfsys":
         target = dict(target, selfsys_pins=places.gpio_pads(target["chip"]))
-    if case in ("eth", "eth-libs", "eth-http", "eth-update", "eth-update-loader"):
+    if case in ("eth", "eth-libs", "eth-http", "eth-update", "eth-update-loader", "eth-ota", "eth-ota-loader"):
         clocked = places.ethernet_clock(target["fqbn"])
         if clocked:
             target = dict(target, fqbn=clocked[0], f_cpu=clocked[1])
-    if case in ("eth-update-loader", "usb-peer-firmware-loader"):
+    if case in ("eth-update-loader", "eth-ota-loader", "usb-peer-firmware-loader"):
         # Tools > Remote Update: the loader in front of the sketch (the image the test serves starts with it).
         target = dict(target, fqbn=places.with_options(target["fqbn"], target["f_cpu"], "update=on")[0])
     build_id = uuid.uuid4().hex[:12]
@@ -877,8 +883,8 @@ def main(argv=None):
                         # 204 s on X035 with the probe busy, 2026-11-19).
                         # eth-update-loader installs five images, each copied twice by the loader (the
                         # previous sketch kept): minutes on the parts with 256-byte pages.
-                        timeout = (900 if case in PEER_CASES or case == "eth-update-loader"
-                                   else 600 if case in ("signals", "eth-update") else 300)
+                        timeout = (900 if case in PEER_CASES or case in ("eth-update-loader", "eth-ota-loader")
+                                   else 600 if case in ("signals", "eth-update", "eth-ota") else 300)
                         # A test still running at half of that writes every thread's stack to pytest.log (and goes
                         # on): a case killed at the timeout leaves where it hung. v407 signals once ran out its 600 s
                         # after the build with nothing logged.

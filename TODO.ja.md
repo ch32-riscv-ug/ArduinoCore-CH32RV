@@ -117,11 +117,14 @@
         - HELLO 対応の候補（candidate4）を 3 台で確認: .bin と .elf で len / crc が一致して `running: true`（V307 は Remote Update On と Off、V407・V203RB は On）、同じスケッチは skipped、起動しないスケッチ（確定せずに止まる → ローダーが戻す）は exit 50。END から新しいスケッチが答えるまで V407 7.0 s、V307 10〜16 s、V203RB 12.5〜18.7 s。巻き戻しは END から V407 9.6 s、V307 15〜21 s、V203RB 25〜26 s（105 KB）なので、道具の待ち 30 秒を 60 秒にするよう頼んだ。
           受け側の試作は、Remote Update Off でも len と crc を返す（start 0・limit 0、crc は先頭から len バイトを初回に計算）。
           測定の注意: この PC は有線と無線が同じ LAN にいて、ボードが無線側の MAC を覚えると答えや ping の応答が無線経由になる。測るときはボードの ARP を有線の MAC に固定する（自動試験の `pin` と同じ）。固定しても V307・V203RB の受け損ねは出る。
-      - [ ] UDP の受け側のライブラリ（名前と API は未決定）。`handle()` は 1 回に 1 パケットで戻る。HELLO の容量は `Update.capacity()` をそのまま返す（ローダーの分はもう含まれている）。HELLO の項目の依頼と、`ota flash` の実機の自動試験はこのライブラリと一緒。
+      - [x] UDP の受け側のライブラリ: `ArduinoOTA`（名前と API は arduino-esp32 の ArduinoOTA、通信は UDP の CHO1 だけ、espota 互換なし。ユーザーの決定）。`libraries/ArduinoOTA`、例は BasicOTA。`handle()` は 1 回に 1 要求、1 KB を 256 B ずつ書いて合間に IP スタックを回す。HELLO は容量（`Update.capacity()`）と start / limit / length / crc / state / rollback / window（window は 0）。パスワードの署名（SHA-256 / HMAC）は `setPassword()` を呼んだときだけリンクされる。大きさは V307 で +5.2 KB / RAM +1.1 KB、パスワードで +1.8 KB。
+        実機の自動試験は case `eth-ota` / `eth-ota-loader`（`ota list`、違うパスワード、`ota flash`、arduino-cli の upload。スケッチの状態を読む ch32rv では、同じイメージの省略、大きすぎるイメージ、起動しないイメージの exit 50）。道具は `CH32_TEST_CH32RV` で差し替えられる。candidate5 で V307・V407・V203RB の両 case が PASS、同梱の 0.67.0 で V307 の `eth-ota-loader` が PASS（0.67.0 は新しいスケッチを待たずに戻るので、試験は起動の行を待つ）。
+      - [ ] `eth-update-loader`（V307）で chunked の更新が 1 回 `UPDATE 0 -11`（HTTPClient の読み取りタイムアウト）で落ちた（その後 2 回は PASS）。受信の受け損ねと同じ根かを、取り込みを取りながら再現させて確かめる。
+      - [ ] ch32rv の次の版（HELLO の項目を読む）が出たら同梱を上げ、`eth-ota*` を同梱の道具で 3 台にかけ直す。出る前に候補をコアの経路で確かめる。
       - [x] WEACT_LA_V2 には Remote Update のメニューを付けない（生成側で外した）。
       - [x] `CH32RV_FLASH_FAR_CONST` は On のとき常にスケッチの中に置く。遅い flash に置くとイメージがそこまで伸び、更新で送れない（V203RB で断られた）。
       - [x] H417 で、列挙直後の DFU の書き込みが約 10 回に 1 回失敗する件: デバイスではなくホスト側（カーネルが列挙中で EBUSY、ch32rv 0.66.0 は送れていなくても「sent」と出す）。[ch32rv] が空くまで待つ形に直し（0.67.0、同梱済み）、arduino-cli の経路も含めて連続で成功。
-  - コアの受け側は UDP 方式だけの方向（espota 互換は重く、石の照合が効かない。未決定）。方式が決まるまで OTA の受け側は入れない。
+  - コアの受け側は UDP 方式だけ（espota 互換は重く、石の照合が効かない）。ライブラリは `ArduinoOTA`。
 - [ ] 1. **未実装の残り**（各項目の詳細は未実装の一覧）
   - [ ] I2C の DMA と CH32RVSPISlave のハードの NSS（除外: 待たない Wire の API と一緒に作る）
     - スレーブの上限クロックの測りには速いマスターが要る（ハードの SPI どうしの配線か、[oep] の dedicated GPIO）。
