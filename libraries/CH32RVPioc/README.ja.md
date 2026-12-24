@@ -25,8 +25,8 @@ PIOC で得をする場面は、思うより少なめです。WS2812・1-Wire・
 - SPI・USART・タイマーの端子が使えないか、ほかの用途でふさがっているとき。PIOC の端子は少ないので（X035 は IO0 が PC18 か
   PC7、IO1 が PC19）、その端子が空いているときに限ります。
 - X033 / X035 で開放ドレインの 1 線（1-Wire など）。この系列の USART には開放ドレインが無く、1 線半二重はプッシュプルのまま
-  です（docs/reference/peripheral-support.ja.md の「USART 1線半二重」）。PIOC の端子は開放ドレインにできます（`setOpenDrain()`。例の
-  PiocOneWire は X035 でも通っている）。
+  です（docs/reference/peripheral-support.ja.md の「USART 1線半二重」）。PIOC のプログラムは、端子を入力にして線を放せます
+  （例の PiocOneWire と PiocDht）。
 - メインのコアが割り込みで忙しい作りで、長い列を途切れず送りたいとき。SPI + DMA の分割送り（下）は、割り込みが間に合わないと
   列が切れます。PIOC は自分の SRAM から送るので切れません。
 
@@ -138,7 +138,7 @@ void loop() {
 |---|---|
 | `begin(image, io0, io1)` | `image` は `CH32RVPioc::Image`（`words`、`bytes`）で、`PIOC_IMAGE_OF(name)` が作る。PIOC を止め、イメージを SRAM に写し、端子を PIOC に渡して 1 番地から走らせる。端子は -1 で使わない。PIOC の無い石、空か 4 KiB を超えるイメージ、PIOC の届かない端子では false |
 | `end()` | 止めて（リセットのまま、クロックを切る）端子を戻す |
-| `setOpenDrain(io, on)` | `begin()` のあと、IO0（io 0）か IO1（1）の端子を開放ドレインにする。出力の 0 で Low に引き、1 で放す（プルアップのあるバス: 1-Wire、共有の線）。`begin()` は端子をプッシュプルにし、GPIO の AF を通る端子には PIOC の `SFR_PORT_DIR` が届かないので、プログラムは入力にするのではなく 1 を書いて線を放す。`begin()` の前や、渡していない端子では false |
+| `setOpenDrain(io, on)` | `begin()` のあと、IO0（io 0）か IO1（1）の端子を開放ドレインにする。出力の 0 で Low に引き、1 で放す（プルアップのあるバス）。よそから持ってきたものなど、いつもレベルを書くプログラムのためのもの。自分で書くプログラムなら、これを使わずにどの系列でも同じことができる（[ほかと共有する線](#shared-line)）。X035 / X033（PIOC の端子に開放ドレインが無い）、`begin()` の前、渡していない端子では false |
 | `command(v)` | cmd.in に書く。プログラムは `WAITB WB_DATA_MW_SR_1` で待ち、`MOV SFR_CTRL_WR, A` で読む |
 | `done()` | プログラムが `SB_INT_REQ` を立てた |
 | `waitDone(ms)` | `done()` まで待って cmd.out を読み、要求を下ろす。時間切れは -1 |
@@ -151,6 +151,20 @@ void loop() {
 PIOC の届く端子は variant の `CH32RV_PIOC_PADS` です（H417 は IO0 が PA0・PB8・PC1・PE3・PF12、IO1 が PB9・PC0・PC2・PE4・
 PF13・PF14。PB8 / PB9 は SWD と兼用）。
 
+<a id="shared-line"></a>
+
+### ほかと共有する線
+
+`begin()` は端子をプッシュプルにします。ほかの機器も動かす線（1-Wire、センサーのデータ線など）では、端子を出力の 0 にして Low に引き、
+入力にして放します。放した線はプルアップが High にします。
+
+```c
+        BC     SFR_PORT_IO, SB_PORT_OUT0   // Low に引く。入力の間に 0 は残らないので、毎回書く
+        BS     SFR_PORT_DIR, SB_PORT_DIR0
+        ...
+        BC     SFR_PORT_DIR, SB_PORT_DIR0  // 放す
+```
+
 <a id="examples"></a>
 
 ## 例
@@ -161,7 +175,9 @@ PF13・PF14。PB8 / PB9 は SWD と兼用）。
 - [PiocUartTx](examples/PiocUartTx/README.ja.md): シリアルの送信をもう 1 つ（IO0、8N1）。データは共有レジスタで 24 バイトずつ渡す。
 - [PiocIrNec](examples/PiocIrNec/README.ja.md): NEC 方式の赤外線リモコンのフレームを 38 kHz の搬送波で送る。
 - [PiocIrNecRx](examples/PiocIrNecRx/README.ja.md): NEC 方式の赤外線リモコンのフレームを受ける（受光モジュールの出力を IO0 に、1 フレームを PIOC が 32 ビットに読み解く）。
-- [PiocOneWire](examples/PiocOneWire/README.ja.md): 1-Wire のマスター（DS18B20 の温度）。リセット・書き込み・読み出しのスロットを PIOC がマイクロ秒の時間で作る。端子は `setOpenDrain()` で開放ドレイン。
+- [PiocOneWire](examples/PiocOneWire/README.ja.md): 1-Wire のマスター（DS18B20 の温度）。リセット・書き込み・読み出しのスロットを PIOC がマイクロ秒の時間で作る。
+- [PiocDht](examples/PiocDht/README.ja.md): 温湿度センサー DHT11 / DHT22。開始のパルスと 40 ビットの受け取りを PIOC がする。`loop()` は待たない。
+- [PiocDshot](examples/PiocDshot/README.ja.md): モーターの ESC に DShot150 / 300 / 600 を送る。双方向 DShot では、フレームのすぐ後に同じ線で返ってくるモーターの速さも読む。
 - [PiocDmx](examples/PiocDmx/README.ja.md): DMX512 のコントローラー（32 チャネルを 1 秒に 40 回、RS-485 のドライバー経由）。ブレーク、その後のマーク、スロットを 250 kbit/s・8N2 で PIOC が出す。
 - [PiocPulseIn](examples/PiocPulseIn/README.ja.md): 割込みに揺らされない `pulseIn()`。IO0 の 1 周期の High と Low を 8 サイクル刻みで数える。
 - [PiocUartRx](examples/PiocUartRx/README.ja.md): シリアルの受信をもう 1 つ（IO0、8N1、最大 24 バイトずつ）。

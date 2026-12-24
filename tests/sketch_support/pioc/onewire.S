@@ -1,9 +1,8 @@
 #include <ch32rv_pioc.inc>
 /* A copy of libraries/CH32RVPioc/examples/PiocOneWire/onewire.S (tests/unit checks they match). */
 
-/* A 1-Wire master on IO0 (standard speed), the pad open drain (the host's CH32RVPioc::setOpenDrain(0)): an output
- * 0 holds the line low, a 1 lets it go to the pull-up; it is never driven high. The PIOC keeps running between
- * commands with the line let go.
+/* A 1-Wire master on IO0 (standard speed): the pad is an output 0 to hold the line low and an input to let it go to
+ * the pull-up; it is never driven high. The PIOC keeps running between commands with the line let go.
  *
  * Time is counted in microseconds: d1 turns of 3 cycles and about 4 more make one (the host works d1 out from the
  * PIOC's clock). The command picks what to do:
@@ -35,19 +34,19 @@ D0:     DECSZ  T0
         DECSZ  T1
         JMP    D1
         RET
-.macro  LOW                             // hold the line low
+.macro  LOW                             // hold the line low; the 0 each time, as it does not last while an input
         BC     SFR_PORT_IO, SB_PORT_OUT0
+        BS     SFR_PORT_DIR, SB_PORT_DIR0
 .endm
 .macro  LETGO                           // let it go (the pull-up takes it high)
-        BS     SFR_PORT_IO, SB_PORT_OUT0
+        BC     SFR_PORT_DIR, SB_PORT_DIR0
 .endm
 .macro  WAITUS n
         MOVL   \n
         CALL   DLY
 .endm
 
-START:  LETGO
-        MOVA1F 0x01                     // IO0 an output (open drain at the pad)
+START:  MOVA1F 0x00                     // IO0 an input
 WAIT:   WAITB  WB_DATA_MW_SR_1
         MOV    SFR_CTRL_WR, A
         MOVA   CMD

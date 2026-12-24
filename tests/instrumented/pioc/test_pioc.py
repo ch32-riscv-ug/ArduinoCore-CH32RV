@@ -7,6 +7,7 @@ of cmd.out, not its read), d1 counts the commands, and IO0 shows exactly n pulse
 section's start and end; then once more with onDone() (the PIOC's interrupt): the callback runs once with 0x5A.
 The pulse width follows the PIOC's clock (d0 = 40 turns of a 3-cycle loop: about 1.2 to
 2.5 us at 48 to 100 MHz) and is recorded, not judged."""
+import contextlib
 import json
 import pathlib
 import sys
@@ -650,6 +651,320 @@ def test_pioc_uart_rx(dut, request, record_property):
                 wrong.append(f"{baud}: cmd.out {status}, {got} of 24 bytes, {hexed} (sent {data.hex()})")
     finally:
         core.plan_release(host, [fn])
+        _ask_now(dut, "pend", rb"PEND")
+    record_property("received", json.dumps(seen))
+    assert not wrong, " | ".join(wrong)
+
+
+def _io0_line(dut, target, oep_host):
+    """The first PIOC IO0 pad the probe labels as a plain line, and the other plain lines."""
+    m = _ask_now(dut, "ppads", rb"PPADS((?: \d+)*)")
+    pads = [_pad(int(n)) for n in m.group(1).split()]
+    if not pads:
+        pytest.skip("the part has no PIOC (PPADS empty)")
+    debug = set(target.get("debug_pads") or [])
+    lines = {line["pad"].upper(): line for line in port_lines(oep_host, target)
+             if line["role"] is None and line["pad"] not in debug}
+    io0 = next((lines[p] for p in pads if p in lines), None)
+    if io0 is None:
+        pytest.skip("the probe labels none of the PIOC's IO0 pads (" + ", ".join(pads) + ") as a plain line")
+    return io0, [line for pad, line in lines.items() if pad != io0["pad"]]
+
+
+def _oep(request, what):
+    target = json.loads(pathlib.Path(__file__).with_name("case.json").read_text())["target"]
+    if not target.get("upload_port", "").startswith("oep://"):
+        pytest.skip(f"needs the probe's lines and {what} (an OEP port)")
+    return target, request.getfixturevalue("oep_host")
+
+
+@contextlib.contextmanager
+def _wave_on(dut, oep_host, io0, others, record_property):
+    """The probe's spi-controller with its MOSI on IO0's line. play(levels, hz) puts the levels out, one a bit, with
+    the line high before and after, and gives the rate they go out at; None when the probe cannot go that fast.
+
+    pulse_in.S measures a first wave: it picks the SCK line (one beside IO0's leaks its edges into it) and tells how
+    much longer than the clock's period the probe's bits are, which play() makes up for."""
+    from oep_client import core, host as oh
+    from oep_client.fixture import SpiController, SpiItem, pack_wire_bits
+    if len(others) < 3:
+        pytest.skip("the spi-controller's SCK, MISO and CS want three more plain lines")
+    host = oep_host.host
+    spi = SpiController(host)
+
+    def put(levels, hz):
+        got = spi.configure(mode=0, bit_order=0, clock_hz=round(hz))
+        levels = [1] * 16 + list(levels)
+        spi.transfer([SpiItem(tx=pack_wire_bits(levels + [1] * (-len(levels) % 8 + 16)))])
+        return got
+
+    seen = {}
+    try:
+        for k in range(min(4, len(others))):
+            sck, miso, cs = (others[(k + i) % len(others)] for i in range(3))
+            try:
+                core.plan_apply(host, spi.assignments(sck["channel"], io0["channel"], miso["channel"],
+                                                      cs["channel"]))
+            except oh.Rejected:
+                pytest.skip("the probe's spi-controller does not take MOSI on IO0's line")
+            put([], 200_000)                                 # the line high before the PIOC looks
+            dut.write(f"pin {io0['pin']} 1")
+            time.sleep(0.02)
+            hz = put(([0] * 3 + [1] * 3) * 8, 200_000)
+            m = dut.expect(rb"PIN (\d) (\d+) (-?\d+):(-?\d+)\r?\n", timeout=3)
+            high, low = (int(m.group(i)) * 8 / int(m.group(2)) / 3 for i in (3, 4))      # seconds a level
+            seen[sck["pad"]] = [round(high * 1e6, 3), round(low * 1e6, 3)]
+            if min(high, low) > 0.9 / hz and abs(high - low) < 0.05 / hz:
+                break
+            core.plan_release(host, [spi.fn])
+        else:
+            pytest.fail(f"no line of the probe's carries SCK beside a clean MOSI: us a level (high, low) {seen}")
+        extra = max(0.0, (high + low) / 2 - 1 / hz)
+
+        def play(levels, hz):
+            ask = 1 / (1 / hz - extra) if 1 / hz > extra else float("inf")
+            if ask > (spi.max_clock_hz or float("inf")):
+                return None
+            return 1 / (1 / put(levels, ask) + extra)
+
+        yield play
+    finally:
+        record_property("wave_us_a_level", json.dumps(seen))
+        core.plan_release(host, [spi.fn])
+
+
+DHT_UNIT_HZ = 100_000        # 10 us a level
+DHT_RATE = 1_000_000
+DHT_START_MS = (2, 20)       # a DHT22's start pulse and a DHT11's
+DHT_READS = ("0292010d", "028c8069", "2b001a05")    # 65.8 % 26.9 C; 65.2 % -10.5 C; a DHT11's 43 % 26.5 C
+
+
+def _dht_wave(data):
+    """A sensor's answer: 80 us low, 80 high, then 50 low and 30 or 70 high a bit, 50 low at the end."""
+    seq = [0] * 8 + [1] * 8
+    for byte in data:
+        for i in range(7, -1, -1):
+            seq += [0] * 5 + [1] * (7 if byte >> i & 1 else 3)
+    return seq + [0] * 5
+
+
+def test_pioc_dht_start(dut, ws_run, request, record_property):
+    """The PiocDht example's program (dht.S, a copy beside pioc.ino) on IO0's line with no sensor on it: the probe's
+    GPIO pulls the line up as the sensor's resistor would. Each command makes one low pulse as long as asked (2 ms
+    for a DHT22, 20 ms for a DHT11, up to 10 % over) and lets the line go; nobody answers, so waitDone() times out."""
+    from oep_client import core
+    from oep_client.fixture import Gpio
+    from wireskein.runlog import ends, pulses, starts
+    target, oep_host = _oep(request, "logic capture")
+    io0, _ = _io0_line(dut, target, oep_host)
+    record_property("io0", io0["pad"])
+    host = oep_host.host
+    gpio = Gpio(host)
+    core.plan_apply(host, [(gpio.fn, 1, io0["channel"])])
+    got = {}
+    try:
+        gpio.configure(io0["channel"], Gpio.INPUT_PULLUP)
+        # begun before the capture, the line let go
+        _ask_now(dut, f"pdht {io0['pin']} 1", rb"PDHT (\d)")
+        _ask_now(dut, "pdhtget 20", rb"PDHTGET (-?\d+) ([0-9a-f]{10})")
+
+        def steps(wait):
+            high = {io0["pad"]: 1}
+            with ws_run.section(1, f"pioc dht IO0 {io0['pad']}"):
+                for ms in DHT_START_MS:
+                    want = [pulses(io0["pad"], count=1, width_min_s=ms * 0.98e-3, width_max_s=ms * 1.1e-3, level=0),
+                            starts(high), ends(high)]
+                    with ws_run.section(2, f"start pulse {ms} ms", expect=want):
+                        wait(0.01)
+                        command = f"pdht {io0['pin']} {ms}"
+                        ws_run.command(command)
+                        m = _ask(dut, wait, command, rb"PDHT (\d)")
+                        ws_run.reply(m.group(0).decode())
+                        wait(0.04)
+                    m = _ask(dut, wait, "pdhtget 1", rb"PDHTGET (-?\d+) ([0-9a-f]{10})")
+                    got[ms] = int(m.group(1))
+                    wait(0.01)
+
+        ws_capture.stream(ws_run, oep_host, [io0], rate=DHT_RATE, steps=steps)
+    finally:
+        gpio.configure(io0["channel"], Gpio.INPUT)
+        core.plan_release(host, [gpio.fn])
+        _ask_now(dut, "pend", rb"PEND")
+    record_property("answers", json.dumps(got))
+    assert all(v == -1 for v in got.values()), f"cmd.out {got} with nobody on the line (-1: still waiting)"
+
+
+def test_pioc_dht_read(dut, request, record_property):
+    """The PiocDht example's program taking a sensor's answer: the probe's spi-controller plays it on IO0's line, one
+    level every 10 us - the 80 us low and high, 40 bits of 50 us low and 30 or 70 us high - and the program gives the
+    five bytes and 0; an answer that stops after 16 bits gives 1. Then the next command's start pulse pulls the
+    line low again."""
+    from oep_client import core
+    from oep_client.fixture import Gpio
+    target, oep_host = _oep(request, "its spi-controller")
+    io0, others = _io0_line(dut, target, oep_host)
+    record_property("io0", io0["pad"])
+    arm, get = f"pdht {io0['pin']} 0", rb"PDHTGET (-?\d+) ([0-9a-f]{10})"
+    seen, wrong = {}, []
+    try:
+        with _wave_on(dut, oep_host, io0, others, record_property) as play:
+            for text in (*DHT_READS, "short"):
+                data = bytes.fromhex(DHT_READS[0] if text == "short" else text)
+                data += bytes([sum(data) & 0xFF])
+                wave = _dht_wave(data)
+                if text == "short":
+                    wave = _dht_wave(data[:2]) + [1] * 40       # then high for over 200 us
+                assert _ask_now(dut, arm, rb"PDHT (\d)").group(1) == b"1", "begin() refused dht"
+                time.sleep(0.005)
+                hz = play(wave, DHT_UNIT_HZ)
+                m = _ask_now(dut, "pdhtget 200", get)
+                status, got = int(m.group(1)), m.group(2).decode()
+                seen[text] = dict(status=status, data=got, unit_us=round(1e6 / hz, 2))
+                if (status != 1) if text == "short" else (status, got) != (0, data.hex()):
+                    wrong.append(f"{text}: cmd.out {status}, {got}")
+        # the program still running: its next start pulse pulls the line low again
+        host = oep_host.host
+        gpio = Gpio(host)
+        core.plan_apply(host, [(gpio.fn, 1, io0["channel"])])
+        try:
+            gpio.configure(io0["channel"], Gpio.INPUT_PULLUP)
+            before = gpio.read([io0["channel"]])[0]
+            _ask_now(dut, f"pdht {io0['pin']} 200", rb"PDHT (\d)")
+            during = gpio.read([io0["channel"]])[0]
+            _ask_now(dut, "pdhtget 250", get)
+            after = gpio.read([io0["channel"]])[0]
+        finally:
+            gpio.configure(io0["channel"], Gpio.INPUT)
+            core.plan_release(host, [gpio.fn])
+        seen["next start pulse"] = [before, during, after]
+        if [before, during, after] != [1, 0, 1]:
+            wrong.append(f"the next start pulse: the line {before}, {during}, {after} before, in and after it")
+    finally:
+        _ask_now(dut, "pend", rb"PEND")
+    record_property("received", json.dumps(seen))
+    assert not wrong, " | ".join(wrong)
+
+
+DSHOT_RATE = 20_000_000      # 50 ns: 12 samples in DShot600's shortest pulse
+DSHOT_KBITS = (150, 300, 600)
+DSHOT_THROTTLES = (0, 48, 1046, 1365)
+DSHOT_GROUPS = (0x19, 0x1B, 0x12, 0x13, 0x1D, 0x15, 0x16, 0x17, 0x1A, 0x09, 0x0A, 0x0B, 0x1E, 0x0D, 0x0E, 0x0F)
+
+
+def _dshot_frame(throttle, upside_down):
+    v = throttle << 1
+    total = v ^ v >> 4 ^ v >> 8
+    return v << 4 | (~total if upside_down else total) & 0xF
+
+
+def test_pioc_dshot_tx(dut, ws_run, request, record_property):
+    """The PiocDshot example's program (dshot.S, a copy beside pioc.ino) sending: throttles at DShot150, 300 and 600.
+    Plain DShot (command 1): WireSkein's `rgb_led` with DShot's own times (a 0 high 3/8 of a bit, a 1 3/4, within
+    1/12 of a bit) finds the frame's two bytes, the line low around it, and the program answers 0. Bidirectional
+    (command 2): 16 low pulses of those lengths, the line high around them, and the program answers 1 (nobody
+    answers) within its limit."""
+    from oep_client import core
+    from oep_client.fixture import Gpio
+    from wireskein.runlog import ends, pulses, rgb_led, starts
+    target, oep_host = _oep(request, "logic capture")
+    io0, _ = _io0_line(dut, target, oep_host)
+    record_property("io0", io0["pad"])
+    pattern = rb"PDSHOT (\d) (-?\d+) (\d+) (\d+) (\d+)"
+    got, wrong = {}, []
+    host = oep_host.host
+    gpio = Gpio(host)
+    core.plan_apply(host, [(gpio.fn, 1, io0["channel"])])
+
+    def steps(wait):
+        with ws_run.section(1, f"pioc dshot IO0 {io0['pad']}"):
+            for upside_down in (False, True):
+                around = {io0["pad"]: int(upside_down)}
+                command = f"pdshot {io0['pin']} {1 + upside_down} {{:04x}} {{}} 1"
+                _ask(dut, wait, command.format(0, 300), pattern)      # the line at its rest from here on
+                for kbits in DSHOT_KBITS:
+                    bit = 1e-3 / kbits
+                    t0, t1, slack = bit * 3 / 8, bit * 3 / 4, bit / 12
+                    for throttle in DSHOT_THROTTLES:
+                        frame = _dshot_frame(throttle, upside_down)
+                        if upside_down:
+                            want = [pulses(io0["pad"], count=16, width_min_s=t0 - slack, width_max_s=t1 + slack,
+                                           level=0)]
+                        else:
+                            want = [rgb_led(io0["pad"], data=f"{frame:04x}", t0h_min_s=t0 - slack,
+                                            t0h_max_s=t0 + slack, t1h_min_s=t1 - slack, t1h_max_s=t1 + slack,
+                                            period_min_s=bit - slack, period_max_s=bit + slack, reset_min_s=2 * bit,
+                                            latch_safe_s=None)]
+                        name = f"{'bidirectional ' if upside_down else ''}DShot{kbits} throttle {throttle}"
+                        with ws_run.section(2, name, expect=want + [starts(around), ends(around)]):
+                            wait(0.005)
+                            line = command.format(frame, kbits)
+                            ws_run.command(line)
+                            m = _ask(dut, wait, line, pattern)
+                            ws_run.reply(m.group(0).decode())
+                            got[name] = [int(x) for x in m.groups()]
+                            wait(0.005)
+                        if got[name][:2] != [1, int(upside_down)]:
+                            wrong.append(f"{name}: begun {got[name][0]}, cmd.out {got[name][1]}")
+
+    try:
+        gpio.configure(io0["channel"], Gpio.INPUT_PULLUP)     # the line's own, between a frame and the next
+        ws_capture.stream(ws_run, oep_host, [io0], rate=DSHOT_RATE, steps=steps)
+    finally:
+        gpio.configure(io0["channel"], Gpio.INPUT)
+        core.plan_release(host, [gpio.fn])
+        _ask_now(dut, "pend", rb"PEND")
+    record_property("replies", json.dumps(got))
+    assert not wrong, " | ".join(wrong)
+
+
+def test_pioc_dshot_answer(dut, request, record_property):
+    """The PiocDshot example's program taking an ESC's answer: the probe's spi-controller plays it on IO0's line, one
+    level a bit at 5/4 of the rate, DShot150 up to the fastest the probe plays, and at 4 % off either way for
+    DShot300: the line falls, then the 20 bits as changes of level. The program answers 0 and gives those 20 bits. The
+    probe's bits stop for a microsecond or more now and then, half a bit here: an answer is played up to three times,
+    the ones read wrong recorded."""
+    target, oep_host = _oep(request, "its spi-controller")
+    io0, others = _io0_line(dut, target, oep_host)
+    record_property("io0", io0["pad"])
+    pattern, get = rb"PDSHOT (\d) (-?\d+) (\d+) (\d+) (\d+)", rb"PDSHOTGET (-?\d+) ([0-9a-f]{5})"
+
+    def bits_of(value):
+        v = value << 4 | ~(value ^ value >> 4 ^ value >> 8) & 0xF
+        return sum(DSHOT_GROUPS[v >> 4 * i & 0xF] << 5 * i for i in range(4))
+
+    def wave(bits):
+        level, seq = 0, [0]
+        for i in range(19, -1, -1):
+            level ^= bits >> i & 1
+            seq.append(level)
+        return seq
+
+    seen, wrong = {}, []
+    try:
+        with _wave_on(dut, oep_host, io0, others, record_property) as play:
+            for kbits, off in ((150, 1.0), (300, 1.0), (300, 0.96), (300, 1.04), (440, 1.0), (600, 1.0)):
+                for value in (0xFFF, 0x000, 0x5A3, 0xE71):
+                    bits = bits_of(value)
+                    name, off_by = f"{kbits} x{off} {value:03x}", []
+                    for _ in range(3):
+                        begun = _ask_now(dut, f"pdshot {io0['pin']} 3 0 {kbits} 0", pattern).group(1)
+                        assert begun == b"1", "begin() refused dshot"
+                        time.sleep(0.005)
+                        hz = play(wave(bits), kbits * 1250 * off)
+                        if hz is None:
+                            break
+                        m = _ask_now(dut, "pdshotget", get)
+                        status, got = int(m.group(1)), int(m.group(2), 16)
+                        if (status, got) == (0, bits):
+                            break
+                        off_by.append(f"cmd.out {status}, {got:05x}")
+                    if hz is None:
+                        seen[f"{kbits} x{off}"] = "faster than the probe plays"
+                        break
+                    seen[name] = dict(bits=f"{bits:05x}", hz=round(hz), wrong=off_by)
+                    if len(off_by) == 3:
+                        wrong.append(f"{name}: sent {bits:05x} three times: " + ", ".join(off_by))
+    finally:
         _ask_now(dut, "pend", rb"PEND")
     record_property("received", json.dumps(seen))
     assert not wrong, " | ".join(wrong)

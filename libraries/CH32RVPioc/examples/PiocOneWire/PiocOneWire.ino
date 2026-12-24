@@ -93,7 +93,6 @@ static uint8_t crc8(const uint8_t *data, uint8_t n) {
 void setup() {
   Serial.begin(115200);
   pioc.begin(PIOC_IMAGE_OF(onewire), IO0_PIN);
-  pioc.setOpenDrain(0);   // en: the line is pulled low or let go / ja: 線は Low に引くか放すだけ
   usTurns = microsecondTurns();
 }
 

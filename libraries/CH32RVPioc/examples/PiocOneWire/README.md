@@ -18,8 +18,8 @@ Serial at 115200 baud shows the temperature every second, such as `23.5625 C`. W
 
 ## API and flow
 
-- `setOpenDrain(0)` makes the pad open drain: an output 0 pulls the line low, a 1 lets it go (the pull-up takes it
-  high). Left push-pull as `begin()` makes it, the line cannot be let go.
+- The program pulls the line low with the pad an output 0 and lets it go with the pad an input (the pull-up takes it
+  high); it never drives the line high.
 - A microsecond is 3 x d1 + 4 of the PIOC's cycles, d1 worked out from `CH32RVPioc::clockHz()`.
 - The command's value picks the work: 1 a reset (500 us low, let go, the line looked at 70 us later; cmd.out 0 with
   a presence pulse, 1 without), 2 writes d0 bytes from d8 .. d31, 3 reads d0 bytes (both LSB first, 24 at a time).

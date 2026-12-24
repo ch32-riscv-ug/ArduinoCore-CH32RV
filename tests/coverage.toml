@@ -126,6 +126,34 @@ needs = ["PIOC"]
 also = ["CH32X035", "CH32X033"]
 
 [[item]]
+id = "pioc-dht-start"        # the PiocDht example's program: the start pulse, open drain on IO0
+test = "pioc::test_pioc_dht_start"
+scope = "series"
+needs = ["PIOC"]
+also = ["CH32X035", "CH32X033"]
+
+[[item]]
+id = "pioc-dht-read"         # the PiocDht example's program: a sensor's 40 bits from the probe's MOSI on IO0
+test = "pioc::test_pioc_dht_read"
+scope = "series"
+needs = ["PIOC"]
+also = ["CH32X035", "CH32X033"]
+
+[[item]]
+id = "pioc-dshot-tx"         # the PiocDshot example's program: plain and bidirectional frames, DShot150 .. 600
+test = "pioc::test_pioc_dshot_tx"
+scope = "series"
+needs = ["PIOC"]
+also = ["CH32X035", "CH32X033"]
+
+[[item]]
+id = "pioc-dshot-answer"     # the PiocDshot example's program: an ESC's answer from the probe's MOSI on IO0
+test = "pioc::test_pioc_dshot_answer"
+scope = "series"
+needs = ["PIOC"]
+also = ["CH32X035", "CH32X033"]
+
+[[item]]
 id = "pioc-onewire"         # the PiocOneWire example's program: 1-Wire reset / write / read slots, open drain on IO0
 test = "pioc::test_pioc_onewire"
 scope = "series"

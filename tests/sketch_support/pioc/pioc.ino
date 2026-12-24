@@ -37,6 +37,14 @@
  *                        (1 by default) of the start code 0 and the slots (byte i = i * 37 + seed + the packet's
  *                        number), the break before each, 24 bytes at a time as the example sends them:
  *                        PDMX <begun> <cmd.out or -1> <clockHz()> <cycles a bit>
+ *   pdht <pin> <ms>      dht.S (a copy of the PiocDht example's), begun on the pad once and left running, one
+ *                        command given with a start pulse of ms (0: none, it only listens): PDHT <begun>, at once
+ *   pdhtget <ms>         waitDone(ms): PDHTGET <cmd.out or -1> <d8 .. d12, hex>; still waiting (-1), it is begun again
+ *   pdshot <pin> <command> <frame, hex> <kbit/s> <limit 1 / 0>
+ *                        dshot.S (a copy of the PiocDshot example's), begun on the pad once and left running, its
+ *                        waits as the example works them out (limit 0: the answer waited for without one):
+ *                        PDSHOT <begun> <cmd.out or -1> <clockHz()> <d1> <d2>; command 3 answers at once, -1
+ *   pdshotget            waitDone(2000): PDSHOTGET <cmd.out or -1> <the answer's 20 bits, hex>
  *   ppadsall             PPADSALL <role:pin:value>... (every PIOC pad: role 0 IO0, 1 IO1; value the AF or remap)
  *   pspi <sck> <mosi> <cs> <n> <seed> <hz>
  *                        spi_tx.S (a copy of the PiocSpiTx example's) begun on the two pads once and left running: n
@@ -63,12 +71,25 @@ PIOC_IMAGE(spi_tx);
 PIOC_IMAGE(nec_rx);
 PIOC_IMAGE(onewire);
 PIOC_IMAGE(dmx_tx);
-int uartPin = -1;            // the pad uart_tx runs on, -1: another image (or none) is begun
-int necPin = -1;             // the same for ir_nec
-int spiSck = -1;             // the same for spi_tx (its SCK pad)
-int owPin = -1;              // the same for onewire
-int dmxPin = -1;             // the same for dmx_tx
+PIOC_IMAGE(dht);
+PIOC_IMAGE(dshot);
 CH32RVPioc pioc;
+
+/* The image running and its IO0 pad. Some programs are begun once and left running: a begin (or loadSram()) holds the
+ * PIOC in reset, the pad floating. */
+const uint16_t *running;
+int runningPin = -1;
+
+bool isRunning(const CH32RVPioc::Image &image, int pin) {
+  return running == image.words && runningPin == pin;
+}
+
+bool beginImage(const CH32RVPioc::Image &image, int io0, int io1 = -1) {
+  const bool begun = pioc.begin(image, io0, io1);
+  running = begun ? image.words : nullptr;
+  runningPin = begun ? io0 : -1;
+  return begun;
+}
 volatile int irqStatus = -1;
 volatile uint8_t irqCalls;
 char line[64];
@@ -108,12 +129,7 @@ void reply(char *command) {
     CONSOLE.println();
   } else if (strncmp(command, "pbegin ", 7) == 0) {
     CONSOLE.print("PBEGIN ");
-    uartPin = -1;
-    necPin = -1;
-    spiSck = -1;
-    owPin = -1;
-    dmxPin = -1;
-    CONSOLE.println(pioc.begin(PIOC_IMAGE_OF(bench_pulses), (int)strtol(command + 7, nullptr, 10)) ? 1 : 0);
+    CONSOLE.println(beginImage(PIOC_IMAGE_OF(bench_pulses), (int)strtol(command + 7, nullptr, 10)) ? 1 : 0);
   } else if (strncmp(command, "pws ", 4) == 0) {
     char *p;
     const int pin = (int)strtol(command + 4, &p, 10);
@@ -124,12 +140,7 @@ void reply(char *command) {
     for (size_t i = 0; i < count; i++) {
       bytes[i] = (uint8_t)(i * 37u + seed);
     }
-    uartPin = -1;
-    necPin = -1;
-    spiSck = -1;
-    owPin = -1;
-    dmxPin = -1;
-    const bool begun = pioc.begin(PIOC_IMAGE_OF(ws2812), pin);
+    const bool begun = beginImage(PIOC_IMAGE_OF(ws2812), pin);
     const bool loaded = begun && pioc.loadSram(0x400, bytes, count);
     auto turns = [](uint32_t ns, uint32_t fixed) -> uint8_t {
       const uint32_t cycles = (uint32_t)((uint64_t)ns * CH32RVPioc::clockHz() / 1000000000u);
@@ -151,8 +162,7 @@ void reply(char *command) {
     delayMicroseconds(300);
     CONSOLE.printf("PWS %d %d %d %u %u %u %lu\r\n", begun ? 1 : 0, loaded ? 1 : 0, status, h0, h1, lo,
                        (unsigned long)took);
-    dmxPin = -1;
-    pioc.begin(PIOC_IMAGE_OF(bench_pulses), pin);
+    beginImage(PIOC_IMAGE_OF(bench_pulses), pin);
   } else if (strncmp(command, "puart ", 6) == 0) {
     char *p;
     const int pin = (int)strtol(command + 6, &p, 10);
@@ -163,13 +173,9 @@ void reply(char *command) {
     const uint32_t hi = cycles > 11 + 3 ? (cycles - 11 - 3) / 770 : 0;
     uint32_t lo = (cycles - 11 - 770 * hi + 1) / 3;
     lo = lo < 1 ? 1 : lo > 256 ? 256 : lo;
-    /* begun once and left running: a begin (or loadSram) holds the PIOC in reset, the pad floating */
-    bool begun = uartPin == pin;
+    bool begun = isRunning(PIOC_IMAGE_OF(uart_tx), pin);
     if (!begun) {
-      necPin = -1;
-      dmxPin = -1;
-      begun = pioc.begin(PIOC_IMAGE_OF(uart_tx), pin);
-      uartPin = begun ? pin : -1;
+      begun = beginImage(PIOC_IMAGE_OF(uart_tx), pin);
       delay(1);
     }
     int status = begun ? 0 : -1;
@@ -199,14 +205,9 @@ void reply(char *command) {
     const uint32_t hi = cycles > 11 + 3 ? (cycles - 11 - 3) / 770 : 0;
     uint32_t lo = (cycles - 11 - 770 * hi + 1) / 3;
     lo = lo < 1 ? 1 : lo > 256 ? 256 : lo;
-    bool begun = dmxPin == pin;
+    bool begun = isRunning(PIOC_IMAGE_OF(dmx_tx), pin);
     if (!begun) {
-      uartPin = -1;
-      necPin = -1;
-      spiSck = -1;
-      owPin = -1;
-      begun = pioc.begin(PIOC_IMAGE_OF(dmx_tx), pin);
-      dmxPin = begun ? pin : -1;
+      begun = beginImage(PIOC_IMAGE_OF(dmx_tx), pin);
       delay(1);
     }
     int status = begun ? 0 : -1;
@@ -241,11 +242,9 @@ void reply(char *command) {
       out[0] = (uint8_t)lo;
       out[1] = (uint8_t)hi;
     };
-    /* begun once and left running, as uart_tx: a begin is a reset */
-    if (necPin != pin) {
-      uartPin = -1;
-      dmxPin = -1;
-      necPin = pioc.begin(PIOC_IMAGE_OF(ir_nec), pin) ? pin : -1;
+    bool begun = isRunning(PIOC_IMAGE_OF(ir_nec), pin);
+    if (!begun) {
+      begun = beginImage(PIOC_IMAGE_OF(ir_nec), pin);
       delay(1);
     }
     const int32_t period = (int32_t)((CH32RVPioc::clockHz() + 19000u) / 38000u);
@@ -257,31 +256,25 @@ void reply(char *command) {
     split(period / 3 - 11, frame + 4);
     split(period - 25 - (3 * (frame[4] ? frame[4] : 256) + 770 * frame[5]), frame + 6);
     int status = -1;
-    if (necPin == pin) {
+    if (begun) {
       pioc.writeData(0, frame, sizeof frame);
       pioc.command(1);
       status = pioc.waitDone(500);
     }
     const uint32_t cycles = 3u * (frame[4] ? frame[4] : 256) + 770u * frame[5] + 3u * (frame[6] ? frame[6] : 256) +
                             770u * frame[7] + 25u;
-    CONSOLE.printf("PNEC %d %d %lu %lu\r\n", necPin == pin ? 1 : 0, status,
+    CONSOLE.printf("PNEC %d %d %lu %lu\r\n", begun ? 1 : 0, status,
                        (unsigned long)CH32RVPioc::clockHz(), (unsigned long)cycles);
   } else if (strncmp(command, "pin ", 4) == 0) {
     char *p;
     const int pin = (int)strtol(command + 4, &p, 10);
     const unsigned long count = strtoul(p, nullptr, 10);
-    uartPin = -1;
-    necPin = -1;
-    spiSck = -1;
-    owPin = -1;
-    dmxPin = -1;
-    const bool begun = pioc.begin(PIOC_IMAGE_OF(pulse_in), pin);
+    const bool begun = beginImage(PIOC_IMAGE_OF(pulse_in), pin);
     CONSOLE.printf("PIN %d %lu", begun ? 1 : 0, (unsigned long)CH32RVPioc::clockHz());
     for (unsigned long k = 0; begun && k < count; k++) {
       pioc.command(1);
       if (pioc.waitDone(200) != 0) {
-        dmxPin = -1;
-        pioc.begin(PIOC_IMAGE_OF(pulse_in), pin);
+        beginImage(PIOC_IMAGE_OF(pulse_in), pin);
         CONSOLE.printf(" -1:-1");
         continue;
       }
@@ -303,12 +296,7 @@ void reply(char *command) {
       out[0] = (uint8_t)lo;
       out[1] = (uint8_t)hi;
     };
-    uartPin = -1;
-    necPin = -1;
-    spiSck = -1;
-    owPin = -1;
-    dmxPin = -1;
-    const bool begun = pioc.begin(PIOC_IMAGE_OF(uart_rx), pin);
+    const bool begun = beginImage(PIOC_IMAGE_OF(uart_rx), pin);
     const int32_t bit = (int32_t)((CH32RVPioc::clockHz() + baud / 2) / baud);
     uint8_t params[5] = {(uint8_t)(n > 24 ? 24 : n)};
     split(bit - 11, params + 1);
@@ -382,14 +370,9 @@ void reply(char *command) {
       char pair[3] = {p[0], p[1], 0};
       out[k++] = (uint8_t)strtoul(pair, nullptr, 16);
     }
-    bool begun = owPin == pin;
+    bool begun = isRunning(PIOC_IMAGE_OF(onewire), pin);
     if (!begun) {
-      uartPin = -1;
-      necPin = -1;
-      spiSck = -1;
-      dmxPin = -1;
-      begun = pioc.begin(PIOC_IMAGE_OF(onewire), pin) && pioc.setOpenDrain(0);
-      owPin = begun ? pin : -1;
+      begun = beginImage(PIOC_IMAGE_OF(onewire), pin);
     }
     int32_t turns = (int32_t)((CH32RVPioc::clockHz() / 1000000 - 4 + 1) / 3);
     const uint8_t us = (uint8_t)(turns < 1 ? 1 : turns > 255 ? 255 : turns);
@@ -414,12 +397,7 @@ void reply(char *command) {
     CONSOLE.printf("\r\n");
   } else if (strncmp(command, "pnecrx ", 7) == 0) {
     const int pin = (int)strtol(command + 7, nullptr, 10);
-    uartPin = -1;
-    necPin = -1;
-    spiSck = -1;
-    owPin = -1;
-    dmxPin = -1;
-    const bool begun = pioc.begin(PIOC_IMAGE_OF(nec_rx), pin);
+    const bool begun = beginImage(PIOC_IMAGE_OF(nec_rx), pin);
     const uint32_t clk = CH32RVPioc::clockHz();
     uint32_t m = (uint32_t)((uint64_t)clk * 75 / 1000000 / 773);
     m = m < 1 ? 1 : m > 255 ? 255 : m;
@@ -450,13 +428,9 @@ void reply(char *command) {
     int32_t turns = (half - 6 + 1) / 3;
     turns = turns < 1 ? 1 : turns > 256 ? 256 : turns;
     const uint8_t h = (uint8_t)turns;
-    bool begun = spiSck == sck;
+    bool begun = isRunning(PIOC_IMAGE_OF(spi_tx), sck);
     if (!begun) {
-      uartPin = -1;
-      necPin = -1;
-      dmxPin = -1;
-      begun = pioc.begin(PIOC_IMAGE_OF(spi_tx), sck, mosi);
-      spiSck = begun ? sck : -1;
+      begun = beginImage(PIOC_IMAGE_OF(spi_tx), sck, mosi);
       pinMode(cs, OUTPUT);
       digitalWrite(cs, HIGH);
       delay(1);
@@ -477,13 +451,70 @@ void reply(char *command) {
     }
     digitalWrite(cs, HIGH);
     CONSOLE.printf("PSPI %d %d %lu %d\r\n", begun ? 1 : 0, status, (unsigned long)CH32RVPioc::clockHz(), (int)turns);
+  } else if (strncmp(command, "pdht ", 5) == 0) {
+    char *p;
+    const int pin = (int)strtol(command + 5, &p, 10);
+    const uint8_t ms = (uint8_t)strtoul(p, nullptr, 10);
+    bool begun = isRunning(PIOC_IMAGE_OF(dht), pin);
+    if (!begun) {
+      begun = beginImage(PIOC_IMAGE_OF(dht), pin);
+      delay(1);
+    }
+    const int32_t turns = (int32_t)((CH32RVPioc::clockHz() / 1000000 - 4 + 1) / 3);
+    if (begun) {
+      pioc.write(0, ms);
+      pioc.write(1, (uint8_t)(turns < 1 ? 1 : turns > 255 ? 255 : turns));
+      pioc.command(1);
+    }
+    CONSOLE.printf("PDHT %d\r\n", begun ? 1 : 0);
+  } else if (strncmp(command, "pdhtget ", 8) == 0) {
+    const int status = pioc.waitDone(strtoul(command + 8, nullptr, 10));
+    uint8_t b[5];
+    pioc.readData(8, b, sizeof b);
+    CONSOLE.printf("PDHTGET %d %02x%02x%02x%02x%02x\r\n", status, b[0], b[1], b[2], b[3], b[4]);
+    if (status < 0 && runningPin >= 0) {
+      beginImage(PIOC_IMAGE_OF(dht), runningPin);
+    }
+  } else if (strncmp(command, "pdshot ", 7) == 0) {
+    char *p;
+    const int pin = (int)strtol(command + 7, &p, 10);
+    const uint8_t cmd = (uint8_t)strtoul(p, &p, 10);
+    const uint16_t frame = (uint16_t)strtoul(p, &p, 16);
+    const uint32_t kbits = (uint32_t)strtoul(p, &p, 10);
+    const bool limit = strtoul(p, nullptr, 10) != 0;
+    const bool begun = isRunning(PIOC_IMAGE_OF(dshot), pin) || beginImage(PIOC_IMAGE_OF(dshot), pin);
+    auto turns = [](int32_t cycles, int32_t each) -> uint8_t {
+      const int32_t n = (cycles + each / 2) / each;
+      return (uint8_t)(n < 1 ? 1 : n > 255 ? 255 : n);
+    };
+    const int32_t clock = (int32_t)CH32RVPioc::clockHz();
+    const int32_t bit = kbits ? clock / (int32_t)(kbits * 1000) : 0;
+    const int32_t answerBit = kbits ? clock / (int32_t)(kbits * 1250) : 0;
+    uint8_t waits[5];
+    waits[0] = turns(bit * 3 / 8 - 4, 3);
+    waits[1] = turns(bit - 6 * waits[0] - 16, 3);
+    waits[2] = turns(answerBit / 2 - 13, 3);
+    waits[3] = turns(answerBit - 8, 5);
+    waits[4] = limit ? turns(clock / 10000, 1280) : 0;
+    const uint8_t bytes[2] = {(uint8_t)(frame >> 8), (uint8_t)frame};
+    int status = -1;
+    if (begun) {
+      pioc.writeData(1, waits, sizeof waits);
+      pioc.writeData(8, bytes, sizeof bytes);
+      pioc.command(cmd);
+      status = cmd == 3 ? -1 : pioc.waitDone(100);
+    }
+    CONSOLE.printf("PDSHOT %d %d %lu %u %u\r\n", begun ? 1 : 0, status, (unsigned long)clock, waits[0], waits[1]);
+  } else if (strcmp(command, "pdshotget") == 0) {
+    const int status = pioc.waitDone(2000);
+    uint8_t g[3];
+    pioc.readData(10, g, sizeof g);
+    CONSOLE.printf("PDSHOTGET %d %05lx\r\n", status,
+                   (unsigned long)((uint32_t)(g[0] & 0xF) << 16 | (uint32_t)g[1] << 8 | g[2]));
   } else if (strcmp(command, "pend") == 0) {
-    spiSck = -1;
-    uartPin = -1;
-    necPin = -1;
-    spiSck = -1;
-    owPin = -1;
     pioc.end();
+    running = nullptr;
+    runningPin = -1;
     CONSOLE.println("PEND");
   } else {
     CONSOLE.println("ERROR COMMAND");

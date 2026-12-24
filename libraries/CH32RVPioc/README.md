@@ -26,8 +26,8 @@ every one of those can be made with the peripherals as well ("Other ways" below)
 - No SPI, USART or timer pad free for the job, or theirs taken - and the PIOC's own pad free (X035: IO0 on PC18 or
   PC7, IO1 on PC19).
 - An open-drain single wire (1-Wire and the like) on X033 / X035, whose USART has no open drain: its single-wire
-  half duplex stays push-pull (docs/reference/peripheral-support.ja.md, "USART 1線半二重"). The PIOC's pads can be open
-  drain (`setOpenDrain()`; the PiocOneWire example).
+  half duplex stays push-pull (docs/reference/peripheral-support.ja.md, "USART 1線半二重"). A PIOC program lets the
+  line go by making the pad an input (the PiocOneWire and PiocDht examples).
 - A long frame that must not break while the main core is busy with interrupts: SPI + DMA in halves (below) breaks
   the frame when an interrupt comes too late; the PIOC sends from its own SRAM.
 
@@ -146,7 +146,7 @@ void loop() {
 |---|---|
 | `begin(image, io0, io1)` | `image` is a `CH32RVPioc::Image` (`words`, `bytes`); `PIOC_IMAGE_OF(name)` makes one. Stops the PIOC, copies the image into its SRAM, hands the pads to it and runs it from word 1. -1: that pad unused. False on a part without a PIOC, an empty or over-4-KiB image, or a pad the PIOC does not reach |
 | `end()` | Stops it (held in reset, its clock off) and gives the pads back |
-| `setOpenDrain(io, on)` | After `begin()`, IO0's (io 0) or IO1's (1) pad open drain: an output 0 pulls low, a 1 lets go (a bus with a pull-up: 1-Wire, a shared line). `begin()` makes the pads push-pull, and the PIOC's `SFR_PORT_DIR` does not reach a pad routed through the GPIO's AF, so a program lets a line go by writing 1, not by making it an input. False before `begin()` or for a pad not given |
+| `setOpenDrain(io, on)` | After `begin()`, IO0's (io 0) or IO1's (1) pad open drain: an output 0 pulls low, a 1 lets go (a bus with a pull-up). For a program that always writes levels, such as one taken from elsewhere; a program of your own can do the same on every series without it ([Lines shared with others](#shared-line)). False on X035 / X033, whose pads have no open drain for the PIOC, before `begin()`, or for a pad not given |
 | `command(v)` | Writes cmd.in; the program waits with `WAITB WB_DATA_MW_SR_1` and reads it with `MOV SFR_CTRL_WR, A` |
 | `done()` | The program set `SB_INT_REQ` |
 | `waitDone(ms)` | Until `done()`, then cmd.out with the request taken down; -1 on a time-out |
@@ -159,6 +159,20 @@ void loop() {
 The pads the PIOC reaches are the variant's `CH32RV_PIOC_PADS` (H417: IO0 on PA0, PB8, PC1, PE3, PF12; IO1 on PB9,
 PC0, PC2, PE4, PF13, PF14; PB8 / PB9 are SWD's too).
 
+<a id="shared-line"></a>
+
+### Lines shared with others
+
+`begin()` makes the pads push-pull. On a line another device also drives (1-Wire, a sensor's data line), the program
+pulls low with the pad an output 0 and lets go with the pad an input, and a pull-up takes the line high:
+
+```c
+        BC     SFR_PORT_IO, SB_PORT_OUT0   // low: the 0 each time, as it does not last while the pad is an input
+        BS     SFR_PORT_DIR, SB_PORT_DIR0
+        ...
+        BC     SFR_PORT_DIR, SB_PORT_DIR0  // let go
+```
+
 ## Examples
 
 - [PiocPulses](examples/PiocPulses/README.md): n pulses on IO0 for each command n.
@@ -167,7 +181,9 @@ PC0, PC2, PE4, PF13, PF14; PB8 / PB9 are SWD's too).
 - [PiocUartTx](examples/PiocUartTx/README.md): one more serial transmitter (IO0, 8N1), the bytes through the shared registers 24 at a time.
 - [PiocIrNec](examples/PiocIrNec/README.md): NEC infrared remote frames with the 38 kHz carrier.
 - [PiocIrNecRx](examples/PiocIrNecRx/README.md): NEC infrared remote frames received (an IR receiver module's output on IO0, the PIOC decoding a whole frame into 32 bits).
-- [PiocOneWire](examples/PiocOneWire/README.md): a 1-Wire master (a DS18B20's temperature), the reset, write and read slots timed by the PIOC to the microsecond, the pad open drain by `setOpenDrain()`.
+- [PiocOneWire](examples/PiocOneWire/README.md): a 1-Wire master (a DS18B20's temperature), the reset, write and read slots timed by the PIOC to the microsecond.
+- [PiocDht](examples/PiocDht/README.md): a DHT11 / DHT22 temperature and humidity sensor: the start pulse and the 40 bits by the PIOC, `loop()` never waiting for them.
+- [PiocDshot](examples/PiocDshot/README.md): DShot150 / 300 / 600 to a motor's ESC and, in bidirectional DShot, the motor's speed read back on the same line right after each frame.
 - [PiocDmx](examples/PiocDmx/README.md): a DMX512 controller (32 channels, 40 times a second through an RS-485 driver): the break, the mark after it and the slots at 250 kbit/s 8N2 from the PIOC.
 - [PiocPulseIn](examples/PiocPulseIn/README.md): `pulseIn()` that interrupts do not shake: one period's high and low on IO0 in 8-cycle turns.
 - [PiocUartRx](examples/PiocUartRx/README.md): one more serial receiver (IO0, 8N1, up to 24 bytes at a time).

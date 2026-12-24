@@ -54,11 +54,11 @@ public:
     /* Stops it (held in reset, its clock off) and gives the pads back. */
     void end();
     /* IO0 (io 0) or IO1 (1) open drain after begin(): the pad then pulls low
-     * for an output 0 and lets go for a 1 (a bus with a pull-up: 1-Wire, a
-     * shared line). begin() makes the pads push-pull, and the PIOC's
-     * SFR_PORT_DIR does not reach a pad routed through the GPIO's AF: a
-     * program lets a line go by writing 1, not by making it an input. False
-     * before begin() or for a pad not routed. */
+     * for an output 0 and lets go for a 1, for a program that always writes
+     * levels. A program can also let a line go by itself, the pad an input
+     * (SFR_PORT_DIR), on every series. False on CH32X035 / X033 (the pads
+     * have no open drain for the PIOC), before begin() or for a pad not
+     * routed. */
     bool setOpenDrain(uint8_t io, bool on = true);
 
     /* cmd.in: the byte the program reads from SFR_CTRL_WR. */

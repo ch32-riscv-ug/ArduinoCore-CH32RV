@@ -238,10 +238,18 @@ bool CH32RVPioc::setOpenDrain(uint8_t io, bool on)
         log_e("CH32RVPioc: setOpenDrain(%u) needs begin() with IO%u given", (unsigned)io, (unsigned)io);
         return false;
     }
+#if defined(CH32RV_SERIES_CH32X035) || defined(CH32RV_SERIES_CH32X033)
+    /* The pad's open-drain setting does not hold a PIOC output 1 back there: it drives the line high. */
+    if (on) {
+        log_e("CH32RVPioc: no open drain on CH32X035 / X033: let the line go by SFR_PORT_DIR (an input) in the program");
+    }
+    return !on;
+#else
     const uint8_t pin = _pads[io];
     ch32rv_gpio_set_config((uint8_t)CH32RV_PIN_PORT(pin), (uint8_t)CH32RV_PIN_BIT(pin),
                            on ? CH32RV_GPIO_CFG_AF_OD_50M : CH32RV_GPIO_CFG_AF_PP_50M);
     return true;
+#endif
 #else
     (void)io;
     (void)on;

@@ -56,6 +56,10 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) CH32L103 / M103: `CH32RVAdcStream` と `analogContinuous()` が、一番速いレートでも正しく読めるようにした。1 秒に 100 万回を超える段でも ADC が低消費モードのままで、端子が複数のとき 3.3 V の端子を 4095 でなく 3500 と読んでいた。その段は高速モードを使う。上限は石の仕様どおり 1 秒に 240 万回（これまでは仕様を超える 340 万回）。
 - (EN) CH32V006 / V007 / M007: `CH32RVLogicCapture` and `CH32RVLogicOutput` pace with TIM3, which drives no pads, so they run beside `analogWrite()` or `tone()` on TIM2, and both at once. Below 733 Hz, or while TIM3 is in use, they take TIM2 as before. A sketch grows by 0.5 KB (output) or 0.8 KB (capture). `CH32RVDma::beginRequest()` takes TIM3's compares too (`CH32RV_TIM3_DMA_CC3`, `CH32RV_TIM3_DMA_CC4`).
 - (JA) CH32V006 / V007 / M007: `CH32RVLogicCapture` と `CH32RVLogicOutput` が、端子の無い TIM3 で動くようになった。TIM2 の `analogWrite()` や `tone()` と並べて使え、2 つを同時にも使える。733 Hz 未満のときと TIM3 が使われているときは、これまでどおり TIM2 を使う。スケッチは 0.5 KB（出力）か 0.8 KB（取り込み）増える。`CH32RVDma::beginRequest()` は TIM3 の比較も受け取れる（`CH32RV_TIM3_DMA_CC3`、`CH32RV_TIM3_DMA_CC4`）。
+- (EN) CH32RVPioc: PiocDht (a DHT11 / DHT22 sensor) and PiocDshot (DShot to a motor's ESC, with the motor's speed read back on the same line) examples.
+- (JA) CH32RVPioc: 例を 2 つ足した。PiocDht（温湿度センサー DHT11 / DHT22）と PiocDshot（モーターの ESC への DShot。同じ線で返ってくるモーターの速さも読む）。
+- (EN) CH32X035 / X033: the PiocOneWire example could not read a device, as the PIOC drove the line high where it should have let it go. `CH32RVPioc::setOpenDrain()` has no effect on these chips and now returns false; the README shows how a program lets a line go on every series.
+- (JA) CH32X035 / X033: 例の PiocOneWire がデバイスを読めなかったのを直した。線を放すはずの所で、PIOC が High に駆動していた。`CH32RVPioc::setOpenDrain()` はこの石では効かないので、false を返すようにした。どの系列でも線を放せる書き方を README に載せた。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.

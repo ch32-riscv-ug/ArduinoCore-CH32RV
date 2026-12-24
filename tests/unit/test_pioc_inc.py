@@ -14,6 +14,9 @@ COPIES = [
     ("tests/sketch_support/pioc/spi_tx.S", "libraries/CH32RVPioc/examples/PiocSpiTx/spi_tx.S"),
     ("tests/sketch_support/pioc/nec_rx.S", "libraries/CH32RVPioc/examples/PiocIrNecRx/nec_rx.S"),
     ("tests/sketch_support/pioc/onewire.S", "libraries/CH32RVPioc/examples/PiocOneWire/onewire.S"),
+    ("tests/sketch_support/pioc/dmx_tx.S", "libraries/CH32RVPioc/examples/PiocDmx/dmx_tx.S"),
+    ("tests/sketch_support/pioc/dht.S", "libraries/CH32RVPioc/examples/PiocDht/dht.S"),
+    ("tests/sketch_support/pioc/dshot.S", "libraries/CH32RVPioc/examples/PiocDshot/dshot.S"),
 ]
 
 
