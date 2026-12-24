@@ -87,7 +87,7 @@ def test_eth_ota(dut, record_property):
     code, out, text = ch32rv(tool, "ota", "list")
     assert code == 0, text
     found = [b for b in out["result"]["boards"] if b["address"] == device]
-    assert found, f"ota list does not show {device}: {text}"
+    assert found, f"ota list does not show {device}: {text}\n" + "\n".join(board.mac_state())
     assert found[0]["sku"] == case["target"]["chip"], found[0]
     assert found[0]["password"] is True
     reads_sketch = "state" in found[0]          # a ch32rv that reads HELLO's sketch fields

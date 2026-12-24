@@ -461,9 +461,15 @@ bool NetworkEthernet::macSetup()
 void NetworkEthernet::overflowRecover()
 {
     _rxOverflows++;
-    /* A frame being sent goes out first (1.2 ms at 10M). */
-    for (uint32_t t0 = micros(); (DMASR & DMASR_TPS_MASK) != DMASR_TPS_SUSPENDED;) {
-        if (micros() - t0 > 3000u) {
+    /* What transmitFrame() has queued goes out first (1.2 ms a frame at 10M).
+     * The descriptors say so: right after a send the DMA still reads as
+     * suspended from the one before. */
+    for (uint32_t t0 = micros(); micros() - t0 < 5000u;) {
+        bool queued = false;
+        for (uint8_t i = 0; i < TX_N; i++) {
+            queued |= (txDesc[i].status & DESC_OWN) != 0;
+        }
+        if (!queued && (DMASR & DMASR_TPS_MASK) == DMASR_TPS_SUSPENDED) {
             break;
         }
     }
