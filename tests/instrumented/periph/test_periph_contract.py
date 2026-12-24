@@ -190,15 +190,17 @@ def test_adc(dut, oep_host, record_property):
         for level, mode in ((0, Gpio.OUTPUT_LOW), (1, Gpio.OUTPUT_HIGH)):
             gpio.configure(line["channel"], mode)
             time.sleep(0.01)
-            m = ask(dut, f"adc {line['pin']}", rb"ADC (\d+) (\d+) (\d+)")
-            readings[level] = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            m = ask(dut, f"adc {line['pin']}", rb"ADC (\d+) (\d+) (\d+) (\d+)")
+            readings[level] = tuple(int(x) for x in m.groups())
         record_property("readings", json.dumps(readings))
-        low, full, _ = readings[0]
-        high, _, vdd = readings[1]
+        low, full, _, low_cal = readings[0]
+        high, _, vdd, high_cal = readings[1]
         # Whether it works, not how well: the probe's levels are no reference (the ADC's own accuracy is a manual
         # test with an external source). Under a quarter / over three quarters of full scale, as adc-stream.
         assert low < full / 4, f"{line['pad']} driven low reads {low} of {full}"
         assert high > full * 3 / 4, f"{line['pad']} driven high reads {high} of {full}"
+        assert low_cal < full / 4 and high_cal > full * 3 / 4, \
+            f"{line['pad']}: analogReadCalibrated() {low_cal} driven low, {high_cal} driven high, of {full}"
         # Not the ADC's accuracy either: whether the DUT's own VDD (from Vrefint, what analogReadMilliVolts() scales
         # by) agrees with a pad the probe drives at its 3.3 V reading full scale - VDD can then be no higher than the
         # probe's level, 20 % allowed for the probe's and the reference's spread. CH32V003 once said 4.45 V on a 3.3 V
@@ -432,7 +434,7 @@ def test_adc_discontinuous(dut, oep_host, record_property):
     host = oep_host.host
     gpio = Gpio(host)
     core.plan_apply(host, [(gpio.fn, 1, a["channel"]), (gpio.fn, 1, b["channel"])])
-    full = int(ask(dut, f"adc {a['pin']}", rb"ADC (\d+) (\d+) (\d+)").group(2))
+    full = int(ask(dut, f"adc {a['pin']}", rb"ADC (\d+) (\d+) (\d+) (\d+)").group(2))
     results = {}
     try:
         gpio.set([(a["channel"], Gpio.OUTPUT_LOW), (b["channel"], Gpio.OUTPUT_HIGH)])

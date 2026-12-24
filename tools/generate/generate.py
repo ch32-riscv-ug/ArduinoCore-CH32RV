@@ -6390,12 +6390,12 @@ def gen_board(series: str, rows: list, ch32rv: tuple, facts: dict,
         on the other V203s), read and written from a sketch on V203C8T6 and read to its end on V203RBT6
         (2026-12-04). V407 / V467: the part's code flash past the zero-wait part, parts.csv's code_flash_total_bytes
         (CH32V407DS0 1.4.2: 992K, 512K + 480K or 576K + 416K with 64K of the SRAM given to it; V407KEU6 480K, all of
-        it zero-wait). 0 elsewhere."""
+        it zero-wait). X305 / X315: the same column (480K; read to its end on X315MCU6). 0 elsewhere."""
         if series == "CH32V203":
             return (480 if split or flash == 128 * 1024 else 224) * 1024 - flash
         if split and series in ("CH32V303", "CH32V305", "CH32V307", "CH32V317"):
             return 480 * 1024 - flash    # the Flash / RAM Split parts' die (ramsplit_menu)
-        if series in ("CH32V407", "CH32V467"):
+        if series in ("CH32V407", "CH32V467", "CH32X305", "CH32X315"):
             totals = {int(r["flash_bytes"]): int(r["code_flash_total_bytes"])
                       for r in rows if r.get("code_flash_total_bytes")}
             total = max(totals.values()) if split else totals.get(flash, flash)

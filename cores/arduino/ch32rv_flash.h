@@ -170,7 +170,8 @@ typedef struct {
  * elsewhere): on CH32V203, 160K past the 64K of V203C8 / F8 / G8 / K8, 192K
  * past the 32K of V203C6 / F6 / G6 / K6, 352K past the 128K of V203RB; on
  * the Flash / RAM Split parts of V303 / V305 / V307 / V317, 480K less the
- * split's flash (224K with the factory 256K).
+ * split's flash (224K with the factory 256K); on those of V407 / V467, 992K
+ * less it; on X305 / X315, 288K past the 192K.
  * Reads there are slower (V203C8T6: data about 6x, 9.3 HCLK a
  * word against 1.5; code about 36x, so it holds data only); writes and
  * erases go through the same functions below (a 256-byte unit in about

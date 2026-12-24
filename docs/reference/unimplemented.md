@@ -38,7 +38,6 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
-| EXTI event mode (a wake event instead of an interrupt) | Every series | 2 | Auto | Probe | — |
 | Hardware checks of non-default routes (Wire on X305/X315 and others) | X305/X315 and others | 2 | Auto | Probe + pull-ups | — |
 
 ## Timers, PWM
@@ -72,7 +71,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | UART smart card | V20x, V205, L103, X035 | 2 | One-off | A smart card, or a peer giving its responses | EVT USART/USART_SmartCard |
 | I2C DMA | Every series | 2 (optional; transfers are up to the 32-byte buffer, so polling and interrupts suffice) | Auto | Probe (i2c-target). wire::test_wire_pec | libraries/Wire/src/TwoWirePec.cpp |
 | The rest of CH32RVSPISlave (hardware NSS, top clock, V407; H417 confirmed with the probe as master) | Every series | 2 | Auto | Probe (a fast master) | — |
-| SPI receive only (RXONLY) | Every series | 2 | Auto | Probe | EVT SPI/1Lines_half-duplex |
+| SPI receive only (RXONLY) | Every series | Decided: not built. The clock runs until the SPI is turned off, and stopping it from an interrupt at the end still clocks the target on by a byte or more. `SPI.readBytes()` reads at the same rate by DMA, sending 0xFF | — | — | — |
 | CAN time-triggered (TTCAN) and CAN wake-up (CAN 2.0B is implemented in Arduino_CAN) | V20x, V205, V30x, V4x7, L103/M103, H41x (wake-up on L103) | 2 | One-off | Transceiver, peer | EVT CAN/Time-triggered, CAN/CAN_Wakeup |
 | CAN FD | L103 (C8T6, K8U6) | 2 | One-off | An FD-capable transceiver, peer | — |
 | CFGCANM (CAN's option byte) | L103, V205 | 2 | Auto | Self | — |
@@ -123,7 +122,6 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | TLS on V208 | V208 | 2 | Auto | Switch + PC | — |
 | PTP (IEEE 1588), MDIX settings | V317, V4x7, H417 | 2 | One-off | A PTP peer | — |
 | IoCHub | H417, V407, V307 | 3 (scope decision) | — | — | — |
-| ETH IAP (rewriting over the network) | V20x, V307, V407, H417 | 2 | Auto | PC | EVT ETH/ETH_IAP |
 | V307 revision 0x20 workaround, USB and Ethernet at once on V208 | V307, V208 | 2 | One-off | Switch | — |
 | BLE and radio (V208's BLE, BLE Mesh, LWNS) | V208 | Excluded | — | (excluded) | When reviewed, ch32-rs/wchble's `rf::family::ch32v208` (a radio implementation not using WCH's .a) is the starting point |
 
@@ -147,7 +145,6 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | The rest of UHSIF (slave mode, output, external clock, 24 bit, control line output) | H41x | 2 | One-off→auto | An external master (FPGA) or a second unit, probe | — |
 | The rest of CH32RVLogicCapture (a deep ring for UHSIF, external clock, 8/32 bit, output) | Every series | 2 | Auto | Probe | — |
 | LVDS | V205 | 2 | One-off | Undecided (starting from checking its use) | — |
-| Vector extension (RVV 1.0, Zve64x) | V407/V467 | 2 | Auto | Self | — |
 | High-voltage supply and gate drivers | M030 (4 half bridges), M007 (3-phase) | 2 | One-off | Motor board (risk of damage; a dedicated chip, ask first) | — |
 | Motor control (FOC, SVPWM), IQmath | L103, M030, V006, V20x | 3 (scope decision) | One-off | A motor | — |
 | GUI for small LCDs (WUI), speech recognition, JPEG decoding | L103, V205, V20x, V006, V307, V407, H417 | 3 (scope decision) | One-off | LCD, microphone | EVT APPLICATION/JPEG_decode_LTDC |
@@ -158,7 +155,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 |---|---|---|---|---|---|
 | With CPU Core = V3F, making the V5F the second core (`setup1()` / `loop1()` and `startV5F()` with the V3F as main; today the V5F stays asleep and IPC is false) | H41x | 2 (proposal) | Auto | Self (selfapi's cores on two cores with CPU Core = V3F too) | ch32rv_multicore.h |
 | Stopping and restarting the V3F from outside (like arduino-pico's `restartCore1()` / `idleOtherCore()`) | H41x | 2 (proposal) | Auto | Self (stop it, then `startV3F()` passes again) | — |
-| Sleep, restart, WDT and flash on the V5F; the V5F from DFU's BOOT area | H41x | 2 | Auto | Self + PC (DFU) | — |
+| The V5F when started from DFU's BOOT area | H41x | 2 | Auto | PC (DFU) | — |
 | Stopping the V5F and V3F separately in H41x's sleep | H41x | 2 | One-off | Ammeter | — |
 
 ## Software libraries, scope
@@ -182,4 +179,4 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | A DFU bootloader of our own in user flash (for series with only BOOT0) | V20x, V30x, V103, L103, V205, M030, V4x7 | 2 | Auto | PC | — |
 | Upload routes not yet checked (for reference; the implementation exists) | V002/V004/V005/V007/M007/V208/V303/V305/V317/M103/X033/X305/V467/H415/H416 | 2 | One-off | Each chip | — |
 
-93 rows in all (including the BLE exclusion).
+90 rows in all (including the BLE exclusion).

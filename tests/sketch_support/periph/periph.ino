@@ -8,7 +8,7 @@
  *                             USART it took, 0 if none), then every byte it
  *                             receives goes back out (until `stop`)
  *   stop                      STOP <bytes echoed>
- *   adc <pin>                 ADC <reading> <full scale> <VDD mV from Vrefint, 0 unknown>
+ *   adc <pin>                 ADC <analogRead()> <full scale> <VDD mV from Vrefint, 0 unknown> <analogReadCalibrated()>
  *   acaps <pin>               ACAPS <ADC channel of the pad, or -1>
  *   ares <pin> <bits> <ref>   analogReference(ref) and analogReadResolution(bits), one analogRead(), the
  *                             width put back: ARES <reading> <the ADC's own bits>
@@ -1026,8 +1026,9 @@ static void reply(char *command)
         pinMode(pin, INPUT);
         analogReadResolution(CH32RV_ADC_BITS);
         const int reading = analogRead(pin);
-        CONSOLE.printf("ADC %d %d %lu\r\n", reading, (1 << CH32RV_ADC_BITS) - 1,
-                           (unsigned long)ch32rv_adc_vdd_millivolts());
+        const int calibrated = analogReadCalibrated(pin);
+        CONSOLE.printf("ADC %d %d %lu %d\r\n", reading, (1 << CH32RV_ADC_BITS) - 1,
+                           (unsigned long)ch32rv_adc_vdd_millivolts(), calibrated);
     } else if (!strcmp(argv[0], "ares") && argc == 4) {
         const pin_size_t pin = (pin_size_t)(int)bench_long(argv[1], nullptr, 10);
         pinMode(pin, INPUT);
