@@ -114,6 +114,9 @@
         - それでも残る分: MAC の受信エラー 0、バッファ不足の取りこぼし（DMAMFBOCR）0。FIFO あふれが 10 回中 2 回の送信で 4 個・2 個。ほかの回は数字に出ない。答えは回によって PC の無線の口に届く（PC が有線と無線で同じ LAN にいる）。
         - 次: ボード側で DATA を 1 個ずつ記録（受けた offset と時刻）して、PC の記録（dumpcap、両方の口）と突き合わせる。flash の消去・書き込みの間に MAC の DMA が止まるかも見る。
         - [ch32rv] へ: 記録（pcap）と、HELLO の追加項目（start / limit / len / crc / state / rollback / window）の仕様を渡した。window は 0 = 不明を既定に、値はこの調べの後に決める。
+        - HELLO 対応の候補（candidate4）を 3 台で確認: .bin と .elf で len / crc が一致して `running: true`（V307 は Remote Update On と Off、V407・V203RB は On）、同じスケッチは skipped、起動しないスケッチ（確定せずに止まる → ローダーが戻す）は exit 50。END から新しいスケッチが答えるまで V407 7.0 s、V307 10〜16 s、V203RB 12.5〜18.7 s。巻き戻しは END から V407 9.6 s、V307 15〜21 s、V203RB 25〜26 s（105 KB）なので、道具の待ち 30 秒を 60 秒にするよう頼んだ。
+          受け側の試作は、Remote Update Off でも len と crc を返す（start 0・limit 0、crc は先頭から len バイトを初回に計算）。
+          測定の注意: この PC は有線と無線が同じ LAN にいて、ボードが無線側の MAC を覚えると答えや ping の応答が無線経由になる。測るときはボードの ARP を有線の MAC に固定する（自動試験の `pin` と同じ）。固定しても V307・V203RB の受け損ねは出る。
       - [ ] UDP の受け側のライブラリ（名前と API は未決定）。`handle()` は 1 回に 1 パケットで戻る。HELLO の容量は `Update.capacity()` をそのまま返す（ローダーの分はもう含まれている）。HELLO の項目の依頼と、`ota flash` の実機の自動試験はこのライブラリと一緒。
       - [x] WEACT_LA_V2 には Remote Update のメニューを付けない（生成側で外した）。
       - [x] `CH32RV_FLASH_FAR_CONST` は On のとき常にスケッチの中に置く。遅い flash に置くとイメージがそこまで伸び、更新で送れない（V203RB で断られた）。
