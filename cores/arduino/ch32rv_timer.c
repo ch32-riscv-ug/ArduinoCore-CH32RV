@@ -110,11 +110,15 @@ static void stop_hardware(const CH32RVTimerCapability *cap)
     CH32RV_TIM_CCER(cap->register_base) = 0;
     CH32RV_TIM_INTFR(cap->register_base) = 0;
     ch32rv_irq_disable(cap->update_irq);
+    /* The clock too (ch32rv_timer_apply_base() turns it back on): on CH32V103
+     * TIM3 keeps PB0 and PB1 from TIM1's CH2N and CH3N while it is clocked,
+     * its channels enabled or not. */
+    ch32rv_clock_disable_at(cap->clock_enable_address, cap->clock_enable_mask);
 }
 
 static void disable_channel(const CH32RVTimerCapability *cap, uint8_t channel)
 {
-    const uint16_t enable = (uint16_t)(1u << ((channel - 1u) * 4u));
+    const uint16_t enable = (uint16_t)(5u << ((channel - 1u) * 4u));   /* CCxE and CCxNE */
     const uint16_t interrupt = (uint16_t)(1u << channel);
     CH32RV_TIM_CCER(cap->register_base) &= (uint16_t)~enable;
     CH32RV_TIM_DMAINTENR(cap->register_base) &= (uint16_t)~interrupt;
@@ -334,8 +338,9 @@ bool ch32rv_timer_get_status(uint8_t timer, CH32RVTimerStatus *status)
     const TimerState *state = &timer_states[index];
     const CH32RVTimerCapability *cap = &ch32rv_timer_caps[index];
     status->configured = state->configured;
-    status->running = (CH32RV_TIM_CTLR1(cap->register_base) &
-                       CH32RV_TIM_CTLR1_CEN) != 0u;
+    /* Only a timer whose base was applied has its clock on to be read. */
+    status->running = state->configured && state->applied_generation == state->base_generation &&
+                      (CH32RV_TIM_CTLR1(cap->register_base) & CH32RV_TIM_CTLR1_CEN) != 0u;
     status->update_interrupt_owned = ch32rv_timer_update_owned((size_t)index);
     status->base_generation = state->base_generation;
     status->base = state->base;

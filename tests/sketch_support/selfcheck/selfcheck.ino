@@ -26,6 +26,9 @@
  *   pwm <pin> <duty> <hz>     analogWrite(pin, duty) at hz, the pad read for 50 ms:
  *                             PWM <pin> <timer> <channel> <rising edges> <samples at 1> <samples>,
  *                             PWM <pin> NONE (no timer channel, or a DAC pad) or PWM <pin> HELD (never driven)
+ *   pwmway <pin> <n> <duty> <hz>  the same on the pad's n-th way to a timer (remapped routes, CHxN, every timer):
+ *                             PWMWAY <pin> <timer> <channel> <1: CHxN> <route> <rising edges> <samples at 1> <samples>,
+ *                             PWMWAY <pin> NONE (past the last way) or PWMWAY <pin> HELD
  *   time                      TIME <millis()> <micros()>, read together, then SysTick CTLR and its counter
  *                             twice a moment apart (hex)
  *   vref                      VREF <analogReadVref()> <full scale> <CH32RV.getVddMillivolts()>,
@@ -42,8 +45,15 @@
 #define SELFCHECK_SPI 1
 #endif
 #include "internal/ch32rv_registers.h"
+#include "internal/ch32rv_pwm.h"
+#include "internal/ch32rv_timer_internal.h"
 #include "internal/ch32rv_rtc.h"
 #include "internal/ch32rv_irq.h"
+
+/* What pwm_read() saw; before the first function, for the prototypes Arduino adds. */
+struct PwmRead {
+    unsigned long edges, highs, samples;
+};
 
 /* hsical, rtccal and rtcout are built where there is an RTC: on V003 they
  * took the build past its 16 KB (2026-11-21), and rtcsrc's NONE skips their
@@ -411,14 +421,36 @@ static void all_pins(void)
     CONSOLE.printf("\r\n");
 }
 
-/* PWM on one pad (analogWrite at hz, 8-bit duty), read back on the pad's own
- * input path: the share of samples at 1 read in a loop for 50 ms, then the
+/* The PWM running on one pad, read back on the pad's own input path, then
+ * stopped: the share of samples at 1 read in a loop for 50 ms, then the
  * rising edges counted by its pin interrupt (as gpio() does) for another 50 ms.
  * Apart, because the interrupt delays the next sample after each rising edge
  * (CH32X035 read 64/255 as 20 %). The loop alone missed
  * pulses: at 10 kHz and 64/255 the pad is high for 25 us, and a mailbox
  * console's SysTick hook (selfcheck's console is SerialDMSeq) runs about that
  * long while a host polls - CH32X035 counted 450-480 periods of 500. */
+static PwmRead pwm_read(pin_size_t p)
+{
+    delay(5);
+    uint32_t samples = 0, highs = 0;
+    uint32_t t0 = micros();
+    while ((uint32_t)(micros() - t0) < 50000u) {
+        const int v = digitalRead(p);
+        samples++;
+        highs += (uint32_t)v;
+    }
+    ::edges = 0;
+    attachInterrupt(digitalPinToInterrupt(p), count_edge, RISING);
+    t0 = micros();
+    while ((uint32_t)(micros() - t0) < 50000u) {
+    }
+    detachInterrupt(digitalPinToInterrupt(p));
+    ch32rv_pwm_level(p, 0);         /* analogWrite(p, 0), but on a DAC pad too */
+    pinMode(p, INPUT);
+    return {::edges, highs, samples};
+}
+
+/* PWM on one pad: analogWrite at hz, 8-bit duty. */
 static void pwm(int pin, int duty, unsigned long hz)
 {
     const pin_size_t p = (pin_size_t)pin;
@@ -448,25 +480,32 @@ static void pwm(int pin, int duty, unsigned long hz)
     }
     analogWriteFrequency(p, hz);
     analogWrite(p, duty);
-    delay(5);
-    uint32_t samples = 0, highs = 0;
-    uint32_t t0 = micros();
-    while ((uint32_t)(micros() - t0) < 50000u) {
-        const int v = digitalRead(p);
-        samples++;
-        highs += (uint32_t)v;
+    const PwmRead r = pwm_read(p);
+    CONSOLE.printf("PWM %d %u %u %lu %lu %lu\r\n", pin, timer, channel, r.edges, r.highs, r.samples);
+}
+
+/* PWM on the pad's n-th row of the pad table, started as analogWrite() does
+ * once it has picked a row. analogWrite() takes the first that fits, so the
+ * others are not reached by it alone. */
+static void pwm_way(int pin, int n, int duty, unsigned long hz)
+{
+    const pin_size_t p = (pin_size_t)pin;
+    CH32RVTimerPad pad;
+    if (!ch32rv_timer_pad_find(p, CH32RV_TIMER_ROLE(CH32RV_TIMER_PAD_CH) | CH32RV_TIMER_ROLE(CH32RV_TIMER_PAD_CHN),
+                               (uint8_t)n, &pad)) {
+        CONSOLE.printf("PWMWAY %d NONE\r\n", pin);
+        return;
     }
-    ::edges = 0;
-    attachInterrupt(digitalPinToInterrupt(p), count_edge, RISING);
-    t0 = micros();
-    while ((uint32_t)(micros() - t0) < 50000u) {
+    int up, down;
+    if (held(p, &up, &down)) {
+        CONSOLE.printf("PWMWAY %d HELD\r\n", pin);
+        return;
     }
-    detachInterrupt(digitalPinToInterrupt(p));
-    const uint32_t edges = ::edges;
-    analogWrite(p, 0);
-    pinMode(p, INPUT);
-    CONSOLE.printf("PWM %d %u %u %lu %lu %lu\r\n", pin, timer, channel, (unsigned long)edges,
-                       (unsigned long)highs, (unsigned long)samples);
+    analogWriteFrequency(p, hz);
+    ch32rv_pwm_start(p, duty, &pad, ch32rv_timer_index(pad.timer));
+    const PwmRead r = pwm_read(p);
+    CONSOLE.printf("PWMWAY %d %u %u %u %u %lu %lu %lu\r\n", pin, (unsigned)pad.timer, (unsigned)pad.channel,
+                   (unsigned)(pad.role == CH32RV_TIMER_PAD_CHN), (unsigned)pad.route, r.edges, r.highs, r.samples);
 }
 
 static void reply(char *command)
@@ -619,6 +658,8 @@ static void reply(char *command)
         rx_pin_of(num(argv[1]));
     } else if (!strcmp(argv[0], "pwm") && argc == 4) {
         pwm(num(argv[1]), num(argv[2]), (unsigned long)num(argv[3]));
+    } else if (!strcmp(argv[0], "pwmway") && argc == 5) {
+        pwm_way(num(argv[1]), num(argv[2]), num(argv[3]), (unsigned long)num(argv[4]));
     } else if (!strcmp(argv[0], "gpio") && argc == 2) {
         gpio(num(argv[1]));
     } else if (!strcmp(argv[0], "time")) {

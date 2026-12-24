@@ -43,6 +43,10 @@ at 64 and 192 of 255, at 1 kHz and 10 kHz, read back on the pad's input path for
 of the periods (2 at least) and the share of samples at 1 within 4 % of the duty - every timer channel's route and
 its clock (the APB2 timers keep HCLK when APB2 is halved).
 
+selfcheck.pwm_routes: the same pads on every way the variant's pad table gives them - each remapped route (or
+alternate function), the complementary outputs and every timer, analogWrite()'s first choice or not - at 64 of 255
+and 10 kHz, with the same limits.
+
 selfcheck.vref: the supply worked out from the internal reference (CH32RV.getVddMillivolts(), with the family's
 offset correction) reads 2.7-5.5 V, the parts' operating range (the bench's boards run on 3.3 V, the UIAPduino on
 5 V; it read 4432 mV); a family whose data gives no reference voltage (X035) records the raw value and skips.
@@ -106,22 +110,24 @@ def ready(dut):
 
 
 def test_time_rate(dut, ready, record_property):
-    """millis() and micros() against the host's clock over 5 s."""
+    """millis() and micros() against the host's clock over 5 s. The DUT reads its clock between the host's write and
+    the answer, so its interval lies between the shortest and the longest those times allow: a busy host widens it."""
     import time as host_time
 
     def stamp():
+        before = host_time.monotonic()
         m = ask(dut, "time", rb"TIME (\d+) (\d+)[ 0-9a-f]*")
-        return host_time.monotonic(), int(m.group(1)), int(m.group(2))
-    h0, ms0, us0 = stamp()
+        return before, host_time.monotonic(), int(m.group(1)), int(m.group(2))
+    before0, after0, ms0, us0 = stamp()
     host_time.sleep(5)
-    h1, ms1, us1 = stamp()
-    host_ms = (h1 - h0) * 1000
+    before1, after1, ms1, us1 = stamp()
+    shortest, longest = (before1 - after0) * 1000, (after1 - before0) * 1000
     dut_ms = (ms1 - ms0) & 0xFFFFFFFF
     dut_us = (us1 - us0) & 0xFFFFFFFF
-    record_property("time", json.dumps(dict(host_ms=round(host_ms), millis=dut_ms, micros=dut_us,
+    record_property("time", json.dumps(dict(host_ms=[round(shortest), round(longest)], millis=dut_ms, micros=dut_us,
                                             f_cpu=ready["f_cpu"])))
-    assert abs(dut_ms - host_ms) <= 0.03 * host_ms + 100, \
-        f"millis() advanced {dut_ms} ms while the host's clock advanced {host_ms:.0f} ms (F_CPU {ready['f_cpu']})"
+    assert 0.97 * shortest - 2 <= dut_ms <= 1.03 * longest + 2, \
+        f"millis() advanced {dut_ms} ms, {shortest:.0f}-{longest:.0f} ms on the host's clock (F_CPU {ready['f_cpu']})"
     assert abs(dut_us / 1000 - dut_ms) <= 0.002 * dut_ms + 2, \
         f"micros() advanced {dut_us} us while millis() advanced {dut_ms} ms"
 
@@ -372,6 +378,35 @@ def test_pwm(dut, ready, hz, record_property):
     if not results:
         pytest.skip("no PWM pad to drive")
     assert not wrong, " | ".join(wrong)
+
+
+def test_pwm_routes(dut, ready, record_property):
+    no_drive()
+    off = keep_off()
+    pins = [int(p) for p in ask(dut, "allpins", rb"ALLPINS([ \d]*)").group(1).split()]
+    results, wrong, held = {}, [], []
+    hz, duty = 10000, 64
+    want_edges = hz * 0.05
+    for pin in (p for p in pins if pad(p) not in off):
+        for n in range(64):
+            m = ask(dut, f"pwmway {pin} {n} {duty} {hz}", rb"PWMWAY -?\d+ (?:(NONE|HELD)|((?:\d+ ){6}\d+))")
+            if m.group(1) == b"NONE":
+                break
+            if m.group(1) == b"HELD":
+                held.append(pad(pin))
+                break
+            timer, channel, chn, route, edges, highs, samples = (int(x) for x in m.group(2).split())
+            share = highs / samples if samples else 0
+            way = f"{pad(pin)} (TIM{timer} CH{channel}{'N' if chn else ''}, route {route})"
+            results[way] = dict(edges=edges, duty=round(share, 3))
+            if abs(edges - want_edges) > 0.02 * want_edges or abs(share - duty / 255) > 0.04:
+                wrong.append(f"{way}: {edges} periods in 50 ms ({want_edges:.0f} expected), high {share:.1%}")
+    record_property("pwm_routes", json.dumps(results))
+    if held:
+        record_property("held", json.dumps(held))
+    if not results:
+        pytest.skip("no PWM pad to drive")
+    assert not wrong, f"{len(wrong)} of {len(results)}: " + " | ".join(wrong)
 
 
 def test_vref(dut, ready, record_property):

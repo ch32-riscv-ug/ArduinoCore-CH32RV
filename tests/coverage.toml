@@ -1083,6 +1083,13 @@ any_of = ["TIM1", "TIM2", "TIM3", "TIM4", "TIM5"]
 kind = "self"
 
 [[item]]
+id = "selfcheck-pwm-routes"  # PWM on every way of the pad table: remapped routes, CHxN, every timer
+test = "selfcheck::test_pwm_routes"
+scope = "series"
+any_of = ["TIM1", "TIM2", "TIM3", "TIM4", "TIM5"]
+kind = "self"
+
+[[item]]
 id = "selfbus-spi"          # SPI's SCK / MOSI route, modes and bit order read on its own pads; MISO's receive path
 test = ["selfbus::test_spi_out", "selfbus::test_spi_in"]
 scope = "series"

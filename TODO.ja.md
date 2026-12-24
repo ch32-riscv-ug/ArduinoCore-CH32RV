@@ -262,6 +262,5 @@
   - モード 3（LPDS=1）は FLASH_LP を設定しないと戻らない。
   - 使うなら、設定して消費電流を測ってから。
 - [ ] X305 の CPU Clock・HSE・USB の実機確認（ベンチに無い）。
-- [ ] PWM の remap 先と CHxN、TIM8〜10 の PWM（ビルドだけ。`--case logic` の `logic_pin` で確かめられる）。
 - [ ] CH32RVSPISlave をハードの SPI マスターで上限まで測る。
   - V407 は PA5 / PA6 / PA7 がプローブの線に無く SKIP（配線待ち）。

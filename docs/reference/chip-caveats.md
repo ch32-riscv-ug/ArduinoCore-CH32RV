@@ -112,6 +112,7 @@ bus. The CPU Core menu defaults to V5F; V3F starts and wakes V5F.
 | Waking from standby leaves no reset flags at all | `getResetReason()` maps it to a wake from sleep | Same as "Common" above |
 | The RTC alarm flag (ALRF) is set one count after the ALR value. Right after it is set, CNT still reads the ALR value | Writes one less, as on other series, and rereads the RTC in the alarm interrupt | Write one less than the target second to ALR |
 | WFI waiting for a sub-second remainder with SysTick never ends (QingKe V3A) | On V103 only, the remainder of a sleep is waited out awake | On V103, do not use WFI woken by SysTick for waiting |
+| While TIM3's clock is on, PB0 and PB1 belong to TIM3 (CH3, CH4), and TIM1's CH2N and CH3N on remap 1 do not come out, even with TIM3's channels off. PA7 (TIM3 CH2 and TIM1 CH1N) is not affected | A released timer's clock is turned off too (`ch32rv_timer.c`) | While PB0 / PB1 serve as TIM1's CHxN, do not use TIM3 for anything else either (PWM on another pin, for example). If you need both, put TIM1's CHxN on PB13–PB15 (the default route) |
 
 ## CH32V20x / V30x / V407 / V467
 
