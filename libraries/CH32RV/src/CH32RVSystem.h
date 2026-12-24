@@ -396,6 +396,12 @@ public:
     /* What malloc() can still hand out: never-claimed heap plus freed blocks
      * (fragmented - one allocation of this size may still fail). */
     uint32_t getFreeHeap();
+    /* The least free heap there has been since the start, as arduino-esp32's
+     * ESP.getMinFreeHeap(): the heap past the highest point it has reached.
+     * Blocks freed below that point are not counted, so where the heap was
+     * fragmented this says less than there was, never more. malloc() and
+     * free() do nothing for it. */
+    uint32_t getMinFreeHeap();
     /* The stack the linker reserves above the heap (the Stack Size menu). */
     uint32_t getStackSize();
     /* Bytes at the reservation's bottom the stack has not reached since

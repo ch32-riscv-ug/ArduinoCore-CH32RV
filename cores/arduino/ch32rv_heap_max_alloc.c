@@ -1,8 +1,14 @@
 /* The largest block one malloc() can hand out now (internal/ch32rv_ram.h):
  * worked out from picolibc's malloc (malloc.c and local-malloc.h, picolibc
- * 1.8, built without the small-block buckets) as it would serve the
- * request - from the free list, by growing the free chunk that ends at the
- * heap's top, or from fresh heap - without allocating anything. */
+ * 1.8.12, built without the small-block buckets) as it would serve the
+ * request - from the free list or from fresh heap - without allocating
+ * anything.
+ *
+ * malloc is also meant to grow a free chunk that ends at the heap's top, but in
+ * 1.8.12 it never does: chunk_end() adds the size word with its free bit, so
+ * the end is one byte off the top. Later picolibc masks the bit; with such a
+ * toolchain the last free chunk plus the room after it counts too (the memory
+ * test then finds malloc(this value + 1) working). */
 #include <stddef.h>
 #include <stdint.h>
 #include <unistd.h>
@@ -17,7 +23,6 @@ typedef struct chunk {
     struct chunk *next;
 } chunk_t;
 extern chunk_t *__malloc_free_list;
-extern char *__malloc_sbrk_top;
 
 #define HEAD sizeof(size_t)
 #define ALIGN _Alignof(max_align_t)
@@ -65,20 +70,10 @@ uint32_t ch32rv_heap_max_alloc(void)
     const uintptr_t brk = (uintptr_t)sbrk(0);
     const uintptr_t limit = heap_limit();
     const uintptr_t room = limit > brk ? limit - brk : 0u;
-    const chunk_t *last = NULL;
     for (const chunk_t *c = __malloc_free_list; c != NULL; c = c->next) {
         const size_t n = chunk_bytes(c) - HEAD;
         if (n > best) {
             best = n;
-        }
-        last = c;
-    }
-    /* The last free chunk, if it ends at the heap's top, grows by what is
-     * missing (at least a smallest chunk). */
-    if (last != NULL && (const char *)last - HEAD + chunk_bytes(last) == __malloc_sbrk_top) {
-        const uintptr_t add = ALIGN_DOWN(room);
-        if (add >= CHUNK_MIN && chunk_bytes(last) + add - HEAD > best) {
-            best = chunk_bytes(last) + add - HEAD;
         }
     }
     /* A fresh chunk from sbrk(), its block aligned. */

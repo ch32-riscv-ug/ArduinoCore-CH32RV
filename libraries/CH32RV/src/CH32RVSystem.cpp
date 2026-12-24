@@ -7,10 +7,12 @@
 #include "internal/ch32rv_rtc.h"
 #include "internal/ch32rv_irq.h"
 
+#include <stddef.h>
 #include <stdint.h>
 #include "internal/ch32rv_debug_pins.h"
 
 extern "C" {
+void *sbrk(ptrdiff_t incr);
 extern char _end[];
 extern char _heap_end[];
 extern char _susrstack[];
@@ -25,6 +27,11 @@ extern uint8_t ch32rv_clock_on_hse;   /* wiring_time.c */
 uint32_t CH32RVSystem::getHeapSize()
 {
     return (uint32_t)(_heap_end - _end);
+}
+
+uint32_t CH32RVSystem::getMinFreeHeap()
+{
+    return (uint32_t)(_heap_end - (const char *)sbrk(0));   /* malloc never gives back what it took from sbrk() */
 }
 
 const char *CH32RVSystem::getChipModel()

@@ -34,6 +34,7 @@ CH32RV.getFreeHeap();
 CH32RV.getStackSize();                   // スタックの確保（メニュー Stack Size）と、いちばん深く使ったときの残り
 CH32RV.getMinFreeStack();                // （残りはメニュー Stack Check が On のときだけ。Off では 0）
 CH32RV.getFreeStack();                   // 今のスタックポインタから下に残るスタック
+CH32RV.getMinFreeHeap();                 // 起動してからの最小の空きヒープ（ESP.getMinFreeHeap() と同じ名前。少なめに出る）
 CH32RV.getMaxAllocHeap();                // 今 1 回の malloc() で取れるいちばん大きいブロック
 CH32RV.getRamSize();                     // このビルドがリンクした RAM の大きさ
 CH32RV.getRamChipSize();                 // 石が実際に持つ SRAM の大きさ(実機で測る)

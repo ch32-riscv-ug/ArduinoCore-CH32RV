@@ -44,6 +44,9 @@
 #define PSA_WANT_KEY_TYPE_RSA_KEY_PAIR_IMPORT 1  /* a client certificate's RSA key */
 
 #define MBEDTLS_PSA_CRYPTO_C
+/* No copies of what a PSA call is given: they guard against a caller in another security domain changing its buffer
+ * meanwhile, and here one program calls. With them a 16 KB record takes another 16 KB of heap to decrypt. */
+#define MBEDTLS_PSA_ASSUME_EXCLUSIVE_BUFFERS
 #define MBEDTLS_PSA_DRIVER_GET_ENTROPY
 #define MBEDTLS_CTR_DRBG_C
 #define MBEDTLS_PLATFORM_C

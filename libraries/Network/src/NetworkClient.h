@@ -1,10 +1,11 @@
 /* A TCP connection, as ESP32's NetworkClient. Copies share the connection; it
  * closes when stop() is called or the last copy goes away.
  *
- * Received data is copied into a buffer of the client's own (TCP_WND bytes,
- * allocated while connected), and the window opens as the sketch reads, so a
- * slow reader slows the sender instead of losing data. When the heap has no
- * room for that buffer for a second, the connection is reset. write() waits for room
+ * Received data is copied to the heap as it comes and given back as the
+ * sketch reads: nothing while the connection is idle, TCP_WND bytes at most.
+ * The window opens as the sketch reads, so a slow reader slows the sender
+ * instead of losing data. When the heap has no room for what arrived for a
+ * second, the connection is reset. write() waits for room
  * in the stack's send buffer, running the stack meanwhile, and gives up after
  * 10 s without progress. available(), read(), peek() and connected() run the
  * stack once when nothing has arrived, so a sketch (or Stream's timed reads)

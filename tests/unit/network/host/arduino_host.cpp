@@ -2,6 +2,7 @@
 #include "lwip/tcp.h"
 #include "Arduino.h"
 #include "link.h"
+#include "internal/NetworkTcp.h"
 #include <execinfo.h>
 #include <signal.h>
 #include <stdio.h>
@@ -76,12 +77,12 @@ static void watchdog(int)
     }
 }
 
-/* The app sets it: NetworkClient's receive buffers (TCP_WND bytes) find no heap. */
+/* The app sets it: what a NetworkClient receives finds no heap (the smallest chunk, for the test's few bytes). */
 bool host_no_rx_memory;
 extern "C" void *__real_malloc(size_t);
 extern "C" void *__wrap_malloc(size_t n)
 {
-    return host_no_rx_memory && n == TCP_WND ? nullptr : __real_malloc(n);
+    return host_no_rx_memory && n == sizeof(NetworkRxChunk) + NETWORK_RX_CHUNK_MIN ? nullptr : __real_malloc(n);
 }
 
 int main()

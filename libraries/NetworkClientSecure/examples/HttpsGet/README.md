@@ -9,7 +9,7 @@ Fetch a page over HTTPS with the server's certificate checked against one root c
 - A board with an Ethernet MAC and a hardware RNG: CH32V307 / V317, V407 / V467, H415-H417.
 - The board's RJ45 on a LAN with DHCP and a route to the internet.
 - The serial monitor at 115200 baud on `Serial`.
-- **CH32V307 / V317:** the handshake needs 30-40 KB of heap. With the factory 64 KB of RAM it does not fit; choose Tools → Flash / RAM Split → 192 KB + 128 KB. When the heap is short, `connect()` fails and the error is -0x7F00 or -141 (out of memory).
+- **CH32V307 / V317:** a connection needs about 35 KB of heap. With the factory 64 KB of RAM it does not fit; choose an entry with 96 KB of RAM or more (224 KB + 96 KB, for example) in Tools → Flash / RAM Split. When the heap is short, `connect()` fails and the error is -0x7F00 or -141 (out of memory).
 
 ## Operation
 

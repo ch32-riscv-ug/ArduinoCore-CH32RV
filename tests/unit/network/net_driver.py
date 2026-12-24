@@ -261,6 +261,29 @@ def tcp_echo(nbytes=256 * 1024, seed=2):
     return {"ok": bytes(got) == data, "bytes": len(got), "kBps": round(len(got) / dt / 1024, 1)}
 
 
+def tcp_pieces(count=600, seed=3):
+    """The echo of data sent in pieces of 1 to 700 bytes: what waits in the client is made of short and long ones."""
+    r = random.Random(seed)
+    pieces = [r.randbytes(r.choice((1, 1, 3, 40, r.randrange(1, 701)))) for _ in range(count)]
+    s = socket.create_connection((DUT, 7), timeout=10)
+    s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    s.settimeout(60)
+
+    def send():
+        for p in pieces:
+            s.sendall(p)
+
+    threading.Thread(target=send, daemon=True).start()
+    want, got = b"".join(pieces), bytearray()
+    while len(got) < len(want):
+        chunk = s.recv(65536)
+        if not chunk:
+            break
+        got += chunk
+    s.close()
+    return {"ok": bytes(got) == want, "bytes": len(got)}
+
+
 def tcp_host_to_sketch():
     s = socket.create_connection((DUT, 9), timeout=10)
     s.settimeout(60)
@@ -599,6 +622,7 @@ if ip_line:
     run("ping", ping, 30)
     run("udp_echo", udp_echo, 300)
     run("tcp_echo", tcp_echo, 120)
+    run("tcp_pieces", tcp_pieces, 120)
     run("tcp_host_to_sketch", tcp_host_to_sketch, 150)
     run("tcp_sketch_to_host", tcp_sketch_to_host, 150)
     run("tcp_timed_read", tcp_timed_read, 60)

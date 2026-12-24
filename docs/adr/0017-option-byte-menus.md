@@ -13,6 +13,7 @@ Of the option bytes' USER fields, those that decide how the sketch behaves becom
 3. **DATA0 / DATA1 are not menus.** They are users' data, not values decided per version or board.
 4. **The boot path (the conditions for entering a bootloader) is not a menu.** ch32rv's writing and ISP handle it.
 5. **A field whose factory value a core feature relies on is not a menu.** Changing it would break the core API's promise.
+6. **The kind of chip is not checked at boot.** The writing tool refuses an image built for another chip before it writes. Comparing the chip's identifier at boot would cost every correct user on every start, cannot tell some pairs apart (V003 and V006), and would only cover mistakes that bypass the tool.
 
 ## Field by field (ch32-device-data's option_byte_fields.csv, 12 families)
 

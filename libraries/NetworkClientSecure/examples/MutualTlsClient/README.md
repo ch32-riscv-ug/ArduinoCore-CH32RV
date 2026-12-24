@@ -11,7 +11,7 @@ handshake passed, the TLS version, and the server's first reply line - or why it
 - A board with an Ethernet MAC and an RNG: CH32V307 / V317, V407 / V467, H415 to H417.
 - The board's RJ45 on a LAN with DHCP and a way out to the internet (SNTP sets the clock), and a PC on the same LAN.
 - The serial monitor is `Serial`, 115200 baud.
-- **CH32V307 / V317:** Tools → Flash / RAM Split → 192 KB + 128 KB (the handshake needs 30 to 40 KB of heap). With
+- **CH32V307 / V317:** an entry with 96 KB of RAM or more in Tools → Flash / RAM Split (a connection needs about 35 KB of heap). With
   Stack Check on Reset on overflow, set Stack Size to 8 KB (a handshake with a client certificate takes about 4.2 KB of
   stack).
 

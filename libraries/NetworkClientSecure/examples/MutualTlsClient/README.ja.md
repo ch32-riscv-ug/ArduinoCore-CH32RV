@@ -11,7 +11,7 @@
 - Ethernet の MAC と乱数の回路（RNG）を持つボード: CH32V307 / V317、V407 / V467、H415〜H417。
 - ボードの RJ45 を、DHCP があってインターネットへ出られる LAN（時計を合わせる SNTP のため）につなぐ。同じ LAN に PC。
 - シリアルモニタは `Serial`、115200 baud。
-- **CH32V307 / V317:** ツール → Flash / RAM Split → 192 KB + 128 KB（ハンドシェイクに 30〜40 KB のヒープが要る）。
+- **CH32V307 / V317:** ツール → Flash / RAM Split で RAM が 96 KB 以上の項目（接続に約 35 KB のヒープが要る）。
   Stack Check を Reset on overflow にするなら Stack Size を 8 KB に（クライアント証明書のハンドシェイクはスタックを約 4.2 KB 使う）。
 
 ## 証明書とサーバーの用意（PC）

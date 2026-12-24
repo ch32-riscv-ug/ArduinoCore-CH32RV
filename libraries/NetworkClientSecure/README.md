@@ -11,7 +11,7 @@ TLS over the Network library's `NetworkClient`, with the API of ESP32's Arduino 
   - Connects with ECDSA and RSA chains, a root certificate, a bundle and a client certificate, over TLS 1.3 and 1.2, including servers that speak only one of them.
   - Refuses a wrong root, a wrong name, a root missing from the bundle, and an impostor root (same name, another key).
 - The examples are [HttpsGet](examples/HttpsGet/README.md) and [MutualTlsClient](examples/MutualTlsClient/README.md) (a client certificate).
-- **V307 RAM:** a handshake takes 30-40 KB of heap and 4.4 KB or more of stack. The Flash / RAM Split menu gives the V307 more RAM, but a sketch with lwIP and the Ethernet buffers fits neither 224k_96k nor 192k_128k. When it does not fit, `connect()` fails and `lastError()` returns -0x7F00 (MBEDTLS_ERR_SSL_ALLOC_FAILED) or -141 (PSA_ERROR_INSUFFICIENT_MEMORY).
+- **V307 RAM:** a connection takes about 35 KB of heap (receiving 16 KB records included) and 4.4 KB or more of stack. The factory setting's 64 KB of RAM is too little: choose an entry with 96 KB of RAM or more in Tools → Flash / RAM Split. When it does not fit, `connect()` fails and `lastError()` returns -0x7F00 (MBEDTLS_ERR_SSL_ALLOC_FAILED) or -141 (PSA_ERROR_INSUFFICIENT_MEMORY).
 - **Stack margin:** while a TLS session lives, the heap stops 6 KB (`NETWORK_TLS_STACK_MARGIN`, settable in `build_opt.h`) short of the stack, so the handshake's deep stack cannot write over the heap and silently corrupt the session (a MAC error on the first record); it fails as out of memory instead.
 
 ## Use
@@ -50,15 +50,15 @@ void setup() {
 
 ## Size
 
-An HTTPS GET sketch, Network library included:
+The example [HttpsGet](examples/HttpsGet/README.md), Network library included. V307 is with Flash / RAM Split at 224 KB + 96 KB.
 
 | | V307 | V407 | H417 |
 |---|---|---|---|
-| Flash | 207.8 KB | 206.4 KB | 214.3 KB |
-| Static RAM | 29.6 KB | 69.3 KB | 69.9 KB |
+| Flash | 144.1 KB | 146.2 KB | 200.0 KB |
+| Static RAM | 38.2 KB | 84.6 KB | 67.4 KB |
 
 - TLS 1.3 accounts for about 15 KB of flash and 28 bytes of static RAM.
-- The handshake heap is 30-41 KB; TLS 1.3 adds at most 0.5 KB to it.
+- A connection's heap is about 35 KB (some 2.5 KB more on V407 / H41x, for the elliptic-curve tables); TLS 1.3 adds at most 0.5 KB to it.
 
 ## License
 

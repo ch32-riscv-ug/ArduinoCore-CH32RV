@@ -12,7 +12,7 @@
 - `getClockSource()`がHSEを返すのは、Clock Sourceメニューで水晶を選び（`clocksrc=crystal`。V208は既定）、起動時に水晶が立ったときだけです。立たなければ同じCPU ClockをHSIで作るので、水晶の無い板ではどちらを選んでもHSIと表示します。
 - `getFlashChipSize()`・`getRamChipSize()`は、最初に呼んだときに実機で測ります。Part Numberから引いた値ではありません。ビルドがリンクした量より多く持つ石（小さいPart NumberやANYを選んだとき）は、ここに石の大きさが出ます。
 - `getSketchSize()`・`getFreeSketchSpace()`はリンクしたプログラムと選択したFlash領域の情報、`getRamSize()`はビルドがリンクしたRAMです。空き領域が設定保存用に確保されるわけではありません。
-- `getFreeHeap()`は空きヒープの合計、`getMaxAllocHeap()`は今1回の`malloc()`で取れる最大の塊です。空きが分かれていると合計より小さくなります。`getFreeStack()`は今動いている所から下に残るスタックです。
+- `getFreeHeap()`は空きヒープの合計、`getMaxAllocHeap()`は今1回の`malloc()`で取れる最大の塊です。空きが分かれていると合計より小さくなります。`getMinFreeHeap()`は起動してからの最小の空きヒープです（少なめに出ます）。`getFreeStack()`は今動いている所から下に残るスタックです。
 - `CH32RV_HAS_UNIQUE_ID`がある場合（今はすべての系列）は`getUniqueId()`を上位・下位の順で、ゼロ埋めなしの16進数として表示します。MACアドレスや秘密情報としては扱いません。
 
 値はそのビルド・チップの情報なので、別の基板の仕様値として扱わないでください。それぞれの値の意味は[メモリと容量](../../../../../docs/guide/memory.ja.md)にあります。

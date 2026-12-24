@@ -11,7 +11,7 @@ Network ライブラリの `NetworkClient` の上の TLS です。API は ESP32 
   - つながること: ECDSA の鎖と RSA の鎖、根の証明書、バンドル、クライアント証明書。それぞれ TLS 1.3 と 1.2 で、1.3 だけ、1.2 だけのサーバーも含みます。
   - 拒むこと: 違う根、名前の違い、バンドルに無い根、同じ名前の別の鍵の根。
 - 例は [HttpsGet](examples/HttpsGet/README.ja.md) と [MutualTlsClient](examples/MutualTlsClient/README.ja.md)（クライアント証明書）です。
-- **V307 の RAM:** ハンドシェイク中のヒープが 30〜40 KB、スタックが 4.4 KB 以上要ります。ボードメニューの Flash / RAM Split で RAM を増やせますが、lwIP と Ethernet のバッファを持つスケッチは、224k_96k でも 192k_128k でも収まりません。足りないときは、`connect()` が失敗し、`lastError()` が -0x7F00(MBEDTLS_ERR_SSL_ALLOC_FAILED)か -141(PSA_ERROR_INSUFFICIENT_MEMORY)を返します。
+- **V307 の RAM:** 接続中のヒープが約 35 KB(16 KB のレコードを受けるときを含む)、スタックが 4.4 KB 以上要ります。出荷時の RAM 64 KB では入らないので、ツール → Flash / RAM Split で RAM が 96 KB 以上の項目を選びます。足りないときは、`connect()` が失敗し、`lastError()` が -0x7F00(MBEDTLS_ERR_SSL_ALLOC_FAILED)か -141(PSA_ERROR_INSUFFICIENT_MEMORY)を返します。
 - **スタックの余白:** TLS のセッションが生きている間、ヒープはスタックから 6 KB(`NETWORK_TLS_STACK_MARGIN`、`build_opt.h` で変えられる)離れた所で止まります。ハンドシェイクの深いスタックがヒープを上書きして、黙って壊れる(最初のレコードが MAC エラーになる)のを防ぐためです。代わりに、メモリー不足として失敗します。
 
 ## 使い方
@@ -49,15 +49,15 @@ void setup() {
 
 ## 大きさ
 
-HTTPS の GET をするスケッチ(Network ライブラリ込み)の値です。
+例 [HttpsGet](examples/HttpsGet/README.ja.md)(Network ライブラリ込み)の値です。V307 は Flash / RAM Split の 224 KB + 96 KB です。
 
 | | V307 | V407 | H417 |
 |---|---|---|---|
-| Flash | 207.8 KB | 206.4 KB | 214.3 KB |
-| 静的な RAM | 29.6 KB | 69.3 KB | 69.9 KB |
+| Flash | 144.1 KB | 146.2 KB | 200.0 KB |
+| 静的な RAM | 38.2 KB | 84.6 KB | 67.4 KB |
 
 - TLS 1.3 にかかる分は、Flash が約 15 KB、静的な RAM が 28 バイトです。
-- ハンドシェイク中のヒープは 30〜41 KB です。1.3 の分は 0.5 KB 以内です。
+- 接続中のヒープは約 35 KB です(V407 / H41x は、楕円曲線の表の分で約 2.5 KB 多い)。1.3 の分は 0.5 KB 以内です。
 
 ## ライセンス
 

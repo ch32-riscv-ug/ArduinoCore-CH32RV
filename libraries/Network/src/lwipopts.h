@@ -12,8 +12,8 @@
  * 96 KB stays small: the large pools alone take about 60 KB.
  *
  * IPv4 only. The pools below bound what the stack itself takes; each
- * NetworkClient also allocates a receive buffer of TCP_WND bytes while it is
- * open. */
+ * NetworkClient also holds what it received and the sketch has not read yet, up
+ * to TCP_WND bytes, in the heap. */
 #pragma once
 #include <stdint.h>
 

@@ -103,6 +103,11 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 
 - HSE の周波数は `ETH.setHseFrequency()` で変えられます(V307 / V317。既定 8 MHz)。60 / 100 MHz がちょうど作れない値なら、`begin()` は false を返します。
 - 試験(`--case eth`)は、どの系列でもそのまま使えます。V208 / V203RB では HTTPS の段を飛ばし、V307 / V317 で HTTPS のヒープが足りないときは、記録して飛ばします。
+- V307 / V317 の TLS は、Flash / RAM Split で RAM を 96 KB 以上にすると入ります(接続中のヒープが約 35 KB)。効いている設定は 2 つです。
+  - `MBEDTLS_PSA_ASSUME_EXCLUSIVE_BUFFERS`: 暗号層がレコードの写しを作らない。作ると、16 KB のレコードの復号に同じ大きさのヒープがもう 1 組要り、足りないときは復号の誤り(-0x7180)に見えることがある。
+  - NetworkClient の受信は、届いた分だけをヒープに持つ。
+  - `MBEDTLS_SSL_IN_CONTENT_LEN` は 16 KB のまま。4 KB にして大きさを縮める拡張を名乗ると、OpenSSL の TLS 1.3 のサーバーとつながらない。
+- NetworkClient が受信の pbuf をそのまま持たないのは、読まない接続がプールを使い切ると、ボードのネットワーク全体が止まるためです(V307 の 16 個は、4 本の接続の読まれないデータで尽きた)。
 
 **V208 / V203RB:**
 
@@ -208,4 +213,3 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 ## 決めていないこと
 
 - 段 4 以降の採否(段 2、3 を測ってから)。
-- V307 で TLS を使うときの RAM の収め方(lwIP の大きさ、`MBEDTLS_SSL_IN_CONTENT_LEN` の縮小と max_fragment_length)。静的な分が約 45 KB、ハンドシェイク中のヒープが 30〜40 KB、スタックが 4.4 KB 以上要り、試験の eth のスケッチは Flash / RAM Split の 224k_96k でも 192k_128k でも収まらない。足りないときは `connect()` がメモリー不足で失敗する(TLS のセッションがある間は `_sbrk` がスタックから 6 KB の余白を空けるので、ヒープがスタックを上書きすることはない)。

@@ -91,7 +91,7 @@ def check(results, names):
     assert not reports, results["sketch_output"]
 
 
-ALL = ["address", "ping", "udp_echo", "tcp_echo", "tcp_host_to_sketch", "tcp_sketch_to_host", "tcp_timed_read", "tcp_parallel", "tcp_no_rx_memory",
+ALL = ["address", "ping", "udp_echo", "tcp_echo", "tcp_pieces", "tcp_host_to_sketch", "tcp_sketch_to_host", "tcp_timed_read", "tcp_parallel", "tcp_no_rx_memory",
        "tcp_client", "udp_loopback", "udp_own_address", "dns", "sntp", "mdns_host", "mdns_service"]
 TLS_CASES = ["tls_ecdsa_ca", "tls_ecdsa_bundle", "tls_rsa_bundle", "tls_rsa_tls12_server", "tls_insecure",
              "tls_client_certificate", "tls_tls13_only_server", "tls_tls12_only_server", "tls_asked_for_tls12",

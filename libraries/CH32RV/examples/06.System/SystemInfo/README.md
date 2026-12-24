@@ -12,7 +12,7 @@ Reset the board with the terminal open to see the report. Send `i` to read the h
 - `getClockSource()` says HSE only when the Clock Source menu chose the crystal (`clocksrc=crystal`; the default on V208) and it started at boot. A crystal that does not start leaves the same CPU Clock running on HSI, so a board without one prints HSI either way.
 - `getFlashChipSize()` and `getRamChipSize()` are measured on the chip the first time they are called, not looked up from the Part Number. A chip with more than the build links (a Part Number with less, or the ANY entry) shows its own size here.
 - `getSketchSize()` and `getFreeSketchSpace()` describe the linked program and its selected Flash region; `getRamSize()` is the RAM the build links. Free space is not a persistent-storage allocation.
-- `getFreeHeap()` is all the free heap; `getMaxAllocHeap()` is the largest block one `malloc()` can get now, smaller when the free heap is split into pieces. `getFreeStack()` is the stack left below where the sketch is running.
+- `getFreeHeap()` is all the free heap; `getMaxAllocHeap()` is the largest block one `malloc()` can get now, smaller when the free heap is split into pieces. `getMinFreeHeap()` is the least free heap since the start (it errs on the low side). `getFreeStack()` is the stack left below where the sketch is running.
 - When `CH32RV_HAS_UNIQUE_ID` is defined (every series today), the sketch prints `getUniqueId()` as high/low hexadecimal halves without zero padding; it is neither a MAC address nor a secret.
 
 Runtime values belong to this build and chip; do not treat the sample output as a specification for another board. [Memory and sizes](../../../../../docs/guide/memory.md) explains each value.

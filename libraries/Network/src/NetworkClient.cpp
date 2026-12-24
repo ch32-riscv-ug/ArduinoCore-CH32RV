@@ -9,6 +9,68 @@
 
 static const uint32_t RX_NO_MEMORY_MS = 1000;
 
+bool NetworkTcpConnection::store(const struct pbuf *p)
+{
+    uint16_t room = rxLast ? (uint16_t)(rxLast->size - rxLast->used) : 0;
+    if (room > p->tot_len) {
+        room = p->tot_len;
+    }
+    const uint16_t rest = (uint16_t)(p->tot_len - room);
+    NetworkRxChunk *more = nullptr;
+    if (rest) {
+        const uint16_t size = rest > NETWORK_RX_CHUNK_MIN ? rest : NETWORK_RX_CHUNK_MIN;
+        more = static_cast<NetworkRxChunk *>(malloc(sizeof(NetworkRxChunk) + size));
+        if (!more) {
+            return false;
+        }
+        more->next = nullptr;
+        more->size = size;
+        more->used = rest;
+        pbuf_copy_partial(p, more->data, rest, room);
+    }
+    if (room) {
+        pbuf_copy_partial(p, rxLast->data + rxLast->used, room, 0);
+        rxLast->used = (uint16_t)(rxLast->used + room);
+    }
+    if (more) {
+        if (rxLast) {
+            rxLast->next = more;
+        } else {
+            rx = more;
+            rxHead = 0;
+        }
+        rxLast = more;
+    }
+    rxCount = (uint16_t)(rxCount + p->tot_len);
+    return true;
+}
+
+void NetworkTcpConnection::take(uint8_t *buf, uint16_t n)
+{
+    rxCount = (uint16_t)(rxCount - n);
+    while (n) {
+        uint16_t part = (uint16_t)(rx->used - rxHead);
+        if (part > n) {
+            part = n;
+        }
+        if (buf) {
+            memcpy(buf, rx->data + rxHead, part);
+            buf += part;
+        }
+        n = (uint16_t)(n - part);
+        rxHead = (uint16_t)(rxHead + part);
+        if (rxHead == rx->used) {   /* read to its end: back to the heap */
+            NetworkRxChunk *next = rx->next;
+            free(rx);
+            rx = next;
+            rxHead = 0;
+            if (!next) {
+                rxLast = nullptr;
+            }
+        }
+    }
+}
+
 static err_t on_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err)
 {
     auto *c = static_cast<NetworkTcpConnection *>(arg);
@@ -24,46 +86,27 @@ static err_t on_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err)
         c->peerClosed = true;
         return ERR_OK;
     }
-    if (!c->rx) {
-        c->rx = static_cast<uint8_t *>(malloc(TCP_WND));
-        if (!c->rx) {
-            /* lwIP keeps the data and offers it again (every 250 ms). When
-             * the heap stays short, a reset tells both ends; without it the
-             * peer waits for ever and the sketch sees an idle connection. */
-            if (!c->noMemory) {
-                c->noMemory = true;
-                c->noMemoryAt = millis();
-            } else if (millis() - c->noMemoryAt >= RX_NO_MEMORY_MS) {
-                log_e("NetworkClient: no memory for the receive buffer (%u bytes), connection reset", (unsigned)TCP_WND);
-                pbuf_free(p);
-                tcp_abort(pcb);   /* on_err() marks it closed */
-                return ERR_ABRT;
-            }
-            return ERR_MEM;
-        }
-        c->noMemory = false;
-    }
-    /* The window never exceeds the free space, so this fits; if it does not,
-     * lwIP holds the pbuf (refused data) and offers it again later. */
+    /* The window never exceeds TCP_WND less what waits here, so this fits; if
+     * it does not, lwIP holds the pbuf (refused data) and offers it again later. */
     if (p->tot_len > TCP_WND - c->rxCount) {
         return ERR_MEM;
     }
-    uint16_t tail = (uint16_t)((c->rxHead + c->rxCount) % TCP_WND);
-    for (struct pbuf *q = p; q; q = q->next) {
-        const uint8_t *src = static_cast<const uint8_t *>(q->payload);
-        uint16_t left = q->len;
-        while (left) {
-            uint16_t n = (uint16_t)(TCP_WND - tail);
-            if (n > left) {
-                n = left;
-            }
-            memcpy(c->rx + tail, src, n);
-            src += n;
-            left = (uint16_t)(left - n);
-            tail = (uint16_t)((tail + n) % TCP_WND);
+    if (!c->store(p)) {
+        /* lwIP keeps the data and offers it again (every 250 ms). When
+         * the heap stays short, a reset tells both ends; without it the
+         * peer waits for ever and the sketch sees an idle connection. */
+        if (!c->noMemory) {
+            c->noMemory = true;
+            c->noMemoryAt = millis();
+        } else if (millis() - c->noMemoryAt >= RX_NO_MEMORY_MS) {
+            log_e("NetworkClient: no memory for %u received bytes, connection reset", (unsigned)p->tot_len);
+            pbuf_free(p);
+            tcp_abort(pcb);   /* on_err() marks it closed */
+            return ERR_ABRT;
         }
+        return ERR_MEM;
     }
-    c->rxCount = (uint16_t)(c->rxCount + p->tot_len);
+    c->noMemory = false;
     pbuf_free(p);   /* the window opens again only as the sketch reads */
     return ERR_OK;
 }
@@ -127,7 +170,7 @@ void NetworkTcpConnection::release()
         return;
     }
     close();
-    free(rx);
+    take(nullptr, rxCount);
     delete this;
 }
 
@@ -298,11 +341,7 @@ int NetworkClient::read(uint8_t *buf, size_t size)
     }
     NetworkTcpConnection *c = _conn;
     size_t n = c->rxCount < size ? c->rxCount : size;
-    for (size_t i = 0; i < n; i++) {
-        buf[i] = c->rx[(c->rxHead + i) % TCP_WND];
-    }
-    c->rxHead = (uint16_t)((c->rxHead + n) % TCP_WND);
-    c->rxCount = (uint16_t)(c->rxCount - n);
+    c->take(buf, (uint16_t)n);
     if (c->pcb) {
         tcp_recved(c->pcb, (u16_t)n);
     }
@@ -317,7 +356,7 @@ int NetworkClient::peek()
     if (!_conn || !_conn->rxCount) {
         return -1;
     }
-    return _conn->rx[_conn->rxHead];
+    return _conn->rx->data[_conn->rxHead];
 }
 
 void NetworkClient::flush()
@@ -333,8 +372,7 @@ void NetworkClient::clear()
         return;
     }
     const uint16_t n = _conn->rxCount;
-    _conn->rxHead = 0;
-    _conn->rxCount = 0;
+    _conn->take(nullptr, n);
     if (_conn->pcb && n) {
         tcp_recved(_conn->pcb, n);
     }

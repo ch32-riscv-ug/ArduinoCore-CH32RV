@@ -17,6 +17,7 @@ static void printHeap()
     // en: Free heap can be split into pieces; the largest block is what one malloc() can still get.
     // ja: 空きヒープは分かれていることがある。一度の malloc() で取れるのは最大の塊まで。
     row("Free heap:            ", CH32RV.getFreeHeap());
+    row("Least free heap yet:  ", CH32RV.getMinFreeHeap());
     row("Largest heap block:   ", CH32RV.getMaxAllocHeap());
     row("Free stack (now):     ", CH32RV.getFreeStack());
 }

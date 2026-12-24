@@ -4,6 +4,8 @@
  *   ready <nonce>             READY <nonce> <build id>
  *   sizes                     SIZES <getRamSize()> <getRamChipSize()> <getStackSize()> <getFreeStack()>
  *                             <getHeapSize()> <getFreeHeap()> <getMaxAllocHeap()>
+ *   min                       MIN <n> then getMinFreeHeap() at first, with n more bytes taken (half of what was
+ *                             left), and with them given back, and getFreeHeap() at the second
  *   alloc                     ALLOC <the heap states where getMaxAllocHeap() was wrong> <states>: in each
  *                             (fresh, a hole, the top chunk free, almost full, full, a hole under a full top,
  *                             all freed) malloc(max) works (or max is 0 and nothing fits) and malloc(max + 1)
@@ -39,16 +41,17 @@ static void give(int i)
 
 static uint32_t states;
 
-/* 1 unless malloc(max) works and malloc(max + 1) fails. */
+/* 1 unless malloc(max) works and malloc(max + 1) fails. The one that fails comes first: it leaves the heap as it was,
+ * while the other, once freed, joins the free block below it. */
 static uint32_t wrong()
 {
     states++;
     const uint32_t max = CH32RV.getMaxAllocHeap();
-    take(4, max);
-    bool ok = held[4] != nullptr || max == 0u;
-    give(4);
     take(4, max + 1u);
-    ok = ok && held[4] == nullptr;
+    bool ok = held[4] == nullptr;
+    give(4);
+    take(4, max);
+    ok = ok && (held[4] != nullptr || max == 0u);
     give(4);
     return ok ? 0u : 1u;
 }
@@ -56,6 +59,9 @@ static uint32_t wrong()
 static uint32_t alloc_states()
 {
     states = 0;
+    /* A freed block at the heap's top with room above it: malloc does not join the two. */
+    take(0, CH32RV.getFreeHeap() / 2u);
+    give(0);
     uint32_t bad = wrong();
     take(0, 1);
     take(1, 200);
@@ -93,6 +99,13 @@ static void reply(char *command)
                        (unsigned long)CH32RV.getRamChipSize(), (unsigned long)CH32RV.getStackSize(),
                        (unsigned long)CH32RV.getFreeStack(), (unsigned long)CH32RV.getHeapSize(),
                        (unsigned long)CH32RV.getFreeHeap(), (unsigned long)CH32RV.getMaxAllocHeap());
+    } else if (!strcmp(argv[0], "min")) {
+        const uint32_t first = CH32RV.getMinFreeHeap(), n = first / 2u;
+        take(0, n);
+        const uint32_t with = CH32RV.getMinFreeHeap(), now = CH32RV.getFreeHeap();
+        give(0);
+        CONSOLE.printf("MIN %lu %lu %lu %lu %lu\r\n", (unsigned long)n, (unsigned long)first, (unsigned long)with,
+                       (unsigned long)CH32RV.getMinFreeHeap(), (unsigned long)now);
     } else if (!strcmp(argv[0], "alloc")) {
         const uint32_t bad = alloc_states();
         CONSOLE.printf("ALLOC %lu %lu\r\n", (unsigned long)bad, (unsigned long)states);

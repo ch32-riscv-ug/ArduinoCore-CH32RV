@@ -153,6 +153,15 @@ with a different MAC, use `NetworkEthernet10m.cpp`.
   made exactly, `begin()` returns false.
 - The test (`--case eth`) works unchanged on every series. On V208 / V203RB it skips the HTTPS stage, and on V307 / V317
   it records and skips when the HTTPS heap is short.
+- TLS fits on V307 / V317 with 96 KB of RAM or more in Flash / RAM Split (a connection's heap is about 35 KB). Two settings
+  make it so.
+  - `MBEDTLS_PSA_ASSUME_EXCLUSIVE_BUFFERS`: the crypto layer makes no copies of a record. With them, decrypting a 16 KB
+    record takes as much heap again, and running short can look like a decryption error (-0x7180).
+  - NetworkClient holds in the heap only what has arrived.
+  - `MBEDTLS_SSL_IN_CONTENT_LEN` stays 16 KB. At 4 KB, offering the extension that shrinks records, it does not connect to
+    an OpenSSL TLS 1.3 server.
+- NetworkClient does not keep the received pbufs themselves, because connections nobody reads would use up the pool and
+  stop the board's whole network (the unread data of 4 connections used up V307's 16).
 
 **V208 / V203RB:**
 
@@ -291,7 +300,3 @@ The measuring tools and settings stayed in a scratch directory (not in the repos
 ## Open questions
 
 - Whether to adopt level 4 and beyond (after measuring levels 2 and 3).
-- How to fit RAM when using TLS on V307 (lwIP's size, shrinking `MBEDTLS_SSL_IN_CONTENT_LEN` and max_fragment_length).
-  It needs about 45 KB static, 30-40 KB of heap during the handshake and 4.4 KB or more of stack, and the eth test sketch
-  fits neither Flash / RAM Split 224k_96k nor 192k_128k. When short, `connect()` fails for lack of memory (while a TLS
-  session exists, `_sbrk` leaves a 6 KB margin below the stack, so the heap never overwrites the stack).
