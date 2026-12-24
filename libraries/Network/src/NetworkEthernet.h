@@ -63,6 +63,7 @@ public:
     uint32_t framesReceived() const { return _rx; }
     uint32_t framesSent() const { return _tx; }
     uint32_t receiveErrors() const { return _rxErrors; }   /* frames the MAC flagged, dropped */
+    uint32_t receiveOverflows() const { return _rxOverflows; } /* CH32V307: MAC resets after its receive FIFO overflowed */
     uint32_t transmitBusy() const { return _txBusy; }      /* sends refused: every descriptor in use */
     uint32_t linkChanges() const { return _linkChanges; }  /* times the link came up */
     uint32_t phyResets() const { return _phyResets; }      /* by the link checks (EVT workarounds) */
@@ -77,6 +78,9 @@ private:
     bool clockLost() const;
     void phyTask();
     void startMac();
+    bool macSetup();
+    void macStart();
+    void overflowRecover();
     void linkDown();
     uint16_t phyRead(uint8_t reg) const;
     void phyWrite(uint8_t reg, uint16_t value) const;
@@ -120,7 +124,7 @@ private:
     uint32_t _phyAt = 0;            /* millis() of the next PHY look */
     uint32_t _pnSince = 0;          /* the P/N check's start, 0 when idle */
     uint8_t _invalid = 0, _esd = 0; /* consecutive bad looks while linked */
-    uint32_t _rx = 0, _tx = 0, _rxErrors = 0, _txBusy = 0, _linkChanges = 0, _phyResets = 0, _clockRestarts = 0;
+    uint32_t _rx = 0, _tx = 0, _rxErrors = 0, _rxOverflows = 0, _txBusy = 0, _linkChanges = 0, _phyResets = 0, _clockRestarts = 0;
 };
 
 extern NetworkEthernet ETH;

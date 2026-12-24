@@ -97,7 +97,7 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 | 系列 | PHY | クロック | 回避策(EVT のとおり) | 注意 |
 |---|---|---|---|---|
 | V407 / V467 | 内蔵 10/100(H417 と同じ) | HSE 25 MHz → ETH の PLL(CTLR の bit 22/23)、MAC のクロックは 0x40021014 の bit 14 | なし(V407 の EVT にない) | コアの HCLK は 20 MHz。MDC は /16。100M で DMA が間に合うかは未確認 |
-| V307 | 内蔵 10BASE-T | HSE → PLL3 をちょうど 60 MHz(PREDIV2 と PLL3MUL を HSE から計算)、EXTEN の bit 2 | T/R と P/N の切り替え、5 秒でリセット、リンクが落ちたら PHY のクロックを 500 ms 止める、リンクのあと CRC エラーで極性を反転 | チップのリビジョン 0x20 の MAC の作り直しは移していない。HTTPS は、軽いスケッチなら Flash / RAM Split の 192 KB + 128 KB で通る(ECDSA 2.58 s、RSA 1.70 s)。試験の eth のスケッチは 224k_96k でも 192k_128k でも RAM が足りず、`connect()` がメモリー不足で失敗する(試験は記録して飛ばす) |
+| V307 | 内蔵 10BASE-T | HSE → PLL3 をちょうど 60 MHz(PREDIV2 と PLL3MUL を HSE から計算)、EXTEN の bit 2 | T/R と P/N の切り替え、5 秒でリセット、リンクが落ちたら PHY のクロックを 500 ms 止める、リンクのあと CRC エラーで極性を反転 | 受信の FIFO があふれると、この MAC は受信の状態語を 1 フレームずれた記述子に書き続ける(長さが前のフレームのものになり、IP スタックが捨てる)。`poll()` が DMAMFBOCR で見つけて MAC を作り直す(PHY とリンクはそのまま。`receiveOverflows()` で数が分かる)。HTTPS は、軽いスケッチなら Flash / RAM Split の 192 KB + 128 KB で通る(ECDSA 2.58 s、RSA 1.70 s)。試験の eth のスケッチは 224k_96k でも 192k_128k でも RAM が足りず、`connect()` がメモリー不足で失敗する(試験は記録して飛ばす) |
 | V317 | 内蔵 10/100(内部の RMII) | HSE → PLL3 を 100 MHz、RMII の端子(PD8、PE8〜PE15)と AFIO の RMII 選択 | P/N(0x10 の bit 12、0x16 の bit 5)、リンクを早める手順、100M のリンクの確認 | RAM は V307 と同じ |
 | V208 / V203RB | 内蔵 10BASE-T(別の MAC) | HCLK を 1/1 か 1/2 で 60 MHz(CFGR0 の ETHPRE) | T/R と P/N の切り替え、リンクが落ちたら 500 ms、CRC エラーで極性を反転 | **HCLK が 60 / 120 MHz のときだけ動く。CPU Clock で `120MHz` か `60MHz (Ethernet, no USB)` を選ぶ**(120 MHz では APB2 が 1/2)(ほかのクロックで `ETH.begin()` を呼ぶとビルドエラー。60 MHz では USB の 48 MHz が作れない)。受信は割り込みで 4 つのバッファーを回す。チェックサムの機能も、アドレスの絞り込みもない(全部受けて lwIP が捨てる)。TLS は乱数の回路がないので無い。V208 / V203RB の作りと測った値は表の下 |
 

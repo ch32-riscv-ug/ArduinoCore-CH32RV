@@ -16,6 +16,7 @@
  *   rollback               Update.rollBack(): ROLLBACK 0 when refused, otherwise the board restarts
  *   keep <0/1>             Update.keepPrevious(): KEEP <0/1>
  *   cancel                 Update.cancelPending(): CANCEL <isPending after it>
+ *   mac                    the MAC's counters and registers: MAC ...
  *   ota                    ArduinoOTA's callbacks so far: OTA <onStart> <onEnd> <onError> <last error or -1>
  *                          <onProgress calls>
  *   restart                CH32RV.restart()
@@ -187,6 +188,31 @@ static void reply(char *command)
         CONSOLE.printf("CANCEL %d\n", Update.isPending() ? 1 : 0);
     } else if (strcmp(command, "ota") == 0) {
         CONSOLE.printf("OTA %u %u %u %d %u\n", otaStarts, otaEnds, otaErrors, otaLastError, otaProgress);
+    } else if (strcmp(command, "mac") == 0) {
+        /* The MAC's state, for a transfer that stopped: frames in and out, frames the MAC flagged, MAC resets
+         * after an overflow, link changes, link, then (the MAC at 0x40028000) MACCR, DMASR, DMAOMR, the
+         * descriptor the DMA is at and the receive descriptors' status words. Not the missed-frame counter:
+         * reading clears it, and the driver looks at it. */
+        CONSOLE.printf("MAC %lu %lu %lu %lu %lu %d", (unsigned long)ETH.framesReceived(),
+                       (unsigned long)ETH.framesSent(), (unsigned long)ETH.receiveErrors(),
+                       (unsigned long)ETH.receiveOverflows(), (unsigned long)ETH.linkChanges(), ETH.linkUp() ? 1 : 0);
+#if defined(CH32RV_SERIES_CH32V307) || defined(CH32RV_SERIES_CH32V407) || defined(CH32RV_SERIES_CH32V467)
+        {
+            volatile uint32_t *mac = (volatile uint32_t *)0x40028000u, *dma = (volatile uint32_t *)0x40029000u;
+            const uint32_t now = dma[0x4C / 4];
+            CONSOLE.printf(" %08lx %08lx %08lx %08lx :", (unsigned long)mac[0], (unsigned long)dma[0x14 / 4],
+                           (unsigned long)dma[0x18 / 4], (unsigned long)now);
+            const uint32_t *first = (const uint32_t *)dma[0x0C / 4], *d = first;
+            for (int i = 0; i < 8 && d; i++) {
+                CONSOLE.printf(" %c%08lx", (uint32_t)(uintptr_t)d == now ? '>' : ' ', (unsigned long)d[0]);
+                d = (const uint32_t *)d[3];
+                if (d == first) {
+                    break;
+                }
+            }
+        }
+#endif
+        CONSOLE.print("\n");
     } else if (strcmp(command, "restart") == 0) {
         CONSOLE.flush();
         CH32RV.restart();

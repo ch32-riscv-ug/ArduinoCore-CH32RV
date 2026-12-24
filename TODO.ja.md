@@ -119,7 +119,7 @@
           測定の注意: この PC は有線と無線が同じ LAN にいて、ボードが無線側の MAC を覚えると答えや ping の応答が無線経由になる。測るときはボードの ARP を有線の MAC に固定する（自動試験の `pin` と同じ）。固定しても V307・V203RB の受け損ねは出る。
       - [x] UDP の受け側のライブラリ: `ArduinoOTA`（名前と API は arduino-esp32 の ArduinoOTA、通信は UDP の CHO1 だけ、espota 互換なし。ユーザーの決定）。`libraries/ArduinoOTA`、例は BasicOTA。`handle()` は 1 回に 1 要求、1 KB を 256 B ずつ書いて合間に IP スタックを回す。HELLO は容量（`Update.capacity()`）と start / limit / length / crc / state / rollback / window（window は 0）。パスワードの署名（SHA-256 / HMAC）は `setPassword()` を呼んだときだけリンクされる。大きさは V307 で +5.2 KB / RAM +1.1 KB、パスワードで +1.8 KB。
         実機の自動試験は case `eth-ota` / `eth-ota-loader`（`ota list`、違うパスワード、`ota flash`、arduino-cli の upload。スケッチの状態を読む ch32rv では、同じイメージの省略、大きすぎるイメージ、起動しないイメージの exit 50）。道具は `CH32_TEST_CH32RV` で差し替えられる。candidate5 で V307・V407・V203RB の両 case が PASS、同梱の 0.67.0 で V307 の `eth-ota-loader` が PASS（0.67.0 は新しいスケッチを待たずに戻るので、試験は起動の行を待つ）。
-      - [ ] `eth-update-loader`（V307）で chunked の更新が 1 回 `UPDATE 0 -11`（HTTPClient の読み取りタイムアウト）で落ちた（その後 2 回は PASS）。受信の受け損ねと同じ根かを、取り込みを取りながら再現させて確かめる。
+      - [x] `eth-update-loader`（V307）の chunked の更新が時々 `UPDATE 0 -11`（読み取りタイムアウト）で落ちる件: 受信の FIFO があふれた後、V307 の MAC が受信の状態語を 1 フレームずれた記述子に書き続け、長さが前のフレームのものになって lwIP が捨てていた（最後の断片が通らず、再送も同じく捨てられる）。EVT の `ReInitMACReg()` に当たる作り直しをドライバーに入れた（`receiveOverflows()`）。同じ更新のくり返しで、対策前は 3〜12 回目で停止（5 回中 5 回）、対策後は 60 回連続で成功（作り直し 24 回、リンクは落ちない）。
       - [ ] ch32rv の次の版（HELLO の項目を読む）が出たら同梱を上げ、`eth-ota*` を同梱の道具で 3 台にかけ直す。出る前に候補をコアの経路で確かめる。
       - [x] WEACT_LA_V2 には Remote Update のメニューを付けない（生成側で外した）。
       - [x] `CH32RV_FLASH_FAR_CONST` は On のとき常にスケッチの中に置く。遅い flash に置くとイメージがそこまで伸び、更新で送れない（V203RB で断られた）。

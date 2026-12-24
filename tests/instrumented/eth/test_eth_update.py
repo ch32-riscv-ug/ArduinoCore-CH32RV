@@ -160,9 +160,23 @@ class Board:
         """An update that installs: the board restarts; -> seconds until it answers again."""
         t0 = time.monotonic()
         self.dut.write(f"update {url}")
-        self.dut.expect(rb"STARTUP \S+\r?\n", timeout=120)
+        m = self.dut.expect(rb"(STARTUP \S+|UPDATE -?\d+ -?\d+)\r?\n", timeout=120)
+        if m.group(1).startswith(b"UPDATE"):
+            seen = [m.group(1).decode()] + self.mac_state()
+            raise AssertionError("the update did not install:\n" + "\n".join(seen))
         self.boot()
         return round(time.monotonic() - t0, 1)
+
+    def mac_state(self):
+        """For a transfer that stopped: what the MAC says, twice, whether the board still hears, the MAC again."""
+        seen = []
+        for _ in range(2):
+            seen.append(ask(self.dut, "mac", rb"(MAC [^\r\n]*)").group(1).decode())
+            time.sleep(1.0)
+        ping = subprocess.run(["ping", "-c", "3", "-W", "1", self.ip], capture_output=True, text=True)
+        seen.append(ping.stdout.strip().splitlines()[-2] if ping.stdout.strip() else "no ping output")
+        seen.append(ask(self.dut, "mac", rb"(MAC [^\r\n]*)").group(1).decode())
+        return seen
 
     def restarted(self, command):
         self.dut.write(command)

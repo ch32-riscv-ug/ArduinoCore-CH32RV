@@ -83,6 +83,7 @@
 #define DMATDLAR   DMA(0x10)
 #define DMASR      DMA(0x14)
 #define DMAOMR     DMA(0x18)
+#define DMAMFBOCR  DMA(0x20)                      /* frames missed; reading clears it */
 
 #define MACCR_RE (1u << 2)
 #define MACCR_TE (1u << 3)
@@ -98,6 +99,9 @@
 #define DMABMR_SR 1u
 #define DMASR_TBUS (1u << 2)
 #define DMASR_RBUS (1u << 7)
+#define DMASR_TPS_MASK (7u << 20)
+#define DMASR_TPS_SUSPENDED (6u << 20)
+#define DMAMFBOCR_FIFO (0x7FFu << 17)             /* frames the receive FIFO lost to an overflow */
 #define DMAOMR_SR (1u << 1)
 #define DMAOMR_ST (1u << 13)
 #define DMAOMR_FTF (1u << 20)
@@ -368,6 +372,44 @@ bool NetworkEthernet::begin(bool makeDefault)
     MACPHYCR |= 1u << 31;              /* and out of reset */
 #endif
 
+    if (!macSetup()) {
+        return false;
+    }
+
+    _linked = false;
+    _speed = 0;
+    _pnSince = 0;
+    _invalid = _esd = 0;
+    _rx = _tx = _rxErrors = _rxOverflows = _txBusy = _linkChanges = _phyResets = _clockRestarts = 0;
+    phyWrite(PHY_BCR, BCR_RESET);
+#if defined(ETH_V307)
+    negotiationInit();
+#elif defined(ETH_V317)
+    delay(1);
+    phyInit();
+    _step = 0;
+#endif
+    _rand = (uint32_t)_mac[5] << 8 | _mac[4];      /* the EVT seeds its link timing from the MAC */
+    _linkAt = _phyAt = millis();
+    _running = true;
+
+    if (!netifStart(_mac)) {
+        log_e("ETH: the network interface did not start (lwIP)");
+        _running = false;
+        return false;
+    }
+    /* The MAC does every IPv4, TCP, UDP and ICMP checksum both ways. */
+    NETIF_SET_CHECKSUM_CTRL(netif(), NETIF_CHECKSUM_GEN_ICMP6 | NETIF_CHECKSUM_CHECK_ICMP6);
+    if (makeDefault) {
+        setDefault();
+    }
+    return true;
+}
+
+/* The MAC and its DMA from a software reset to ready, not yet started:
+ * registers, address, descriptor rings. */
+bool NetworkEthernet::macSetup()
+{
     DMABMR |= DMABMR_SR;
     for (uint32_t t0 = millis(); DMABMR & DMABMR_SR;) {
         if (millis() - t0 > 100u) {
@@ -406,36 +448,35 @@ bool NetworkEthernet::begin(bool makeDefault)
     _rxNext = _txNext = 0;
     DMARDLAR = (uint32_t)(uintptr_t)rxDesc;
     DMATDLAR = (uint32_t)(uintptr_t)txDesc;
-
-    _linked = false;
-    _speed = 0;
-    _pnSince = 0;
-    _invalid = _esd = 0;
-    _rx = _tx = _rxErrors = _txBusy = _linkChanges = _phyResets = _clockRestarts = 0;
-    phyWrite(PHY_BCR, BCR_RESET);
-#if defined(ETH_V307)
-    negotiationInit();
-#elif defined(ETH_V317)
-    delay(1);
-    phyInit();
-    _step = 0;
-#endif
-    _rand = (uint32_t)_mac[5] << 8 | _mac[4];      /* the EVT seeds its link timing from the MAC */
-    _linkAt = _phyAt = millis();
-    _running = true;
-
-    if (!netifStart(_mac)) {
-        log_e("ETH: the network interface did not start (lwIP)");
-        _running = false;
-        return false;
-    }
-    /* The MAC does every IPv4, TCP, UDP and ICMP checksum both ways. */
-    NETIF_SET_CHECKSUM_CTRL(netif(), NETIF_CHECKSUM_GEN_ICMP6 | NETIF_CHECKSUM_CHECK_ICMP6);
-    if (makeDefault) {
-        setDefault();
-    }
     return true;
 }
+
+#if defined(ETH_V307)
+/* The CH32V307's receive FIFO overflowed (the ring was full: nothing polled
+ * for a while and the LAN went on). From then on this MAC writes each
+ * frame's status into the descriptor that holds the frame after it, so a
+ * frame comes with the length of the one before and the IP stack drops what
+ * looks cut short, again and again. Only a reset of the MAC ends it (the
+ * EVT's ReInitMACReg()). The PHY and the link stay as they are. */
+void NetworkEthernet::overflowRecover()
+{
+    _rxOverflows++;
+    /* A frame being sent goes out first (1.2 ms at 10M). */
+    for (uint32_t t0 = micros(); (DMASR & DMASR_TPS_MASK) != DMASR_TPS_SUSPENDED;) {
+        if (micros() - t0 > 3000u) {
+            break;
+        }
+    }
+    const uint32_t ffr = MACFFR;
+    if (!macSetup()) {
+        return;                        /* poll() finds the clock gone and starts over */
+    }
+    MACFFR = ffr;                      /* the polarity check's receive-all, when it runs */
+    if (_linked) {
+        macStart();
+    }
+}
+#endif
 
 void NetworkEthernet::end()
 {
@@ -459,7 +500,7 @@ void NetworkEthernet::end()
 
 /* Speed and duplex into the MAC, then the MAC and the DMA start (the EVT's
  * ETH_Start()). */
-void NetworkEthernet::startMac()
+void NetworkEthernet::macStart()
 {
     uint32_t cr = _maccr & ~(MACCR_SPEED | MACCR_DM);
     if (_speed == 100) {
@@ -477,6 +518,12 @@ void NetworkEthernet::startMac()
     }
     MACCR |= MACCR_RE;
     DMAOMR |= DMAOMR_ST | DMAOMR_SR;
+}
+
+/* The link is up: the MAC runs and the network knows. */
+void NetworkEthernet::startMac()
+{
+    macStart();
     _linked = true;
     _invalid = _esd = 0;
     _linkChanges++;
@@ -911,6 +958,12 @@ void NetworkEthernet::poll()
         }
         phyTask();
     }
+#if defined(ETH_V307)
+    if (DMAMFBOCR & DMAMFBOCR_FIFO) {
+        overflowRecover();
+        return;
+    }
+#endif
     for (uint8_t n = 0; n < RX_N; n++) {
         Desc &d = rxDesc[_rxNext];
         const uint32_t st = d.status;
@@ -971,6 +1024,10 @@ size_t NetworkEthernet::printDriverInfo(Print &out) const
     if (_clockRestarts) {
         n += out.print(" clock restarts ");
         n += out.print(_clockRestarts);
+    }
+    if (_rxOverflows) {
+        n += out.print(" rx overflows ");
+        n += out.print(_rxOverflows);
     }
     if (_rxErrors || _txBusy) {
         n += out.print(" rx errors ");

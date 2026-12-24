@@ -6,7 +6,7 @@ IPv4 networking on lwIP, with the API of ESP32's Arduino core 3.x Network librar
 
 `ETH` is an object of type `NetworkEthernet`, `Network` of `NetworkManager` and `MDNS` of `NetworkMdns`, one each, which the library provides (do not make others). The USB host's `usb.networkInterface()` returns a `NetworkUsbHost` (a `NetworkInterface`).
 
-Before `begin()`, `ETH` takes `setMacAddress(mac)` (by default a locally administered address from the chip's unique ID) and, on V307 / V317, `setHseFrequency(hz)` (the crystal PLL3 makes the PHY clock from; 8 MHz by default). `linkSpeed()` (10 / 100, 0 without a link), `fullDuplex()` and the counts since `begin()` - `framesReceived()`, `framesSent()`, `receiveErrors()` (frames the MAC flagged and dropped), `transmitBusy()` (sends refused with every descriptor in use), `linkChanges()`, `phyResets()` (the EVT workarounds' resets), `clockRestarts()` (the PLL found off after a debugger) - show its state.
+Before `begin()`, `ETH` takes `setMacAddress(mac)` (by default a locally administered address from the chip's unique ID) and, on V307 / V317, `setHseFrequency(hz)` (the crystal PLL3 makes the PHY clock from; 8 MHz by default). `linkSpeed()` (10 / 100, 0 without a link), `fullDuplex()` and the counts since `begin()` - `framesReceived()`, `framesSent()`, `receiveErrors()` (frames the MAC flagged and dropped), `receiveOverflows()` (V307: times the MAC was reset after its receive buffer overflowed), `transmitBusy()` (sends refused with every descriptor in use), `linkChanges()`, `phyResets()` (the EVT workarounds' resets), `clockRestarts()` (the PLL found off after a debugger) - show its state.
 
 ## Targets and status
 

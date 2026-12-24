@@ -6,7 +6,7 @@ lwIP の上の IPv4 のネットワークです。API は ESP32 の Arduino コ�
 
 `ETH` は `NetworkEthernet` 型、`Network` は `NetworkManager` 型、`MDNS` は `NetworkMdns` 型のオブジェクトで、ライブラリが 1 つずつ用意します（自分では作りません）。USB ホストの `usb.networkInterface()` が返すのは `NetworkUsbHost` 型（`NetworkInterface` を継いだもの）です。
 
-`ETH` には、`begin()` の前に `setMacAddress(mac)`（既定はチップの固有 ID から作るローカルのアドレス）と、V307 / V317 の `setHseFrequency(hz)`（PHY のクロックの PLL3 を作る水晶の周波数。既定 8 MHz）があります。`linkSpeed()`（10 / 100、リンクが無いと 0）・`fullDuplex()` と、`begin()` からの数 `framesReceived()`・`framesSent()`・`receiveErrors()`（MAC が印を付けて捨てたフレーム）・`transmitBusy()`（記述子が埋まって断った送信）・`linkChanges()`・`phyResets()`（EVT の回避策のリセット）・`clockRestarts()`（デバッガの後に PLL が止まっていた回数）で状態を見られます。
+`ETH` には、`begin()` の前に `setMacAddress(mac)`（既定はチップの固有 ID から作るローカルのアドレス）と、V307 / V317 の `setHseFrequency(hz)`（PHY のクロックの PLL3 を作る水晶の周波数。既定 8 MHz）があります。`linkSpeed()`（10 / 100、リンクが無いと 0）・`fullDuplex()` と、`begin()` からの数 `framesReceived()`・`framesSent()`・`receiveErrors()`（MAC が印を付けて捨てたフレーム）・`receiveOverflows()`（V307: 受信があふれて MAC を作り直した回数）・`transmitBusy()`（記述子が埋まって断った送信）・`linkChanges()`・`phyResets()`（EVT の回避策のリセット）・`clockRestarts()`（デバッガの後に PLL が止まっていた回数）で状態を見られます。
 
 ## 対象と今の状態
 
