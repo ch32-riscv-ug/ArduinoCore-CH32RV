@@ -1194,6 +1194,14 @@ scope = "series"
 kind = "self"
 
 [[item]]
+id = "selfapi-adc-fastest"  # CH32RVAdcStream at its fastest step on two of its own pads driven 1 and 0: within 12 % of them
+test = "selfapi::test_adc_fastest"
+scope = "series"
+any_of = ["ADC1", "ADC"]
+not_on = ["CH32V003", "CH32V002", "CH32V004"]  # 16 KB: the stream does not fit beside the rest of selfapi
+kind = "self"
+
+[[item]]
 id = "selfapi-millivolts"   # analogReadMilliVolts() on its own pads driven 1 and 0 (a wide band; accuracy is manual)
 test = "selfapi::test_millivolts"
 scope = "series"

@@ -6,6 +6,8 @@
  *                             <the same in pieces of 1, 2, 3, 5, 7, ...> <crc32 of bytes 2..127 (unaligned)>
  *   rng                       RNG <generator 1/0> <8 ch32rv_random() words, hex> <ch32rv_fill_random() of 7 bytes, hex>
  *   adcpins                   ADCPINS <pin> ...: every bonded pad with an ADC channel
+ *   fast <a> <b>              CH32RVAdcStream on the two pads at its fastest step, a driven 1 and b 0 by this chip:
+ *                             FAST <begin() 1/0> <rate> <step> <rounds> <a's lowest> <b's highest> <full scale>
  *   mv <pin>                  the pad driven 1 then 0 as an output, converted by analogReadMilliVolts()'s own path
  *                             (ch32rv_adc_millivolts(): it leaves the pad as it is):
  *                             MV <pin> <channel> <mV at 1> <mV at 0> <CH32RV.getVddMillivolts()>,
@@ -235,6 +237,48 @@ static void mv_check(int pin)
     pinMode(p, INPUT);
     CONSOLE.printf("MV %d %lu %lu %lu %lu\r\n", pin, (unsigned long)channel, (unsigned long)mv[1], (unsigned long)mv[0],
                        (unsigned long)CH32RV.getVddMillivolts());
+}
+#endif
+
+/* Not on the 16 KB parts: V003 passed it by 1.7 KB. */
+#if SELFAPI_ADC && !defined(CH32RV_SERIES_CH32V003) && !defined(CH32RV_SERIES_CH32V002) && !defined(CH32RV_SERIES_CH32V004)
+#define SELFAPI_ADC_FAST 1
+#include <CH32RVAdcStream.h>
+/* CH32RVAdcStream on two pads at its fastest step, this chip driving the first 1 and the second 0 meanwhile. */
+static void adc_fast(int a, int b)
+{
+    static CH32RVAdcStream adc;
+    static uint16_t buf[64];
+    const pin_size_t pins[2] = {(pin_size_t)a, (pin_size_t)b};
+    uint32_t low1 = 0xFFFFu, high0 = 0, rounds = 0;
+    const bool ok = adc.begin(pins, 2, 0xFFFFFFFFu);
+    if (ok) {
+        for (uint8_t i = 0; i < 2; i++) {        /* begin() left them inputs */
+            digitalWrite(pins[i], i ? LOW : HIGH);
+            pinMode(pins[i], OUTPUT);
+            digitalWrite(pins[i], i ? LOW : HIGH);
+        }
+        delay(1);
+        adc.startContinuous(buf, 32);
+        const uint32_t t0 = millis();
+        for (uint8_t half = 0; half < 8 && millis() - t0 < 100u;) {
+            const uint16_t *v = adc.readBuffer();
+            if (!v) {
+                continue;
+            }
+            for (uint8_t i = 0; half && i < 32; i += 2, rounds++) {   /* not the first: the start's */
+                low1 = v[i] < low1 ? v[i] : low1;
+                high0 = v[i + 1] > high0 ? v[i + 1] : high0;
+            }
+            half++;
+        }
+        adc.stop();
+        pinMode(pins[0], INPUT);
+        pinMode(pins[1], INPUT);
+    }
+    CONSOLE.printf("FAST %d %lu %u %lu %lu %lu %lu\r\n", ok ? 1 : 0, (unsigned long)adc.sampleRate(), adc.sampleTimeStep(),
+                   (unsigned long)rounds, (unsigned long)low1, (unsigned long)high0, (1ul << CH32RV_ADC_BITS) - 1u);
+    adc.end();
 }
 #endif
 
@@ -2067,7 +2111,12 @@ static void reply(char *command)
         adc_pins();
     } else if (!strcmp(argv[0], "mv") && argc == 2) {
         mv_check(atoi(argv[1]));
-#else
+#endif
+#if SELFAPI_ADC_FAST
+    } else if (!strcmp(argv[0], "fast") && argc == 3) {
+        adc_fast(atoi(argv[1]), atoi(argv[2]));
+#endif
+#if !SELFAPI_ADC
     } else if (!strcmp(argv[0], "adcpins")) {
         CONSOLE.printf("ADCPINS\r\n");
 #endif

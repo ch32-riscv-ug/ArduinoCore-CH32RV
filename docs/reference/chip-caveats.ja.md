@@ -124,6 +124,7 @@
 |---|---|---|
 | lightSleep() の停止モードは上と同じ（停止モード 1） | 停止モード 1 を使う | 上と同じ |
 | ADC の校正（CTLR2.CAL）の前に、FLASH の文書に無いワード（0x4002202C、「offset calibration」。フラッシュの鍵と 0x40022034 の bit 29 の錠の奥）の bit 9 を立てる必要がある。EVT の `ADC_FIFO_Cmd()` がしている。立てないと、校正の後のすべての変換が約 530 以上高くなる（0 V が 536〜1550） | 校正の前にビットを立て、FLASH_CTLR.LOCK を元に戻す（`wiring_analog.c`） | `ADC_StartCalibration()` の前にビットを立てるか、先に `ADC_FIFO_Cmd()` を呼ぶ |
+| ADC は、リセット後は低消費モード（ADC_CFG の ADC_LP = 0。1 MS/s 以下用）。このまま一番短いサンプル時間（1.5 クロック）で回すと 3.4 MS/s になり、石の上限 2.4 MS/s を超える。0 V の端子の次に読む 3.3 V の端子が 4095 でなく約 3500 になる | `CH32RVAdcStream`・`analogContinuous()` は、1 MS/s を超える段で ADC_LP = 1 にする（`ch32rv_adc_run.h`） | 1 MS/s を超えるときは ADC_LP = 1 にする。サンプル時間の表も変わる（一番短くて 7.5 クロック） |
 
 ## CH32M030
 

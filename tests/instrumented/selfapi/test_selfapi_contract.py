@@ -33,6 +33,7 @@ a round trip, and one message taken by polling. A USART begun on the V3F: its in
 Core = V3F: the HSEM on one core, the IPC refusing (no other core).
 
 A board whose record loses gpio-drive (CH32M030's motor board) skips millivolts and cores-v3f-serial."""
+import itertools
 import json
 import pathlib
 import secrets
@@ -243,38 +244,78 @@ VIO18_PADS = {f"P{p}{b}" for p, bits in (("A", range(13, 16)), ("B", (0, 1, 10, 
                                         ("F", (0, 1, 2, 3, 4, 5, 11, 12, 13, 14))) for b in bits}
 
 
-def test_millivolts(dut, ready, record_property):
+def adc_free_pads(dut, ready):
+    """The pads with an ADC channel that this chip may drive: [(pin, channel, high mV, low mV, supply mV)] as `mv`
+    reads each at 1 and 0, one at a time, and the ones something on the board holds."""
     for d in ready.get("record", {}).get("defects", []):
         if "gpio-drive" in d.get("lose", []):
             pytest.skip(f"the board's pads are not driven: defect {d.get('id')}")
     off = ready.get("gpio_keep_off")
     if off is None:
         pytest.skip("ch32-device-data is not fetched: no list of the pads to keep off")
-    lost = {f for d in ready.get("record", {}).get("defects", []) for f in d.get("lose", [])}
     h41x = ready.get("chip", "").startswith("CH32H41")
-    pins = [int(p) for p in ask(dut, "adcpins", rb"ADCPINS([ \d]*)").group(1).split()]
-    results, wrong, left = {}, [], []
-    for pin in pins:
-        if len(results) == 4:
-            break
-        if pad(pin) in set(off) or (h41x and pad(pin) in VIO18_PADS):
-            continue
-        m = ask(dut, f"mv {pin}", rb"MV -?\d+ (?:(HELD|NONE)|(\d+) (\d+) (\d+) (\d+))")
-        if m.group(1):
-            left.append(f"{pad(pin)} {m.group(1).decode().lower()}")
-            continue
-        channel, high, low, vdd = (int(x) for x in m.groups()[1:])
+    left = []
+
+    def pads():
+        for pin in [int(p) for p in ask(dut, "adcpins", rb"ADCPINS([ \d]*)").group(1).split()]:
+            if pad(pin) in set(off) or (h41x and pad(pin) in VIO18_PADS):
+                continue
+            m = ask(dut, f"mv {pin}", rb"MV -?\d+ (?:(HELD|NONE)|(\d+) (\d+) (\d+) (\d+))")
+            if m.group(1):
+                left.append(f"{pad(pin)} {m.group(1).decode().lower()}")
+                continue
+            yield (pin, *(int(x) for x in m.groups()[1:]))
+    return pads(), left
+
+
+def adc_lost(ready):
+    """The channels the board's record loses (X035's errata lot), as "adc:<channel>"."""
+    return {f for d in ready.get("record", {}).get("defects", []) for f in d.get("lose", [])}
+
+
+def test_millivolts(dut, ready, record_property):
+    pads, left = adc_free_pads(dut, ready)
+    lost = adc_lost(ready)
+    results, wrong = {}, []
+    for pin, channel, high, low, vdd in pads:
         supply = vdd or 3300
         results[pad(pin)] = dict(ch=channel, high_mv=high, low_mv=low, vdd_mv=vdd)
-        if f"adc:{channel}" in lost:
-            continue                    # a channel the board's record loses (X035's errata lot): recorded only
-        if not 0.8 * supply <= high <= 1.1 * supply + 50 or low > 0.1 * supply:
+        if f"adc:{channel}" not in lost and (not 0.8 * supply <= high <= 1.1 * supply + 50 or low > 0.1 * supply):
             wrong.append(f"{pad(pin)}: {high} mV at 1, {low} mV at 0, the supply {supply} mV")
+        if len(results) == 4:
+            break
     record_property("millivolts", json.dumps(results))
     record_property("left", json.dumps(left))
     if not results:
         pytest.skip("no ADC pad is free" + (": " + ", ".join(left) if left else ""))
     assert not wrong, " | ".join(wrong)
+
+
+def test_adc_fastest(dut, ready, record_property):
+    """CH32RVAdcStream on two pads at the fastest step (a rate no ADC reaches), the chip itself driving one 1 and the
+    other 0. The converter goes from one level to the other at every conversion, so what the shortest sample time
+    leaves behind shows: every value within 12 % of full scale of its level (L103 in its low-power mode was over 15 %
+    off). No line from outside: at 30 ns a wire's far end
+    has not settled."""
+    if ready.get("chip", "").startswith(("CH32V003", "CH32V002", "CH32V004")):
+        pytest.skip("16 KB: CH32RVAdcStream does not fit beside the rest of the sketch")
+    pads, left = adc_free_pads(dut, ready)
+    lost = adc_lost(ready)
+    free = [pin for pin, channel, *_ in pads if f"adc:{channel}" not in lost]
+    if len(free) < 2:
+        pytest.skip("fewer than two ADC pads are free" + (": " + ", ".join(left) if left else ""))
+    for found in itertools.combinations(free, 2):
+        m = ask(dut, f"fast {found[0]} {found[1]}", rb"FAST (\d) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)")
+        if m.group(1) == b"1":          # 0: a pad not on the ADC that streams (X305 / X315's second)
+            break
+    else:
+        pytest.fail(f"CH32RVAdcStream takes no two of {', '.join(pad(p) for p in free)}")
+    _, rate, step, rounds, high, low, full = (int(x) for x in m.groups())
+    record_property("adc_fastest", json.dumps(dict(pads=[pad(p) for p in found], rate=rate, step=step, rounds=rounds,
+                                                   high_min=high, low_max=low, full=full)))
+    assert rounds, "the stream filled no buffer"
+    assert high >= 0.88 * full and low <= 0.12 * full, \
+        f"{pad(found[0])} at 1 read down to {high}, {pad(found[1])} at 0 up to {low}, of {full}, at {rate} rounds/s"
 
 
 def test_priorities(dut, ready, record_property):

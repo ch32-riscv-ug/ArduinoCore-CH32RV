@@ -834,7 +834,7 @@ static void lptFind(int argc, char **argv)
 
 static void reply(char *command)
 {
-    char *argv[34];
+    char *argv[34] = {};   /* the absent ones null: some commands look at an optional last one */
     int argc = 0;
     for (char *t = strtok(command, " "); t && argc < 34; t = strtok(nullptr, " ")) {
         argv[argc++] = t;

@@ -8,7 +8,6 @@
 ## 進める順番
 
 - [ ] 0. **遠隔更新（Remote Update、ArduinoOTA）の残り**。リリースの時期はユーザーが決める。作りは [Remote Update の仕組み](docs/dev/remote-update.ja.md)。
-  - [ ] ch32rv の次の版（HELLO の項目を読み、新しいスケッチが動くまで待つ）。出る前に候補をコアの経路（`CH32_TEST_CH32RV`）で確かめ、出たら同梱を上げて `eth-ota*` を同梱の道具で 3 台（V307・V407・V203RB）にかけ直す。
   - [ ] メニューを出しているが実機で確かめていない系列: V208・V303・V305・V317・V467・H415・H416。ローダーは確かめた石と同じバイナリ（H416 だけ別）。台が要る。
   - [ ] V208 の遅い flash: データシートでは 480 KB − ゼロウェイト部だが、コアは無いもの（0）として扱い、Remote Update の上限も 41〜51 KB。台があれば `ch32rv_flash_chip_size()` で確かめて直す。
   - [ ] V307 の `eth-ota-loader` で、起動直後の `ch32rv ota list` に V307 が出なかったことが 1 回（V407 と H417 の試験を並行していたとき。ほかの 2 台は出た）。
@@ -246,6 +245,27 @@
   - MCO・RAM 実行・cache・IPC / HSEM、UHSIF・SerDes・SWPMI。
   - 比べるときは、`ESP:` は esp32 のライブラリの examples、`EVT(系列):` は `~/dev_wch/CH32系列/EVT/EXAM/` を見る。
 - ESP32 の Wi-Fi / BLE / ESP-NOW / Matter などと、EVT の OS 移植・CoreMark・製品デモは、例をそろえるためだけには足さない。
+
+## 製品ボード
+
+- [ ] Seeed Studio XIAO CH32X035（CH32X035G8U6）をボードとして登録する。
+  [説明](https://wiki.seeedstudio.com/ja/xiao-ch32x035-getting-started/)、[回路図 V1.00](https://files.seeedstudio.com/wiki/XIAO-CH32X035/downloads/getting-started/XIAO_CH32X035_V1.00_SCH_261202.pdf)
+  - **USB PD で 5 V より上を取ると基板が壊れる。先にこれを決める。**
+    - CC1（PC14）・CC2（PC15）は石につながっているので、`USBPD.request(9000)` は充電器に通ってしまう。
+    - VBUS の先は 5.5 V までの部品（ロードスイッチ GLF72101、TVS TPD1E10B06）。5V 端子も VBUS に直結で、つないだ物にも 9 V 以上がかかる。
+    - 案 A: ボードの上限（5 V）を定義に持ち、それを超える `request()` を断る。充電器の一覧と 5 V の電流は読める。
+    - 案 B: ボードでは `USBPD.begin()` を断る。
+    - ソース（USBPDSource）の扱いも決める。基板に電圧を出す回路は無い。
+    - Generic CH32X035 で作ったスケッチは守れない。PD の README と usb の文書に、基板の耐圧を確かめる注意を書く。
+  - ピン番号は D0 からの独自の番号（シルク）。
+    - D0〜D3 = PA0〜PA3、D4 = PC19（SDA）、D5 = PC18（SCL）、D6 = PB10（TX）、D7 = PB11（RX）、D8〜D10 = PA5〜PA7（SCK・MISO・MOSI）。
+    - D11 = PC3、D12 = PB0、D13 = PB3、D14 = PB4、D16 = PB6、D17 = PB7。
+    - D15 は説明では PB1、回路図では PB5（石の同じ端子に両方が出ている）。
+    - D4 / D5 は SWCLK / SWDIO と同じ端子。I2C を使うとデバッガが使えない。
+  - LED = PA4（Low で点灯）、WS2812B = PB8、リセットのボタン = PB12、電池の電圧 = PC0（1/2、PB9 を High にして読む）。水晶は無い。
+  - 工場出荷時は TinyUF2 が先頭の 16 KB にあり、スケッチは 0x4000 から。
+    - 決めること: TinyUF2 を残して 0x4000 から置く（UF2 で書く道が要る）か、消して 0x0 から置く（BOOT ボタンで工場 ISP に入り ch32rv で書く）か。
+  - 実機が要る（PD の確認は 5 V だけ）。
 
 ## 系列ごとの残り
 

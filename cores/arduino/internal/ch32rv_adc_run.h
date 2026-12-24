@@ -140,6 +140,40 @@ uint32_t ch32rv_adc_ctlr1_with(uint32_t bits);
 
 #define CH32RV_ADC_RUN_STATIC static __attribute__((unused))
 
+/* RCC's ADC divider (2, 4, 6 or 8): the smallest that keeps ADCCLK under the
+ * family's ceiling, 8 where none does. */
+#define CH32RV_ADC_RCC_DIVIDER                                                                        \
+    ((CH32RV_PCLK2_HZ / 2u) <= CH32RV_ADC_MAX_HZ   ? 2u                                               \
+     : (CH32RV_PCLK2_HZ / 4u) <= CH32RV_ADC_MAX_HZ ? 4u                                               \
+     : (CH32RV_PCLK2_HZ / 6u) <= CH32RV_ADC_MAX_HZ ? 6u                                               \
+                                                   : 8u)
+
+/* CH32L103 / M103: the converter runs in a low-power mode, for up to 1 MS/s,
+ * unless ADC_CFG.ADC_LP is set - then for more, with sample times of its own
+ * (reference manual 12.2.2: 7.5 cycles at the least instead of 1.5). In the
+ * low-power mode the shortest step converts at 3.4 MS/s (the chip's limit is
+ * 2.4) and read a pin held at VDD, beside one at 0 V, as 3500 of 4095. So the
+ * steps that would pass 1 MS/s in it run in the other: at 48 MHz 2400, 2000,
+ * 1600 and 1200 kS/s, then 888 and down as before. (V00x has the same bit the
+ * other way round, for supplies over 4.5 V only: at 3.3 V it reads 35 low
+ * there and right without. Left alone.) */
+#if defined(CH32RV_SERIES_CH32L103) || defined(CH32RV_SERIES_CH32M103)
+#define CH32RV_ADC_CFG         CH32RV_REG32(CH32RV_ADC1_BASE + 0x50u)
+#define CH32RV_ADC_CFG_LP      (1u << 5)
+#define CH32RV_ADC_CLOCK_HZ    (CH32RV_PCLK2_HZ / CH32RV_ADC_RCC_DIVIDER)
+#define CH32RV_ADC_FAST_STEPS  /* a conversion there: 14, 20, 26, 41 ADC clocks */                     \
+    (CH32RV_ADC_CLOCK_HZ > 41000000u   ? 4u                                                             \
+     : CH32RV_ADC_CLOCK_HZ > 26000000u ? 3u                                                             \
+     : CH32RV_ADC_CLOCK_HZ > 20000000u ? 2u                                                             \
+     : CH32RV_ADC_CLOCK_HZ > 14000000u ? 1u                                                             \
+                                       : 0u)
+#define CH32RV_ADC_STEP_MODE(step)                                                                      \
+    (CH32RV_ADC_CFG = (CH32RV_ADC_CFG & ~CH32RV_ADC_CFG_LP) |                                           \
+                      ((step) < CH32RV_ADC_FAST_STEPS ? CH32RV_ADC_CFG_LP : 0u))
+#else
+#define CH32RV_ADC_STEP_MODE(step) ((void)0)
+#endif
+
 /* The DMA channel for this run's user alone, clocked and, on H41x, given
  * ADC1's request. False, nothing touched, while another holds it. The claim
  * goes through ch32rv_dma_claims (internal/ch32rv_dma.h): without another
@@ -296,6 +330,7 @@ CH32RV_ADC_RUN_STATIC void ch32rv_adc_restore(void)
     CH32RV_ADC_CTLR1 = ch32rv_adc_ctlr1_with(0u);
     ch32rv_adc_restart(CH32RV_ADC_CTLR2_EXTSEL_SWSTART | CH32RV_ADC_CTLR2_EXTTRIG |
                        (CH32RV_ADC_CTLR2 & CH32RV_ADC_CTLR2_INJECTED));
+    CH32RV_ADC_STEP_MODE(7u);
     CH32RV_ADC_SAMPTR1 = 0x00FFFFFFu;
     CH32RV_ADC_SAMPTR2 = 0x3FFFFFFFu;
     CH32RV_ADC_RSQR1 = 0;

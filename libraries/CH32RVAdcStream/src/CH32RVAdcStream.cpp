@@ -89,6 +89,7 @@ bool CH32RVAdcStream::configure(uint8_t step)
         }
         sq |= (uint32_t)c << (5u * i);
     }
+    CH32RV_ADC_STEP_MODE(step);
     CH32RV_ADC_SAMPTR1 = smpr1;
     CH32RV_ADC_SAMPTR2 = smpr2;
     CH32RV_ADC_RSQR3 = sq;

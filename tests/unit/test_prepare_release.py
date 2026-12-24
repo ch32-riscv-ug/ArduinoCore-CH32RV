@@ -31,3 +31,16 @@ def test_nothing_unreleased_says_so():
 def test_the_committed_changelog_has_unreleased():
     lines = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").splitlines()
     assert "## Unreleased" in lines
+
+
+def test_the_committed_changelog_items_are_pairs_under_a_version():
+    """An item above `## Unreleased` (two were, inside the header's own example) would reach no release."""
+    section, waiting = None, None
+    for number, line in enumerate((ROOT / "CHANGELOG.md").read_text(encoding="utf-8").splitlines(), 1):
+        if line.startswith("## "):
+            assert waiting is None, f"line {waiting}: (EN) without its (JA)"
+            section = line
+        elif line.startswith("- "):
+            assert section, f"line {number}: an item above the first version"
+            assert line.startswith("- (EN) " if waiting is None else "- (JA) "), f"line {number}: {line[:40]}"
+            waiting = number if waiting is None else None

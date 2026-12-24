@@ -52,7 +52,6 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
 | ADC PGA (input amplifier) | L103, V205, H417 | 2 | One-off | External voltage source (accuracy is a manual test) | EVT ADC/ADC_PGA |
-| ADC fast conversion | L103 | 2 | Auto | Probe | EVT CH32L103 ADC/ADC_FastConvent |
 | X315's ADC cascade, scan output and injected alternation | X305/X315 | 2 | Auto | Probe | EVT CH32X315 ADC/ADC_Cascade, ADC_ScanOut, ADC_InjeAlter |
 | 384 channels with an external CH448 | X305/X315 | 2 | One-off | A CH448 board | — |
 | ADC factory calibration values (Get_CalibrationValue) | V20x, V30x | Decided: not built. This family's EVT value is another kind, made from a reading after calibration: +584..+617 on V203C8T6 and +1728 on V307, large enough that a 3.3 V board's VDD reads 2.4-2.6 V with it (3.2-3.4 V from Vrefint without it). L103's correction by VDDA / 2 is implemented | — | — | — |

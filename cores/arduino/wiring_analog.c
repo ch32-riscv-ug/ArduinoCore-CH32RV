@@ -83,14 +83,6 @@ static uint32_t ch32rv_adc_convert_raw(uint32_t base, uint32_t channel);
 #define CH32RV_ADC_KEEP() ((void)0)
 #endif
 
-/* RCC's ADC divider (2, 4, 6 or 8): the smallest that keeps ADCCLK under the
- * family's ceiling, 8 where none does. */
-#define CH32RV_ADC_RCC_DIVIDER                                                                        \
-    ((CH32RV_PCLK2_HZ / 2u) <= CH32RV_ADC_MAX_HZ   ? 2u                                               \
-     : (CH32RV_PCLK2_HZ / 4u) <= CH32RV_ADC_MAX_HZ ? 4u                                               \
-     : (CH32RV_PCLK2_HZ / 6u) <= CH32RV_ADC_MAX_HZ ? 6u                                               \
-                                                   : 8u)
-
 #if !CH32RV_ADC_CLOCK_OK
 /* Below the ADC's floor even at its smallest divider (CH32X035 at 8 MHz: 2
  * MHz against 3): a conversion never ends. The sketch's calls are a build
