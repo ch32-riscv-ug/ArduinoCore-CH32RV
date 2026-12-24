@@ -10,8 +10,10 @@ board reports tells which image runs.
 - An image received with rebootOnUpdate(false) is pending and is not installed by a reset that is no
   CH32RV.restart(): an NRST pulse where the probe labels <port>.nrst, otherwise the watchdog.
 - An update, sent chunked: the board restarts with the new tag.
+- An update written by pieces at their offsets (beginRandomAccess() / writeAt()) under a 300 ms watchdog the
+  sketch feeds only between the calls.
 - Without the loader: no previous sketch (canRollBack() false, rollBack() refused).
-- With the loader: the new sketch is confirmed and can roll back; rollBack() brings the first one back; an image
+- With the loader: the new sketch is confirmed and can roll back; rollBack() brings the previous one back; an image
   that confirms later (updateConfirmLater()) is on trial and a reset before confirm() brings the previous one
   back; after confirm() a reset keeps it; keepPrevious(false) leaves nothing to roll back to.
 
@@ -242,18 +244,33 @@ def test_eth_update(dut, request, record_property):
         a = board.info()
         assert a["tag"] == tag_a, "the new image does not run"
         assert a["pending"] == 0
-        if not loader:
+        if loader:
+            assert (a["state"], a["trial"], a["can_roll_back"]) == (CONFIRMED, 0, 1), f"after an update: {a}"
+        else:
             assert (a["state"], a["can_roll_back"]) == (NO_RECORD, 0)
             assert ask(dut, "rollback", rb"ROLLBACK (\d)").group(1) == b"0"
-            return
-        assert (a["state"], a["trial"], a["can_roll_back"]) == (CONFIRMED, 0, 1), f"after an update: {a}"
 
-        # rollBack(): the first sketch again.
+        # Pieces at their offsets (beginRandomAccess() / writeAt(), what UF2 uses) under a 300 ms watchdog: the
+        # erase of the whole size at the start outlasts it and feeds it itself.
+        tag_r = "R" + secrets.token_hex(8)[:15]
+        t0 = time.monotonic()
+        m = ask(dut, f"random {base}/img/{tag_r}", rb"RANDOM (\d) (-?\d+) (\d+)", timeout=90)
+        assert (m.group(1), int(m.group(3))) == (b"1", len(image)), f"the update by pieces: {m.group(0)!r}"
+        m = dut.expect(rb"STARTUP (\S+)\r?\n", timeout=120)
+        board.boot()
+        times["pieces"] = round(time.monotonic() - t0, 1)
+        r = board.info()
+        assert r["tag"] == tag_r, "the image written by pieces does not run"
+        if not loader:
+            return
+        assert (r["state"], r["can_roll_back"]) == (CONFIRMED, 1), f"after the update by pieces: {r}"
+
+        # rollBack(): the sketch before again.
         t0 = time.monotonic()
         board.restarted("rollback")
         times["rollback"] = round(time.monotonic() - t0, 1)
         back = board.info()
-        assert back["tag"] == FIRST, "rollBack() did not bring the first sketch back"
+        assert back["tag"] == tag_a, "rollBack() did not bring the previous sketch back"
         record_property("after_rollback", json.dumps(back))
 
         # On trial, reset before confirm(): the previous sketch again.
@@ -263,7 +280,7 @@ def test_eth_update(dut, request, record_property):
         assert (trial["tag"], trial["state"], trial["trial"]) == (tag_l, TRIAL, 1), f"on trial: {trial}"
         reset_board()
         back = board.info()
-        assert (back["tag"], back["trial"]) == (FIRST, 0), "a reset on trial did not bring the previous sketch back"
+        assert (back["tag"], back["trial"]) == (tag_a, 0), "a reset on trial did not bring the previous sketch back"
 
         # On trial, confirm(), reset: it stays.
         board.update_restart(f"{base}/img/{tag_l}")

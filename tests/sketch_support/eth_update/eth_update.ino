@@ -9,6 +9,9 @@
  *                          state: ch32rv_update_state() (0 confirmed, 1 on trial, 255 nothing the loader installed)
  *   update <url> [stay]    httpUpdate.update(); a failure, a 304 or `stay` answers
  *                          UPDATE <result> <getLastError()>, otherwise the board restarts
+ *   random <url>           GET into Update.beginRandomAccess() / writeAt() under a 300 ms watchdog (the
+ *                          sketch feeds between pieces, not inside the calls): RANDOM <0/1> <getError()>
+ *                          <bytes>, then with 1 the board restarts
  *   confirm                Update.confirm(): CONFIRM <isTrial after it>
  *   rollback               Update.rollBack(): ROLLBACK 0 when refused, otherwise the board restarts
  *   keep <0/1>             Update.keepPrevious(): KEEP <0/1>
@@ -24,6 +27,7 @@
 #include <CH32RV.h>
 #include "bench_console.h"
 #include <Network.h>
+#include <HTTPClient.h>
 #include <HTTPUpdate.h>
 #include <Update.h>
 #include <lwip/etharp.h>
@@ -63,6 +67,72 @@ static void update(const char *url, bool stay)
     CONSOLE.printf("UPDATE %d %d\n", (int)result, httpUpdate.getLastError());
 }
 
+/* The body in 256-byte pieces to Update.writeAt(), the watchdog fed per call. */
+class PieceSink : public Stream {
+public:
+    uint32_t at = 0;
+    uint16_t fill = 0;
+    bool ok = true;
+    uint8_t piece[256];
+    size_t write(uint8_t b) override { return write(&b, 1); }
+    size_t write(const uint8_t *p, size_t n) override
+    {
+        CH32RV.wdtFeed();
+        for (size_t i = 0; i < n; i++) {
+            piece[fill++] = p[i];
+            if (fill == sizeof piece) {
+                flush_piece();
+            }
+        }
+        return n;
+    }
+    void flush_piece()
+    {
+        if (fill == 0) {
+            return;
+        }
+        memset(piece + fill, 0xFF, sizeof piece - fill);
+        ok = Update.writeAt(at, piece, sizeof piece) && ok;
+        at += fill;
+        fill = 0;
+    }
+    int available() override { return 0; }
+    int read() override { return -1; }
+    int peek() override { return -1; }
+};
+
+static void random_update(const char *url)
+{
+    static PieceSink sink;
+    HTTPClient http;
+    bool ok = false;
+    sink.at = 0;
+    sink.fill = 0;
+    sink.ok = true;
+    if (http.begin(url) && http.GET() == 200 && http.getSize() > 0) {
+        CH32RV.wdtEnable(300);
+        /* Whole pieces only: the size rounded up, the last piece filled with 0xFF. The call erases the whole
+         * size, which takes longer than 300 ms. */
+        if (Update.beginRandomAccess(((size_t)http.getSize() + sizeof sink.piece - 1) & ~(sizeof sink.piece - 1))) {
+            CH32RV.wdtFeed();
+            http.writeToStream(&sink);
+            sink.flush_piece();
+            CH32RV.wdtFeed();
+            ok = sink.ok && sink.at == (uint32_t)http.getSize() && Update.end();
+        }
+        http.end();
+    }
+    CH32RV.wdtFeed();
+    CONSOLE.printf("RANDOM %d %d %lu\n", ok ? 1 : 0, (int)Update.getError(), (unsigned long)sink.at);
+    if (ok) {
+        CONSOLE.flush();
+        CH32RV.wdtFeed();
+        Update.restart();
+    }
+    for (;;) {    /* the watchdog cannot be stopped: let it reset the board */
+    }
+}
+
 static void reply(char *command)
 {
     char ip[20], url[96], word[8];
@@ -92,6 +162,8 @@ static void reply(char *command)
         info();
     } else if ((n = sscanf(command, "update %95s %7s", url, word)) >= 1) {
         update(url, n == 2 && strcmp(word, "stay") == 0);
+    } else if (sscanf(command, "random %95s", url) == 1) {
+        random_update(url);
     } else if (strcmp(command, "confirm") == 0) {
         Update.confirm();
         CONSOLE.printf("CONFIRM %d\n", Update.isTrial() ? 1 : 0);

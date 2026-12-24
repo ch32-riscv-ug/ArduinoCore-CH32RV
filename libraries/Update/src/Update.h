@@ -85,7 +85,9 @@ public:
     bool begin(size_t size = UPDATE_SIZE_UNKNOWN, int command = U_FLASH, int ledPin = -1, uint8_t ledOn = LOW,
                const char *label = NULL);
     /* Start an update whose pieces may come in any order (writeAt()): the
-     * whole size is erased now. What UF2 needs. */
+     * whole size is erased now. What UF2 needs. writeAt() takes whole pages
+     * inside the size, so an image that ends inside a page is begun with
+     * its size rounded up (the rest of the last piece 0xFF). */
     bool beginRandomAccess(size_t size);
 
     /* The next bytes, in order. Returns len, or 0 on an error (getError()). */
