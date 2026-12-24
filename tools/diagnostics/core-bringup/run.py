@@ -55,6 +55,7 @@ def main():
     fqbn = f"ch32-riscv-ug:ch32rv:{board}:part={args.chip}"
     command = ["arduino-cli", "compile", "--fqbn", fqbn,
                "--build-property", f"compiler.path={toolchain}{os.sep}",
+               "--build-property", f"runtime.tools.ch32rv.path={tool.parent}",   # the size recipe
                "--build-path", str(work / "build"), str(pathlib.Path(__file__).parent / "core_minimal")]
     build = subprocess.run(command, env=env, capture_output=True, text=True, timeout=120)
     (work / "compile.log").write_text(build.stdout + build.stderr)

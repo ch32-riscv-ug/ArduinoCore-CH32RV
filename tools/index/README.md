@@ -24,6 +24,7 @@ This directory handles the platform archive, the package index and fetching tool
 Entries missing from the tree are left out, and a missing `REQUIRED_ENTRIES` entry fails.
 
 The work tree's `platform.txt` leaves `compiler.path=` empty, so development works with PATH or an explicit setting.
+The size report after a build (`recipe.advanced_size.pattern`) runs ch32rv, so a build straight from the work tree needs `runtime.tools.ch32rv.path` set to the folder that holds ch32rv (`build_examples.py` passes the one in `.tools/`; a line in `platform.local.txt` does the same).
 Only when building the archive is it rewritten to the path of the ch32rv-toolchain Board Manager installed (`{runtime.tools.ch32rv-toolchain.path}/bin/`).
 
 ## Generating

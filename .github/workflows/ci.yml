@@ -90,8 +90,8 @@ jobs:
         with:
           path: .tools/cache
           key: tools-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/index/tools_*.json') }}
-      - name: Fetch pinned toolchain
-        run: uv run --no-project python tools/index/fetch_tools.py --tool ch32rv-toolchain
+      - name: Fetch pinned toolchain and ch32rv (the size recipe runs it after every link)
+        run: uv run --no-project python tools/index/fetch_tools.py --tool ch32rv-toolchain --tool ch32rv
       - name: Build every example for this profile
         # A compiler crash (clang's cc1 has segfaulted on ch32h416 now and then, 2026-11-24 / 25) leaves its
         # reproducer - the preprocessed source and the command as a script - in CLANG_CRASH_DIAGNOSTICS_DIR.

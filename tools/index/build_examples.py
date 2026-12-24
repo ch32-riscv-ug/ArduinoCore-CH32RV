@@ -109,7 +109,16 @@ def main() -> int:
     if shutil.which("arduino-cli") is None:
         print("arduino-cli is not on PATH", file=sys.stderr)
         return 2
-    props = ["--build-property", f"compiler.path={clang}{os.sep}"]
+    # The size recipe (platform.txt recipe.advanced_size.pattern) runs ch32rv after every link; the work tree
+    # has no Board Manager to say where the tool is.
+    tool = os.environ.get("CH32_CH32RV") or env_defaults(DEFAULT_ROOT).get("CH32_CH32RV")
+    tool = pathlib.Path(tool) if tool else None
+    if tool is None or not any(tool.with_name(n).exists() for n in ("ch32rv", "ch32rv.exe")):
+        print(f"no ch32rv at {tool}: set CH32_CH32RV or run "
+              "tools/index/fetch_tools.py --tool ch32rv", file=sys.stderr)
+        return 2
+    props = ["--build-property", f"compiler.path={clang}{os.sep}",
+             "--build-property", f"runtime.tools.ch32rv.path={tool.parent}"]
     if args.warnings:
         props += ["--warnings", args.warnings]
 

@@ -24,6 +24,7 @@
 entry が tree に存在しない場合は省略し、`REQUIRED_ENTRIES` が欠ける場合は失敗します。
 
 作業 tree の `platform.txt` は `compiler.path=` を空にし、PATH または明示指定で開発できます。
+ビルドの後の大きさ表示（`recipe.advanced_size.pattern`）は ch32rv を呼ぶので、作業 tree を直接ビルドするときは `runtime.tools.ch32rv.path` に ch32rv のあるフォルダを渡します（`build_examples.py` は `.tools/` のものを渡します。`platform.local.txt` に書いても同じです）。
 archive 作成時だけ、Board Manager が導入した ch32rv-toolchain の path（`{runtime.tools.ch32rv-toolchain.path}/bin/`）に書き換えます。
 
 ## 生成
