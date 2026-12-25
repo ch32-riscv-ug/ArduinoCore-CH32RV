@@ -138,7 +138,6 @@
   - 候補で確かめた: 使わないスケッチの .bin は同じ、iostream は V203RB / V205 / V407 / X315 / H417（V5F）で正しい、ArduinoJson を include できる、
     小さい石は flash 不足のリンクエラー、`String` と `realloc()` の負荷は V006 / V307 / H417（V5F）で誤り 0、`memory` は V307 / V203RB。
   - 残り: H417 の V3F と X035 の負荷、V003 と H417 の `memory`。
-  - 金額の書式（`std::put_money` / `std::get_money`）の `long double` は、0 と出るか止まる。[toolchain] に、直すかビルドエラーにできるか聞いている。
 - [ ] 次の ch32rv（リリース待ち。出たら同梱する）。候補で確かめた範囲はすべて期待どおり。
   - 同じ系列で型番だけ違う石には、warning（`chip-part-differs`）を出して書く。
     断るのは、系列が違う・実物の容量が小さい・ベクターの並びが違う（V203RBT6 とほかの V203）のとき。
