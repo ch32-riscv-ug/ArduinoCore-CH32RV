@@ -214,6 +214,7 @@ static bool port_has_host(void)
 #define UH_SOF_EN      0x40
 #define UH_R_TOG       0x80
 #define UH_T_TOG       0x40
+#define UH_R_RES       0x04   /* RM 18.2.3.7; the EVT's 0x01 does nothing: the device got its ACK */
 #elif CH32RV_HCD_USBFS_LAYOUT == 3
 #define SET_RX_DMA(a) (R16(0x18) = (uint16_t)(uintptr_t)(a))
 #define SET_TX_DMA(a) (R16(0x1C) = (uint16_t)(uintptr_t)(a))

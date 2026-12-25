@@ -116,6 +116,8 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) CH32RVLogicCapture（CH32H41x の UHSIF）: 割り込みがバッファの半分 1 つより長く止まると、その後は始め直すまで、どの半分にも抜けが出たり順番が入れ替わったりしていた。次に読むときに自動で始め直し、失った分を `overruns()` に数えるようにした。取り込みの最初の 1 サンプルが、始める前の値だったのも直した。
 - (EN) CH32RVLogicCapture: `readBlock()` stopped handing over blocks for good after 2^32 samples (71 minutes at 1 MS/s, 6 minutes at 12 MS/s).
 - (JA) CH32RVLogicCapture: `readBlock()` が、2^32 サンプル（1 MS/s で 71 分、12 MS/s で 6 分）を過ぎると塊を返さなくなっていたのを直した。
+- (EN) CH32RVUsbHost on CH32X035: isochronous IN packets (microphone, camera) are no longer acknowledged. The bit that keeps the ACK back is bit 2 of the host's receive control, as the manual says; the driver had the EVT header's bit 0, which does nothing.
+- (JA) CH32RVUsbHost（CH32X035）: 等時の IN（マイク、カメラ）のパケットに ACK を返さないようにした。ACK を止めるビットは、マニュアルのとおり受信の制御の bit 2 だった。ドライバは EVT のヘッダーの bit 0 を使っていて、効いていなかった。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.
