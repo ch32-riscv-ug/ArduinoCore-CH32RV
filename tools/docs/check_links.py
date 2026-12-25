@@ -17,6 +17,7 @@ Kinds:
 Links to the web, to anchors in the same page and into work/ are not checked.
 """
 import argparse
+import os
 import pathlib
 import re
 import sys
@@ -27,9 +28,11 @@ LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 
 
 def pages():
-    for p in REPO.rglob("*.md"):
-        if not SKIP_DIRS.intersection(p.relative_to(REPO).parts):
-            yield p
+    for folder, dirs, files in os.walk(REPO):   # pruned on the way down: .tools and the worktrees hold 100,000 folders
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        for name in files:
+            if name.endswith(".md"):
+                yield pathlib.Path(folder, name)
 
 
 def is_ja(p):
