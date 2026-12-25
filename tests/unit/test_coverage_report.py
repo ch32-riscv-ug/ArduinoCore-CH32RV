@@ -2,6 +2,9 @@
 import importlib.util
 import json
 import pathlib
+import sys
+
+import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("coverage_report", REPO / "tests/coverage.py")
@@ -120,3 +123,43 @@ def test_usb_axis():
     assert coverage.usb_axis(two, "usb") == "full_speed -> PC"                    # the record's first
     assert coverage.usb_axis(two, "usb", {"usb_host_controller": "super_speed"}) == \
         "super_speed -> PC (SuperSpeed wires only)"                               # the place's own port
+
+
+def test_usb_axis_names_the_pc_link(tmp_path):
+    """With the PC the row has the link the test recorded in its junit file (usb_link); a peer's row does not."""
+    record = {"usb": {"to": "host"}}
+    assert coverage.usb_axis(record, "usb-upload", None, "FS via hs-mtt") == "auto -> PC, FS via hs-mtt"
+    assert coverage.usb_axis({"usb": {"to": "esp32-s3", "mac": "0"}}, "usb-peer", None, "FS") == "auto -> S3"
+    run = run_dir(tmp_path, "x035", "CH32X035F8U6", {"usb-classes": {"test_usb_classes_contract": "pass"}})
+    (run / "bench.json").write_text(json.dumps({"targets": {"x035": {"chip": "CH32X035F8U6", "record": record}}}))
+    junit = run / "cases" / "x035" / "usb-classes" / "junit.xml"
+    junit.write_text(junit.read_text().replace(
+        "</testcase>", '<properties><property name="usb_link" value="FS via hs-mtt"/></properties></testcase>'))
+    axes = {}
+    coverage.collect([run], list(coverage.series_capabilities()), axes)
+    assert list(axes.values()) == ["auto -> PC, FS via hs-mtt"]
+    # Skipped for want of the port: no row.
+    (run / "bench.json").write_text(json.dumps({"targets": {"x035": {"chip": "CH32X035F8U6", "record": {}}}}))
+    (run / "result.json").write_text(json.dumps({"cases": [dict(target="x035", case="usb-classes", status="SKIP")]}))
+    axes = {}
+    coverage.collect([run], list(coverage.series_capabilities()), axes)
+    assert axes == {}
+
+
+def test_usb_link_of(tmp_path):
+    """The link's speed and the hubs from the root port on, out of sysfs."""
+    pytest.importorskip("usb")
+    pytest.importorskip("serial")
+    sys.path.insert(0, str(REPO / "tests/instrumented/usb"))
+    from usb_host import link_of
+    for name, speed, protocol in (("3-1", "480", "01"), ("3-1.2", "480", "02"), ("3-1.2.4", "12", "00"),
+                                  ("3-1.3", "12", "00"), ("3-1.3.1", "1.5", "00"), ("3-4", "480", "00"),
+                                  ("4-2", "5000", "03"), ("4-2.1", "5000", "00")):
+        d = tmp_path / name
+        d.mkdir()
+        (d / "speed").write_text(speed + "\n")
+        (d / "bDeviceProtocol").write_text(protocol + "\n")
+    assert link_of("3-1.2.4", tmp_path) == "FS via hs-stt, hs-mtt"
+    assert link_of("3-1.3.1", tmp_path) == "LS via hs-stt, fs"
+    assert link_of("3-4", tmp_path) == "HS"
+    assert link_of("4-2.1", tmp_path) == "SS via ss"

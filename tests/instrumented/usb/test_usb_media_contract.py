@@ -16,7 +16,7 @@ import usb.util
 
 # The runner stages the helpers beside this file; pytest imports tests without adding their directory.
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from usb_host import APP, PcUsbHost  # noqa: E402
+from usb_host import APP, PcUsbHost, link_of  # noqa: E402
 from usb_iso import iso_transfer  # noqa: E402
 import bench_ready   # staged beside the test (run_hardware.py)
 
@@ -58,6 +58,7 @@ def test_usb_media_contract(dut, record_property):
     while not host.product().endswith(build_id) and time.monotonic() < deadline:
         time.sleep(0.05)
     assert host.product().endswith(build_id), "the device is not this build: " + host.product()
+    record_property("usb_link", link_of(host.topology))
 
     dev = host.device()
     cfg = dev.get_active_configuration()

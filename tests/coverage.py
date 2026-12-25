@@ -21,7 +21,8 @@ outcome comes from its junit file; the target's series from its chip (places.jso
 - the USB cases also get a table of their own, one row per series, controller and peer: which controller of the DUT
   (the record's usb key; "auto" for the one-port form, the series' usual one) and what is at its other end (PC, Pico,
   S3, P4, CH32RV, through a hub when the record says) - from the target's record in places.json, the port the case
-  runs on (the host cases on the {to: host} port, usb-peer* on the peer's), as run_hardware.py picks it.
+  runs on (the host cases on the {to: host} port, usb-peer* on the peer's), as run_hardware.py picks it. With the PC
+  the row also has the link's speed and the hubs on the way, which the test read from sysfs (usb_link in junit).
 
 Exit status 0; the report is the output (stdout, or --markdown)."""
 import argparse
@@ -72,12 +73,22 @@ def junit_outcomes(path):
 
 
 PEER_NAMES = {"host": "PC", "rp2040": "Pico", "esp32-s3": "S3", "esp32-p4": "P4", "ch32rv": "CH32RV"}
-HOST_CASES = ("usb", "usb-classes", "usb-media", "usb-ss-iso")
+HOST_CASES = ("usb", "usb-classes", "usb-media", "usb-ss-iso", "usb-upload")
 
 
-def usb_axis(record, case, place=None):
+def junit_property(path, name):
+    """The first value of a property the tests of a junit file recorded, or None."""
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError):
+        return None
+    return next((p.get("value") for p in root.iter("property") if p.get("name") == name), None)
+
+
+def usb_axis(record, case, place=None, link=None):
     """"<controller> -> <peer>" of the port a USB case ran on (the target's place: the port it chose; else the record's
-    first of the kind), None for other cases."""
+    first of the kind), None for other cases. `link`: how the PC reached the DUT (the usb_link the test recorded, the
+    speed and the hubs between: a record says neither for a {to: host} port)."""
     if case not in HOST_CASES and not case.startswith("usb-peer"):
         return None
     ports = usb_ports((record or {}).get("usb"))
@@ -90,7 +101,8 @@ def usb_axis(record, case, place=None):
         if (to == "host") == want_host and to in PEER_NAMES:
             hub = f" via {entry['hub']} hub" if entry.get("hub") else ""
             wires = " (SuperSpeed wires only)" if entry.get("ss_only") else ""
-            return f"{port} -> {PEER_NAMES[to]}{hub}{wires}"
+            reached = f", {link}" if link and to == "host" else ""
+            return f"{port} -> {PEER_NAMES[to]}{hub}{wires}{reached}"
     return "? (no such port in the record)"
 
 
@@ -120,11 +132,13 @@ def collect(paths, names, axes=None):
             target, case = entry["target"], entry["case"]
             chip = (targets.get(target) or {}).get("chip", "")
             series = series_of(chip, names)
+            junit = run / "cases" / target / case / "junit.xml"
             if axes is not None:
-                axis = usb_axis((targets.get(target) or {}).get("record"), case, targets.get(target))
-                if axis:
+                axis = usb_axis((targets.get(target) or {}).get("record"), case, targets.get(target),
+                                junit_property(junit, "usb_link"))
+                if axis and not (axis.startswith("?") and entry.get("status") == "SKIP"):   # skipped: no such port
                     axes[(run.name, target, case)] = axis
-            tests = junit_outcomes(run / "cases" / target / case / "junit.xml")
+            tests = junit_outcomes(junit)
             if not tests:   # compile-only, not run, or the case failed before pytest: the case's own status
                 status = {"PASS": "PASS", "FAIL": "FAIL", "SKIP": "SKIP"}.get(entry.get("status"))
                 if status:

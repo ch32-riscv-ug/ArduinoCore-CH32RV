@@ -17,7 +17,7 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from usb_host import APP, ISP, PcUsbHost
+from usb_host import APP, ISP, PcUsbHost, link_of
 import bench_ready   # staged beside the test (run_hardware.py)
 
 
@@ -38,6 +38,7 @@ def test_usb_upload(dut, record_property):
     assert m.group(2) == b"1", "USBDevice.begin() failed: " + m.group(3).decode()
     host = PcUsbHost.by_serial(serial_no)
     assert host.wait_ids(APP, 10), "application device did not enumerate"
+    record_property("usb_link", link_of(host.topology))
 
     for route in ("app-port", "serial-port", "isp-port"):
         deadline = time.monotonic() + 10

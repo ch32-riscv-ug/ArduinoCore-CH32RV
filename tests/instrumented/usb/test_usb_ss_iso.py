@@ -31,7 +31,7 @@ import usb.util
 
 # The runner stages the helpers beside this file; pytest imports tests without adding their directory.
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from usb_host import APP, PcUsbHost  # noqa: E402
+from usb_host import APP, PcUsbHost, link_of  # noqa: E402
 from usb_iso import iso_transfer  # noqa: E402
 import bench_ready   # staged beside the test (run_hardware.py)
 
@@ -70,7 +70,7 @@ def _companion(ep):
     raise AssertionError(f"endpoint {ep.bEndpointAddress:#04x} has no SuperSpeed companion")
 
 
-def _ready(dut):
+def _ready(dut, record_property):
     settings = json.loads(pathlib.Path(__file__).with_name("case.json").read_text())
     build_id = settings["build_id"]
     host = PcUsbHost.by_serial(settings["target"]["dut_usb_serial"])
@@ -83,6 +83,7 @@ def _ready(dut):
     while not host.product().endswith(build_id) and time.monotonic() < deadline:
         time.sleep(0.05)
     assert host.product().endswith(build_id), "the device is not this build: " + host.product()
+    record_property("usb_link", link_of(host.topology))
     return host
 
 
@@ -96,7 +97,7 @@ def _dut_iso(dut):
 
 def _stream(dut, record_property, alt, direction):
     """Select `alt`, run one transfer of intervals `direction` ("in" / "out"), return what to check."""
-    host = _ready(dut)
+    host = _ready(dut, record_property)
     dev = host.device()
     if dev.speed != usb.util.SPEED_SUPER:
         pytest.skip(f"n/a: the DUT's link is not SuperSpeed (speed {dev.speed}); Mult is SuperSpeed's")
@@ -249,7 +250,7 @@ def test_usb_vendor_halt(dut, record_property):
     and the DUT's stalled() say halted; CLEAR_FEATURE(ENDPOINT_HALT) (libusb's clear_halt) clears both, and the echo
     of 100 random bytes works again (the sequence numbers start over on both sides). Then the host halts each
     endpoint itself (SET_FEATURE(ENDPOINT_HALT)), the DUT's stalled() says so, and clearing it brings the echo back."""
-    host = _ready(dut)
+    host = _ready(dut, record_property)
     dev = host.device()
     record_property("speed", dev.speed)
     number, out, inn = _bulk(dev)
@@ -309,7 +310,7 @@ def test_usb_vendor_after_reset(dut, record_property):
     """The device after the host resets its port (libusb's reset(): a bus reset and the enumeration again), three
     times: it comes back at the same speed, as this build, and the vendor bulk echo of 100 random bytes works each
     time (the stack's endpoints opened anew, nothing left of the transfers before)."""
-    host = _ready(dut)
+    host = _ready(dut, record_property)
     seen, wrong = [], []
     for round_ in range(3):
         dev = host.device()
@@ -355,7 +356,7 @@ def test_usb_vendor_bulk_sizes(dut, record_property):
     it reads in another (the DUT's FIFO is smaller than the larger sizes); and a zero-length packet from the host,
     which the DUT takes as an empty transfer with no echo, the next echo intact. Every byte back, in order."""
     import threading
-    host = _ready(dut)
+    host = _ready(dut, record_property)
     dev = host.device()
     number, out, inn = _bulk(dev)
     usb.util.claim_interface(dev, number)
@@ -407,7 +408,7 @@ def test_usb_ss_enumeration_after_restart(dut, record_property):
     (the bench once saw 1 in 4-5 resets fall back to full speed, the kernel reporting -71 on the descriptors,
     2026-11-11) and the vendor bulk echo works. Records each round's speed."""
     settings = json.loads(pathlib.Path(__file__).with_name("case.json").read_text())
-    host = _ready(dut)
+    host = _ready(dut, record_property)
     speeds, wrong = [], []
     for round_ in range(RESTARTS):
         before = host.devnum()
@@ -417,7 +418,7 @@ def test_usb_ss_enumeration_after_restart(dut, record_property):
             wrong.append(f"round {round_}: the host did not enumerate the DUT again at {host.topology} "
                          f"(device number {before} -> {host.devnum()})")
             break
-        host = _ready(dut)
+        host = _ready(dut, record_property)
         dev = host.device()
         speeds.append(dev.speed)
         if dev.speed != usb.util.SPEED_SUPER:
@@ -447,7 +448,7 @@ def test_usb_vendor_after_unplug(dut, record_property):
     import shutil
     import subprocess
     settings = json.loads(pathlib.Path(__file__).with_name("case.json").read_text())
-    host = _ready(dut)
+    host = _ready(dut, record_property)
     hub, _, port = host.topology.rpartition(".")
     if not hub or "-" not in hub or not shutil.which("uhubctl"):
         pytest.skip("the DUT is not behind a hub port uhubctl can reach (topology " + host.topology + ")")

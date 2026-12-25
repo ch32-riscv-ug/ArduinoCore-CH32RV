@@ -17,7 +17,7 @@ import usb.util
 
 # The runner stages usb_host.py beside this file; pytest imports tests without adding their directory.
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from usb_host import APP, ISP, PcUsbHost, endpoints, interface
+from usb_host import APP, ISP, PcUsbHost, endpoints, interface, link_of
 import bench_ready   # staged beside the test (run_hardware.py)
 
 
@@ -37,6 +37,7 @@ def test_usb_contract(dut, record_property):
     while build_id not in host.product() and time.monotonic() < deadline:
         time.sleep(0.05)
     assert host.product().endswith(build_id), "the device is not this build: " + host.product()
+    record_property("usb_link", link_of(host.topology))
     classes = {(c, s) for _n, c, s, _p in host.interfaces()}
     assert {(0x02, 0x02), (0x02, 0x0D), (0x0A, 0x00), (0x03, 0x00), (0x01, 0x03), (0xFE, 0x01)} <= classes
 

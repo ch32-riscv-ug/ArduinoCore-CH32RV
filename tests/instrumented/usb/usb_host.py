@@ -16,6 +16,27 @@ APP = ("1209", "0001")
 ISP = frozenset({("1a86", "55e0"), ("4348", "55e0")})
 
 
+SYSFS = pathlib.Path("/sys/bus/usb/devices")
+SPEEDS = {"1.5": "LS", "12": "FS", "480": "HS"}     # sysfs' speed, Mbit/s; the faster ones are SuperSpeed
+
+
+def link_of(topology, sysfs=SYSFS):
+    """How this PC reaches the device at `topology`: its link's speed and the hubs from the root port on, as the
+    records name them (fs, hs-stt, hs-mtt; ss: a USB3 hub's SuperSpeed side), "HS via hs-mtt, hs-stt". A test leaves
+    it in its junit file (usb_link); coverage.py makes it part of the USB table's rows."""
+    def speed(name):
+        return SPEEDS.get((sysfs / name / "speed").read_text().strip(), "SS")
+    hubs = []
+    path = topology
+    while "." in path:
+        path = path.rpartition(".")[0]
+        kind = speed(path)
+        if kind == "HS":    # bDeviceProtocol 2: a transaction translator per port (USB 2.0, 11.23.1)
+            kind = "hs-mtt" if (sysfs / path / "bDeviceProtocol").read_text().strip() == "02" else "hs-stt"
+        hubs.insert(0, kind.lower())
+    return speed(topology) + (" via " + ", ".join(hubs) if hubs else "")
+
+
 class PcUsbHost:
     """The test host side, on this PC: sysfs for presence, pyusb and the tty for traffic."""
 
