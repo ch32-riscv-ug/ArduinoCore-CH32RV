@@ -133,23 +133,18 @@
   - [oep] は OepH41xLogic をこのコアの `maxTransfer()` に合わせる。SuperSpeed の機器の backlog の既定を大きくするかは [oep] が判断する。
   - oep-probe-arduino に LA V2 の例を置くのは、安定して動いてから（ユーザー）。
   - 起動時の VIO18 は PA5 の DAC2 が基板のレギュレーターの電圧を決め、チップの LDO は切る。入力の前段の回路図が無いので、出力にしない。
-- [ ] ch32rv-toolchain の picolibc（1.8.12）の `malloc()` は、ヒープの上端で返した塊を、その上の残りとつなげて伸ばさない
-  （`chunk_end()` が空きの印のビットごと足す。picolibc の main では直っている）。次のツールチェーンで、直った版に上げるかパッチを当てる。
-  上げたら `ch32rv_heap_max_alloc.c` に「最後の空きの塊 + 残り」を戻す（戻し忘れは `memory` の試験が落ちて分かる）。
-- [ ] ch32rv-toolchain の iostream を使えるようにする（次のツールチェーンで。今はヘッダーだけあり、`std::cout << 1` がビルドできない）。
-  - V307 用の試作は実機で動いた（整数・書式・小数・`std::istringstream`・`std::cout` → Serial）。
-    使わないスケッチは 0 バイト増。使うと約 75 KB（V307）で、62 KB の石には入らない。
-  - [toolchain] に全部の multilib の候補を頼んだ。来たら確かめる: 使わないスケッチの .bin が変わらない、V203RB / V205 / V407 / X315 / H417 の表示、
-    `#include <ArduinoJson.h>` だけのスケッチがビルドできる、小さい石では flash 不足のリンクエラーになる。
-  - 文書に書く: 使える石と大きさ、`std::money_put` / `money_get` の `long double` は使えないこと。
+- [ ] 次の ch32rv-toolchain（23.1.8-3。リリース待ち。出たら同梱する）。iostream が使えるようになり、`malloc()` / `realloc()` が隣の空きへ伸びる。
+  - コア側はブランチ `toolchain-23.1.8-3`（`getMaxAllocHeap()` の計算、iostream の大きさの文書）。ツールチェーンと同時に入れる。片方だけでは `memory` が落ちる。
+  - 候補で確かめた: 使わないスケッチの .bin は同じ、iostream は V203RB / V205 / V407 / X315 / H417（V5F）で正しい、ArduinoJson を include できる、
+    小さい石は flash 不足のリンクエラー、`String` と `realloc()` の負荷は V006 / V307 / H417（V5F）で誤り 0、`memory` は V307 / V203RB。
+  - 残り: H417 の V3F と X035 の負荷、V003 と H417 の `memory`。
+  - 金額の書式（`std::put_money` / `std::get_money`）の `long double` は、0 と出るか止まる。[toolchain] に、直すかビルドエラーにできるか聞いている。
 - [ ] 次の ch32rv（リリース待ち。出たら同梱する）。候補で確かめた範囲はすべて期待どおり。
   - 同じ系列で型番だけ違う石には、warning（`chip-part-differs`）を出して書く。
     断るのは、系列が違う・実物の容量が小さい・ベクターの並びが違う（V203RBT6 とほかの V203）のとき。
-  - 残り: 直した候補で HID の経路をもう一度見る。直すのは次の 3 つ（USB の機器が多い PC で出る。[ch32rv] に依頼した）。
-    - ブートローダーが出ているのに開くまで数秒かかり、RESET の案内が出る。
-    - 待っている間に戻ってきたスケッチに、ブートローダーへ入る依頼を送らない。
-    - discovery が最初の口を出すまで 1 秒を超え、arduino-cli の upload が port not found になる。
-  - 工場の ISP の経路は、PC に USB がつながった台が無いので実機では見ていない。
+  - UF2 のドライブへの書き込み（`boot uf2`）が入る。XIAO CH32X035 のブランチ `xiao-uf2` と一緒に入れる。
+  - 残り: UF2 入りの候補を、コアの経路（arduino-cli の compile と upload）で確かめる。9-4 の X035F8U6 は USB が PC につながっていて、
+    TinyUF2 も入れてある。工場の ISP の経路もここで見られる（TinyUF2 は消えるので、後で 9-3 の LinkE で戻す）。
 - [ ] arduino-cli 1.6.0 / 1.6.1 の `upload` が固まることがある（上流の不具合 2 件。報告済み）。
   この機械の `~/.local/bin/arduino-cli` は 1.5.1 に戻してある（ビルド結果は 1.6.1 と同一。1 は起きない、2 は偽の 40 ポートで 8 回中 1 回）。上流で直るまで上げない。
   1. 書き込みの道具を起動する前: serial-discovery 1.5.2 が `add` を START_SYNC の `OK` より先に出し（30 回中 3 回）、それが 6 個以上あると、
