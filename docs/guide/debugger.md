@@ -86,12 +86,11 @@ Select WCH-Link under Tools → Programmer and choose Sketch → Start Debugging
   a gdb session (ch32rv pid N) is debugging the target on this probe; nothing else may attach while it runs
   ```
 
-  When the GDB of an earlier session is left behind (for example after force-quitting the IDE or the command), the same
-  error names its pid, so end that process.
-- **Monitor:** with an OEP probe you can debug with the monitor open (they go through the same broker). With a WCH-Link,
-  the Auto monitor still uses the Link directly, so if you open it while debugging it reads the UART only
-  (`warning: reading the UART only; the debug paths did not open: a gdb session (ch32rv pid N) is debugging the target on
-  this probe ...`). Output from SerialDMSeq or SerialDMDATA can be read after you end debugging and reopen the monitor.
+  When the GDB of an earlier session is left behind, the same error names its pid, so end that process.
+- **Monitor:** the monitor can be opened before or during a debug session. On a WCH-Link, Auto reads only the UART while
+  you debug, and the mailbox outputs (SerialDMSeq, SerialSDI, SerialDMDATA) from a few seconds after you end it (a line
+  `link-in-use: ...` says so meanwhile). To read a mailbox output while debugging, choose `dmseq` or the like as the
+  Monitor Source.
 - SysTick keeps counting while the target is stopped, so after `continue`, `millis()` has advanced by the time it was
   stopped. If it is stopped for 2^32 ticks or more (about 30 seconds at 144 MHz, about 89 seconds at 48 MHz), the wrapped
   part does not reach `millis()` (it counts in 32 bits).

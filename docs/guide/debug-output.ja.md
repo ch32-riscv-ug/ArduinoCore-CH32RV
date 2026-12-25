@@ -128,5 +128,6 @@ USB-UART などの serial port には、distribution の serial-port group（`di
 - RAM を節約し、DMI が安定している環境なら `SerialDMDATA`
 - 欠落・重複を検出できる console が必要なら `SerialDMSeq`
 
-probe は一度に一つの process だけが開けます。upload、monitor、WCH utility、別 debugger が同じ probe を保持して
-いる場合は、不要な process を終了してから接続します。
+monitor を開いたまま、同じ probe で upload とデバッグができます。monitor は、書き込んだスケッチの出力を続けて読みます。
+デバッグ中の upload はできません。WCH-LinkUtility など、ch32rv でない道具が probe を開いている間は、ch32rv からは使えない
+ので、先に終了します。

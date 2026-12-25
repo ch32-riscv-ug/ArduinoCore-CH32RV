@@ -80,12 +80,10 @@ GDB のプロンプトが出たら、たとえば次のように使います。
   a gdb session (ch32rv pid N) is debugging the target on this probe; nothing else may attach while it runs
   ```
 
-  前のデバッグの GDB が残っているとき（IDE やコマンドを強制終了したときなど）も、この pid を名指したエラーになるので、そのプロセス
-  を終わらせます。
-- **monitor:** OEP のプローブでは、monitor を開いたままデバッグできます（同じブローカーを通る）。WCH-Link では、monitor の Auto
-  がまだ Link を直接使うので、デバッグ中に開くとすぐ UART だけを読みます（`warning: reading the UART only;
-  the debug paths did not open: a gdb session (ch32rv pid N) is debugging the target on this probe ...`）。SerialDMSeq や SerialDMDATA の
-  出力は、デバッグを終えて monitor を開き直すと読めます。
+  前のデバッグの GDB が残っているときも、この pid を名指したエラーになるので、そのプロセスを終わらせます。
+- **monitor:** monitor は、デバッグの前でも途中でも開けます。WCH-Link の Auto は、デバッグ中は UART だけを読み、郵便受け
+  （SerialDMSeq・SerialSDI・SerialDMDATA）の出力は、デバッグが終わると数秒で読み始めます（その間は `link-in-use: ...` の行が
+  出ます）。郵便受けの出力をデバッグ中に読むなら、Monitor Source で `dmseq` などを選びます。
 - 止めている間も SysTick は数え続けるので、`continue` の後の `millis()` は止めていた時間の分だけ進みます。2^32 tick（144 MHz で
   約 30 秒、48 MHz で約 89 秒）以上止めると、その周回の分は `millis()` に入りません（32 ビットで数えるため）。
 - ハードウェアのブレークポイントが無いコア（V203 など）のブレークポイントは、flash のページを書き換えて置きます。1 回に約 2 秒

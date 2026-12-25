@@ -141,5 +141,6 @@ serial ports, such as other USB-UARTs, need membership in the distribution's ser
 - `SerialDMDATA` to save RAM where the DMI is stable
 - `SerialDMSeq` for a console that detects lost and duplicated data
 
-A probe can be opened by only one process at a time. If an upload, a monitor, a WCH utility or another debugger holds the
-same probe, end the processes you do not need before connecting.
+You can upload and debug through a probe while its monitor is open; the monitor goes on with the output of the sketch just
+written. An upload is not possible while debugging. While a tool other than ch32rv, such as WCH-LinkUtility, has the probe
+open, ch32rv cannot use it, so close that tool first.
