@@ -377,7 +377,7 @@ tools.ch32rv_ota.upload.field.password=Password
 tools.ch32rv_ota.upload.field.password.secret=true
 tools.ch32rv_ota.upload.params.verbose=--verbose
 tools.ch32rv_ota.upload.params.quiet=
-tools.ch32rv_ota.upload.pattern="{path}/{cmd}" --non-interactive --progress none ota flash "{build.path}/{build.project_name}.elf" --format elf --chip {build.ch32rv_chip} "--password={upload.field.password}" --device "{upload.port.address}" {upload.verbose}
+tools.ch32rv_ota.upload.pattern="{path}/{cmd}" --non-interactive --progress none ota flash "{build.path}/{build.project_name}.elf" --format elf --chip {build.ch32rv_chip} "--password={upload.field.password}" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}
 
 # WeAct's IAP bootloader (WeAct Logic Analyzer V2): ch32rv writes the ELF into the slot it is linked
 # for (App Start), checks it and makes it the boot slot. From a running sketch's port it asks for the
@@ -388,7 +388,7 @@ tools.ch32rv_iap.cmd=ch32rv
 tools.ch32rv_iap.cmd.windows=ch32rv.exe
 tools.ch32rv_iap.upload.params.verbose=--verbose
 tools.ch32rv_iap.upload.params.quiet=
-tools.ch32rv_iap.upload.pattern="{path}/{cmd}" --non-interactive --progress none boot iap flash "{build.path}/{build.project_name}.elf" --device "{upload.port.address}" {upload.verbose}
+tools.ch32rv_iap.upload.pattern="{path}/{cmd}" --non-interactive --progress none boot iap flash "{build.path}/{build.project_name}.elf" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}
 
 # ---------------------------------------------------------------- discovery
 # ch32rv lists what a plain serial scan cannot see or name: every WCH-Link as

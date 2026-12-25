@@ -25,11 +25,13 @@ RECIPES = {
     'tools.ch32rv_dfu.upload.pattern':
         '"{path}/{cmd}" --non-interactive --progress none boot dfu flash "{build.path}/{build.project_name}.elf" --format elf --chip {build.ch32rv_chip} {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}',
     'tools.ch32rv_ota.upload.pattern':
-        '"{path}/{cmd}" --non-interactive --progress none ota flash "{build.path}/{build.project_name}.elf" --format elf --chip {build.ch32rv_chip} "--password={upload.field.password}" --device "{upload.port.address}" {upload.verbose}',
+        '"{path}/{cmd}" --non-interactive --progress none ota flash "{build.path}/{build.project_name}.elf" --format elf --chip {build.ch32rv_chip} "--password={upload.field.password}" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}',
     'upload.tool.ch32rv-ota':
         'ch32rv_ota',
     'tools.ch32rv_hid.upload.pattern':
         '"{path}/{cmd}" --non-interactive --progress none boot hid flash "{build.path}/{build.project_name}.elf" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}',
+    'tools.ch32rv_iap.upload.pattern':
+        '"{path}/{cmd}" --non-interactive --progress none boot iap flash "{build.path}/{build.project_name}.elf" {upload.erase_args} {upload.unprotect_args} --device "{upload.port.address}" {upload.verbose}',
     'upload.erase_args':
         '',
     'upload.unprotect_args':
@@ -71,6 +73,14 @@ def test_the_ch32rv_command_lines_are_the_pinned_ones():
     have = platform_keys()
     for key, want in RECIPES.items():
         assert have.get(key) == want, f"{key} changed:\n  platform.txt: {have.get(key)}\n  pinned:       {want}"
+
+
+def test_every_upload_route_is_given_the_erase_and_unprotect_choice():
+    """A route that cannot do it refuses (ch32rv, exit 24); one that is not told would ignore the menu."""
+    uploads = {k: v for k, v in platform_keys().items() if re.fullmatch(r"tools\.\w+\.(upload|program)\.pattern", k)}
+    assert len(uploads) >= 7
+    for key, line in uploads.items():
+        assert "{upload.erase_args} {upload.unprotect_args}" in line, key
 
 
 def test_no_menu_entry_flashes_with_chip_auto():
