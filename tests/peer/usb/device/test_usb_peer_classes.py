@@ -49,6 +49,26 @@ def test_usb_peer_classes(dut, peers):
     assert command(peer, "vend " + data.hex(), rb"VEND (\w*)").group(1).decode() == data.hex()
     m = command(peer, "vreq", rb"VREQ (\d) (\S*)")
     assert m.group(1) == b"1" and m.group(2) == b"CH32"
+    # Data from the host (0x11) into the buffer sendControlResponse() was given, read back (0x12): less than a
+    # packet, a whole one, more than one. More than the buffer, or refused at stage DATA (0xEE): a stall, and
+    # nothing kept.
+    for n in (1, 3, 64, 100):
+        data = bytes([n]) + secrets.token_bytes(n - 1)
+        m = command(peer, "vreqout " + data.hex(), rb"VREQOUT (\d) (\w*)")
+        assert m.group(1) == b"1" and m.group(2).decode() == data.hex(), f"{n} bytes"
+    for data in (bytes(101), b"\xee\x01"):
+        m = command(peer, "vreqout " + data.hex(), rb"VREQOUT (\d) (\w*)")
+        assert m.group(1) == b"0" and not m.group(2), f"{len(data)} bytes"
+    # The next request right behind the last one's status, with loop() away for both: the finished request still
+    # reaches its ACK stage (which is where 0x11 takes its data as good).
+    dut.write("slow 2500")
+    dut.expect(rb"SLOW 2500\r?\n", timeout=5)
+    for n in (2, 100, 8, 65, 31):
+        data = bytes([n]) + secrets.token_bytes(n - 1)
+        m = command(peer, "vreqout " + data.hex(), rb"VREQOUT (\d) (\w*)")
+        assert m.group(1) == b"1" and m.group(2).decode() == data.hex(), f"{n} bytes, the ACK stage lost"
+    dut.write("slow 0")
+    dut.expect(rb"SLOW 0\r?\n", timeout=5)
 
     # Mass storage: inquiry and capacity, a raw block written, read back and
     # restored, the volume's README read and a file written for the DUT.

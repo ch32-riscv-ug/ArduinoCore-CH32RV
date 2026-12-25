@@ -32,7 +32,7 @@
  *
  *   w <addr> <ten> <hex or -> <stop>
  *                         beginTransmission, write the bytes, endTransmission(stop):
- *                         W <result> <the timeout flag, cleared after>
+ *                         W <result> <the timeout flag, cleared after> <us endTransmission took>
  *   r <addr> <ten> <n> <stop>
  *                         requestFrom(addr, n, stop): R <got> <hex bytes or ->
  *   timeout <us>          setWireTimeout(us): TIMEOUT <us>
@@ -109,6 +109,24 @@ static void onRequested()
     noteOrder('Q');
 }
 
+/* One number of a reply, after a space (one copy of the prints: V003's flash is full). */
+static void field(uint32_t value)
+{
+    CONSOLE.print(' ');
+    CONSOLE.print(value);
+}
+
+static void printHex(const uint8_t *data, size_t n)
+{
+    if (!n) {
+        CONSOLE.print('-');
+    }
+    for (size_t i = 0; i < n; i++) {
+        CONSOLE.print((char)"0123456789abcdef"[data[i] >> 4]);
+        CONSOLE.print((char)"0123456789abcdef"[data[i] & 15]);
+    }
+}
+
 static void sequence(uint8_t address, size_t n, bool stop)
 {
     bus->beginTransmission(address);
@@ -124,38 +142,18 @@ static void sequence(uint8_t address, size_t n, bool stop)
     bus->write(0x20);
     const uint8_t last = bus->endTransmission(true);
 
-    CONSOLE.print("SEQ ");
-    CONSOLE.print(first);
+    CONSOLE.print("SEQ");
+    field(first);
+    field(got);
     CONSOLE.print(' ');
-    CONSOLE.print((unsigned)got);
-    CONSOLE.print(' ');
-    if (!kept) {
-        CONSOLE.print('-');
-    }
-    for (size_t i = 0; i < kept; i++) {
-        if (data[i] < 0x10) {
-            CONSOLE.print('0');
-        }
-        CONSOLE.print(data[i], HEX);
-    }
-    CONSOLE.print(' ');
-    CONSOLE.println(last);
+    printHex(data, kept);
+    field(last);
+    CONSOLE.println();
 }
 
 static uint16_t addressOf(unsigned long address, unsigned long ten)
 {
     return ten ? (uint16_t)(address | WIRE_10BIT) : (uint16_t)address;
-}
-
-static void printHex(const uint8_t *data, size_t n)
-{
-    if (!n) {
-        CONSOLE.print('-');
-    }
-    for (size_t i = 0; i < n; i++) {
-        CONSOLE.print((char)"0123456789abcdef"[data[i] >> 4]);
-        CONSOLE.print((char)"0123456789abcdef"[data[i] & 15]);
-    }
 }
 
 static size_t parseHex(const char *p, uint8_t *out, size_t room)
@@ -315,21 +313,17 @@ void loop()
             CONSOLE.print("SREPLY ");
             CONSOLE.println(n);
         } else if (strcmp(line, "sgot") == 0) {
-            CONSOLE.print("SGOT ");
-            CONSOLE.print((unsigned long)receives);
-            CONSOLE.print(' ');
-            CONSOLE.print((unsigned long)requests);
+            CONSOLE.print("SGOT");
+            field(receives);
+            field(requests);
             CONSOLE.print(' ');
             CONSOLE.print(orderUsed ? order : "-");
             CONSOLE.print(' ');
             CONSOLE.print(lastCount);
             CONSOLE.print(' ');
             const int shown = lastCount < (int)sizeof lastBytes ? lastCount : (int)sizeof lastBytes;
-            for (int i = 0; i < shown; i++) {
-                CONSOLE.print((char)"0123456789abcdef"[lastBytes[i] >> 4]);
-                CONSOLE.print((char)"0123456789abcdef"[lastBytes[i] & 15]);
-            }
-            CONSOLE.println(shown ? "" : "-");
+            printHex(lastBytes, shown > 0 ? shown : 0);
+            CONSOLE.println();
         } else if (strncmp(line, "w ", 2) == 0) {
             char *p = line + 2;
             const unsigned long address = bench_ulong(p, &p, 0);
@@ -345,11 +339,14 @@ void loop()
             const unsigned long stop = bench_ulong(p, &p, 10);
             bus->beginTransmission(a);
             bus->write(data, n);
+            const uint32_t t0 = micros();
             const uint8_t rc = bus->endTransmission(stop != 0);
-            CONSOLE.print("W ");
-            CONSOLE.print(rc);
-            CONSOLE.print(' ');
-            CONSOLE.println(bus->getWireTimeoutFlag() ? 1 : 0);
+            const uint32_t us = micros() - t0;
+            CONSOLE.print("W");
+            field(rc);
+            field(bus->getWireTimeoutFlag() ? 1 : 0);
+            field(us);
+            CONSOLE.println();
             bus->clearWireTimeoutFlag();
         } else if (strncmp(line, "r ", 2) == 0) {
             char *p = line + 2;
@@ -407,8 +404,7 @@ void loop()
             }
             CONSOLE.print("CONTEND");
             for (uint8_t k = 0; k < 6; k++) {
-                CONSOLE.print(' ');
-                CONSOLE.print((unsigned long)counts[k]);
+                field(counts[k]);
             }
             CONSOLE.println();
         } else if (strncmp(line, "seq ", 4) == 0) {

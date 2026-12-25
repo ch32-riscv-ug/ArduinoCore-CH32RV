@@ -118,7 +118,7 @@ private:
     bool scl_high(void);               /* release SCL, honour stretching */
     void half(void);
 
-    void start_condition(void);
+    bool start_condition(void);        /* false: the bus is held low      */
     void stop_condition(void);
     bool write_byte(uint8_t b);        /* true when the target ACKed    */
     bool send_address(uint16_t address, bool read);   /* after the START */

@@ -26,7 +26,7 @@ The device and HID function are declared before `setup()`. `device.begin(config)
 
 `deliverEvents()` runs the registered `onBusEvent()` notification from the loop. Reset or reconfiguration disarms button input. After a stable release, a new press can operate the host. Unplugging and reconnecting while holding the switch therefore does not create an immediate press. This does not implement remote wake from host sleep.
 
-`sendReport(report, 0)` attempts a full-state report without waiting for a busy endpoint. Success means the report was accepted for USB transfer, not that a host application acted on it. The next loop can continue sampling. Short taps that finish while sending is unavailable may coalesce; the example tracks the latest state, not an event queue.
+`sendReport(report, 0)` attempts a full-state report without waiting for a busy endpoint. Success means the report was accepted for USB transfer, not that a host application acted on it. The next loop can continue sampling. Short taps that finish while sending is unavailable may coalesce; the example tracks the latest state, not an event queue. While the host does not fetch reports, the UART shows `NotReady` once a second (Linux fetches them only while a program has the gamepad open); it stops when a program or the test panel opens it.
 
 ## Board and UART setup
 

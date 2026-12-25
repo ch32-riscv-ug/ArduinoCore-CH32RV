@@ -19,10 +19,12 @@ void setup()
     bus.setClock(100000);
 
     Serial.println();
-    Serial.print("SoftWire on SDA=pad ");
-    Serial.print(SDA_PIN);
-    Serial.print(", SCL=pad ");
-    Serial.println(SCL_PIN);
+    // en: digitalPinToName() gives the pad's name (PA1), not the number the core keeps for it.
+    // ja: digitalPinToName()は端子の名前（PA1）を返す。コアの内部の番号ではない。
+    Serial.print("SoftWire on SDA=");
+    Serial.print(digitalPinToName(SDA_PIN));
+    Serial.print(" SCL=");
+    Serial.println(digitalPinToName(SCL_PIN));
 }
 
 void loop()

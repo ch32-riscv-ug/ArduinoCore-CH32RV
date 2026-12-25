@@ -35,9 +35,9 @@ TinyGFXBusI2C bus(Wire, 0x3C);
 TinyGFXText<TINYGFX_PANEL> text(bus);    // en: 25 characters x 8 rows / ja: 25文字×8行
 TinyGFXText16<TINYGFX_PANEL> big(bus);   // en: 18 characters x 4 lines, a line two rows high / ja: 18文字×4行。1行で2行分の高さ
 // en: The whole screen in RAM (1 KB; this chip has 20 KB) for the drawing; display() sends only the pages that
-// en: changed. On a 2 KB part a two-page band does it instead (Wire's example I2COledSH1106TinyGFX).
+// en: changed. On a 2 KB part a one-page buffer does it instead (Wire's example I2COledSH1106TinyGFX).
 // ja: 描画用に画面全体をRAMに持つ（1 KB。この石のRAMは20 KB）。display()は変わったページだけを送る。
-// ja: RAM 2 KBの石では2ページの帯で描く（Wireの例 I2COledSH1106TinyGFX）。
+// ja: RAM 2 KBの石では1ページのバッファで描く（Wireの例 I2COledSH1106TinyGFX）。
 static uint8_t framebuffer[TinyGFXPanelSH1106_128x64::kBufferBytes];
 TinyGFXPanelSH1106_128x64 panel(bus, framebuffer);
 TinyGFX lcd(panel);

@@ -21,15 +21,17 @@ void setup()
   Serial.begin(115200);
 
   // en: A gamepad's report is passed as it is (its layout depends on the pad): print the bytes when they change.
+  // en: rawData starts with the report ID where the pad uses them; reportData is what follows the ID.
   // ja: ゲームパッドの報告はそのまま渡る（並びはパッドしだい）。変わったときにバイトを表示する。
+  // ja: rawDataは、report IDを使うパッドではIDから始まる。reportDataはIDの後ろ。
   usb.onGamepad([](const CH32RVUsbHostGamepadEvent &e) {
     if (!e.changed) {
       return;
     }
     printFrom(e.address, e.interfaceNumber, e.vid, e.pid);
     Serial.print("gamepad");
-    for (size_t i = 0; i < e.reportLength; i++) {
-      Serial.printf(" %02x", e.reportData[i]);
+    for (size_t i = 0; i < e.rawLength; i++) {
+      Serial.printf(" %02x", e.rawData[i]);
     }
     Serial.println();
   });

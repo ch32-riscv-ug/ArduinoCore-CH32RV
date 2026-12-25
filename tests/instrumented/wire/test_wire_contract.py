@@ -411,10 +411,15 @@ def say(ws_run, dut, wait, command, pattern, timeout=3.0):
     return m
 
 
-def w(ws_run, dut, wait, address, data=b"", stop=1, ten=0, timeout=3.0):
+def w_us(ws_run, dut, wait, address, data=b"", stop=1, ten=0, timeout=3.0):
+    """endTransmission()'s result, the timeout flag and the microseconds it took on the DUT."""
+    m = say(ws_run, dut, wait, f"w 0x{address:x} {ten} {data.hex() or '-'} {stop}", rb"W (\d+) (\d) (\d+)", timeout)
+    return int(m.group(1)), int(m.group(2)), int(m.group(3))
+
+
+def w(*args, **kwargs):
     """endTransmission()'s result and the timeout flag."""
-    m = say(ws_run, dut, wait, f"w 0x{address:x} {ten} {data.hex() or '-'} {stop}", rb"W (\d+) (\d)", timeout)
-    return int(m.group(1)), int(m.group(2))
+    return w_us(*args, **kwargs)[:2]
 
 
 def r(ws_run, dut, wait, address, n, stop=1, ten=0):
@@ -450,7 +455,8 @@ def test_wire_data_nack(dut, oep_host, ws_run, record_property):
     """wire.data-nack: endTransmission() 3 when the target NACKs a data byte. The probe's i2c-target NACKs a write
     from its n-th data byte (configure(nack_from=n), oep-client 0.0.57 and later; a probe that does not declare it
     skips). The DUT writes 4 bytes for n = 1..4 and with no nack_from: 3 for every n, 0 without; on the line (WireSkein)
-    the address ACKed, the bytes up to the n-th - that one NACKed - and the STOP, or all 4 ACKed."""
+    the address ACKed, the bytes up to the n-th - that one NACKed - and the STOP, or all 4 ACKed. Then no data at all to
+    the same target, ended by a STOP and by a repeated START: 0 and no timeout flag."""
     from wireskein.runlog import ends, i2c, starts
     case = settings(__file__)
     lines, sda, scl, soft = open_bus(dut, oep_host, case, record_property)
@@ -481,6 +487,22 @@ def test_wire_data_nack(dut, oep_host, ws_run, record_property):
                     want = 3 if n else 0
                     if seen[name] != want:
                         wrong.append(f"{name}: endTransmission {seen[name]}, want {want}")
+                target.configure(ADDRESS)
+                # The address alone, to a target that is there: how a sketch scans the bus and waits for an EEPROM's
+                # write. A repeated START after it as well as a STOP.
+                for stop in (1, 0):
+                    ts = [{"addr": ADDRESS, "rw": "write", "bytes": [], "ack": True, "start": "S",
+                           "end": "P" if stop else "Sr"}]
+                    if not stop:
+                        ts.append(dict(ts[0], start="Sr", end="P"))
+                    name = f"address only, stop {stop}"
+                    with ws_run.section(2, name, expect=[i2c(scl, sda, transactions=ts), starts(idle), ends(idle)]):
+                        seen[name] = [w(ws_run, dut, wait, ADDRESS, b"", stop)]
+                        if not stop:
+                            seen[name].append(w(ws_run, dut, wait, ADDRESS, b""))
+                        wait(0.01)
+                    if any(x != (0, 0) for x in seen[name]):
+                        wrong.append(f"{name}: endTransmission and the timeout flag {seen[name]}, want 0, 0")
 
         ws_capture.stream(ws_run, oep_host, [lines[sda], lines[scl]], rate=PROTOCOL_RATE, steps=steps)
     finally:
@@ -490,9 +512,10 @@ def test_wire_data_nack(dut, oep_host, ws_run, record_property):
 
 
 def test_wire_timeout(dut, oep_host, ws_run, record_property):
-    """wire.timeout: a target holding SCL low. The probe's gpio holds SCL (open drain, its pull-up on SDA): the write
-    ends in 5 with getWireTimeoutFlag() set, within the bus's timeout; SCL let go, a write to an absent address is 2 -
-    the bus works again with no reset of the DUT. Then, where the probe's i2c-target offers stretch, a stretch of
+    """wire.timeout: a held bus. The probe's gpio holds SCL, then SDA, then both low (open drain, its pull-up on the
+    other): each write ends in 5 with getWireTimeoutFlag() set, within HELD_MAX_US; both let go, a write to an absent
+    address is 2, also while the flag of the transfer before is still set - the bus works again with no reset of the
+    DUT. Then, where the probe's i2c-target offers stretch, a stretch of
     three times the DUT's timeout (setWireTimeout) after a data byte: 5 and the flag; the stretch off, a write
     goes through within two tries (the automatic bus clear after a failed transfer). WireSkein: after each fault a
     clean transaction, both lines high at its start and end."""
@@ -507,32 +530,49 @@ def test_wire_timeout(dut, oep_host, ws_run, record_property):
     idle = {sda: 1, scl: 1}
 
     def steps(wait):
+        def nack():
+            """endTransmission()'s result for a byte to ABSENT; the sketch does not touch the timeout flag."""
+            return int(say(ws_run, dut, wait, f"nack 0x{ABSENT:02x}", rb"NACK (\d+)").group(1))
+
         with ws_run.section(1, f"{'softwire' if soft else 'wire'} timeout {sda} {scl}"):
             core.plan_apply(host, [(gpio.fn, 1, lines[ch]["channel"]) for ch in (sda, scl)])
             try:
                 gpio.configure(lines[sda]["channel"], Gpio.INPUT_PULLUP)
                 gpio.configure(lines[scl]["channel"], Gpio.INPUT_PULLUP)
                 wait(0.02)
-                with ws_run.section(2, "SCL held low by the probe"):
-                    gpio.pull_low(lines[scl]["channel"])
-                    wait(0.01)
-                    t0 = time.monotonic()
-                    seen["held"] = w(ws_run, dut, wait, ADDRESS, b"\x10")
-                    seen["held_s"] = round(time.monotonic() - t0, 3)
-                    gpio.configure(lines[scl]["channel"], Gpio.INPUT_PULLUP)
-                    wait(0.02)
-                with ws_run.section(2, "SCL let go: an absent address",
-                                    expect=[i2c(scl, sda, transactions=[{"addr": ABSENT, "rw": "write", "bytes": [],
-                                                                         "ack": False, "start": "S", "end": "P"}]),
+                for held in HELD:
+                    name = " and ".join({"scl": "SCL", "sda": "SDA"}[x] for x in held)
+                    with ws_run.section(2, f"{name} held low by the probe"):
+                        for x in held:
+                            gpio.pull_low(lines[scl if x == "scl" else sda]["channel"])
+                        wait(0.01)
+                        seen[f"{name} held"] = w_us(ws_run, dut, wait, ADDRESS, b"\x10")
+                        # Once more with a command that leaves the flag set.
+                        seen[f"{name} held again"] = nack()
+                        for ch in (sda, scl):
+                            gpio.configure(lines[ch]["channel"], Gpio.INPUT_PULLUP)
+                        wait(0.02)
+                with ws_run.section(2, "both let go: an absent address",
+                                    expect=[i2c(scl, sda, transactions=2 * [{"addr": ABSENT, "rw": "write", "bytes": [],
+                                                                             "ack": False, "start": "S", "end": "P"}]),
                                             starts(idle), ends(idle)]):
+                    # The flag of the transfer before is still set, and is not this one's: 2, not 5.
+                    seen["after_flag_set"] = nack()
                     seen["after"] = w(ws_run, dut, wait, ABSENT, b"\x10")
                     wait(0.01)
             finally:
                 core.plan_release(host, [gpio.fn])
-            if seen["held"] != (5, 1):
-                wrong.append(f"SCL held: endTransmission {seen['held'][0]}, timeout flag {seen['held'][1]} (want 5, 1)")
-            if seen["after"][0] != 2:
-                wrong.append(f"SCL let go: endTransmission {seen['after'][0]} to an absent address (want 2)")
+            for held in HELD:
+                name = " and ".join({"scl": "SCL", "sda": "SDA"}[x] for x in held)
+                result, flag, us = seen[f"{name} held"]
+                if (result, flag) != (5, 1) or us > HELD_MAX_US:
+                    wrong.append(f"{name} held: endTransmission {result}, timeout flag {flag}, {us} us "
+                                 f"(want 5, 1, at most {HELD_MAX_US} us)")
+                if seen[f"{name} held again"] != 5:
+                    wrong.append(f"{name} held: endTransmission {seen[f'{name} held again']} the second time (want 5)")
+            if seen["after_flag_set"] != 2 or seen["after"] != (2, 1):
+                wrong.append(f"let go: endTransmission {seen['after_flag_set']} with the flag still set, then "
+                             f"{seen['after'][0]} and the flag {seen['after'][1]} (want 2, then 2 and 1)")
 
             if not target.offers(I2cTarget.STRETCH) or not target.max_stretch_us:
                 seen["stretch"] = "the probe's i2c-target offers no stretch"
@@ -579,6 +619,8 @@ def test_wire_timeout(dut, oep_host, ws_run, record_property):
 
 
 CH32RV_TIMEOUT_US = 25_000   # CH32RV_WIRE_TIMEOUT_US, the default the DUT goes back to
+HELD = (("scl",), ("sda",), ("scl", "sda"))      # wire.timeout: the lines the probe holds low
+HELD_MAX_US = 2 * CH32RV_TIMEOUT_US              # one wait of the timeout and what surrounds it, not one for every clock
 
 
 def test_wire_clock_stretch(dut, oep_host, ws_run, record_property):

@@ -160,8 +160,7 @@ static bool vendorRequest(const CH32RVUsbDeviceVendorControlRequest &r)
             vendorOutLength = r.wLength;
             vendorOutValue = r.wValue;
             vendorOutIndex = r.wIndex;
-            /* The data stage into vendorOut: the device's own OUT answer (sendControlResponse() sends IN data). */
-            return r.wLength ? vendor.device().controlOut(vendorOut, r.wLength) : vendor.sendControlResponse(r);
+            return vendor.sendControlResponse(r, vendorOut, sizeof vendorOut);
         }
         return true;
     }

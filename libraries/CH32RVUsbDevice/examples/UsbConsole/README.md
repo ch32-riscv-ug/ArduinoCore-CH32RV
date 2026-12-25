@@ -27,13 +27,19 @@ What the host sends shows on lines starting with `HOST_`.
 
 ```
 MOUNTED
-HOST_HID_PROTOCOL instance=0 protocol=report
 key 0x04
 SEND key usage=0x04 modifiers=0x00 ok=1
 HOST_HID_OUTPUT leds=0x02 num=0 caps=1 scroll=0
-HOST_VENDOR_CONTROL stage=1 type=0xc0 request=0x01 value=0x0000 index=0x0000 length=17 actual=0
+HOST_VENDOR_CONTROL stage=1 type=0x40 request=0x07 value=0x1234 index=0x0000 length=3 actual=0
+HOST_VENDOR_CONTROL stage=2 type=0x40 request=0x07 value=0x1234 index=0x0000 length=3 actual=3
+HOST_VENDOR_CONTROL stage=3 type=0x40 request=0x07 value=0x1234 index=0x0000 length=3 actual=3
+HOST_VENDOR_CONTROL_DATA 11 22 33
 HOST_VENDOR_OUT 5 68 65 6c 6c 6f
 ```
+
+- A control request is logged at each stage: 1 the request, 2 its data is in (host to device only), 3 done. An IN request
+  is answered with `CH32RV UsbConsole`; one that brings more than 64 bytes is refused (a stall).
+- `HOST_HID_PROTOCOL` appears when the host chooses the HID protocol, as a BIOS or UEFI does.
 
 ## The API and the flow
 

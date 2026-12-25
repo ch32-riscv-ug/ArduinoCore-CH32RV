@@ -125,6 +125,7 @@
 
 - [ ] WeAct Logic Analyzer V2 で OEP の H417 ファームを動かす（スロット 2）。
   - oep-client-python と oep-probe-arduino の次のリリースが出たら、tests の oep-client を上げる。
+    そのとき、Pico の対向がある 3 台（V205 5-2、X035 4-1、X315 6-3）で usb-peer-* を流し、起動中の broker とすれ違って `Locked` で落ちる件が直ったことを確かめる。
     そのうえで LA V2 で同じ測り（8ch×200 MS/s・16ch×100 MS/s の 6 秒、16ch×200 MS/s の 1 秒）をもう一度する。
   - [oep] は OepH41xLogic をこのコアの `maxTransfer()` に合わせる。SuperSpeed の機器の backlog の既定を大きくするかは [oep] が判断する。
   - oep-probe-arduino に LA V2 の例を置くのは、安定して動いてから（ユーザー）。
@@ -203,15 +204,11 @@
 
 例を足すときの決まりは [examples のビルド規則](docs/dev/examples-build-rules.ja.md)。
 
-- [ ] ビルドだけで、実機で確かめていない例:
+- [ ] ビルドだけで、実機で確かめていない例（部品が要る）:
   - WeActCH32X035OledTouch: PD の一覧・固定の要求・PPS の 0.1 V 刻み・断られたときの表示・タッチの閾値を見る。
     要るもの: WeAct X035・SH1106・PPS の充電器・タッチの線。
-  - I2COledSH1106TinyGFX・WeActCH32X035OledSH1106TinyGFX: 文字と棒の描画がページで分かれて共存するか。
-  - UART を使う USB の例（UsbConsole・UsbBringUpCheck・DescriptorDump）。
-  - UsbNcmNetwork（ネットワークの設定に root）、HostHidReports・HostHubDevices。
-  - SerialBridge・I2CEeprom・SoftI2CRegisterRead・SpiSharedBus・SoftSpiDevice（部品・配線が要る）。
-  - 第 1 弾: UART の操作、PWM の波形、I2C の対向・相手不在・復旧、外部 SPI Flash の ID。
-  - 第 2 弾: ボタン、可変抵抗と PWM、USB の再接続時の中立、ゲームパッドの軸を PC の確認画面で。
+  - HostHubDevices のハブの先の表示（`on hub … port …`、口の数）と、1 台を抜いても残りが動くこと。要るもの: USB のハブと機器 2 台。
+    根の口に直接つないだときの表示・キー・抜き挿しは確かめてある。
 - [ ] まだ無い例:
   - `PeripheralRoutes`（`setPins()` / `setRoute()` で選べる経路と不正な組み合わせ。配線が要る）。
 - [ ] 応用の候補:

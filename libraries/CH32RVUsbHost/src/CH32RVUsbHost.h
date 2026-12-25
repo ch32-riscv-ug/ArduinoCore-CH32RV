@@ -187,7 +187,8 @@ struct CH32RVUsbHostDeviceInfo {
     uint8_t configurationValue = 0, configurationAttributes = 0, configurationMaxPower = 0;
     uint8_t configurationInterfaceCount = 0;
     uint16_t configurationTotalLength = 0;
-    bool supported = false;        /* at least one interface found a driver */
+    bool supported = false;        /* a driver took an interface: of the drivers in the sketch,
+                                    * those of the functions it calls (onKeyboard(), ...) */
     bool isHub = false;
 };
 

@@ -28,7 +28,7 @@ keyboard's volume key prints two `consumer` lines.
 
 | API | Its use here |
 |---|---|
-| `onGamepad()` | A gamepad's report, printed only when `changed` is true. The layout differs by pad, so the raw bytes of `reportData` are shown. |
+| `onGamepad()` | A gamepad's report, printed only when `changed` is true. The layout differs by pad, so the raw bytes of `rawData` are shown (the first is the report ID on a pad that uses them; `reportData` is what follows it). |
 | `onConsumerControl()` | A Consumer page usage (0xE9 volume up, 0xCD play/pause and so on), pressed or released. |
 | `onSystemControl()` | A Generic Desktop page usage (0x81 power down, 0x82 sleep, 0x83 wake up). |
 | `address` / `interfaceNumber` / `vid` / `pid` | Which device and interface it came from. |

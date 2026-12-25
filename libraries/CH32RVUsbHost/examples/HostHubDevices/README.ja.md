@@ -23,9 +23,12 @@ connected: dev 2 046d:c31c
 2 device(s)
   dev 1 1a40:0101 full speed, on the root port, a hub with 4 ports (USB 2.0 Hub)
   dev 2 046d:c31c low speed, on hub 1 port 2, driver attached (USB Keyboard)
+dev 2: key 0x04
 ```
 
-マウスを抜くと `disconnected:` のあとに、残りの機器の一覧が出ます。キーボードはそのまま使えます。
+マウスを抜くと `disconnected:` のあとに、残りの機器の一覧が出ます。キーボードはそのまま使え、キーを押すと
+`dev 2: key …` が出ます。`driver attached` になるのはキーボードとマウスだけです。USB メモリなど、このスケッチが使わない
+機器は `no driver` と出ます。
 
 ## API と処理の流れ
 
@@ -34,6 +37,7 @@ connected: dev 2 046d:c31c
 | `onDeviceConnected()` / `onDeviceDisconnected()` | つないだ・抜いたの通知。印を立て、`loop()` で一覧を出し直します。 |
 | `getDevices()` | 今つながっている機器の一覧。`parentAddress`（0 は根の口）と `portId` で木の形が分かります。 |
 | `getHubInfo()` | ハブの口の数など。 |
-| `supported` / `isHub` / `speed` | ドライバーが付いたか、ハブか、速さ（low / full / high / super）。 |
+| `onKeyboard()` / `onMouse()` | 押したキーとマウスのボタンを、機器のアドレスと一緒に表示します。この呼び出しがあるので、それぞれのドライバーがスケッチに入ります。 |
+| `supported` / `isHub` / `speed` | スケッチに入っているドライバーが付いたか、ハブか、速さ（low / full / high / super）。 |
 
 通知の関数は `loop()` の `deliverEvents()` から呼ばれます。

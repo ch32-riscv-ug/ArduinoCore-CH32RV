@@ -53,18 +53,10 @@ void setup()
 
 void loop()
 {
-  if (millis() - lastReading >= 200) {
-    lastReading = millis();
-    const uint32_t reading = sequence++;     // en: stands for a measurement / ja: 測った値の代わり
-    if (SerialUSB.connected()) {
-      SerialUSB.printf("reading %lu\r\n", (unsigned long)reading);
-    } else {
-      keep(reading);
-    }
-  }
-
-  // en: The port opened (DTR up): send what was kept, oldest first, then go on live.
-  // ja: ポートが開いた（DTR が上がった）: 貯めたものを古い順に送ってから、そのまま続ける。
+  // en: The port opened (DTR up): send what was kept, oldest first, then go on live. Asked once a turn, before the
+  // en: reading, so a reading never overtakes the ones kept before it.
+  // ja: ポートが開いた（DTR が上がった）: 貯めたものを古い順に送ってから、そのまま続ける。1 周に 1 回、値を取る前に
+  // ja: 調べるので、新しい値が貯めたものを追い越さない。
   const bool open = SerialUSB.connected();
   if (open && !wasOpen) {
     SerialUSB.printf("resumed: %u kept, %lu lost while closed\r\n", (unsigned)count, (unsigned long)lost);
@@ -79,4 +71,14 @@ void loop()
     Serial.println("port closed: keeping readings");
   }
   wasOpen = open;
+
+  if (millis() - lastReading >= 200) {
+    lastReading = millis();
+    const uint32_t reading = sequence++;     // en: stands for a measurement / ja: 測った値の代わり
+    if (open) {
+      SerialUSB.printf("reading %lu\r\n", (unsigned long)reading);
+    } else {
+      keep(reading);
+    }
+  }
 }

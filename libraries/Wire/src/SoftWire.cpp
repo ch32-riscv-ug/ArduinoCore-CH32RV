@@ -193,14 +193,17 @@ bool SoftWire::setClock(uint32_t freq)
 }
 
 
-void SoftWire::start_condition(void)
+/* false, as a timeout and with both lines let go, when the bus is not free: SCL
+ * held low, or SDA still low after the clocks below. Going on would wait the
+ * timeout again at each clock, and read the low SDA as every address's ACK. */
+bool SoftWire::start_condition(void)
 {
     /* SDA falls while SCL is high. Both are released first so that a repeated
      * start works from wherever the previous byte left the lines. */
     _due_ticks = ch32rv_ticks();
     release(_sda);
     half();
-    scl_high();
+    bool high = scl_high();
     half();
     /* SDA low with SCL high: a target cut off in the middle of a byte it
      * sends is holding it. Clock it out - up to 9 pulses, a byte and its
@@ -208,16 +211,21 @@ void SoftWire::start_condition(void)
      * bus clear does; Wire's controller does the same after a failed
      * transfer. Without it the address went out as the clocks of that byte
      * and the target answered whatever came next. */
-    for (uint8_t n = 0; n < 9 && !line_high(_sda); n++) {
+    for (uint8_t n = 0; high && n < 9 && !line_high(_sda); n++) {
         hold(_scl);
         half();
-        scl_high();
+        high = scl_high();
         half();
+    }
+    if (!high || !line_high(_sda)) {
+        _timeout_flag = true;
+        return false;
     }
     hold(_sda);
     half();
     hold(_scl);
     half();
+    return true;
 }
 
 void SoftWire::stop_condition(void)
@@ -308,21 +316,30 @@ uint8_t SoftWire::transmit(bool stopBit)
     if (_slave) {
         return 4;                      /* a target: one role at a time */
     }
-    start_condition();
-    if (!send_address(_address, false)) {
-        stop_condition();
-        return _timeout_flag ? 5 : 2;  /* 2 = nothing at that address */
+    /* The flag is the sketch's to clear: what this transfer sets is told from
+     * what one before it left. */
+    const bool before = _timeout_flag;
+    _timeout_flag = false;
+    uint8_t rc = 0;
+    if (!start_condition()) {
+        return 5;                      /* the bus is held: nothing was sent, no STOP to send */
     }
-    for (uint8_t i = 0; i < _tx_len; i++) {
+    if (!send_address(_address, false)) {
+        rc = 2;                        /* nothing at that address */
+    }
+    for (uint8_t i = 0; !rc && i < _tx_len; i++) {
         if (!write_byte(_tx[i])) {
-            stop_condition();
-            return _timeout_flag ? 5 : 3;   /* 3 = target stopped taking data */
+            rc = 3;                    /* the target stopped taking data */
         }
     }
-    if (stopBit) {
+    if (stopBit || rc) {
         stop_condition();
     }
-    return 0;
+    if (_timeout_flag) {
+        return 5;
+    }
+    _timeout_flag = before;
+    return rc;
 }
 
 size_t SoftWire::receive(uint16_t address, size_t len, bool stopBit)
@@ -330,19 +347,27 @@ size_t SoftWire::receive(uint16_t address, size_t len, bool stopBit)
     if (_slave) {
         return 0;
     }
-    start_condition();
-    if (!send_address(address, true)) {
-        stop_condition();
+    const bool before = _timeout_flag;
+    _timeout_flag = false;
+    size_t got = 0;
+    if (!start_condition()) {
         return 0;
     }
-    for (size_t i = 0; i < len; i++) {
-        /* NACK the last byte: an ACK would ask for one more. */
-        _rx[i] = read_byte(i + 1 < len);
+    if (send_address(address, true)) {
+        while (got < len) {
+            /* NACK the last byte: an ACK would ask for one more. */
+            _rx[got] = read_byte(got + 1 < len);
+            if (_timeout_flag) {
+                break;                 /* SCL held too long: not a byte the target sent */
+            }
+            got++;
+        }
     }
-    if (stopBit) {
+    if (stopBit || got != len) {
         stop_condition();
     }
-    return len;
+    _timeout_flag = _timeout_flag || before;
+    return got;
 }
 
 

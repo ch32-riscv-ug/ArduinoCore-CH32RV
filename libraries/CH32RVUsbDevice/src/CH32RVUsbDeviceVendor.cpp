@@ -125,17 +125,30 @@ void CH32RVUsbDeviceVendor::flush()
     ch32rv_usb_task();
 }
 
-/* Answer at stage SETUP: data, or a status stage when none. */
+/* Answer at stage SETUP in the direction the host asked for. Without a data
+ * stage (wLength 0) that is the status stage alone. */
 bool CH32RVUsbDeviceVendor::sendControlResponse(const CH32RVUsbDeviceVendorControlRequest &request,
                                                 const void *data, size_t length)
 {
     if (request.stage != CH32RV_USB_DEVICE_CONTROL_STAGE_SETUP) {
         return false;
     }
-    if (!data || !length) {
+    if (!request.wLength) {
         return device().controlStatus();
     }
-    return device().controlIn(data, (uint16_t)length);
+    if (length > request.wLength) {
+        length = request.wLength;
+    }
+    if (request.bmRequestType & 0x80) {
+        return device().controlIn(data, data ? (uint16_t)length : 0);
+    }
+    /* The host sends all of wLength: a shorter buffer cannot take it. */
+    if (!data || length < request.wLength) {
+        log_e("USB vendor: request 0x%02x brings %u bytes, room for %u", request.bRequest, request.wLength,
+              data ? (unsigned)length : 0u);
+        return false;
+    }
+    return device().controlOut(const_cast<void *>(data), (uint16_t)length);
 }
 
 bool CH32RVUsbDeviceVendor::handleControlRequest(CH32RVUsbControlStage stage, const CH32RVUsbSetup &setup)

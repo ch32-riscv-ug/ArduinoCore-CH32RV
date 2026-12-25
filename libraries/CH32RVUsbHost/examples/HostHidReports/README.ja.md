@@ -28,7 +28,7 @@
 
 | API | この例での使い方 |
 |---|---|
-| `onGamepad()` | ゲームパッドの報告。`changed` が true のときだけ表示します。並びはパッドごとに違うので、`reportData` の生のバイトを出します。 |
+| `onGamepad()` | ゲームパッドの報告。`changed` が true のときだけ表示します。並びはパッドごとに違うので、`rawData` の生のバイトを出します（report ID を使うパッドでは先頭が ID。ID の後ろだけなら `reportData`）。 |
 | `onConsumerControl()` | Consumer のページの usage（0xE9 音量上げ、0xCD 再生/一時停止 など）と押した・放した。 |
 | `onSystemControl()` | Generic Desktop のページの usage（0x81 電源断、0x82 スリープ、0x83 起床）。 |
 | `address` / `interfaceNumber` / `vid` / `pid` | どの機器のどのインターフェースから来たか。 |

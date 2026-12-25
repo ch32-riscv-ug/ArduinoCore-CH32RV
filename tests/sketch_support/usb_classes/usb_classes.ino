@@ -137,9 +137,28 @@ static void set_mode(bool direct)
     }
 }
 
+/* 0x10 answers "CH32"; 0x11 takes up to sizeof vendorData bytes from the host,
+ * refused at stage DATA when the first is 0xEE; 0x12 gives them back. */
 static bool vendorRequest(const CH32RVUsbDeviceVendorControlRequest &request)
 {
     static const char answer[] = "CH32";
+    static uint8_t vendorData[100];
+    static uint16_t vendorLength;
+    if (request.bRequest == 0x11 && !(request.bmRequestType & 0x80)) {
+        if (request.stage == CH32RV_USB_DEVICE_CONTROL_STAGE_SETUP) {
+            vendorLength = 0;
+            return vendor.sendControlResponse(request, vendorData, sizeof vendorData);
+        }
+        if (request.stage == CH32RV_USB_DEVICE_CONTROL_STAGE_DATA) {
+            return vendorData[0] != 0xEE;
+        }
+        vendorLength = request.actualBytes;
+        return true;
+    }
+    if (request.bRequest == 0x12 && (request.bmRequestType & 0x80)) {
+        return request.stage != CH32RV_USB_DEVICE_CONTROL_STAGE_SETUP
+               || vendor.sendControlResponse(request, vendorData, vendorLength);
+    }
     if (request.bRequest != 0x10) {
         return false;
     }
@@ -161,6 +180,10 @@ static size_t apdu(const uint8_t *in, size_t length, uint8_t *out, size_t capaci
     out[length + 1] = 0x00;
     return length + 2;
 }
+
+/* slow <us>: loop() stays away from the USB task this long each time round, so a request's last completion and the
+ * next request's SETUP are both waiting when the task comes back. */
+static uint32_t slowUs;
 
 static void reply(const char *command)
 {
@@ -237,6 +260,10 @@ static void reply(const char *command)
         CONSOLE.print(outPacket);
         CONSOLE.print(' ');
         CONSOLE.println((unsigned long)USBDevice.maxPacketSize());
+    } else if (strncmp(command, "slow ", 5) == 0) {
+        slowUs = strtoul(command + 5, nullptr, 10);
+        CONSOLE.print("SLOW ");
+        CONSOLE.println(slowUs);
     } else if (strcmp(command, "events") == 0) {
         const uint8_t *cfg = USBDevice.configurationDescriptor(0);
         const uint16_t cfgLen = cfg ? (uint16_t)(cfg[2] | cfg[3] << 8) : 0;
@@ -332,6 +359,9 @@ void setup()
 
 void loop()
 {
+    if (slowUs) {
+        delayMicroseconds(slowUs);
+    }
     deliverEvents();   /* the callbacks set in setup() run here */
     /* An accepted DFU_DETACH goes on even if the sketch ends the device as
      * soon as its status stage is out (within the 20 ms the stack waits

@@ -256,8 +256,16 @@ extern "C" void ch32rv_usbd_isr_setup(const uint8_t setup[8])
 {
     memcpy(Core::setup_raw, setup, 8);
     Core::events |= EV_SETUP;
-    Core::done_in = (uint16_t)(Core::done_in & ~1u);      /* EP0's old stages are void */
-    Core::done_out = (uint16_t)(Core::done_out & ~1u);
+    /* EP0's old stages are void, except a status stage that completed: that
+     * request is over, and its owner is still to hear Ack. The task finishes
+     * it before this one (ep0_superseded()). A host that sends its next
+     * request at once comes here before the task has seen the status. */
+    if (Core::ep0 != Core::STATUS_IN) {
+        Core::done_in = (uint16_t)(Core::done_in & ~1u);
+    }
+    if (Core::ep0 != Core::STATUS_OUT) {
+        Core::done_out = (uint16_t)(Core::done_out & ~1u);
+    }
 }
 
 extern "C" void ch32rv_usbd_isr_xfer(uint8_t address, uint32_t length)

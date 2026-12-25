@@ -60,6 +60,21 @@ void setup()
     Serial.printf("disconnected: dev %u %04x:%04x\n", d.address, d.vid, d.pid);
     changed = true;
   });
+  // en: Only the drivers of what a sketch asks for are in it: these two calls bring the keyboard's and the mouse's
+  // en: ("driver attached"); any other device is listed as "no driver". The lines also show that the devices left
+  // en: go on working while another one is unplugged.
+  // ja: 入るドライバーは、スケッチが使う機能のものだけ。この 2 つの呼び出しでキーボードとマウスのドライバーが入り
+  // ja: （"driver attached"）、ほかの機器は "no driver" と表示される。1 台を抜いても、残りが動き続けることもこの行で分かる。
+  usb.onKeyboard([](const CH32RVUsbHostKeyboardEvent &e) {
+    if (e.pressed) {
+      Serial.printf("dev %u: key 0x%02x\n", e.address, e.keycode);
+    }
+  });
+  usb.onMouse([](const CH32RVUsbHostMouseEvent &e) {
+    if (e.buttonsChanged) {
+      Serial.printf("dev %u: mouse buttons 0x%02x\n", e.address, e.buttons);
+    }
+  });
   if (!usb.begin()) {
     Serial.print("usb.begin() failed: ");
     Serial.println(usb.lastErrorName());

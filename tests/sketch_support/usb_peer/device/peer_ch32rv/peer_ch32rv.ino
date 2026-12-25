@@ -24,6 +24,7 @@
  *                        a UDP datagram from port 40000 (after ipping): C IPUDP <answered> <payload, hex>
  *   vend <hex>           C VEND <hex echoed back within 2 s>
  *   vreq                 C VREQ <ok> <answer as text>
+ *   vreqout <hex>        C VREQOUT <ok> <hex read back>   (vendor request 0x11 with the bytes, 0x12 reads them)
  *   msc                  C MSC <ok> <vendor> <product> <blocks> <block size>
  *   mscraw <lba>         C MSCRAW <ok>        (write a pattern, read it back, restore)
  *   mscwrite <text>      C MSCWRITE <ok>      (/HOST.TXT on the FAT volume)
@@ -587,6 +588,18 @@ static void cmdVreq()
     say("C VREQ %u %s\n", ok ? 1 : 0, buf);
 }
 
+static void cmdVreqOut(const char *arg)
+{
+    uint8_t data[128];
+    const size_t n = parseHex(arg, data, sizeof data);
+    const bool ok = usb.vendorControlOut(0x11, 0, 0, data, n);
+    size_t actual = 0;
+    if (!usb.vendorControlIn(0x12, 0, 0, data, sizeof data, &actual)) actual = 0;
+    SerialDMSeq.print(ok ? "C VREQOUT 1 " : "C VREQOUT 0 ");
+    printHex(data, actual);
+    SerialDMSeq.println();
+}
+
 /* ------------------------------------------------------------ mass storage */
 static uint8_t blocks[4 * 512];
 
@@ -940,6 +953,7 @@ static void run(char *cmd)
     }
     else if (!strcmp(cmd, "vend")) cmdVend(arg);
     else if (!strcmp(cmd, "vreq")) cmdVreq();
+    else if (!strcmp(cmd, "vreqout")) cmdVreqOut(arg);
     else if (!strcmp(cmd, "hididle")) cmdHidIdle(arg);
     else if (!strcmp(cmd, "msc")) cmdMsc();
     else if (!strcmp(cmd, "mscraw")) cmdMscRaw(strtoul(arg, nullptr, 10));

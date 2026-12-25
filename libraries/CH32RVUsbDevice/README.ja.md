@@ -116,7 +116,7 @@ void loop() {
 | `CH32RVUsbDeviceHidVendor` | ベンダー定義の HID（ドライバ不要のデータ通信）。`sendInput()`、`onOutputReport()`、`onFeatureReport()`、`setFeatureReport()`、`setUsage()`、`droppedReports()`（受け取る前に次が来て捨てた報告の数）。レポートは FS だけの系列で 63 バイト、HS / SS の系列で 511 / 1023 バイトまで |
 | `CH32RVUsbDeviceHidCustom` | 自分のレポートディスクリプタの HID |
 | `CH32RVUsbDeviceMidi` | USB MIDI（最大 16 ケーブル）。`noteOn(channel, note, velocity, cable)`、`readPacket()`、`configure(CH32RVUsbMidiConfig)`（キューの大きさ、受け方、送り方）、`onPacket()` |
-| `CH32RVUsbDeviceVendor` | ベンダー定義のバルク転送（`Print`）。`read()`、`peek()`（このコアの独自）、`write()`、`flush()`、`configure()`、`waitWritable()`、`onRx()`、`onControlRequest()`、`writeDirect()`、`onDirectTxComplete()`、`readDirect()`、`onDirectRxComplete()`、`cancelDirectTx()`、`cancelDirectRx()`、`onTxComplete()`、`onRxData()`、`setInterfaceProtocol()` / `interfaceSubclass()` / `interfaceProtocol()`。WebUSB と Windows の WinUSB はこのクラスがあると有効 |
+| `CH32RVUsbDeviceVendor` | ベンダー定義のバルク転送（`Print`）。`read()`、`peek()`（このコアの独自）、`write()`、`flush()`、`configure()`、`waitWritable()`、`onRx()`、`onControlRequest()`、`sendControlResponse()`、`writeDirect()`、`onDirectTxComplete()`、`readDirect()`、`onDirectRxComplete()`、`cancelDirectTx()`、`cancelDirectRx()`、`onTxComplete()`、`onRxData()`、`setInterfaceProtocol()` / `interfaceSubclass()` / `interfaceProtocol()`。WebUSB と Windows の WinUSB はこのクラスがあると有効 |
 | `CH32RVUsbDeviceMsc` | USB メモリ。`begin(blocks, size)`、`onRead()` / `onWrite()`、`mediaPresent(bool)`（稼働中に挿すとホストに媒体の交換を知らせる。引数なしで今の状態）、`isWritable()`、`vendorID()` など。1 つのオブジェクトが 1 つの論理ユニット（arduino-esp32 の USBMSC と同じ）で、2 つ宣言すると 1 つのインタフェースの LUN 0 と 1 になる（`lun()`。8 まで）。失敗を返す `onRead()` / `onWrite()` の中で `setSense(key, asc, ascq)` を呼ぶと、ホストが読む sense をそれにする（既定は 03/11/00、03/0C/00） |
 | `CH32RVUsbDeviceMscRamDisk` / `CH32RVUsbDeviceMscFatRamDisk` | RAM 上のブロック / FAT12 のボリューム。`attach(msc)`、`addTextFile()`、`readFile()`、`onEject()` |
 | `CH32RVUsbDeviceMscStorage` | MSC が読みに行くディスクの型。自分のディスクはこれを継いで `read()` / `write()`（と `startStop()`、`deliverEvents()` で通知を出す `deliver()`）を書き、`msc.setStorage(&disk)` で渡す |
@@ -157,7 +157,7 @@ HS と SS では、`begin()` の前に `setHighSpeedInterval(b)`（EspUsbDevice 
 | `CH32RVUsbBusEvent` | `onBusEvent()`: `Reset`、`Configured`、`Unconfigured`、`Suspended`、`Resumed` |
 | `CH32RVUsbDeviceControlRequestInfo` | `onAnyControlRequest()`（EspUsbDeviceControlRequestInfo） |
 | `CH32RVUsbDeviceHidClass` | HID のクラスの基底（`enableOwnInterface()`、`setHighSpeedInterval()`） |
-| `CH32RVUsbDeviceVendorControlRequest` | Vendor の `onControlRequest()` と `sendControlResponse()` |
+| `CH32RVUsbDeviceVendorControlRequest` | Vendor の `onControlRequest()` と `sendControlResponse()`。IN の要求には送るデータを、OUT の要求には受け取る配列（`wLength` 以上）を渡す。OUT のデータは DATA と ACK の段で読める |
 | `CH32RVUsbNetConfig`、`CH32RVUsbNetStats` | Net の `configure()` / `configuration()`、`stats()` |
 | `CH32RVUsbDfuConfig`、`CH32RVUsbDfuStatus` | Dfu の `configure()` / `configuration()`、`status()` と `onError()`（DFU の bStatus の値） |
 | `CH32RVUsbDeviceVideoFormat`、`CH32RVUsbVideoTransport`、`CH32RVUsbDeviceVideoCommit` | Video の `setFormat()` / `format()`（`Mjpeg`、`Yuy2`）、設定の `transport`（`Isochronous`、`Bulk`）、`onCommit()` / `commit()` |

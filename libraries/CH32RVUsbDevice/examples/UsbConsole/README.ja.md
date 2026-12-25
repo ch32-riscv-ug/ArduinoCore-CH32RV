@@ -26,13 +26,19 @@
 
 ```
 MOUNTED
-HOST_HID_PROTOCOL instance=0 protocol=report
 key 0x04
 SEND key usage=0x04 modifiers=0x00 ok=1
 HOST_HID_OUTPUT leds=0x02 num=0 caps=1 scroll=0
-HOST_VENDOR_CONTROL stage=1 type=0xc0 request=0x01 value=0x0000 index=0x0000 length=17 actual=0
+HOST_VENDOR_CONTROL stage=1 type=0x40 request=0x07 value=0x1234 index=0x0000 length=3 actual=0
+HOST_VENDOR_CONTROL stage=2 type=0x40 request=0x07 value=0x1234 index=0x0000 length=3 actual=3
+HOST_VENDOR_CONTROL stage=3 type=0x40 request=0x07 value=0x1234 index=0x0000 length=3 actual=3
+HOST_VENDOR_CONTROL_DATA 11 22 33
 HOST_VENDOR_OUT 5 68 65 6c 6c 6f
 ```
+
+- 制御要求は段ごとに出ます。1 が要求、2 がデータの到着（ホストからデバイスへの向きだけ）、3 が完了です。IN の要求には
+  `CH32RV UsbConsole` を返します。64 バイトを超えるデータが付いた要求は断ります（stall）。
+- `HOST_HID_PROTOCOL` は、ホストが HID の protocol を選んだとき（BIOS や UEFI など）に出ます。
 
 ## API と処理の流れ
 

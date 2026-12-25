@@ -26,6 +26,7 @@
  *                        a UDP datagram from port 40000 (after ipping): P IPUDP <answered> <payload, hex>
  *   vend <hex>           P VEND <hex echoed back within 2 s>
  *   vreq                 P VREQ <ok> <answer as text>
+ *   vreqout <hex>        P VREQOUT <ok> <hex read back>   (vendor request 0x11 with the bytes, 0x12 reads them)
  *   msc                  P MSC <ok> <vendor> <product> <blocks> <block size>
  *   mscraw <lba>         P MSCRAW <ok>        (write a pattern, read it back, restore)
  *   mscwrite <text>      P MSCWRITE <ok>      (/HOST.TXT on the FAT volume)
@@ -537,6 +538,19 @@ static void cmdVreq()
   char buf[16] = {};
   const bool ok = control(0xC0, 0x10, 0, 0, buf, sizeof buf - 1) == XFER_RESULT_SUCCESS;
   say("P VREQ %u %s\n", ok ? 1 : 0, buf);
+}
+
+static void cmdVreqOut(const char *arg)
+{
+  static uint8_t data[128];
+  const size_t n = parseHex(arg, data, sizeof data);
+  const bool ok = control(0x40, 0x11, 0, 0, data, (uint16_t)n) == XFER_RESULT_SUCCESS;
+  uint32_t actual = 0;
+  memset(data, 0, sizeof data);
+  if (control(0xC0, 0x12, 0, 0, data, sizeof data, &actual) != XFER_RESULT_SUCCESS) actual = 0;
+  rtt.print(ok ? "P VREQOUT 1 " : "P VREQOUT 0 ");
+  printHex(data, actual);
+  rtt.println();
 }
 
 /* ------------------------------------------------------------ mass storage */
@@ -1226,6 +1240,7 @@ static void run(char *cmd)
   else if (!strcmp(cmd, "ipudp")) cmdIpUdp(arg);
   else if (!strcmp(cmd, "vend")) cmdVend(arg);
   else if (!strcmp(cmd, "vreq")) cmdVreq();
+  else if (!strcmp(cmd, "vreqout")) cmdVreqOut(arg);
   else if (!strcmp(cmd, "hididle")) cmdHidIdle(arg);
   else if (!strcmp(cmd, "msc")) cmdMsc();
   else if (!strcmp(cmd, "mscraw")) cmdMscRaw(strtoul(arg, nullptr, 10));

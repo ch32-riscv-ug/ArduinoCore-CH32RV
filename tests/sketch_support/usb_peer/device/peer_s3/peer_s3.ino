@@ -22,6 +22,7 @@
  *   netstat              S3 NETRX <frames> <frames of 0x88B5>
  *   vend <hex>           S3 VEND <hex echoed back within 2 s>
  *   vreq                 S3 VREQ <ok> <answer as text>
+ *   vreqout <hex>        S3 VREQOUT <ok> <hex read back>   (vendor request 0x11 with the bytes, 0x12 reads them)
  *   msc                  S3 MSC <ok> <vendor> <product> <blocks> <block size>
  *   mscraw <lba>         S3 MSCRAW <ok>       (write a pattern, read it back, restore)
  *   mscwrite <text>      S3 MSCWRITE <ok>     (/HOST.TXT on the FAT volume)
@@ -725,6 +726,17 @@ static void run(char *cmd)
     size_t got = 0;
     const bool ok = usb.vendorControlIn(0x10, 0, 0, (uint8_t *)buf, sizeof buf - 1, &got, a);
     Serial.printf("S3 VREQ %u %s\n", ok ? 1 : 0, buf);
+  }
+  else if (!strcmp(cmd, "vreqout"))
+  {
+    uint8_t data[128];
+    const size_t n = parseHex(arg, data, sizeof data);
+    const bool ok = usb.vendorControlOut(0x11, 0, 0, data, n, a);
+    size_t got = 0;
+    if (!usb.vendorControlIn(0x12, 0, 0, data, sizeof data, &got, a)) got = 0;
+    Serial.printf("S3 VREQOUT %u ", ok ? 1 : 0);
+    printHex(data, got);
+    Serial.println();
   }
   else if (!strcmp(cmd, "msc")) cmdMsc();
   else if (!strcmp(cmd, "mscraw")) cmdMscRaw(strtoul(arg, nullptr, 10));

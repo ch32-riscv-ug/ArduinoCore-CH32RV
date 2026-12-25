@@ -658,8 +658,10 @@ uint8_t CH32RVTwoWire::transmit_once(bool stopBit)
         CH32RV_I2C_DATAR(_base) = _tx[i];
     }
     /* BTF rather than TXE: TXE only says the shift register took the byte,
-     * and stopping there truncates the last one on the wire. */
-    if (!wait_flag1(CH32RV_I2C_STAR1_BTF, true)) {
+     * and stopping there truncates the last one on the wire. With no byte (a
+     * scan, waiting for an EEPROM's write) the address's ACK was all of it,
+     * and BTF never comes. */
+    if (_tx_len && !wait_flag1(CH32RV_I2C_STAR1_BTF, true)) {
         return fail(3);
     }
 

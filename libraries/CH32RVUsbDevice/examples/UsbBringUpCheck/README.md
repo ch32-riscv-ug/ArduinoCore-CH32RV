@@ -16,20 +16,23 @@ enumerated it after 10 s it prints a checklist. A HID keyboard is registered but
 
 ```
 === CH32RVUsbDevice bring-up check ===
-CORE ch32rv 0.9.0  F_CPU 48000000 Hz
+CORE ch32rv 0.37.0  F_CPU 48000000 Hz
 BEGIN ok
-DESCRIPTOR config_bytes=34
+DESCRIPTOR config_bytes=52
 VID_PID 1209:0001
 Now connect the USB connector to a host and watch for MOUNTED.
-MOUNTED t=812ms speed=full
+MOUNTED t=388ms speed=full
+  The host enumerated the device and chose its configuration.
+  Press CapsLock on the host's keyboard to check host -> device.
+STATUS mounted=1 suspended=0 t=3490ms leds=0x00
 HOST_OUTPUT_REPORT leds=0x02 num=0 caps=1 scroll=0
-STATUS mounted=1 suspended=0 t=5000ms leds=0x02
 ```
 
 - `BEGIN failed` is the board's own problem (no host is involved yet); the name printed narrows it down.
 - `BEGIN ok` without `MOUNTED` prints `CHECKLIST` after 10 s (cable, connector, the CPU Clock menu, power, the host's
   log, the descriptors).
-- Pressing CapsLock on the PC's keyboard prints `HOST_OUTPUT_REPORT`: the host -> device direction works too.
+- Pressing CapsLock on the PC's keyboard prints `HOST_OUTPUT_REPORT`: the host -> device direction works too. A PC may
+  also send one while it enumerates the device.
 - A sleeping PC gives `SUSPENDED`, and `RESUMED` when it wakes.
 
 ## The API and the flow

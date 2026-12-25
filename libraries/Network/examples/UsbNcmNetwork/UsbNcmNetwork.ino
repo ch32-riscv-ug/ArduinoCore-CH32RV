@@ -53,13 +53,16 @@ void loop()
             break;
         }
     }
+    // en: Read before stop(): a closed connection has no peer (0.0.0.0).
+    // ja: stop() の前に読む。閉じた接続に相手は無い（0.0.0.0）。
+    const IPAddress peer = client.remoteIP();
     client.print("HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\n\r\n");
     client.print("Hello from the board over USB.\r\nUptime: ");
     client.print(millis() / 1000);
     client.print(" s\r\nYour address: ");
-    client.print(client.remoteIP());
+    client.print(peer);
     client.print("\r\n");
     client.stop();
     Serial.print("served ");
-    Serial.println(client.remoteIP());
+    Serial.println(peer);
 }

@@ -58,7 +58,11 @@ public:
 
     /* A provider: called inside the USB service while the host waits. */
     void onControlRequest(ControlRequestCallback cb) { _onControl = cb; }
-    /* Answer a request at stage SETUP: data, or a status stage when none. */
+    /* Answer a request at stage SETUP. A device-to-host request: the data to
+     * send, wLength bytes at most. A host-to-device one: where its data goes
+     * (cast away const), room for all of wLength or false; it is there at
+     * stages DATA and ACK. wLength 0: the status stage, data ignored. The
+     * buffer stays the library's until ACK. */
     bool sendControlResponse(const CH32RVUsbDeviceVendorControlRequest &request, const void *data = nullptr,
                              size_t length = 0);
     uint16_t endpointSize() const { return _endpointSize; }

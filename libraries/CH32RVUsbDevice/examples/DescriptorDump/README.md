@@ -14,7 +14,7 @@ A PC and a UART monitor at 115200 8N1.
 ## Steps and expected result
 
 1. Open the UART monitor and plug the board into the PC.
-2. The enumeration's requests scroll by (`ACK  80 06 0100 0000   64 -> ok 18`),
+2. The enumeration's requests scroll by (`ACK   80 06 0100 0000   64 -> ok 18`),
    and after `bus: configured` the descriptors are printed.
 3. Send `d` to print them again.
 

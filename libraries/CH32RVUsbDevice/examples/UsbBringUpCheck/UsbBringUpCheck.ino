@@ -105,12 +105,15 @@ void loop()
       Serial.println("  The cable came out, the host reset the bus, or it deselected the configuration.");
     }
   }
-  // en: A suspend keeps the configuration: ready() stays true meanwhile.
-  // ja: 休止は設定を残す: その間も ready() は true。
-  const bool suspended = device.suspended();
+  // en: A suspend keeps the configuration: ready() stays true meanwhile. A bus that is idle before the enumeration
+  // en: reads as suspended too, and is not reported.
+  // ja: 休止は設定を残す: その間も ready() は true。列挙の前の静かなバスも休止と読めるが、それは出さない。
+  const bool suspended = ready && device.suspended();
   if (suspended != lastSuspended) {
     lastSuspended = suspended;
-    Serial.printf("%s t=%lums\n", suspended ? "SUSPENDED" : "RESUMED", (unsigned long)(now - beginMs));
+    if (ready) {
+      Serial.printf("%s t=%lums\n", suspended ? "SUSPENDED" : "RESUMED", (unsigned long)(now - beginMs));
+    }
   }
   if (!ready && !checklistPrinted && now - beginMs > 10000) {
     checklistPrinted = true;

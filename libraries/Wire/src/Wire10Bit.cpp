@@ -62,6 +62,5 @@ bool arduino::softwire_send10(SoftWire &bus, uint16_t address, bool read)
     if (!read) {
         return true;
     }
-    bus.start_condition();
-    return bus.write_byte((uint8_t)(header_of(address) | 1u));
+    return bus.start_condition() && bus.write_byte((uint8_t)(header_of(address) | 1u));
 }

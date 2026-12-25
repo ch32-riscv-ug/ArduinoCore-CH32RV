@@ -4,6 +4,7 @@ usb.msc-file, usb.ccid-apdu.
 The DUT runs tests/sketch_support/usb_classes. The host side (usb_host.py) speaks mass storage (bulk-only transport) and CCID itself, with the kernel
 driver detached, so no disk is mounted and no PC/SC stack is involved.
 """
+import errno
 import json
 import pathlib
 import secrets
@@ -11,6 +12,7 @@ import struct
 import sys
 import time
 
+import pytest
 import usb.core
 import usb.util
 
@@ -125,7 +127,29 @@ def test_usb_classes_contract(dut, record_property):
         assert utf16(GUID) in ms and utf16(DFU_GUID) in ms and ms.count(utf16("DeviceInterfaceGUIDs")) == 2
 
         # usb.vendor-request and usb.vendor-round-trip.
-        assert bytes(dev.ctrl_transfer(0xC1, 0x10, 0, itfs[(0xFF, 0x4F)], 4)) == b"CH32"
+        vendor_itf = itfs[(0xFF, 0x4F)]
+        assert bytes(dev.ctrl_transfer(0xC1, 0x10, 0, vendor_itf, 4)) == b"CH32"
+        # Data from the host (0x11) into the buffer sendControlResponse() was given, read back (0x12). More than
+        # the buffer, or refused at stage DATA (0xEE): a stall, and nothing kept.
+        for n in (1, 3, 64, 100):
+            data = bytes([n]) + secrets.token_bytes(n - 1)
+            assert dev.ctrl_transfer(0x41, 0x11, 0, vendor_itf, data) == n
+            assert bytes(dev.ctrl_transfer(0xC1, 0x12, 0, vendor_itf, 128)) == data
+        for data in (bytes(101), b"\xee\x01"):
+            with pytest.raises(usb.core.USBError) as refused:
+                dev.ctrl_transfer(0x41, 0x11, 0, vendor_itf, data)
+            assert refused.value.errno == errno.EPIPE, refused.value
+            assert bytes(dev.ctrl_transfer(0xC1, 0x12, 0, vendor_itf, 128)) == b""
+        # The next request right behind the last one's status, with loop() away for both: the finished request still
+        # reaches its ACK stage (which is where 0x11 takes its data as good).
+        dut.write("slow 2500")
+        dut.expect(rb"SLOW 2500\r?\n", timeout=5)
+        for n in (2, 100, 8, 65, 31):
+            data = bytes([n]) + secrets.token_bytes(n - 1)
+            assert dev.ctrl_transfer(0x41, 0x11, 0, vendor_itf, data) == n
+            assert bytes(dev.ctrl_transfer(0xC1, 0x12, 0, vendor_itf, 128)) == data, f"{n} bytes, the ACK stage lost"
+        dut.write("slow 0")
+        dut.expect(rb"SLOW 0\r?\n", timeout=5)
         v_in, v_out = endpoints(interface(dev, 0xFF))
         payload = secrets.token_bytes(200)
         v_out.write(payload, timeout=2000)
