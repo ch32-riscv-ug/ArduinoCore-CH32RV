@@ -137,11 +137,14 @@
 - [ ] ch32rv-toolchain の picolibc（1.8.12）の `malloc()` は、ヒープの上端で返した塊を、その上の残りとつなげて伸ばさない
   （`chunk_end()` が空きの印のビットごと足す。picolibc の main では直っている）。次のツールチェーンで、直った版に上げるかパッチを当てる。
   上げたら `ch32rv_heap_max_alloc.c` に「最後の空きの塊 + 残り」を戻す（戻し忘れは `memory` の試験が落ちて分かる）。
-- [ ] ch32rv-toolchain から、中身が空の iostream 系のヘッダーを外す（ユーザーの判断待ち。ツールチェーンのリリースが要る）。
+- [ ] ch32rv-toolchain の iostream を、使えるようにするか、なくすかを決める（どちらもツールチェーンのリリースが要る）。
+  使えるようにした試作とサイズの測定を [toolchain] に依頼した。使わないスケッチのサイズが変わらなければ使えるようにし、変わればなくす方向。
   `#include <ArduinoJson.h>` だけのスケッチがビルドできない: `__has_include(<ostream>)` が真なのに `std::ostream` が無い。
-  - 外すもの: istream・ostream・iostream・sstream・fstream・iomanip・streambuf・syncstream・strstream・print。
+  - なくす場合に外すもの: istream・ostream・iostream・sstream・fstream・iomanip・streambuf・syncstream・strstream・print。
     残りの公開ヘッダーは gnu++17 / 20 / 23 で今までどおり通る（23.1.8-2 の写しで構文検査）。`scripts/build-runtimes.sh` の後で消す。
-- [ ] arduino-cli 1.6.0 / 1.6.1 の `upload` が固まることがある（上流の不具合 2 件。既存の報告は見つからず、報告はユーザーの判断待ち。1 の英語の下書きはできている）。
+- [ ] ch32rv: 同じ系列で型番だけ違う石には、warning を出して書く（[ch32rv] に依頼した。候補のビルドが来たらコアの経路で実機で確かめ、同梱する）。
+  断るのは、系列が違う・実物の容量が小さい・ベクターの並びが違う（V203RBT6 とほかの V203）のとき。
+- [ ] arduino-cli 1.6.0 / 1.6.1 の `upload` が固まることがある（上流の不具合 2 件。報告済み）。
   この機械の `~/.local/bin/arduino-cli` は 1.5.1 に戻してある（ビルド結果は 1.6.1 と同一。1 は起きない、2 は偽の 40 ポートで 8 回中 1 回）。上流で直るまで上げない。
   1. 書き込みの道具を起動する前: serial-discovery 1.5.2 が `add` を START_SYNC の `OK` より先に出し（30 回中 3 回）、それが 6 個以上あると、
      pluggable-discovery-protocol-handler v2.2.2 以降の `jsonDecodeLoop` が `statusMutex` を持ったまま 5 個の枠に送って止まる。
@@ -247,24 +250,9 @@
 
 ## 製品ボード
 
-- [ ] Seeed Studio XIAO CH32X035（CH32X035G8U6）をボードとして登録する。
-  [説明](https://wiki.seeedstudio.com/ja/xiao-ch32x035-getting-started/)、[回路図 V1.00](https://files.seeedstudio.com/wiki/XIAO-CH32X035/downloads/getting-started/XIAO_CH32X035_V1.00_SCH_261202.pdf)
-  - **USB PD で 5 V より上を取ると基板が壊れる。先にこれを決める。**
-    - CC1（PC14）・CC2（PC15）は石につながっているので、`USBPD.request(9000)` は充電器に通ってしまう。
-    - VBUS の先は 5.5 V までの部品（ロードスイッチ GLF72101、TVS TPD1E10B06）。5V 端子も VBUS に直結で、つないだ物にも 9 V 以上がかかる。
-    - 案 A: ボードの上限（5 V）を定義に持ち、それを超える `request()` を断る。充電器の一覧と 5 V の電流は読める。
-    - 案 B: ボードでは `USBPD.begin()` を断る。
-    - ソース（USBPDSource）の扱いも決める。基板に電圧を出す回路は無い。
-    - Generic CH32X035 で作ったスケッチは守れない。PD の README と usb の文書に、基板の耐圧を確かめる注意を書く。
-  - ピン番号は D0 からの独自の番号（シルク）。
-    - D0〜D3 = PA0〜PA3、D4 = PC19（SDA）、D5 = PC18（SCL）、D6 = PB10（TX）、D7 = PB11（RX）、D8〜D10 = PA5〜PA7（SCK・MISO・MOSI）。
-    - D11 = PC3、D12 = PB0、D13 = PB3、D14 = PB4、D16 = PB6、D17 = PB7。
-    - D15 は説明では PB1、回路図では PB5（石の同じ端子に両方が出ている）。
-    - D4 / D5 は SWCLK / SWDIO と同じ端子。I2C を使うとデバッガが使えない。
-  - LED = PA4（Low で点灯）、WS2812B = PB8、リセットのボタン = PB12、電池の電圧 = PC0（1/2、PB9 を High にして読む）。水晶は無い。
-  - 工場出荷時は TinyUF2 が先頭の 16 KB にあり、スケッチは 0x4000 から。
-    - 決めること: TinyUF2 を残して 0x4000 から置く（UF2 で書く道が要る）か、消して 0x0 から置く（BOOT ボタンで工場 ISP に入り ch32rv で書く）か。
-  - 実機が要る（PD の確認は 5 V だけ）。
+- [ ] Seeed Studio XIAO CH32X035（`SEEED_XIAO_X035`。定義と例はできた）の残り。
+  - UF2 の実験: Seeed の TinyUF2（先頭 16 KB）を残し、スケッチを 0x4000 から置いて `.uf2` で書けるか。ベンチの X035 で試し、正式に対応するかを決める。
+  - `Wire.begin()` だけで I2C が動くようにするか（D4 / D5 はデバッグの端子と兼用。今は先に `CH32RV.releaseDebugPins()` が要る）。
 
 ## 系列ごとの残り
 

@@ -45,6 +45,9 @@ def clang_cmd(clang_bin) -> list:
 
 
 TABLES = REPO / ".tools" / "ch32-device-data" / "index" / "pinout.csv"
+# Pads a product board's own print puts on a debug pad (its SDA / SCL marks): the board's fact, not the generator's
+# choice. Each must still be a default, so a line here cannot outlive its reason.
+PRINTED_ON_DEBUG_PADS = {("SEEED_XIAO_X035", "I2C1_SCL", "PC18"), ("SEEED_XIAO_X035", "I2C1_SDA", "PC19")}
 ROLES = {"SERIAL": ("TX", "RX"), "I2C": ("SCL", "SDA"), "SPI": ("SCK", "MISO", "MOSI")}
 
 
@@ -102,7 +105,7 @@ def defaults(clang_cmd, series, variant, part, tmp_path):
 
 def test_every_default_pad_is_bonded_and_not_a_debug_or_strap_pad(clang_cmd, pinout, tmp_path):
     pads, forbidden = pinout
-    wrong = []
+    wrong, printed = [], set()
     checked = 0
     for board, series, variant, part in parts():
         if part not in pads:
@@ -114,10 +117,13 @@ def test_every_default_pad_is_bonded_and_not_a_debug_or_strap_pad(clang_cmd, pin
             checked += 1
             if pad not in pads[part]:
                 wrong.append(f"{part} {name} {pad}: not bonded")
+            elif pad in forbidden.get(part, ()) and (board, name, pad) in PRINTED_ON_DEBUG_PADS:
+                printed.add((board, name, pad))
             elif pad in forbidden.get(part, ()):
                 wrong.append(f"{part} {name} {pad}: its own debug / strap pad")
     assert checked > 500
     assert not wrong, "\n".join(wrong)
+    assert printed == PRINTED_ON_DEBUG_PADS
 
 
 def test_every_part_compiles_the_pin_names(clang_cmd, tmp_path):

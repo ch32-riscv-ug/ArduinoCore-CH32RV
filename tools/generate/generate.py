@@ -5116,11 +5116,15 @@ def gen_pins(series: str, rows: list, pads: dict, adc: dict, uarts: dict,
         # A<n> is a constant, not a macro, as on AVR and ESP32: a macro A8
         # rewrites any library's own A8 (LovyanGFX's colour types have an
         # A8() member). PIN_A<n> is the macro, for #ifdef.
+        # A product board that prints A numbers of its own defines
+        # CH32RV_BOARD_ANALOG_NAMES before this header and the names after it.
+        out.append("#ifndef CH32RV_BOARD_ANALOG_NAMES")
         for ch in sorted(channels):
             port, bit = channels[ch]
             out.append(f"#define PIN_A{ch:<3} {pad_name(port, bit)}")
         for ch in sorted(channels):
             out.append(f"static const uint8_t A{ch} = PIN_A{ch};")
+        out.append("#endif")
         out.append("#define CH32RV_PIN_TO_ADC_CHANNEL(p) ( \\")
         for ch in sorted(channels):
             port, bit = channels[ch]

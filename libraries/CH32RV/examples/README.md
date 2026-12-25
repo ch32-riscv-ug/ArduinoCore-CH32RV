@@ -132,6 +132,12 @@ Each board's folder holds its examples.
 | [WeActCH32V006F8U6Basic](08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.md) | The smallest start for the WeAct CH32V006F8U6 CoreBoard: blink the LED and print on its USB-C software USB. |
 | [WeActCH32V006F8U6Bootloader](08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Bootloader/README.md) | Put rv003usb's bootloader (LED on PC4) in, so the board uploads over USB alone (the first time with a debug probe). |
 
+#### Seeed Studio XIAO CH32X035 (`08.Boards/SeeedXIAOCH32X035`)
+
+| Example | What it teaches |
+|---|---|
+| [SeeedXIAOCH32X035Basic](08.Boards/SeeedXIAOCH32X035/SeeedXIAOCH32X035Basic/README.md) | The smallest start for the XIAO CH32X035: the LED, the RGB LED, and the battery's voltage on the USB serial port. Its pins, and why it has no USB PD. |
+
 #### WeAct CH32X035 Core Board (`08.Boards/WeActCH32X035`)
 
 | Example | What it teaches |

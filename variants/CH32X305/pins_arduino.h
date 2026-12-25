@@ -197,6 +197,7 @@
 /* ---- ADC1 analog inputs (9 channels) ---- */
 /* Channels [7, 8, 9] are not bonded out in this series. */
 #define NUM_ANALOG_INPUTS 12   /* highest channel + 1; see the gaps above */
+#ifndef CH32RV_BOARD_ANALOG_NAMES
 #define PIN_A0   PA2
 #define PIN_A1   PA3
 #define PIN_A2   PA4
@@ -215,6 +216,7 @@ static const uint8_t A5 = PIN_A5;
 static const uint8_t A6 = PIN_A6;
 static const uint8_t A10 = PIN_A10;
 static const uint8_t A11 = PIN_A11;
+#endif
 #define CH32RV_PIN_TO_ADC_CHANNEL(p) ( \
     (p) == PA2 ? 0 : \
     (p) == PA3 ? 1 : \

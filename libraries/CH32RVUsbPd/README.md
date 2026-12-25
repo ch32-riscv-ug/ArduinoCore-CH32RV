@@ -24,7 +24,11 @@ void loop() { }                             // begin() keeps the link (and PPS) 
 ```
 
 This changes the VBUS voltage: the board's input circuitry and its loads must
-take the voltage asked for. The first steps, the CC / UART wiring and how
+take the voltage asked for. **Before using it, check in the schematic what the parts
+on the board's VBUS and 5V pin stand:** a board made for 5 V is destroyed by a
+higher one. The Seeed Studio XIAO CH32X035 is such a board: with "Seeed Studio
+XIAO CH32X035" selected, a sketch that uses this library does not build
+("Generic CH32X035" does not stop it). The first steps, the CC / UART wiring and how
 success and failure show are in the [shared setup](examples/README.md).
 Listing and requesting a charger's profiles is
 [ListProfiles](examples/ListProfiles/README.md), stepping through them with a

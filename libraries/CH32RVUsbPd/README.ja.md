@@ -23,7 +23,9 @@ void setup() {
 void loop() { }                             // begin()が接続とPPS契約を維持する
 ```
 
-この例は VBUS の電圧を変えるので、入力電源回路と負荷を要求電圧に対応させます。
+この例は VBUS の電圧を変えるので、入力電源回路と負荷を要求電圧に対応させます。**使う前に、基板の VBUS と 5V 端子につながる部品の耐圧を
+回路図で確かめてください。** 5 V までの基板で高い電圧を頼むと壊れます。Seeed Studio XIAO CH32X035 はその 1 つで、ボードに「Seeed Studio XIAO CH32X035」を
+選ぶと、このライブラリを使うスケッチはビルドエラーになります（「Generic CH32X035」では止まりません）。
 最初の操作、CC/UART配線、成功/失敗の表示は[サンプル共通ガイド](examples/README.ja.md)を参照してください。
 充電器の一覧と要求は [ListProfiles](examples/ListProfiles/README.ja.md)、ボタン操作は
 [CycleVoltages](examples/CycleVoltages/README.ja.md)、Source の電源制御の骨格は

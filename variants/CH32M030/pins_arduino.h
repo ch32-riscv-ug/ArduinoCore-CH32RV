@@ -173,6 +173,7 @@
 
 /* ---- ADC1 analog inputs (20 channels) ---- */
 #define NUM_ANALOG_INPUTS 20
+#ifndef CH32RV_BOARD_ANALOG_NAMES
 #define PIN_A0   PB2
 #define PIN_A1   PB3
 #define PIN_A2   PA7
@@ -213,6 +214,7 @@ static const uint8_t A16 = PIN_A16;
 static const uint8_t A17 = PIN_A17;
 static const uint8_t A18 = PIN_A18;
 static const uint8_t A19 = PIN_A19;
+#endif
 #define CH32RV_PIN_TO_ADC_CHANNEL(p) ( \
     (p) == PB2 ? 0 : \
     (p) == PB3 ? 1 : \

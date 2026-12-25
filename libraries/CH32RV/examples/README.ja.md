@@ -136,6 +136,12 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 | [WeActCH32V006F8U6Basic](08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.ja.md) | WeAct CH32V006F8U6 CoreBoard のいちばん小さい出発点です。LED を点滅させ、USB-C のソフトウェアの USB へ出します。 |
 | [WeActCH32V006F8U6Bootloader](08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Bootloader/README.ja.md) | rv003usb のブートローダー（LED が PC4）を入れ、USB だけで書き込めるようにします（初めはデバッグプローブで書く）。 |
 
+#### Seeed Studio XIAO CH32X035（`08.Boards/SeeedXIAOCH32X035`）
+
+| 例 | 学ぶこと |
+|---|---|
+| [SeeedXIAOCH32X035Basic](08.Boards/SeeedXIAOCH32X035/SeeedXIAOCH32X035Basic/README.ja.md) | XIAO CH32X035 のいちばん小さい出発点です。LED と RGB LED を動かし、電池の電圧を USB シリアルへ出します。端子の対応と、USB PD を使えない理由も説明します。 |
+
 #### WeAct CH32X035 Core Board（`08.Boards/WeActCH32X035`）
 
 | 例 | 学ぶこと |

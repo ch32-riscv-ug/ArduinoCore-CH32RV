@@ -230,6 +230,7 @@
 
 /* ---- ADC1 analog inputs (14 channels) ---- */
 #define NUM_ANALOG_INPUTS 14
+#ifndef CH32RV_BOARD_ANALOG_NAMES
 #define PIN_A0   PA0
 #define PIN_A1   PA1
 #define PIN_A2   PA2
@@ -258,6 +259,7 @@ static const uint8_t A10 = PIN_A10;
 static const uint8_t A11 = PIN_A11;
 static const uint8_t A12 = PIN_A12;
 static const uint8_t A13 = PIN_A13;
+#endif
 #define CH32RV_PIN_TO_ADC_CHANNEL(p) ( \
     (p) == PA0 ? 0 : \
     (p) == PA1 ? 1 : \

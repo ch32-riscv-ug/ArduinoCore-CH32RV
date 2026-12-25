@@ -455,7 +455,8 @@ void setup() {
 void loop() { }                     // begin() が PPS の契約を保つ
 ```
 
-この要求で VBUS 自体が9 Vに上がります。電源入力回路・負荷の定格を確認し、
+この要求で VBUS 自体が 9 V に上がります。5 V までの基板では壊れるので、VBUS と 5V 端子につながる部品と負荷の定格を回路図で
+確認してください（Seeed Studio XIAO CH32X035 は使えない基板で、そのボードを選ぶとビルドエラーになります）。
 最初の接続は [PD サンプルの準備](../../libraries/CH32RVUsbPd/examples/README.ja.md)に従ってください。
 
 - 例: [ListProfiles](../../libraries/CH32RVUsbPd/examples/ListProfiles/README.ja.md)（充電器が出せる電圧の一覧）、

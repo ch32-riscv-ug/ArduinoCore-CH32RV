@@ -79,6 +79,7 @@ Legend: ○ = ch32rv writes it; Not possible = ch32rv refuses; — = not applica
 |---|---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader. Hold RESET while plugging into USB and release at once. To write automatically, update the bootloader to softreboot and run SerialSoftUSB in the sketch ([HID upload for the UIAPduino Pro Micro CH32V003 V1.4](uiapduino-hid-upload.md)) | LinkE / OEP probe on PD1 = SWIO |
 | WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoard | HID bootloader (rv003usb, 1209:b003). Install it first by writing the board's example `<board>Bootloader` with a probe. Automatic from sketches that run software USB ([WeActCH32V006F8U6Basic](../../libraries/CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.md)) | LinkE / OEP probe on PD1 = SWIO |
+| Seeed Studio XIAO CH32X035 | Factory USB ISP. The first time, plug the USB in while holding B (BOOT), with no battery connected. Automatic from sketches that run USB. The TinyUF2 it comes with is erased ([SeeedXIAOCH32X035Basic](../../libraries/CH32RV/examples/08.Boards/SeeedXIAOCH32X035/SeeedXIAOCH32X035Basic/README.md)) | LinkE / OEP probe on the back's test points SWDIO (PC18) and SWCLK (PC19) |
 
 - With firmware 2.11 on the first WCH-Link (CH549), the target may not start after writing a CH32V103R8T6. Use firmware
   2.12 or later.

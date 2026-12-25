@@ -475,8 +475,9 @@ void setup() {
 void loop() { }                     // begin() keeps the PPS contract
 ```
 
-This request raises VBUS itself to 9 V. Check the ratings of the power input circuit and the load, and for the first
-connection follow [Preparing for the PD examples](../../libraries/CH32RVUsbPd/examples/README.md).
+This request raises VBUS itself to 9 V, which destroys a board made for 5 V. Check in the schematic the ratings of the
+parts on VBUS and the 5V pin, and of the load (the Seeed Studio XIAO CH32X035 cannot use PD: with that board selected, the
+build stops). For the first connection follow [Preparing for the PD examples](../../libraries/CH32RVUsbPd/examples/README.md).
 
 - Examples: [ListProfiles](../../libraries/CH32RVUsbPd/examples/ListProfiles/README.md) (the voltages a charger offers),
   [CycleVoltages](../../libraries/CH32RVUsbPd/examples/CycleVoltages/README.md) (switching fixed voltages with a button)

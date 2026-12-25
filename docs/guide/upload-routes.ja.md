@@ -78,6 +78,7 @@ probe 側を SWIO だけにする必要があります。
 |---|---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | HID bootloader。RESET を押したまま USB へ接続し、すぐ離す。自動で書くには、ブートローダーを softreboot に更新し、スケッチで SerialSoftUSB を動かす（[UIAPduino Pro Micro CH32V003 V1.4 の HID 書き込み](uiapduino-hid-upload.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
 | WeAct CH32V003F4U6 / CH32V006F8U6 CoreBoard | HID bootloader（rv003usb、1209:b003）。初めはプローブで板の例 `<板>Bootloader` を書いて入れる。ソフトウェアの USB を動かすスケッチからは自動（[WeActCH32V006F8U6Basic](../../libraries/CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.ja.md)） | PD1 = SWIO に LinkE / OEP probe |
+| Seeed Studio XIAO CH32X035 | factory USB ISP。初めは B（BOOT）を押したまま USB へ接続する（電池は外す）。USB を動かすスケッチからは自動。出荷時の TinyUF2 は消える（[SeeedXIAOCH32X035Basic](../../libraries/CH32RV/examples/08.Boards/SeeedXIAOCH32X035/SeeedXIAOCH32X035Basic/README.ja.md)） | 裏のテストポイントの SWDIO（PC18）・SWCLK（PC19）に LinkE / OEP probe |
 
 - 初代の WCH-Link（CH549）の firmware 2.11 では、CH32V103R8T6 に書いたあと target が起動しないことがあります。2.12 以降の firmware を使ってください。
 - 「USB device」の列はハードウェアの有無です。このコアの USB device の対応は [USB の使い方（デバイス・ホスト・PD）](usb.ja.md) にあります。

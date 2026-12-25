@@ -1,0 +1,15 @@
+# Seeed Studio XIAO CH32X035: the generic CH32X035 board, with these rules on top.
+# Everything not named here comes from the generic board, so it follows the series.
+# The sketch starts at 0x0, over the TinyUF2 the board comes with, and has the whole 62 KB: it is written over USB by
+# the chip's own bootloader (hold B while plugging in the first time; from a sketch with a USB serial by itself).
+id = "SEEED_XIAO_X035"
+base = "CH32X035"
+part = "CH32X035G8U6"
+part_label = "CH32X035G8U6 (fixed on the XIAO CH32X035)"
+# No Reset Pin menu: this package has no NRST pad (pinout.csv), so there is nothing to choose. The R button is on PB12.
+drop_menus = ["resetpin"]
+
+[set]
+name = "Seeed Studio XIAO CH32X035"
+"build.board" = "SEEED_XIAO_X035"
+"build.variant" = "Seeed_XIAO_CH32X035"

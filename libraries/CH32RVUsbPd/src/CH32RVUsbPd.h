@@ -63,7 +63,12 @@
  */
 #pragma once
 
+#include <Arduino.h>
 #include <stdint.h>
+
+#if defined(CH32RV_BOARD_NO_USB_PD)
+#error "This board must not use USB PD: the parts on its VBUS do not stand more than 5 V. It gets 5 V without this library."
+#endif
 
 #include "internal/pd_frames.h"
 /* Where (and whether) this part's USBPD block lives. Included here so a
