@@ -54,3 +54,14 @@ def test_no_usb_pd():
     assert guard and guard.end() < header.index("class CH32RVUsbPd ")
     source = (REPO / "libraries/CH32RVUsbPd/src/CH32RVUsbPdSource.h").read_text(encoding="utf-8")
     assert '#include "CH32RVUsbPd.h"' in source
+
+
+def test_wire_takes_the_debug_pads_on_this_board_alone():
+    """Its only I2C is on PC18 / PC19: Wire.begin() hands them over without CH32RV.releaseDebugPins()."""
+    macro = "CH32RV_BOARD_WIRE_TAKES_DEBUG_PINS"
+    assert f"#define {macro} 1" in PINS
+    assert [p.parent.name for p in (REPO / "variants").glob("*/pins_arduino.h")
+            if macro in p.read_text(encoding="utf-8")] == [VARIANT.name]
+    wire = (REPO / "libraries/Wire/src/Wire.cpp").read_text(encoding="utf-8")
+    assert re.search(rf"^#ifdef {macro}\n    if \(debug_locked\(_scl_pin\).*\n        ch32rv_release_debug_pins\(\);", wire, re.M)
+    assert wire.count("ch32rv_release_debug_pins();") == 1        # nothing else in Wire does

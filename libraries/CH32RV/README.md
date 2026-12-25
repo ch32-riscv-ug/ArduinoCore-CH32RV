@@ -203,7 +203,8 @@ those pins (`Wire.begin(sda, scl)`, `setPins()`, `setRoute()`) returns false.
 Afterwards no WCH-Link or OEP probe can attach until the next reset: upload over USB (on X035, the
 `ch32rv-app://` port or the serial port), or catch the chip right after a reset (`CH32RV_BOOT_HOLD_MS`).
 On a chip with no USB upload, such as V00x, the debug wire is the only way in: power-cycle it and
-upload during the boot hold. The core never does this on its own.
+upload during the boot hold. The core never does this on its own, except on the Seeed Studio XIAO CH32X035: the board's
+I2C (D4 / D5) is on the debug pins, and `Wire.begin()` switches them by itself.
 
 On a chip you upload over USB, keep a USB device running in a sketch that releases the pads
 (`SerialUSB.begin()`: it carries the DFU runtime and gives the `ch32rv-app://` port and a serial port).

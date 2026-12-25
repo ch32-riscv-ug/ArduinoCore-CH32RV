@@ -39,7 +39,7 @@ R is on a GPIO (PB12), not on a reset pin of the chip. A sketch that should rest
 | Numbers 11-17 | D11-D17 | PC3, PB0, PB3, PB4, PB1, PB6, PB7 | test points on the back |
 | Analog | A0-A5 | PA0-PA3, PC3 (D11), PB0 (D12) | `analogRead()` reads D8, D9, D10 and D15 too |
 | UART (`Serial`) | TX, RX | D6 / PB10, D7 / PB11 | USART1 |
-| I2C (`Wire`) | SDA, SCL | D4 / PC19, D5 / PC18 | also the debug pins: call `CH32RV.releaseDebugPins()` before `Wire.begin()` |
+| I2C (`Wire`) | SDA, SCL | D4 / PC19, D5 / PC18 | also the debug pins: `Wire.begin()` switches them to I2C by itself; a debugger cannot attach from then until the next reset |
 | SPI | SCK, MISO, MOSI, SS | D8 / PA5, D9 / PA6, D10 / PA7, D13 / PB3 | SS is a plain GPIO |
 | LED | `LED_BUILTIN` | PA4 | LOW lights it |
 | RGB LED | `PIN_NEOPIXEL` | PB8 | WS2812B, `rgbLedWrite()` |

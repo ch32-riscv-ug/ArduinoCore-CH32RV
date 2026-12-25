@@ -223,6 +223,14 @@ Found find_route(uint8_t prefer, uint8_t scl, uint8_t sda, const CH32RVTwoWire *
     return first;
 }
 
+/* A pad still the debugger's (internal/ch32rv_debug_pins.h). A route through one is refused until
+ * CH32RV.releaseDebugPins(), so it fails there instead of timing out - but on a board that asks for it
+ * (CH32RV_BOARD_WIRE_TAKES_DEBUG_PINS: its only I2C is printed on them), where begin() hands them over. */
+bool debug_locked(int pin)
+{
+    return pin >= 0 && pin <= 0xFE && ch32rv_debug_pin_locked((uint8_t)CH32RV_PIN_RESOLVE(pin));
+}
+
 void release_pin(uint8_t pin)
 {
     ch32rv_gpio_set_config((uint8_t)CH32RV_PIN_PORT(pin), (uint8_t)CH32RV_PIN_BIT(pin),
@@ -298,6 +306,11 @@ void CH32RVTwoWire::begin()
     _base = d.base;
     _scl_pin = route->pins[0];
     _sda_pin = route->pins[1];
+#ifdef CH32RV_BOARD_WIRE_TAKES_DEBUG_PINS
+    if (debug_locked(_scl_pin) || debug_locked(_sda_pin)) {
+        ch32rv_release_debug_pins();   /* until reset: no probe attaches to this sketch from here on */
+    }
+#endif
 
     ch32rv_clock_enable_at(d.clken_addr, d.clken_mask);
     ch32rv_clock_enable(AFIO);
@@ -902,13 +915,6 @@ void CH32RVTwoWire::er_irq(void)
 
 
 /* --------------------------------------------------------------- routes */
-/* A pad still the debugger's (internal/ch32rv_debug_pins.h): refused until
- * CH32RV.releaseDebugPins(), so the route fails here instead of timing out. */
-static bool debug_locked(int pin)
-{
-    return pin >= 0 && pin <= 0xFE && ch32rv_debug_pin_locked((uint8_t)CH32RV_PIN_RESOLVE(pin));
-}
-
 bool CH32RVTwoWire::setRoute(uint8_t route)
 {
     if (WIRE_COUNT == 0) {
@@ -930,11 +936,13 @@ bool CH32RVTwoWire::setPins(int sda, int scl)
         log_e("Wire%s: SDA %d / SCL %d is not a pin", ch32rv_log_suffix(_number), sda, scl);
         return false;
     }
+#ifndef CH32RV_BOARD_WIRE_TAKES_DEBUG_PINS
     if (debug_locked(sda) || debug_locked(scl)) {
         log_e("Wire%s: %s is a debug pad; call CH32RV.releaseDebugPins() first", ch32rv_log_suffix(_number),
               digitalPinToName(debug_locked(sda) ? sda : scl));
         return false;
     }
+#endif
     const Found f = find_route(_number, (uint8_t)CH32RV_PIN_RESOLVE(scl),
                                (uint8_t)CH32RV_PIN_RESOLVE(sda), this);
     if (f.index < 0) {

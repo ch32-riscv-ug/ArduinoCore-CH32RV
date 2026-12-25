@@ -38,7 +38,7 @@ R はチップのリセット端子ではなく GPIO（PB12）につながって
 | 番号 11〜17 | D11〜D17 | PC3、PB0、PB3、PB4、PB1、PB6、PB7 | 裏のテストポイント |
 | アナログ | A0〜A5 | PA0〜PA3、PC3（D11）、PB0（D12） | D8、D9、D10、D15 も `analogRead()` で読める |
 | UART（`Serial`） | TX、RX | D6 / PB10、D7 / PB11 | USART1 |
-| I2C（`Wire`） | SDA、SCL | D4 / PC19、D5 / PC18 | デバッグの端子と兼用。`Wire.begin()` の前に `CH32RV.releaseDebugPins()` を呼ぶ |
+| I2C（`Wire`） | SDA、SCL | D4 / PC19、D5 / PC18 | デバッグの端子と兼用。`Wire.begin()` が自動で I2C に切り替える。その後は、次のリセットまでデバッガーをつなげない |
 | SPI | SCK、MISO、MOSI、SS | D8 / PA5、D9 / PA6、D10 / PA7、D13 / PB3 | SS は通常の GPIO |
 | LED | `LED_BUILTIN` | PA4 | Low で点灯 |
 | RGB LED | `PIN_NEOPIXEL` | PB8 | WS2812B。`rgbLedWrite()` |

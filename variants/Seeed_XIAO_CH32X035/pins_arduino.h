@@ -13,6 +13,10 @@
 
 #define PIN_WIRE_SDA PC19       /* D4, also SWCLK */
 #define PIN_WIRE_SCL PC18       /* D5, also SWDIO */
+/* The board's only I2C is on the chip's debug pads. Wire.begin() on them takes them from the debugger, without
+ * CH32RV.releaseDebugPins(): the board is written over USB, and holding B while plugging in always gives the chip's
+ * bootloader, whatever the sketch did. */
+#define CH32RV_BOARD_WIRE_TAKES_DEBUG_PINS 1
 #define PIN_SPI_SS   PB3        /* D13 */
 #define CH32RV_BOARD_ANALOG_NAMES 1   /* A0..A6 as the board names them, below */
 
