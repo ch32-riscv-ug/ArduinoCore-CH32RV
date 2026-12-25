@@ -167,15 +167,18 @@ class Board:
         self.boot()
         return round(time.monotonic() - t0, 1)
 
+    def mac(self):
+        return ask(self.dut, "mac", rb"(MAC [^\r\n]*)").group(1).decode()
+
     def mac_state(self):
         """For a transfer that stopped: what the MAC says, twice, whether the board still hears, the MAC again."""
         seen = []
         for _ in range(2):
-            seen.append(ask(self.dut, "mac", rb"(MAC [^\r\n]*)").group(1).decode())
+            seen.append(self.mac())
             time.sleep(1.0)
         ping = subprocess.run(["ping", "-c", "3", "-W", "1", self.ip], capture_output=True, text=True)
         seen.append(ping.stdout.strip().splitlines()[-2] if ping.stdout.strip() else "no ping output")
-        seen.append(ask(self.dut, "mac", rb"(MAC [^\r\n]*)").group(1).decode())
+        seen.append(self.mac())
         return seen
 
     def restarted(self, command):
