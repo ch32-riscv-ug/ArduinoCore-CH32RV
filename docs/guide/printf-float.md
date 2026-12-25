@@ -179,7 +179,7 @@ What the core's formatting handles (all choices except picolibc's).
     use them.
   - In exchange, printf's numbers take four divisions per digit. `Serial.print(int)` is separate code and does not change.
 
-What it cannot print (`%e %g %a`, `%n`) is output **as the format string**. Nothing is silently dropped, and the following
+What it cannot print (`%e %g %a`, `%n`, and a `long double`: `%Lf`) is output **as the format string**. Nothing is silently dropped, and the following
 arguments do not shift.
 
 ### Differences from C's printf

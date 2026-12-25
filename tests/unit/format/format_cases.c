@@ -126,6 +126,7 @@ int main(void)
     IS("%.3g %G 5", "%.3g %G %d", 1.5, 2.5, 5);
     IS("%a 6", "%a %d", 1.0, 6);
     IS("%n 4", "%n %d", (int *)0, 4);
+    IS("%.2Lf 7 %Lg x", "%.2Lf %d %Lg %s", 1.5L, 7, -2.5L, "x");     /* a long double: its argument taken */
     IS("%y 3", "%y %d", 3);
     IS("50%", "50%", 0);
 

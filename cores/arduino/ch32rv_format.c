@@ -328,7 +328,7 @@ size_t ch32rv_vformat(ch32rv_sink_fn sink, void *ctx, const char *f, va_list ap)
         }
         if (*f == 'z' || *f == 't') {
             f++;
-        } else if (*f == 'j') {
+        } else if (*f == 'j' || *f == 'L') {      /* L: %Lf's long double; with %d, long long as in glibc */
             f++, l = 2;
         }
         const char c = *f;
@@ -430,7 +430,13 @@ size_t ch32rv_vformat(ch32rv_sink_fn sink, void *ctx, const char *f, va_list ap)
         case 'G':
         case 'a':
         case 'A': {
-            /* Always taken off the list, so what follows lines up. */
+            /* Always taken off the list, so what follows lines up. A long double is not printed: its conversion
+             * would be in every sketch with a printf (112 B on CH32V003). */
+            if (l >= 2) {
+                (void)va_arg(ap, long double);
+                raw = true;
+                break;
+            }
             const double v = va_arg(ap, double);
 #if CH32RV_PRINTF_FLOAT
             if (c == 'f' || c == 'F') {

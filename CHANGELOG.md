@@ -68,6 +68,8 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) ボードに Seeed Studio XIAO CH32X035 を追加。基板の番号（D0〜D17）、A0〜A6、LED・RGB LED・R ボタン・電池の電圧の名前を使える。スケッチはチップの USB のブートローダーで書き、62 KB を全部使える（出荷時の TinyUF2 は消える）。基板が 5 V までしか耐えないので、CH32RVUsbPd を使うスケッチはこのボードではビルドエラーになる。例 SeeedXIAOCH32X035Basic を足した。`Wire.begin()` はそのまま D4 / D5 で動く。この 2 本はデバッグの端子と兼用で、このボードだけ自動で I2C に切り替える（その後は、次のリセットまでデバッガーをつなげない）。
 - (EN) `SerialSoftUSB`: a host that asked for its HID feature report with a length over 64 bytes made the sketch stop, its USB gone until a reset (a read past the end of RAM while the reply's zero-length end was made). It now answers the 64 bytes and goes on.
 - (JA) `SerialSoftUSB`: ホストが HID のフィーチャーレポートを 64 バイトより長い長さで求めると、スケッチが止まり、リセットするまで USB が使えなくなっていた（応答の終わりの長さ 0 のパケットを作るときに、RAM の終わりを越えて読んでいた）。64 バイトを返して動き続けるようにした。
+- (EN) `printf()` and the like: after a `%Lf` (a `long double`) the arguments that follow are the right ones again; they were shifted by one. The `%Lf` itself is not printed, as before: it comes out as written. `%Ld` takes a `long long`, as in glibc.
+- (JA) `printf()` など: `%Lf`（`long double`）の後ろの引数が 1 つずれて、違う値が出ていたのを直した。`%Lf` そのものは今までどおり表示できず、書式のまま出る。`%Ld` は glibc と同じく `long long` を受け取る。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.
