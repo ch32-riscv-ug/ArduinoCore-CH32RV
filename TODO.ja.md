@@ -248,11 +248,6 @@
   - 比べるときは、`ESP:` は esp32 のライブラリの examples、`EVT(系列):` は `~/dev_wch/CH32系列/EVT/EXAM/` を見る。
 - ESP32 の Wi-Fi / BLE / ESP-NOW / Matter などと、EVT の OS 移植・CoreMark・製品デモは、例をそろえるためだけには足さない。
 
-## 製品ボード
-
-- [ ] Seeed Studio XIAO CH32X035 は最小のサポート（62 KB 全部を使い、書き込みは工場の ISP。TinyUF2 には対応しない）。残す特別対応は PD をビルドエラーにすることだけ。
-  - `Wire.begin()` が D4 / D5 を自動でデバッガーから I2C へ切り替える件（`CH32RV_BOARD_WIRE_TAKES_DEBUG_PINS`）を、残すか外すかはユーザーの判断待ち。
-
 ## 系列ごとの残り
 
 [ペリフェラル対応表](docs/reference/peripheral-support.ja.md) の ○ / ◐ の中身と、[未実装の機能](docs/reference/unimplemented.ja.md) も見る。
