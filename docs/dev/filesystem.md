@@ -226,6 +226,38 @@ sectors favouring performance (`WL_Ext_Perf`) or safety (`WL_Ext_Safe`).
 | FatFs + WL 4 KB | 18481 | 644 | 9.2 | about 0.4 s |
 | FatFs + WL 512 B safety | 63501 | 2466 | 32 | about 1.4 s |
 
+### littlefs settings (on a PC, a simulated NOR)
+
+One round is a rewrite of a 300 B settings file and a 32 B append to a log. Static files (2000 B, 4000 B and twenty of
+64 B) were there from the start.
+
+Cache size (2000 rounds, block_cycles 500):
+
+| Medium | Cache | Erases per round | Time per round (45 ms an erase, 0.4 ms per 256 B written) | 300 B files that fit |
+|---|---|---|---|---|
+| 256 KB | 256 B | 1.99 | about 94 ms | 57 |
+| 256 KB | 512 B | 1.04 | about 51 ms | 187 |
+| 256 KB | 1024 B | 1.04 | about 51 ms | 187 |
+| 1 MB | 256 B | 1.99 | about 94 ms | 243 |
+| 1 MB | 512 B | 1.04 | about 51 ms | 783 |
+
+block_cycles (512 B cache):
+
+| Medium, rounds | block_cycles | Erases in total | Average per block | Most on one block |
+|---|---|---|---|---|
+| 256 KB, 20000 | 16 | 20804 | 325 | 403 |
+| same | 100 | 20803 | 325 | 481 |
+| same | 500 | 20803 | 325 | 694 |
+| same | -1 (never moved) | 20802 | 325 | 1201 |
+| 1 MB, 10000 | 16 | 10403 | 41 | 68 |
+| same | 500 | 10403 | 41 | 366 |
+
+- Make the cache large enough for the files that are rewritten often. Such a file is stored inside the metadata, which
+  halves the erases and fits about three times as many small files. A larger cache changes nothing more.
+- The smaller block_cycles is, the more even the wear. The total erases and the time stay the same. Choose between 100
+  and 500, smaller when one file is rewritten all the time.
+- The medium's size hardly changes the erases and the time per round. A larger one wears each block less and holds more.
+
 ### FAT interoperability (Linux mkfs and fsck)
 
 On images made with Linux's `mkfs.fat` / `mkfs.exfat`, each engine wrote the work plus long names, mixed-case names, a

@@ -118,6 +118,10 @@ H417 / H416 use USBSS (`CH32RVUsbDcdUsbss.cpp`) and connect only to SuperSpeed h
   up to (maxBurst + 1) × (mult + 1) = 48 packets (48 KB). USBSS has no Mult setting; the driver moves one interval as one
   chain and sets LPF on the last packet (EVT's SS camera also uses bMaxBurst 15, Mult 2). Put the buffer on a 4-byte
   boundary (misaligned, it goes one packet at a time and the intervals do not line up).
+- **An isochronous packet damaged on the wire is not sent again (USB's rule).** On SuperSpeed IN, one damaged packet makes
+  the host fail that interval (-71 / EPROTO on Linux), and the packets left over arrive in the next one, which is short;
+  the interval after that is whole again. A counter at the start of each interval lets the receiver see what is missing.
+  Send data that must not have gaps over bulk (the controller sends a damaged packet again).
 - **On SuperSpeed the drivers send from the shared SRAM only (CH32H417 / H416, device and host).** When the other end asks
   for a damaged packet again, the controller reads it from memory a second time by itself. Out of the V5F's DTCM or the
   flash it can then send data from the wrong place, with a good CRC and no error on either side (a hardware defect). So

@@ -72,6 +72,11 @@ extern void (*volatile ch32rv_usbss_irq_hook[2])(void);
  *   00 (6 dB)    0-11, median 0 of 21 trainings; enumerated in 0.53-0.59 s
  *   01 (3.5 dB)  1-453, median 54 of 21
  *   10 (none)    1-516 of 6;  11  35-732 of 6
+ * The same over one training, the field switched every 8400 intervals
+ * (403 200 packets): 00 0, 0, 1, 0 errors, 01 about 3600 each time. With 00
+ * the rate also moves with the hour, up to 1 in 13 000 packets; packet by
+ * packet, whatever the burst, the Mult, the buffer's memory or the CPU's
+ * load, and without a Recovery: bits lost on the wire.
  * The IN direction only: the DUT's receiver took every OUT packet. 3.5 dB
  * was chosen on 2026-11-14 from the microphone's few packets a second (none
  * of 30 trainings showed errors there; 6 dB enumerated late twice in 10,

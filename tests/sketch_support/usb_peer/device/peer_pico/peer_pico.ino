@@ -72,11 +72,24 @@
 #include <hardware/irq.h>
 #include <hardware/structs/usb.h>
 #include <hardware/structs/usb_dpram.h>
-#include <SEGGER_RTT.h>   /* SEGGER_RTT_ConfigDownBuffer(): a larger console input buffer (setup()) */
+#include <SEGGER_RTT.h>   /* _SEGGER_RTT: a larger console input buffer (rttDown) */
 #include "peer_fat.h"
 #include "peer_pico.h"
 
 RTTStream rtt;
+
+/* The console's input from the host: 2 KB in place of RTT Stream's 16 bytes, which took the firmware case's 512-byte
+ * fwput lines at 300 bytes a second. Written into the control block: SEGGER_RTT_ConfigDownBuffer() leaves buffer 0's
+ * address and size alone. Right behind rtt's constructor, which makes the block: a console reads it once, when it opens. */
+static char rttDown[2048];
+static struct RttDown
+{
+  RttDown()
+  {
+    _SEGGER_RTT.aDown[0].pBuffer = rttDown;
+    _SEGGER_RTT.aDown[0].SizeOfBuffer = sizeof rttDown;
+  }
+} rttDownReady;
 
 /* printf to the console. RTTStream's own printf writes hex digits in upper case; the lines are lower case. */
 static void say(const char *format, ...)
@@ -1504,13 +1517,8 @@ static void run(char *cmd)
   else say("P UNKNOWN %s\n", cmd);
 }
 
-/* The console's input from the host: RTT Stream's default down buffer is 16 bytes, which took the firmware case's
- * 512-byte fwput lines at about 100 bytes a second (2026-11-17). */
-static char rttDown[2048];
-
 void setup()
 {
-  SEGGER_RTT_ConfigDownBuffer(0, "Terminal", rttDown, sizeof rttDown, SEGGER_RTT_MODE_NO_BLOCK_SKIP);
   USBHost.begin(0);
   cdc.begin(115200);
   rtt.println("P READY");

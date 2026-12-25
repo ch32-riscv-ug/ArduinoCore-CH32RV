@@ -56,7 +56,7 @@ Network ライブラリ(lwIP の上の IPv4)と NetworkClientSecure(TLS)の範�
 4. DHCP サーバー(自前。TinyUSB の dhserver は使わない)。
 5. PC の tap での試験(`tests/unit/network`)。
 6. 系列ごとの `lwipopts.h`(V208 でネットワークの分が Flash 約 44 KB、静的な RAM 約 22 KB)。
-7. USB の NCM(デバイス): `CH32RVUsbDeviceNet` に EspUsbDevice と同じ呼び出しがあり、中身は Network ライブラリの `NetworkUsbNcm`。usb-peer-net の test_usb_peer_net_ip で、ARP・ping・UDP を V205・X315・H417。
+7. USB の NCM(デバイス): `CH32RVUsbDeviceNet` に EspUsbDevice と同じ呼び出しがあり、中身は Network ライブラリの `NetworkUsbNcm`。usb-peer-net で、フレームの往復を V203RB・V205・V407・L103・X035・X315・H417、test_usb_peer_net_ip で ARP・ping・UDP を V205・X315・H417。
 8. Ethernet の MAC のドライバ。H417(下の「Ethernet(H417)」)、V307、V407、V208、V203RB は実機で通る。V467、V317 はビルドまで(下の「ほかの系列」)。
 9. 段 3: mDNS と SNTP(lwIP の apps。PC で試験)。
    - HTTP は、ESP32 と同じ API の [HTTPClient](../../libraries/HTTPClient/README.ja.md) と [WebServer](../../libraries/WebServer/README.ja.md) を同梱します（このコアのために書いたもので、ESP32 のコードは含まない）。PC の tap の試験は `tests/unit/network/test_http_host.py`、実機は case `eth-http`（tests/instrumented/eth/test_eth_http.py。Ethernet で、GET の CRC・chunked・POST と、サーバーの道・404・待機中の接続）です。

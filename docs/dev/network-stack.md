@@ -76,7 +76,8 @@ Found in the trial implementation.
 5. Tests on a PC tap (`tests/unit/network`).
 6. Per-series `lwipopts.h` (on V208 the network part is about 44 KB flash and 22 KB static RAM).
 7. USB NCM (device): `CH32RVUsbDeviceNet` has the same calls as EspUsbDevice, backed by the Network library's
-   `NetworkUsbNcm`. usb-peer-net's test_usb_peer_net_ip checks ARP, ping and UDP on V205, X315 and H417.
+   `NetworkUsbNcm`. usb-peer-net sends frames both ways on V203RB, V205, V407, L103, X035, X315 and H417; its
+   test_usb_peer_net_ip checks ARP, ping and UDP on V205, X315 and H417.
 8. Ethernet MAC drivers. H417 ("Ethernet (H417)" below), V307, V407, V208 and V203RB pass on hardware. V467 and V317 are
    build-only ("Other series" below).
 9. Level 3: mDNS and SNTP (lwIP's apps; tested on a PC).
