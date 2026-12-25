@@ -128,7 +128,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | SDMMC (eMMC, HS200/HS400, SDIO slave) | H417 | 2 | One-off | An eMMC board | — |
 | FSMC / FMC (SRAM, NOR, NAND, LCD, SDRAM) | V205, V30x, V4x7, H417 | 2 | One-off | An external memory board | — |
 | PSRAM (4-8 MB on chip) | V467 | 2 | One-off→auto | A V467 chip (self) | — |
-| Key-value storage (like Preferences), EEPROM.h | Every series | Decided: not built (SYS-01; recommended: external SD or I2C EEPROM) | — | Self | — |
+| EEPROM.h | Every series | Decided: not built (SYS-01; rewriting byte by byte does not suit flash. For named values, [Preferences](../../libraries/Preferences/README.md); recommended: external SD or I2C EEPROM) | — | Self | — |
 | File systems on internal flash (littlefs), FAT on NOR, SPIFFS | Every series (the larger ones) | Decided: not built (STO-04) | — | Self (power-cut tests with uhubctl) | — |
 | eMMC block device (under FS) | H417, host | 2 | One-off→auto | An eMMC board, Pico's MSC | — |
 

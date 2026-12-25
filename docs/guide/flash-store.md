@@ -28,6 +28,7 @@ advanced users**.
 
 | What you want | What to use |
 |---|---|
+| Keep settings by name (keeping the previous values even on power loss; the API of ESP32's `Preferences`) | [The Preferences library](../../libraries/Preferences/README.md) |
 | Keep a few settings (falling back to defaults on power loss is fine) | Example [FlashSettings](../../libraries/CH32RV/examples/06.System/FlashSettings/README.md) |
 | Keep a few settings (keeping the previous values even on power loss) | Example [FlashSettingsTwoBanks](../../libraries/CH32RV/examples/06.System/FlashSettingsTwoBanks/README.md) |
 | Keep one struct | `CH32RV_FLASH_STORE` with `CH32RV_FLASH_READ` / `CH32RV_FLASH_WRITE`, below |
@@ -62,8 +63,11 @@ CH32RV_FLASH_WRITE(settings, &s);         // writes and reads back; false if it 
 - **Reservation:** `CH32RV_FLASH_STORE(T, name)` takes enough units (a multiple of `CH32RV_FLASH_UNIT_SIZE`) at the end of
   flash to hold `T`. It is not part of the image that gets written. If it overlaps code, linking stops. If `T` grows, the
   number of units taken grows with it.
-- **Order:** with two or more, they are placed in name order (ASCII order). The order of declaration or of files does not
-  matter. Placing the same name in two places (even in different files) stops linking.
+- **Order:** with two or more, they are placed in name order (ASCII order), the last name at the very end of flash. The
+  order of declaration or of files does not matter. Placing the same name in two places (even in different files) stops
+  linking.
+  - The Preferences area comes after every name unless you say otherwise. Given a name, it takes its place in this order
+    ([Where it is, beside other areas](../../libraries/Preferences/README.md#where-it-is-beside-other-areas)).
 - **Reading:** `CH32RV_FLASH_READ(name, &t)` copies into a `T` in RAM. With `CH32RV_FLASH_STORE` it always returns true. You
   can also read directly with `name.value` (for advanced users; it cannot be written, and writing raises an exception).
 - **Writing:** `CH32RV_FLASH_WRITE(name, &t)` splits `T` into units and writes them with
@@ -76,8 +80,10 @@ CH32RV_FLASH_WRITE(settings, &s);         // writes and reads back; false if it 
 - **When the location moves:** the end is set by the flash size of the selected part (Part Number).
   - Changing the part menu moves the location, and previously saved contents can no longer be found. For example, V006's
     `ANY` is treated as 16 KB, which is not the end of the real part's 62 KB.
-  - The location also moves when the size of `T` changes across a unit boundary, or when another `CH32RV_FLASH_STORE` is
-    added or removed. Contents are not kept across a move; tell them apart as in "Whether the contents are valid" above.
+  - The location also moves when the size of `T` changes across a unit boundary, or when an area whose name sorts after
+    its own is added, removed or changes size. Contents are not kept across a move; tell them apart as in "Whether the contents are valid" above.
+  - A change to an area whose name sorts before its own does not move it. When you add an area later, a name that sorts
+    before the existing ones leaves their contents where they are.
 
 ### Writing alternately to two places
 
@@ -214,6 +220,8 @@ RAM (except one page of stack when the form with `len` pads the last page). The 
 
 - The upper end is V103 and M030. Series that can write the BOOT area (V003, V00x, X035, L103, V103, V205) are about
   30–40 B larger for that check.
+- Reading and writing one number with the Preferences library costs +1648–1696 (V003, X035 and V307; H417 +2320), and
+  28 bytes of RAM.
 - **Without LTO** (chosen in the Optimize menu), it is larger.
 - No code to stop interrupts while writing is needed. Stopping them did not change whether the write was correct.
 

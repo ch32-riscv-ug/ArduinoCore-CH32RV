@@ -55,6 +55,10 @@ They are the basis for the constraints and design of [Saving to flash](../guide/
 Because the erased value of V307 and H417 is not 0xFF, they are thought to store data transformed (encrypted or with
 error correction). Appending in place does not work on these two.
 
+On the 0xFF series too, a page can be rewritten without an erase only so many times: V006 can corrupt it at 16, X035 at
+about 20. M030 reads 0xFF but cannot be rewritten. The core's functions and Preferences always erase first, so this
+does not touch them.
+
 ## Stopping an operation midway
 
 ### Stopping with a reset (a system reset from code in RAM at time d µs set by TIM2)

@@ -99,7 +99,7 @@ USB_PORT_SPEEDS = {"full_speed": 1, "usbd": 1, "high_speed": 2, "high_speed_2": 
 # The record's usb ports a CH32RV peer can be the host on (CH32RVUsbHost's CH32RV_USB_HOST_PORT_*).
 USB_HOST_CONTROLLERS = ("full_speed", "high_speed", "high_speed_2", "super_speed")
 # Cases that need nothing but the chip and the probe (each test skips what its lines do not allow).
-ALWAYS = ("runtime", "uart", "uart-dma", "uart-sync", "software-serial", "pioc", "flash", "synckit", "logic", "logicout", "gpio", "spi", "softspi", "wire", "softwire", "periph",
+ALWAYS = ("runtime", "uart", "uart-dma", "uart-sync", "software-serial", "pioc", "flash", "preferences", "synckit", "logic", "logicout", "gpio", "spi", "softspi", "wire", "softwire", "periph",
           "signals", "system", "console-dmdata", "console-sdi",
           "analog", "selfcheck", "selfbus", "selfsys", "selfapi", "selfexti", "memory")
 # A defect's `lose` names a feature; these are the cases that test it.

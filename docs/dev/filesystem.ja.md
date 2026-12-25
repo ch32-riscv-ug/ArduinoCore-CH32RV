@@ -16,7 +16,7 @@ FS ライブラリ（`libraries/FS`）が FatFs だけを使う理由と、候�
   - FAT を NOR に載せる形（ESP32 の FFat、EVT の MSC U-Disk）も入れない。書く量が 10〜20 倍、小さい書き換え 1 回の消去が
     0.4〜1.4 秒、電源断で触っていないファイルまで失う。
 - **SPIFFS も入れない。** 電源断のあと書けなくなり、上流の更新も止まっている。
-- **内蔵 Flash は対象にしない。** 設定の保存は [フラッシュへの保存](../guide/flash-store.ja.md)（`ch32rv_flash.h`）。
+- **内蔵 Flash は対象にしない。** 設定の保存は [Preferences](../../libraries/Preferences/README.ja.md) か `ch32rv_flash.h`（[フラッシュへの保存](../guide/flash-store.ja.md)）。
 - **API は ESP32 の `FS` / `File` の形**（`FS`、`File`、`SD`）で、エンジンを後から足せるようにしておく。ESP の名前を付けた別名
   ヘッダーは置かない。
 

@@ -40,6 +40,7 @@
 | PDM マイク・ΣΔ 変調器 | [CH32RVDfsdm](../../libraries/CH32RVDfsdm/README.ja.md) | PdmLevel(H41x) |
 | カメラのセンサー（DVP） | [CH32RVDvp](../../libraries/CH32RVDvp/README.ja.md) | DvpFrameInfo(V307 / V317・V4x7・H41x) |
 | 周期・単発の呼び出し | [Ticker](../../libraries/Ticker/README.ja.md) | Blinker |
+| 名前を付けた値を内蔵のフラッシュに残す | [Preferences](../../libraries/Preferences/README.ja.md) | BootCounter → SavedSettings |
 | GPIO の取り込み | [CH32RVLogicCapture](../../libraries/CH32RVLogicCapture/README.ja.md) | LogicPulseDecode(全系列)/ LogicBurst → LogicStream(H41x) / LogicUhsif(H41x、UHSIF で 200 MS/s) |
 | GPIO へのパターン出力 | [CH32RVLogicOutput](../../libraries/CH32RVLogicOutput/README.ja.md) | LogicOutputCounter(全系列、DMA でカウンターを出し、半分ずつ詰め直す) |
 | UHSIF の状態機械 | [CH32RVUhsif](../../libraries/CH32RVUhsif/README.ja.md) | UhsifStates、UhsifTrigger(H41x) |
@@ -57,7 +58,7 @@ UART ログを見るための USB-UART アダプタも、MCU 自身の USB デ�
 `SerialEcho`の次は、固定長の[行受信](../../libraries/CH32RV/examples/04.Serial/SerialLineReceiver/README.ja.md)と[バイナリ受信](../../libraries/CH32RV/examples/04.Serial/SerialPacketReceiver/README.ja.md)で、入力待ちを分割する方法を試せます。
 [SerialReceiveEvent](../../libraries/CH32RV/examples/04.Serial/SerialReceiveEvent/README.ja.md)は線が静かになったところでまとまりを受け取ります。UART のほかのモードは[SerialFlowControl](../../libraries/CH32RV/examples/04.Serial/SerialFlowControl/README.ja.md)（RTS / CTS）、[SerialRS485](../../libraries/CH32RV/examples/04.Serial/SerialRS485/README.ja.md)（トランシーバーの DE）、[SerialHalfDuplex](../../libraries/CH32RV/examples/04.Serial/SerialHalfDuplex/README.ja.md)（1 線）で試せます。[SerialDmaBuffers](../../libraries/CH32RV/examples/04.Serial/SerialDmaBuffers/README.ja.md)は DMA が運ぶ大きいバッファで 1 Mbaud の流れを受け取ります。
 [SystemInfo](../../libraries/CH32RV/examples/06.System/SystemInfo/README.ja.md)・[ResetReason](../../libraries/CH32RV/examples/06.System/ResetReason/README.ja.md)・[WatchdogRecovery](../../libraries/CH32RV/examples/06.System/WatchdogRecovery/README.ja.md)はUARTだけで試せるシステムAPIの入口です。[WindowWatchdog](../../libraries/CH32RV/examples/06.System/WindowWatchdog/README.ja.md)（窓ウォッチドッグ）と[RtcAlarm](../../libraries/CH32RV/examples/06.System/RtcAlarm/README.ja.md)（RTCの暦とアラーム、アラームまでの休止、バックアップレジスタ）がその先です。
-設定を内蔵のフラッシュに残す[FlashSettings](../../libraries/CH32RV/examples/06.System/FlashSettings/README.ja.md)・[FlashSettingsTwoBanks](../../libraries/CH32RV/examples/06.System/FlashSettingsTwoBanks/README.ja.md)は上級者向けです。制約と費用は[フラッシュへの保存](flash-store.ja.md)を読んでから使います。
+名前を付けた値を内蔵のフラッシュに残すのは、[Preferences](../../libraries/Preferences/README.ja.md)の[BootCounter](../../libraries/Preferences/examples/BootCounter/README.ja.md)と[SavedSettings](../../libraries/Preferences/examples/SavedSettings/README.ja.md)です（ESP32 と同じ API）。構造体をそのまま残す[FlashSettings](../../libraries/CH32RV/examples/06.System/FlashSettings/README.ja.md)・[FlashSettingsTwoBanks](../../libraries/CH32RV/examples/06.System/FlashSettingsTwoBanks/README.ja.md)は上級者向けです。制約と費用は[フラッシュへの保存](flash-store.ja.md)を読んでから使います。
 `Fade`の次は[PwmFrequency](../../libraries/CH32RV/examples/03.Analog/PwmFrequency/README.ja.md)で、周波数とdutyの違いを観察します。
 
 ## 物理入力からUSB HIDへ

@@ -282,6 +282,11 @@ test = "flash"
 scope = "series"
 
 [[item]]
+id = "preferences"          # named values in the code flash: types, random puts, the area's place, a reset
+test = "preferences"
+scope = "series"
+
+[[item]]
 id = "synckit"
 test = "synckit::test_synckit_contract"
 scope = "series"

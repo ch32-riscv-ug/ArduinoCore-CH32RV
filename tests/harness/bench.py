@@ -3,7 +3,7 @@
 
 CASES = {"runtime", "uart", "uart-dma", "uart-sync", "software-serial", "pioc", "gpio", "hid", "softusb", "softusb-upload", "softusb-hid", "softusb-mouse", "softusb-gamepad", "softusb-consumer", "softusb-system", "softusb-custom", "power", "usb", "usb-classes", "usb-media", "usb-ss-iso", "usb-upload",
          "eth", "eth-libs", "eth-http", "eth-update", "eth-update-loader", "eth-ota", "eth-ota-loader", "logic", "logicout", "pd", "synckit",
-         "flash", "wire", "softwire", "softspi", "spi", "sd", "periph", "signals", "system",
+         "flash", "preferences", "wire", "softwire", "softspi", "spi", "sd", "periph", "signals", "system",
          "console-dmdata", "console-sdi", "analog", "selfcheck", "selfbus", "selfsys", "selfapi",
          "selfexti", "memory",
          "usb-peer", "usb-peer-classes", "usb-peer-media", "usb-peer-net", "usb-peer-fs", "usb-peer-firmware", "usb-peer-firmware-loader",

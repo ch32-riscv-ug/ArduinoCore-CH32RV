@@ -18,8 +18,8 @@ Why the FS library (`libraries/FS`) uses only FatFs, and the results of measurin
   - FAT on NOR (ESP32's FFat, the EVT's MSC U-Disk) is not included either. It writes 10-20 times as much, one small
     rewrite costs 0.4-1.4 s of erasing, and power loss destroys even files that were not touched.
 - **No SPIFFS either.** It stops being writable after power loss, and upstream updates have stopped.
-- **Internal flash is out of scope.** Settings are saved with [Saving to flash](../guide/flash-store.md)
-  (`ch32rv_flash.h`).
+- **Internal flash is out of scope.** Settings are saved with
+  [Preferences](../../libraries/Preferences/README.md) or `ch32rv_flash.h` ([Saving to flash](../guide/flash-store.md)).
 - **The API has the shape of ESP32's `FS` / `File`** (`FS`, `File`, `SD`), so engines can be added later. No alias
   headers with ESP names.
 

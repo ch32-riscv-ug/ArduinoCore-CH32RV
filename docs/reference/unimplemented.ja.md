@@ -125,7 +125,7 @@
 | SDMMC（eMMC、HS200/HS400、SDIO slave） | H417 | 2 | 単発 | eMMC の板 | — |
 | FSMC / FMC（SRAM、NOR、NAND、LCD、SDRAM） | V205、V30x、V4x7、H417 | 2 | 単発 | 外部メモリの板 | — |
 | PSRAM（チップ内 4〜8 MB） | V467 | 2 | 単発→自動 | V467 の石（自己） | — |
-| キーと値の保存（Preferences 相当）・EEPROM.h | 全系列 | 決定済み: 作らない（SYS-01、推奨は外部の SD・I2C の EEPROM） | — | 自己 | — |
+| EEPROM.h | 全系列 | 決定済み: 作らない（SYS-01、1 バイトずつの書き換えはフラッシュに合わない。名前を付けた値は [Preferences](../../libraries/Preferences/README.ja.md)、推奨は外部の SD・I2C の EEPROM） | — | 自己 | — |
 | 内蔵 Flash 上のファイルシステム（littlefs）、FAT を NOR に、SPIFFS | 全系列（大きい系列） | 決定済み: 作らない（STO-04） | — | 自己（電源断の試験は uhubctl） | — |
 | eMMC のブロックデバイス（FS の下） | H417、ホスト | 2 | 単発→自動 | eMMC の板、Pico の MSC | — |
 

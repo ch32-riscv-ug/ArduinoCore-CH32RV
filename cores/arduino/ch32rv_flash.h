@@ -116,14 +116,17 @@ typedef union {
 
 /* A T kept in the code flash: CH32RV_FLASH_STORE(Settings, settings);
  * declares `settings`, whole units (enough for sizeof(T)) packed against the
- * end of FLASH and kept out of the uploaded image, ordered by name. Nothing
- * is reserved unless the sketch uses it; a second store of the same name,
- * in any file, stops the link. Bring it into RAM with CH32RV_FLASH_READ()
- * and save it with CH32RV_FLASH_WRITE() (below). `settings.value` reads it
- * in place (a write through it faults); `settings.unit` are its units for
- * ch32rv_flash_*_unit(), with CH32RV_FLASH_ADDR(&settings.unit[i]).
- * Whether what it holds is valid (never written, another layout, a write
- * cut off) is for the sketch to tell, by a version or a check value. */
+ * end of FLASH and kept out of the uploaded image, ordered by name: the last
+ * name at the very end, so a store added later under a name before the others
+ * leaves them where they are. Nothing is reserved unless the sketch uses it;
+ * a second store of the same name, in any file, stops the link. Bring it into
+ * RAM with CH32RV_FLASH_READ() and save it with CH32RV_FLASH_WRITE() (below).
+ * `settings.value` reads it in place (a write through it faults);
+ * `settings.unit` are its units for ch32rv_flash_*_unit(), with
+ * CH32RV_FLASH_ADDR(&settings.unit[i]). Whether what it holds is valid (never
+ * written, another layout, a write cut off) is for the sketch to tell, by a
+ * version or a check value. Values by name rather than one T: the Preferences
+ * library, in the same place. */
 #define CH32RV_FLASH_UNITS_FOR(bytes) (((bytes) + CH32RV_FLASH_UNIT_SIZE - 1u) / CH32RV_FLASH_UNIT_SIZE)
 #define CH32RV_FLASH_STORE_IN_(section_, T, name)                                                       \
     __attribute__((used, section(section_ "." #name), aligned(CH32RV_FLASH_UNIT_SIZE)))                \

@@ -97,8 +97,8 @@ NOTE = {
     "FLASH (自己書き換え)":
         "The same on every series. CH32RV_FLASH_STORE(T, name) (reserved by type at the end), CH32RV_FLASH_STORE_DUAL "
         "(alternating between two copies) with CH32RV_FLASH_READ/WRITE, and per-unit functions (erase, read, write). "
-        "For advanced users; external SD or EEPROM is recommended. There is no EEPROM.h. Examples FlashSettings and "
-        "FlashSettingsTwoBanks. H415/H416/H417 can also rewrite their own image (used by the DFU runtime). "
+        "For advanced users; external SD or EEPROM is recommended. Named values are kept with Preferences (library, "
+        "ESP32's API). There is no EEPROM.h. Examples FlashSettings and FlashSettingsTwoBanks. H415/H416/H417 can also rewrite their own image (used by the DFU runtime). "
         "docs/guide/flash-store.md",
     "USART":
         "Every instance (including USART6-10 on V205/V30x/V407/V467, up to Serial9). V205 and X305/X315 write per-pin "
