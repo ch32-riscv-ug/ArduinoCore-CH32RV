@@ -93,12 +93,38 @@ if (const uint16_t *half = logic.readBuffer()) { ... }
   32-byte aligned buffer.
 - Make each half last 20 us or more (8000 samples or more at 200 MS/s):
   each half is an interrupt, and short ones leave the CPU nothing else.
+- With interrupts held off for longer than a half lasts (`noInterrupts()`, or
+  another long interrupt), the samples of that time are lost. The capture
+  starts again at the front with the next `readBuffer()`, and the halves lost
+  (an estimate) are added to `overruns()`. A half that is handed over never
+  has a gap inside.
 - `captureBurst()` is not offered (returns 0).
-- Streamed to a PC over USB SuperSpeed (a ring of 8 x 32 KB, each run of
-  filled parts handed to `writeDirect()`), nothing is lost at
-  up to 133 MS/s (266 MB/s). At 160 MS/s a few parts are lost every few
-  seconds, and at 200 MS/s (400 MB/s) the USB tops out near 365 MB/s and
-  about a tenth is lost. The USB work runs on the 100 MHz V3F.
+
+### Streaming to a PC
+
+With two halves the next one fills while the last is being sent. Use a ring of
+more blocks (`startRing()`) and send them as they fill:
+
+```cpp
+static uint16_t ring[8 * 16384] CH32RV_DMA_MEM __attribute__((aligned(32)));   // 8 blocks of 32 KB
+logic.begin(CH32RVLogicUhsif::Data, 200000000);
+logic.startRing(ring, 8 * 16384, 8);
+// in loop(); onDirectTxComplete() sets sending back to false
+if (!sending) {
+    if (const uint16_t *block = logic.readBlock()) {
+        sending = (bool)stream.writeDirect(block, logic.blockSamples() * 2);
+    }
+}
+```
+
+- The number of blocks is even, 2-16; a block is a multiple of 32 samples, up
+  to 32736, and lasts 20 us or more. For USB make it a multiple of 512 samples
+  (1024 bytes): with a remainder each block ends in a short packet, which
+  ends the PC's transfer and slows the stream down.
+- USB SuperSpeed keeps up with 200 MS/s (400 MB/s). When the PC takes nothing
+  for longer than the ring lasts (0.57 ms in the example), the blocks of that
+  time are skipped and counted in `blockOverruns()`. The PC keeps several reads
+  queued (15 of 1 MB are 38 ms).
 
 ## Other notes
 
@@ -116,7 +142,8 @@ if (const uint16_t *half = logic.readBuffer()) { ... }
   order (or nullptr). A block stays as it was until the capture comes round
   to it again; a reader that falls a whole ring behind skips to the oldest
   block still whole, and `blockOverruns()` counts the skipped ones.
-  `samplesWritten()` says how far the capture has got. The GPIO port only.
+  `samplesWritten()` says how far the capture has got (it wraps at 2^32; the
+  ring goes on). On a GPIO port and on the UHSIF data lines.
 - `LogicStream` streams 9.09 MS/s x 2 bytes = 18 MB/s over SuperSpeed.
 - Inputs go up to the port's supply: PE7-PE15 and others are VIO18 pins (see
   "Input range" in the CH32RVHsAdc README).

@@ -438,6 +438,11 @@ const char *CH32RVUhsif::lastErrorName() const
     return "?";
 }
 
+uint8_t CH32RVUhsif::state()
+{
+    return (uint8_t)((GPIF_WAVEFORM_CTRL_STAT >> 24) - 1u);   /* FX3's CURRENT_STATE; ours start at 1 */
+}
+
 void CH32RVUhsif::isr()
 {
     /* A socket that finished a buffer: clear what it raised (SUSPEND and

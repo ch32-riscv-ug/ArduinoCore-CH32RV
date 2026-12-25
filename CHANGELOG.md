@@ -110,6 +110,12 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) CH32RVUsbDevice、USB 2.0 の全部のコントローラー: コントロール要求の終わりの ACK が線の上で 1 回失われても、要求が失敗したり消えたりしなくなった。読み出しの要求も、データを書く要求も、ホストの時間切れ（Linux と Windows は 5 秒）で失敗していた。書き込みの最後の応答の ACK が失われたときは、ホストは成功と見なすのに、スケッチには届いていなかった（シリアルポートの新しい通信速度が反映されない、など）。
 - (EN) USB at SuperSpeed (CH32H416 / H417, CH32X315), audio and camera streams to the host: after one damaged packet on the wire the stream could stay at half its rate, every second interval empty, until it was started again. It is back at the full rate an interval or two later.
 - (JA) SuperSpeed の USB（CH32H416 / H417、CH32X315）で、ホストへ送るオーディオとカメラ: 線の上でパケットが 1 回壊れると、そのあと間隔の 1 つおきが空になり、始め直すまで速さが半分のままになることがあった。1〜2 間隔で元の速さに戻るようにした。
+- (EN) CH32RVLogicCapture, CH32H41x UHSIF: `startRing()` / `readBlock()` work on the UHSIF data lines too, 2 to 16 blocks of up to 32736 samples. With 8 blocks of 32 KB a capture streams to a PC over USB SuperSpeed at up to 200 MS/s (400 MB/s); with the two halves of `startContinuous()` it could not.
+- (JA) CH32RVLogicCapture（CH32H41x の UHSIF）: `startRing()` / `readBlock()` が UHSIF のデータ線でも使えるようになった（2〜16 塊、1 塊 32736 サンプルまで）。32 KB × 8 塊で、USB SuperSpeed から PC へ 200 MS/s（400 MB/s）まで流せる。`startContinuous()` の 2 つの半分では流せなかった。
+- (EN) CH32RVLogicCapture, CH32H41x UHSIF: with interrupts held off for longer than a half of the buffer lasts, every half after that had a gap or came in the wrong order, until the capture was started again. It now starts again by itself with the next read and counts what was lost in `overruns()`. The first sample of a capture was one from before the start.
+- (JA) CH32RVLogicCapture（CH32H41x の UHSIF）: 割り込みがバッファの半分 1 つより長く止まると、その後は始め直すまで、どの半分にも抜けが出たり順番が入れ替わったりしていた。次に読むときに自動で始め直し、失った分を `overruns()` に数えるようにした。取り込みの最初の 1 サンプルが、始める前の値だったのも直した。
+- (EN) CH32RVLogicCapture: `readBlock()` stopped handing over blocks for good after 2^32 samples (71 minutes at 1 MS/s, 6 minutes at 12 MS/s).
+- (JA) CH32RVLogicCapture: `readBlock()` が、2^32 サンプル（1 MS/s で 71 分、12 MS/s で 6 分）を過ぎると塊を返さなくなっていたのを直した。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.

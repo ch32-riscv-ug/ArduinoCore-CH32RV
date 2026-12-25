@@ -70,7 +70,9 @@ public:
      * (200, 160, 133, 120, 100 ... 6.25 MS/s), every sample kept. startContinuous() takes
      * 64..65472 samples, a multiple of 64, 32-byte aligned, and each half
      * must last 20 us or more (8000 samples at 200 MS/s); captureBurst() is
-     * not offered (0). No timer is used. */
+     * not offered (0). No timer is used. startRing() takes more: 2, 4, ...
+     * 16 blocks of up to 32736 samples each (a multiple of 32, 20 us or
+     * more). */
     static constexpr uint32_t maxUhsifRate() { return CH32RV_CLOCK_SYSCLK_HZ / 2u; }
     bool begin(CH32RVLogicUhsif lines, uint32_t sampleRate);
 #endif
@@ -91,19 +93,21 @@ public:
 
     /* A deeper ring for streaming (to USB, to a card): `buffer` of `samples`
      * values in `blocks` blocks (2..16; samples a multiple of 2 x blocks, up
-     * to 65534), filled round and round like startContinuous(). readBlock()
+     * to 65534 - on CH32RVLogicUhsif::Data see begin()), filled round and
+     * round like startContinuous(). readBlock()
      * hands over the next full block in order, or nullptr; it stays as it
      * was until the capture comes round to it again - a block's time at the
      * least, blocks - 1 blocks' while the reader keeps up. A reader that falls
      * blocks - 1 behind skips ahead to the oldest block still whole and the
      * skipped blocks are counted (blockOverruns()). Use readBlock() or
-     * readBuffer(), not both. The GPIO port only (false on CH32RVLogicUhsif::Data). */
+     * readBuffer(), not both. */
     bool startRing(uint16_t *buffer, uint32_t samples, uint8_t blocks);
     const uint16_t *readBlock();
     uint32_t blockSamples() const;
     uint32_t blockOverruns() const;
     /* Samples the DMA has written since the start (startContinuous() or
-     * startRing()), from the halves done and the DMA's count. */
+     * startRing()), from the halves done and the DMA's count; whole blocks
+     * (halves) on CH32RVLogicUhsif::Data. Wraps at 2^32; the ring goes on. */
     uint32_t samplesWritten() const;
 
     /* One burst of `samples` (1..65535) at the DMA's own speed, no timer;
@@ -117,7 +121,9 @@ private:
     friend struct CH32RVLogicCaptureIrq;   /* the DMA's interrupt, CH32RVLogicCapture.cpp */
     void isr();
     struct Backend {
-        bool (*start)(CH32RVLogicCapture &, uint16_t *, uint32_t);
+        bool (*start)(CH32RVLogicCapture &, uint16_t *, uint32_t samples, uint8_t blocks);
+        uint32_t (*written)();
+        uint32_t (*recover)(CH32RVLogicCapture &);   /* blocks lost to a stop, now running again; 0: nothing was wrong */
         void (*stop)(CH32RVLogicCapture &);
         void (*end)(CH32RVLogicCapture &);
     };

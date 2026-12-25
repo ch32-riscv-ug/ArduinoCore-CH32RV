@@ -8,6 +8,13 @@
  *   pin <n>                   PIN <n> 0/1: use this pin (it must have PWM on another timer)
  *   level                     LEVEL <highs of 10000 digitalRead()s of the pin, the PWM running>
  *   burst <pwm hz>            BURST <rate> <periods> <min> <max>   (the same pin, captureBurst, the PWM at <pwm hz>)
+ *   ring <rate> <pwm hz> <blocks> <ms> <off us>
+ *                             RING <rate> <block samples> <blocks read> <blocks skipped> <breaks> <times off> <samplesWritten()>
+ *                             (startRing() on the same port, every edge checked where the period puts it, across the
+ *                             blocks; <off us>: interrupts off for so long every 20 ms, the blocks skipped by it allowed
+ *                             for. A break: an edge that was not there without a skipped block before it)
+ *   uhsif <rate> <pwm hz> <blocks> <ms> <off us>
+ *                             the same with CH32H41x's UHSIF, PWM on PC6 (DATA9), blocks of 8192 samples; UHSIF NONE elsewhere
  *
  * A period is counted from one rising edge of the pin's bit to the next. */
 #include <Arduino.h>
@@ -35,6 +42,11 @@
 
 static CH32RVLogicCapture logic;
 static uint16_t buf[SAMPLES];
+#if defined(CH32RV_SERIES_CH32H415) || defined(CH32RV_SERIES_CH32H416) || defined(CH32RV_SERIES_CH32H417)
+#define UHSIF_BLOCK 8192u
+#define UHSIF_BLOCKS 8u
+static uint16_t uhsifBuf[UHSIF_BLOCK * UHSIF_BLOCKS] CH32RV_DMA_MEM __attribute__((aligned(32)));
+#endif
 static bool havePin;
 static pin_size_t pwmPin;
 static uint8_t pwmBit, pwmPort;
@@ -111,6 +123,66 @@ static void say(const char *head, const uint32_t *v, uint8_t n)
         CONSOLE.print((unsigned long)v[i]);
     }
     CONSOLE.println();
+}
+
+/* Where the next rising edge of `mask` in [at, n) is; n when there is none. */
+static uint32_t rise(const uint16_t *b, uint32_t n, uint32_t at, uint16_t mask)
+{
+    for (uint32_t i = at ? at : 1u; i < n; i++) {
+        if ((b[i] & mask) && !(b[i - 1] & mask)) {
+            return i;
+        }
+    }
+    return n;
+}
+
+/* The running ring for `ms`, every edge at its place. A period is `period` samples exactly. */
+static void ring(const char *head, uint16_t mask, uint32_t period, uint32_t ms, uint32_t off)
+{
+    const uint32_t n = logic.blockSamples();
+    uint32_t read = 0, breaks = 0, times = 0, skipped = 0, next = 0;
+    bool known = false;                                 /* `next`: the edge due, from the block's start */
+    const uint32_t t0 = millis();
+    uint32_t last = t0;
+    while (millis() - t0 < ms) {
+        if (off && millis() - last >= 20u) {
+            last = millis();
+            times++;
+            noInterrupts();
+            delayMicroseconds(off);
+            interrupts();
+        }
+        const uint16_t *b = logic.readBlock();
+        if (!b) {
+            continue;
+        }
+        const bool gap = logic.blockOverruns() != skipped;
+        skipped = logic.blockOverruns();
+        bool ok = known;
+        uint32_t e = next;
+        for (; ok && e < n; e += period) {              /* two samples about the edge are the pin's to choose */
+            if (e >= 2u && e + 1u < n) {
+                ok = !(b[e - 2u] & mask) && (b[e + 1u] & mask);
+                if (!ok) {
+                    break;
+                }
+            }
+        }
+        if (!ok) {
+            breaks += known && !gap;
+            e = rise(b, n, known && e > period / 2u ? e - period / 2u : 1u, mask);
+            known = e < n;
+            while (e < n) {
+                e += period;
+            }
+        }
+        next = e - n;
+        read++;
+    }
+    const uint32_t written = logic.samplesWritten();
+    logic.stop();
+    const uint32_t v[7] = {logic.sampleRate(), n, read, skipped, breaks, times, written};
+    say(head, v, 7);
 }
 
 static void reply(char *command)
@@ -199,6 +271,43 @@ static void reply(char *command)
             v[10] = *(volatile uint32_t *)(g + 0x0Cu);
         }
         say("LEVEL", v, 11);
+    } else if (strncmp(command, "ring ", 5) == 0 || strncmp(command, "uhsif ", 6) == 0) {
+        const bool fast = command[0] == 'u';
+        uint32_t v[5] = {};
+        char *p = command + (fast ? 6 : 5);
+        for (uint8_t i = 0; i < 5; i++) {
+            v[i] = strtoul(p, &p, 10);
+        }
+        if (!v[0] || !v[1]) {
+            CONSOLE.println("ERROR ARGS");
+            return;
+        }
+        if (fast) {
+#ifdef UHSIF_BLOCK
+            analogWriteFrequency(PC6, v[1]);
+            analogWrite(PC6, 128);
+            if (v[2] > UHSIF_BLOCKS || !logic.begin(CH32RVLogicUhsif::Data, v[0]) ||
+                !logic.startRing(uhsifBuf, UHSIF_BLOCK * v[2], (uint8_t)v[2])) {
+                CONSOLE.println("UHSIF FAIL start");
+                return;
+            }
+            ring("UHSIF", 1u << 9, logic.sampleRate() / v[1], v[3], v[4]);
+#else
+            CONSOLE.println("UHSIF NONE");
+#endif
+            return;
+        }
+        if (!havePin || !logic.begin((CH32RVLogicPort)pwmPort, v[0])) {
+            CONSOLE.println("RING FAIL begin");
+            return;
+        }
+        analogWriteFrequency(pwmPin, v[1]);
+        analogWrite(pwmPin, 128);
+        if (!logic.startRing(buf, SAMPLES / v[2] / 2u * 2u * v[2], (uint8_t)v[2])) {
+            CONSOLE.println("RING FAIL start");
+            return;
+        }
+        ring("RING", (uint16_t)(1u << pwmBit), logic.sampleRate() / v[1], v[3], v[4]);
     } else if (strncmp(command, "burst ", 6) == 0) {
         if (!havePin) {
             CONSOLE.println("BURST NONE");

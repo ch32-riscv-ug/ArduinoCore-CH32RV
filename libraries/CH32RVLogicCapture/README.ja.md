@@ -77,19 +77,38 @@ if (const uint16_t *half = logic.readBuffer()) { ... }
 - サンプルは抜けません。前半と後半を 2 つのスレッドが交互に書くので、片方が次へ移る間も、もう片方が書いています。
 - `startContinuous()` のサンプル数は 64〜65472 で、64 の倍数です。バッファーは 32 バイト境界に置きます。
 - 半分は 20 µs 以上の長さにしてください（200 MS/s なら 8000 サンプル以上）。半分ごとに割り込みが入るので、短いと CPU が割り込みだけで手一杯になります。
+- 割り込みを半分 1 つより長く止めると（`noInterrupts()` やほかの長い割り込み）、その間のサンプルは失われます。取り込みは次の `readBuffer()` で先頭から始め直し、失った半分の数（見積もり）を `overruns()` に足します。渡された半分の中が途切れていることはありません。
 - `captureBurst()` は使えません（0 を返します）。
-- USB SuperSpeed で PC へ流すと（8 個 × 32 KB のリングを、埋まった順にまとめて `writeDirect()`）、133 MS/s（266 MB/s）まで 1 つも落ちません。160 MS/s では数秒に数か所落ち、200 MS/s（400 MB/s）は USB が 1 秒に約 365 MB/s までで、約 1 割が落ちます。USB の処理は 100 MHz の V3F で動きます。
+
+### PC へ流す
+
+2 つの半分では、送っている間に次が埋まってしまいます。塊の多いリング（`startRing()`）を使い、埋まった順に送ります。
+
+```cpp
+static uint16_t ring[8 * 16384] CH32RV_DMA_MEM __attribute__((aligned(32)));   // 8 塊 × 32 KB
+logic.begin(CH32RVLogicUhsif::Data, 200000000);
+logic.startRing(ring, 8 * 16384, 8);
+// loop() で。sending は onDirectTxComplete() で false に戻す
+if (!sending) {
+    if (const uint16_t *block = logic.readBlock()) {
+        sending = (bool)stream.writeDirect(block, logic.blockSamples() * 2);
+    }
+}
+```
+
+- 塊の数は 2〜16 の偶数、1 つは 32 の倍数で 32736 サンプルまで、20 µs 以上です。USB へ流すなら 512 サンプル（1024 バイト）の倍数にしてください。端数があると、塊ごとに短いパケットで転送が切れて遅くなります。
+- USB SuperSpeed で、200 MS/s（400 MB/s）まで流せます。PC がリングの長さ（上の例で 0.57 ms）より長く受け取らないと、その分の塊が飛び、`blockOverruns()` に数えます。PC の側は、受信をいくつも先に出しておきます（1 MB × 15 個で 38 ms 分）。
 
 ## そのほか
 
 - 同じタイマーと DMA のチャネルで、ポートに出す側は [CH32RVLogicOutput](../CH32RVLogicOutput/README.ja.md) です（同時にはどちらか 1 つ）。
 - タイマーは、コアのタイマー管理(`CH32RVTimer.h`)を通して借ります。`analogWrite()` / `tone()` / Servo と取り合いません。
 - 連続の方式で `readBuffer()` が返した半分は、次の `readBuffer()` まで使えます。DMA がそこへ戻ってくるまでに処理を済ませてください。
+  時間は「半分のサンプル数 ÷ 速さ」です。スケッチが受け取る前に次の回が来た半分は `overruns()` に数え、そのデータは失われます。`halvesFilled()` は埋まった半分の数です。
 - 流すための深いリング: `startRing(buf, samples, blocks)` はバッファを 2〜16 個の塊に分け（1 つの塊のサンプル数は `blockSamples()`）、`readBlock()` が埋まった塊を順に
   渡します（無ければ nullptr）。塊は、取り込みがそこへ戻ってくるまでそのままです。読み手がリング 1 周ぶん遅れると、まだ
   そろっているいちばん古い塊まで飛ばし、飛ばした数を `blockOverruns()` が数えます。`samplesWritten()` は取り込みがどこまで
-  進んだか。GPIO のポートだけです。
-  時間は「半分のサンプル数 ÷ 速さ」です。スケッチが受け取る前に次の回が来た半分は `overruns()` に数え、そのデータは失われます。`halvesFilled()` は埋まった半分の数です。
+  進んだか（2^32 で 0 に戻りますが、リングはそのまま続きます）。GPIO のポートと UHSIF のデータ線の両方で使えます。
 - バッファは、DMA が届く RAM(グローバル変数や static)に置いてください。
 - USB の SuperSpeed で流す例は `LogicStream` です(H417)。9.09 MS/s × 2 バイト = 18 MB/s で送ります。
 - 入力の電圧は、そのポートの電源の電圧までです。PE7〜PE15 などは VIO18 の端子です(CH32RVHsAdc の README の

@@ -210,7 +210,7 @@ bool CH32RVLogicCapture::startContinuous(uint16_t *buffer, uint32_t samples)
 {
     if (_backend) {
         stop();
-        return _backend->start(*this, buffer, samples);
+        return _backend->start(*this, buffer, samples, 2);
     }
     if (!_begun || !buffer || samples < 2u || samples > 65534u || (samples & 1u)) {
         log_e("CH32RVLogicCapture: startContinuous() needs begin() and an even sample count of 2 to 65534 (%lu)",
@@ -284,14 +284,20 @@ const uint16_t *CH32RVLogicCapture::readBuffer()
         _ready = (uint8_t)(r & ~(1u << take));
     }
     interrupts();
+    if (_backend && take == 0xFF && _running) {
+        _backend->recover(*this);
+    }
     DMA_DONE();
     return take == 0xFF ? nullptr : _buf + (take ? _half : 0u);
 }
 
 uint32_t CH32RVLogicCapture::samplesWritten() const
 {
-    if (!_running || _backend) {
+    if (!_running) {
         return 0;
+    }
+    if (_backend) {
+        return _backend->written();
     }
     uint32_t halves, left;
     do {

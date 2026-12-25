@@ -156,6 +156,17 @@ is stopped waiting to resume, the other writes. Four states (a = lambda 20):
 Every transition latches and pushes. CH32RVLogicCapture's `begin(CH32RVLogicUhsif::Data, rate)` uses this form. With a
 single thread, samples are lost while the socket is stopped (until the interrupt resumes it).
 
+- **The first sample**: a push hands over what was latched before its transition. Pushing from the first transition on
+  makes sample 0 an old value from before the start, so one state that only latches comes before A0.
+- **A deeper ring**: thread 0 has the even blocks and thread 1 the odd ones (a ring of blocks ÷ 2 descriptors each, two
+  blocks apart). The state machine is the same.
+- **An interrupt held off for longer than a block**: the turn comes to a socket that is still stopped, and those samples
+  are dropped. From then on the buffers no longer begin where the threads' turns do: blocks have gaps, or change places
+  with their neighbours, and it does not mend by itself. Two interrupts also merge into one. At each interrupt
+  CH32RVLogicCapture compares the thread of the current state with the parity of the turns it has counted, looks at the
+  blocks finished as well, and stops when they disagree; once the reader has taken the blocks that are whole, it starts
+  again at the front. The current state reads in WAVEFORM_CTRL_STAT (+0x118) bits 31-24 (FX3's CURRENT_STATE).
+
 ### Running on without stopping loses the last 16 bytes of every buffer
 
 With SCK_SIZE 0 (no size), no SUSP_* and a ring of descriptors with the byte count filled, the socket keeps going without
@@ -201,7 +212,8 @@ once with `writeDirect()` (dropping the oldest if the ring is about to lap befor
 with libusb asynchronous transfers (8 × 4 MB) and checks every period of a 300 kHz PWM on DATA9 (the period does not
 divide the chunk length, so even a whole lost chunk shows). USB is handled on the V3F (100 MHz), through one hub. With
 today's core, which runs USB on the V5F, 200 MS/s streams for 120 s at an average of 400.1 MB/s
-([How the CH32H417 cores are used](h417-cores.md)).
+([How the CH32H417 cores are used](h417-cores.md)). CH32RVLogicCapture's `startRing()` and `readBlock()` (8 × 32 KB), one
+block a `writeDirect()`, give 200.0 MB/s at 100 MS/s, 320.0 MB/s at 160 MS/s and 399.9 MB/s at 200 MS/s.
 
 | Capture | Needed | Received | Loss in 30 s |
 |---|---|---|---|
@@ -213,8 +225,13 @@ today's core, which runs USB on the V5F, 200 MS/s streams for 120 s at an averag
 - Streaming USB alone without capture gave 375-392 MB/s. Raising bMaxBurst from 4 to 16 made no difference.
 - Even with UHSIF writing 400 MB/s to another bank, USB gave 366 MB/s. It is thought to be not bus contention but the
   wait while the interrupt sets up the next chain after each USB chain (16 packets = 16 KB).
-- With only a first and second half (CH32RVLogicCapture's current API), each send inserts a "complete → next" wait, and
-  even at 100 MS/s some halves were overwritten before sending finished. Streaming to a PC needs a deeper ring.
+- With only a first and second half (CH32RVLogicCapture's `startContinuous()`), each send inserts a "complete → next"
+  wait, and even at 100 MS/s some halves were overwritten before sending finished. Streaming to a PC takes a ring of more
+  blocks (`startRing()`).
+- With blocks that are not a multiple of 1024 bytes, each ends in a short packet that ends the PC's transfer, and at
+  200 MS/s only about half gets through (4 × 65472 bytes).
+- At 400 MB/s the PC's own margin counts too (the reads it has queued): enough that its program may stop for
+  milliseconds.
 - Printing on the UART during the measurement (the loop stops for a few ms at 115200 bps) exceeds the ring's margin
   (about 1 ms) and loses data.
 
@@ -366,9 +383,7 @@ Not included: bit reversal and byte swapping (narrow use), and the CPU reading c
 
 ## What remains
 
-1. A deeper ring (4-16 chunks) for streaming CH32RVLogicCapture's UHSIF capture to a PC (`startRing()` currently covers
-   only TIM and DMA capture).
-2. Accuracy on fast signals (50-200 MHz from an external oscillator or the OEP probe).
-3. w1 21:14, external clock, output direction, and the intended hand-off with a byte count of 0. Widths (8 / 32),
+1. Accuracy on fast signals (50-200 MHz from an external oscillator or the OEP probe).
+2. w1 21:14, external clock, output direction, and the intended hand-off with a byte count of 0. Widths (8 / 32),
    comparator triggers and the repeat count (no effect) are in "Checking the features that come from FX3" above. Whether
    32 bits at 400 MS/s can stream continuously.

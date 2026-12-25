@@ -55,3 +55,40 @@ def test_logic_contract(dut, record_property):
     record_property("burst_rate", burst)
     assert burst > rate
     assert count >= 3 and hi - lo <= 4, f"burst periods {lo}..{hi} over {count}"
+
+
+RING = rb" (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)"
+
+
+def ring(dut, line, head, timeout=15):
+    m = ask(dut, line, head + rb"(?:" + RING + rb"| NONE| FAIL \S+)", timeout=timeout)
+    assert m.group(1) or b"NONE" in m.group(0), m.group(0).decode()
+    return [int(g) for g in m.groups()] if m.group(1) else None
+
+
+def test_logic_ring(dut, record_property):
+    """logic.ring: startRing() / readBlock(), every edge of the PWM where its period puts it, from block to block; the
+    same on CH32H41x's UHSIF at 200 MS/s, past the 2^32nd sample and with its interrupt held off for longer than a block."""
+    nonce = secrets.token_hex(4)
+    m = bench_ready.ready(dut, rb" (\S+) (\d+) (\d+)", nonce=nonce)
+    samples = int(m.group(3))
+    rate, blocks = (1000000, 8) if samples >= 2048 else (250000, 4)
+    ask(dut, f"run {rate} {rate // 100}", rb"LOGIC \d+[\d ]+", timeout=15)          # picks the pin
+    got, block, read, skipped, breaks, _, written = ring(dut, f"ring {rate} {rate // 100} {blocks} 1000 0", b"RING")
+    record_property("ring", [got, block, read, skipped, breaks, written])
+    assert got == rate and (skipped, breaks) == (0, 0)
+    assert read * block > 0.98 * rate and 0 <= written - read * block < 2 * block
+
+    clean = ring(dut, "uhsif 200000000 100000 8 22500 0", b"UHSIF", timeout=40)
+    if clean is None:
+        return                                                                    # no UHSIF
+    got, block, read, skipped, breaks, _, written = clean
+    record_property("uhsif", clean)
+    assert got == 200000000 and (skipped, breaks) == (0, 0)
+    assert read * block > 2 ** 32, "it did not get past the wrap of the 32-bit sample count"
+    assert (written - read * block) % 2 ** 32 < 2 * block
+    # Interrupts off for five blocks every 20 ms: only then blocks are missing, and the ones handed over are whole.
+    got, block, read, skipped, breaks, times, _ = held = ring(dut, "uhsif 200000000 100000 8 1000 200", b"UHSIF")
+    record_property("uhsif_held_off", held)
+    assert times >= 40 and breaks == 0, f"{breaks} breaks inside what was handed over as whole"
+    assert skipped >= times and 0.98 * got < (read + skipped) * block < 1.02 * got

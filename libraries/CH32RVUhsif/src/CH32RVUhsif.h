@@ -172,7 +172,12 @@ public:
 
 private:
     friend struct CH32RVUhsifIrq;   /* UHSIF_IRQHandler, CH32RVUhsif.cpp */
+    friend struct CH32RVLogicUhsifBackend;   /* CH32RVLogicCapture tells a late interrupt by the two below */
     void isr();
+    /* The state (index into setStates()) the machine is in now. */
+    static uint8_t state();
+    /* Bytes of the buffers thread `n` has finished; for the onInterrupt() callback. */
+    uint32_t finished(uint8_t n) const { return _written[n]; }
     bool fail(CH32RVUhsifError e)
     {
         _error = e;
