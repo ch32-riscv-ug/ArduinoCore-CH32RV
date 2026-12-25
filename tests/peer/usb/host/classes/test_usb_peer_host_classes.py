@@ -7,7 +7,8 @@ import secrets
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from host_peer import Peer, check_path, device, dut_ready, host, host_both, peer_ready, settings, wait_device
+from host_peer import (Peer, check_path, device, dut_ready, host, host_both, link_speed, peer_ready, settings,
+                       wait_device)
 
 
 def test_usb_peer_host_classes(dut, peers):
@@ -27,6 +28,17 @@ def test_usb_peer_host_classes(dut, peers):
     # Vendor bulk echoes; vendor request 0x10 answers "ESP32S3".
     data = secrets.token_bytes(48)
     assert host(dut, "vend " + data.hex(), rb"VEND (\w*)").group(1).decode() == data.hex()
+    # A write its timeout cuts short, at 200 points across it: what the device took is a beginning of the data, and
+    # the next write arrives (a packet it took while the host gave up counts for the host too).
+    size = {1: 192, 2: 1024, 3: 3072}[link_speed(__file__)]
+    *seen, first = host(dut, f"vcut 200 {size}", rb"VCUT (\d+) (\d+) (\d+) (\d+) (\S+)", timeout=40).groups()
+    cut, lost, wrong, whole = map(int, seen)
+    assert cut >= 20, f"only {cut} of 200 writes were cut short (a whole one takes {whole} us)"
+    assert (lost, wrong) == (0, 0), (f"after {cut} writes cut short, {lost} marks lost and {wrong} echoes wrong; the first "
+                                     f"(round:us:bytes back:mark sent) {first.decode()}")
+    # The device's endpoint halts: writes to the halted OUT are refused each time, and the echo works after each clear.
+    for _ in range(3):
+        assert host(dut, "vhalt", rb"VHALT (\d) (\d) (\d) (\d) (\d)", timeout=20).groups() == (b"1", b"1", b"1", b"2", b"1")
     m = host(dut, "vreq", rb"VREQ (\d) (\S*)")
     assert m.group(1) == b"1" and m.group(2) == peer.id["vreq"].encode()
 

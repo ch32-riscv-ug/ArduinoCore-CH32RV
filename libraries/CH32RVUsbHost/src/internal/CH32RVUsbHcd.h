@@ -78,7 +78,10 @@ struct CH32RVUsbHcd {
      * status stages are xfer() on 0x80 / 0x00. */
     bool (*xfer)(uint8_t daddr, uint8_t address, uint8_t *buffer, uint16_t length);
     bool (*setup)(uint8_t daddr, const uint8_t packet[8]);
-    void (*abort)(uint8_t daddr, uint8_t address);   /* no completion for it */
+    /* Give a transfer up. The packet on the wire is let end first and counts
+     * (the device has moved its data toggle or sequence number on with one it
+     * took); it may complete the transfer, else no completion comes. */
+    void (*abort)(uint8_t daddr, uint8_t address);
     void (*resetToggle)(uint8_t daddr, uint8_t address);   /* after CLEAR_FEATURE(ENDPOINT_HALT) */
     uint32_t (*frame)(void);      /* frames (ms) since open */
     void (*poll)(void);           /* from the task: put back a clock taken away under it (nullptr: nothing) */
@@ -104,6 +107,11 @@ struct CH32RVUsbHcd {
      * heap is not linked. */
     void *(*bufferAlloc)(unsigned bytes);
     void (*bufferFree)(void *buffer);
+    /* SuperSpeed: false when a packet got no answer, so that the sequence
+     * number the device expects is not known: the pipe needs
+     * CLEAR_FEATURE(ENDPOINT_HALT) before it is used again. nullptr: at the
+     * lower speeds a packet with the wrong toggle is still answered. */
+    bool (*inStep)(uint8_t daddr, uint8_t address);
 };
 
 /* From a driver's interrupt. */

@@ -25,6 +25,9 @@
  *   ipudp <a.b.c.d> <port> <hex>
  *                        a UDP datagram from port 40000 (after ipping): P IPUDP <answered> <payload, hex>
  *   vend <hex>           P VEND <hex echoed back within 2 s>
+ *   vhalt <hex>          P VHALT <IN halted> <IN refused> <hex> <OUT halted> <OUT refused>   (SET_FEATURE(ENDPOINT_HALT)
+ *                        on the vendor IN, the bytes written meanwhile, CLEAR_FEATURE, then what comes back within
+ *                        2 s; then the same halt on OUT, whose write is refused, cleared as well)
  *   vreq                 P VREQ <ok> <answer as text>
  *   vreqout <hex>        P VREQOUT <ok> <hex read back>   (vendor request 0x11 with the bytes, 0x12 reads them)
  *   msc                  P MSC <ok> <vendor> <product> <blocks> <block size>
@@ -255,10 +258,13 @@ static void announce()
   say("P CONNECTED %u %04x %04x %s\n", dev.address, dev.vid, dev.pid, dev.product);
 }
 
+static xfer_result_t lastResult;   /* bulk()'s last one: XFER_RESULT_TIMEOUT when it never ended */
+
 /* One transfer on a bulk endpoint this sketch opened; bytes moved, -1 on failure or time out. */
 static int bulk(uint8_t ep, uint8_t *data, uint16_t length, uint32_t ms)
 {
   static Wait w;
+  lastResult = XFER_RESULT_TIMEOUT;
   w = Wait{false, XFER_RESULT_INVALID, 0};
   tuh_xfer_t x = {};
   x.daddr = dev.address;
@@ -273,6 +279,7 @@ static int bulk(uint8_t ep, uint8_t *data, uint16_t length, uint32_t ms)
     if (dev.address) tuh_edpt_abort_xfer(dev.address, ep);
     return -1;
   }
+  lastResult = w.result;
   return w.result == XFER_RESULT_SUCCESS ? (int)w.actual : -1;
 }
 
@@ -501,36 +508,82 @@ static bool openPair(int itf, uint8_t alt, uint8_t *in, uint8_t *out)
   return true;
 }
 
+static bool openVendor()
+{
+  if (vendorIn) return true;
+  const int itf = findInterface(0xFF, -1);
+  if (itf >= 0 && openPair(itf, 0, &vendorIn, &vendorOut)) return true;
+  vendorIn = 0;
+  return false;
+}
+
+static size_t readVendor(uint8_t *out, size_t want, uint32_t ms)
+{
+  size_t got = 0;
+  const uint32_t t0 = millis();
+  while (got < want && millis() - t0 < ms)
+  {
+    const int k = bulk(vendorIn, out + got, 64, ms - (millis() - t0));
+    if (k < 0) break;
+    got += (size_t)k;
+  }
+  return got;
+}
+
 static void cmdVend(const char *arg)
 {
-  static uint8_t tx[128], rx[128];
+  static uint8_t tx[128], rx[128 + 64];
   const size_t n = parseHex(arg, tx, sizeof tx);
-  if (!vendorIn)
+  if (!openVendor())
   {
-    const int itf = findInterface(0xFF, -1);
-    if (itf < 0 || !openPair(itf, 0, &vendorIn, &vendorOut))
-    {
-      vendorIn = 0;
-      rtt.println("P VEND ERR no vendor interface");
-      return;
-    }
+    rtt.println("P VEND ERR no vendor interface");
+    return;
   }
   if (bulk(vendorOut, tx, (uint16_t)n, 2000) != (int)n)
   {
     rtt.println("P VEND ERR write");
     return;
   }
-  size_t got = 0;
-  const uint32_t t0 = millis();
-  while (got < n && millis() - t0 < 2000)
-  {
-    const int k = bulk(vendorIn, rx + got, 64, 2000 - (millis() - t0));
-    if (k < 0) break;
-    got += (size_t)k;
-  }
+  const size_t got = readVendor(rx, n, 2000);
   rtt.print("P VEND ");
   printHex(rx, got);
   rtt.println();
+}
+
+/* SET_FEATURE / CLEAR_FEATURE(ENDPOINT_HALT), then whether GET_STATUS says halted. TinyUSB has no call for the
+ * host's side of a clear: the driver's own (made to work in this peer's patch, sketch_support/usb_peer/pico). */
+extern "C" bool hcd_edpt_clear_stall(uint8_t rhport, uint8_t daddr, uint8_t ep);
+
+static bool haltVendor(uint8_t ep, bool on)
+{
+  static uint8_t status[2];
+  status[0] = 0;
+  control(0x02, on ? 3 : 1, 0, ep, nullptr, 0);
+  if (!on) hcd_edpt_clear_stall(0, dev.address, ep);
+  return control(0x82, 0, 0, ep, status, 2) == XFER_RESULT_SUCCESS && (status[0] & 1);
+}
+
+static void cmdVhalt(const char *arg)
+{
+  static uint8_t tx[128], rx[128 + 64];
+  const size_t n = parseHex(arg, tx, sizeof tx);
+  if (!openVendor())
+  {
+    rtt.println("P VHALT ERR no vendor interface");
+    return;
+  }
+  const uint8_t in = vendorIn, out = vendorOut;
+  const bool halted = haltVendor(in, true);
+  const bool sent = bulk(out, tx, (uint16_t)n, 2000) == (int)n;
+  const bool refused = bulk(in, rx, 64, 500) < 0 && lastResult == XFER_RESULT_STALLED;
+  const bool still = haltVendor(in, false);
+  const size_t got = sent && !still ? readVendor(rx, n, 2000) : 0;
+  const bool haltedOut = haltVendor(out, true);
+  const bool refusedOut = bulk(out, tx, (uint16_t)n, 500) < 0 && lastResult == XFER_RESULT_STALLED;
+  haltVendor(out, false);
+  say("P VHALT %u %u ", halted ? 1 : 0, refused ? 1 : 0);
+  printHex(rx, got);
+  say(" %u %u\n", haltedOut ? 1 : 0, refusedOut ? 1 : 0);
 }
 
 static void cmdVreq()
@@ -1239,6 +1292,7 @@ static void run(char *cmd)
   else if (!strcmp(cmd, "ipping")) cmdIpPing(arg);
   else if (!strcmp(cmd, "ipudp")) cmdIpUdp(arg);
   else if (!strcmp(cmd, "vend")) cmdVend(arg);
+  else if (!strcmp(cmd, "vhalt")) cmdVhalt(arg);
   else if (!strcmp(cmd, "vreq")) cmdVreq();
   else if (!strcmp(cmd, "vreqout")) cmdVreqOut(arg);
   else if (!strcmp(cmd, "hididle")) cmdHidIdle(arg);

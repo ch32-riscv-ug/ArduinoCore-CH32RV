@@ -270,9 +270,10 @@ void loop()
       tud_midi_packet_write(p);
     }
     uint8_t buf[64];
-    while (tud_vendor_available())
+    if (!tud_vendor_available()) tud_vendor_read(buf, 0);   // receives again after a halt: TinyUSB drops the transfer
+    while (tud_vendor_available() && tud_vendor_write_available())   // no more than goes back: the host is held off
     {
-      const uint32_t n = tud_vendor_read(buf, sizeof buf);
+      const uint32_t n = tud_vendor_read(buf, min((uint32_t)sizeof buf, (uint32_t)tud_vendor_write_available()));
       tud_vendor_write(buf, n);
       tud_vendor_write_flush();
     }

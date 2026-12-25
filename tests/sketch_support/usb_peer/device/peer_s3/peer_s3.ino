@@ -21,6 +21,9 @@
  *   netsend              S3 NETSENT <ok>      (broadcast, EtherType 0x88B5)
  *   netstat              S3 NETRX <frames> <frames of 0x88B5>
  *   vend <hex>           S3 VEND <hex echoed back within 2 s>
+ *   vhalt <hex>          S3 VHALT <IN halted> <IN refused> <hex> - -   (SET_FEATURE(ENDPOINT_HALT) on the vendor IN,
+ *                        the bytes written meanwhile, CLEAR_FEATURE, then what comes back within 2 s; not on OUT:
+ *                        EspUsbHost leaves the OUT pipe halted after a refused vendorWrite())
  *   vreq                 S3 VREQ <ok> <answer as text>
  *   vreqout <hex>        S3 VREQOUT <ok> <hex read back>   (vendor request 0x11 with the bytes, 0x12 reads them)
  *   msc                  S3 MSC <ok> <vendor> <product> <blocks> <block size>
@@ -147,9 +150,11 @@ static size_t readCdc(uint8_t *o, size_t k)
   return m;
 }
 
+/* Opened ON_DEMAND: a read of its own fails when the endpoint is halted, and the library clears its side then. */
 static size_t readVendor(uint8_t *o, size_t k)
 {
-  return usb.vendorRead(o, k, vendorAddress);
+  size_t got = 0;
+  return usb.vendorReadSync(o, k, &got, 500, vendorAddress) ? got : 0;
 }
 
 static size_t collect(ReadFn read, uint8_t *out, size_t want, uint32_t ms)
@@ -215,6 +220,32 @@ static void cmdVend(const char *arg)
   Serial.print("S3 VEND ");
   printHex(rx, got);
   Serial.println();
+}
+
+/* SET_FEATURE / CLEAR_FEATURE(ENDPOINT_HALT) on the vendor IN, then whether GET_STATUS says halted. */
+static bool haltVendorIn(uint8_t ep, bool on)
+{
+  uint8_t status[2] = {};
+  size_t got = 0;
+  usb.vendorControlTransfer(0x02, on ? 3 : 1, 0, ep, nullptr, 0, nullptr, vendorAddress);
+  return usb.vendorControlTransfer(0x82, 0, 0, ep, status, 2, &got, vendorAddress) && (status[0] & 1);
+}
+
+static void cmdVhalt(const char *arg)
+{
+  uint8_t tx[128], rx[128];
+  const size_t n = parseHex(arg, tx, sizeof tx);
+  vendorAddress = firstAddress();
+  const uint8_t in = usb.vendorInEndpoint(vendorAddress);
+  const bool halted = haltVendorIn(in, true);
+  const bool sent = usb.vendorWrite(tx, n, vendorAddress);
+  size_t got = 0;
+  const bool refused = !usb.vendorReadSync(rx, 64, &got, 500, vendorAddress) && usb.lastError() == ESP_FAIL;
+  const bool still = haltVendorIn(in, false);
+  got = sent && !still ? collect(readVendor, rx, n, 2000) : 0;
+  Serial.printf("S3 VHALT %u %u ", halted ? 1 : 0, refused ? 1 : 0);
+  printHex(rx, got);
+  Serial.println(" - -");
 }
 
 static void cmdMsc()
@@ -702,10 +733,11 @@ static void run(char *cmd)
     Serial.printf("S3 NETSENT %u\n", usb.networkWriteFrame(f, sizeof f, a) ? 1 : 0);
   }
   else if (!strcmp(cmd, "netstat")) Serial.printf("S3 NETRX %lu %lu\n", (unsigned long)netFrames, (unsigned long)netOurs);
-  else if (!strcmp(cmd, "vend"))
+  else if (!strcmp(cmd, "vend") || !strcmp(cmd, "vhalt"))
   {
-    if (!vendorOpened) vendorOpened = usb.vendorOpen(a);
-    cmdVend(arg);
+    if (!vendorOpened) vendorOpened = usb.vendorOpen(a, 0xff, ESP_USB_HOST_VENDOR_READ_ON_DEMAND);
+    if (cmd[1] == 'h') cmdVhalt(arg);
+    else cmdVend(arg);
   }
   else if (!strcmp(cmd, "hididle")) cmdHidIdle(arg);
   else if (!strcmp(cmd, "fwclr")) { fwLength = 0; Serial.printf("S3 FWCLR %u\n", (unsigned)sizeof fwImage); }

@@ -81,9 +81,9 @@ void loop()
     midi.writePacket(p);
   }
   uint8_t buf[64];
-  while (vendor.available())
+  for (size_t room; vendor.available() && (room = vendor.availableForWrite()) != 0;)   // no more than goes back
   {
-    const size_t n = vendor.read(buf, sizeof buf);
+    const size_t n = vendor.read(buf, room < sizeof buf ? room : sizeof buf);
     vendor.write(buf, n);
     vendor.flush();
   }

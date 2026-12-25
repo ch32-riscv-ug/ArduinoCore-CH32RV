@@ -23,6 +23,9 @@
  *   ipudp <a.b.c.d> <port> <hex>
  *                        a UDP datagram from port 40000 (after ipping): C IPUDP <answered> <payload, hex>
  *   vend <hex>           C VEND <hex echoed back within 2 s>
+ *   vhalt <hex>          C VHALT <IN halted> <IN refused> <hex> <OUT halted> <OUT refused>   (SET_FEATURE(ENDPOINT_HALT)
+ *                        on the vendor IN, the bytes written meanwhile, CLEAR_FEATURE, then what comes back within
+ *                        2 s; then the same halt on OUT, whose writes are refused, cleared as well)
  *   vreq                 C VREQ <ok> <answer as text>
  *   vreqout <hex>        C VREQOUT <ok> <hex read back>   (vendor request 0x11 with the bytes, 0x12 reads them)
  *   msc                  C MSC <ok> <vendor> <product> <blocks> <block size>
@@ -581,6 +584,40 @@ static void cmdVend(const char *arg)
     SerialDMSeq.println();
 }
 
+static bool halt(uint8_t ep, bool on)
+{
+    uint8_t status[2] = {};
+    usb.vendorControlTransfer(0x02, on ? 3 : 1, 0, ep, nullptr, 0);
+    return usb.vendorControlTransfer(0x82, 0, 0, ep, status, 2) && (status[0] & 1);
+}
+
+static void cmdVhalt(const char *arg)
+{
+    uint8_t tx[128], rx[128];
+    const size_t n = parseHex(arg, tx, sizeof tx);
+    if (!usb.vendorReady() && !usb.vendorOpen()) {
+        say("C VHALT ERR %s\n", usb.lastErrorName());
+        return;
+    }
+    const uint8_t in = usb.vendorInEndpoint(), out = usb.vendorOutEndpoint();
+    const bool halted = halt(in, true);
+    const bool sent = usb.vendorWrite(tx, n, CH32RV_USB_HOST_ANY_ADDRESS, 2000);
+    delay(100);
+    const bool refused = !usb.vendorRead(rx, sizeof rx);
+    const bool still = halt(in, false);
+    size_t got = 0;
+    for (const uint32_t t0 = millis(); sent && !still && got < n && millis() - t0 < 2000; delay(1)) {
+        got += usb.vendorRead(rx + got, n - got);
+    }
+    const bool haltedOut = halt(out, true);
+    const bool refusedOut = !usb.vendorWrite(tx, n) && usb.lastError() == CH32RVUsbHostError::Stalled &&
+                            !usb.vendorWrite(tx, n) && usb.lastError() == CH32RVUsbHostError::Stalled;
+    halt(out, false);
+    say("C VHALT %u %u ", halted ? 1 : 0, refused ? 1 : 0);
+    printHex(rx, got);
+    say(" %u %u\n", haltedOut ? 1 : 0, refusedOut ? 1 : 0);
+}
+
 static void cmdVreq()
 {
     char buf[16] = {};
@@ -952,6 +989,7 @@ static void run(char *cmd)
         cmdIpUdp(arg);
     }
     else if (!strcmp(cmd, "vend")) cmdVend(arg);
+    else if (!strcmp(cmd, "vhalt")) cmdVhalt(arg);
     else if (!strcmp(cmd, "vreq")) cmdVreq();
     else if (!strcmp(cmd, "vreqout")) cmdVreqOut(arg);
     else if (!strcmp(cmd, "hididle")) cmdHidIdle(arg);

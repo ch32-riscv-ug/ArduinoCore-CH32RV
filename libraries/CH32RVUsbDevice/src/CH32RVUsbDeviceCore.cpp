@@ -1092,14 +1092,18 @@ bool CH32RVUsbDevice::transfer(uint8_t address, void *buffer, uint32_t length)
     }
     const uint16_t bit = (uint16_t)(1u << ep);
     uint16_t &busy = (address & 0x80) ? Core::busy_in : Core::busy_out;
-    const uint16_t halt = (address & 0x80) ? Core::halt_in : Core::halt_out;
-    if ((busy & bit) || (halt & bit)) {
+    if (busy & bit) {
         return false;
     }
     busy |= bit;
     if (!Core::dcd->xfer(address, (uint8_t *)buffer, length)) {
         busy &= (uint16_t)~bit;
         return false;
+    }
+    if (stalled(address)) {
+        /* Halted: the transfer waits, and the driver starts it when the host
+         * clears the halt, as it does one that was under way before. */
+        Core::dcd->stall(address, true);
     }
     return true;
 }

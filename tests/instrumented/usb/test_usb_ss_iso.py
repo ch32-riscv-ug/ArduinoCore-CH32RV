@@ -231,12 +231,11 @@ def _bulk(dev):
     return itf.bInterfaceNumber, out.bEndpointAddress, inn.bEndpointAddress
 
 
-def _echo(dev, out, inn, n=100):
-    data = secrets.token_bytes(n)
-    dev.write(out, data, timeout=1000)
+def _read(dev, inn, data):
+    """What bulk IN brings within 2 s, against `data`: (the same, how many bytes)."""
     got = bytearray()
     deadline = time.monotonic() + 2
-    while len(got) < n and time.monotonic() < deadline:
+    while len(got) < len(data) and time.monotonic() < deadline:
         try:
             got += bytes(dev.read(inn, 1024, timeout=200))
         except usb.core.USBTimeoutError:
@@ -244,11 +243,18 @@ def _echo(dev, out, inn, n=100):
     return bytes(got) == data, len(got)
 
 
+def _echo(dev, out, inn, n=100):
+    data = secrets.token_bytes(n)
+    dev.write(out, data, timeout=1000)
+    return _read(dev, inn, data)
+
+
 def test_usb_vendor_halt(dut, record_property):
     """An endpoint halt both ways, through the host's libusb: the DUT stalls its bulk IN (then OUT) when asked (a
     vendor request, CH32RVUsbDevice::stall()); the host's transfer on it fails with a pipe error (EPIPE), GET_STATUS
-    and the DUT's stalled() say halted; CLEAR_FEATURE(ENDPOINT_HALT) (libusb's clear_halt) clears both, and the echo
-    of 100 random bytes works again (the sequence numbers start over on both sides). Then the host halts each
+    and the DUT's stalled() say halted; CLEAR_FEATURE(ENDPOINT_HALT) (libusb's clear_halt) clears both, what the DUT
+    queued on its halted IN comes, and the echo of 100 random bytes works again (the sequence numbers start over on
+    both sides). Then the host halts each
     endpoint itself (SET_FEATURE(ENDPOINT_HALT)), the DUT's stalled() says so, and clearing it brings the echo back."""
     host = _ready(dut, record_property)
     dev = host.device()
@@ -281,7 +287,16 @@ def test_usb_vendor_halt(dut, record_property):
                 seen[f"{name} transfer while stalled"] = e.errno
                 if e.errno != 32:
                     wrong.append(f"{name} stalled: the transfer failed with {e!r}, not EPIPE")
+            held = secrets.token_bytes(100)
+            if ep & 0x80:
+                dev.write(out, held, timeout=1000)                             # echoed on the halted IN: it waits there
+                time.sleep(0.05)
             dev.clear_halt(ep)
+            if ep & 0x80:
+                ok, n = _read(dev, inn, held)
+                seen["held on IN during the halt"] = n
+                if not ok:
+                    wrong.append(f"what the DUT queued on its halted IN: {n} of 100 bytes after the clear")
             seen[f"{name} cleared"] = halted(ep)
             if halted(ep) != (0, 0):
                 wrong.append(f"{name} after CLEAR_FEATURE: stalled() / GET_STATUS {halted(ep)}, want (0, 0)")

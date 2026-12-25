@@ -189,6 +189,31 @@ static void stop_active(void)
     active = -1;
 }
 
+static void transfer_done(void);
+
+/* For a transfer given up: the transaction on the wire is let end and its
+ * result kept. A packet that got through has moved the device's toggle on;
+ * thrown away, the next OUT would carry the one before, and the device takes
+ * that for a repeat, acknowledges it and drops it. Nothing new is started
+ * meanwhile. */
+static void finish_active(void)
+{
+    if (active < 0) {
+        return;
+    }
+    EP_PID = 0;
+    for (volatile uint32_t d = 0; d < 20000u && !(INT_FG & UIF_TRANSFER); d++) {
+    }
+    if (INT_FG & UIF_TRANSFER) {
+        const bool up = port_up;
+        port_up = false;
+        transfer_done();
+        port_up = up;
+    } else {
+        stop_active();
+    }
+}
+
 static inline void lock(bool *was)
 {
     *was = irq_on;
@@ -742,7 +767,7 @@ static void hcd_abort(uint8_t daddr, uint8_t address)
             continue;
         }
         if ((int16_t)(ep - eps) == active) {
-            stop_active();
+            finish_active();
         }
         ep->state = EP_IDLE;
         ep->setup = 0;
@@ -780,6 +805,7 @@ const CH32RVUsbHcd ch32rv_usb_hcd_usbhs1 = {
     hcd_open, hcd_close, hcd_connected, hcd_port_reset, hcd_port_reset_end, hcd_port_disable,
     hcd_ep_open, hcd_ep_close, hcd_device_close, hcd_xfer, hcd_setup, hcd_abort, hcd_reset_toggle, hcd_frame,
     hcd_poll, nullptr, nullptr, nullptr, nullptr, buffer_alloc, buffer_free,
+    nullptr,
 };
 extern const CH32RVUsbHcdPower ch32rv_usb_hcd_usbhs1_power = {&ch32rv_usb_hcd_usbhs1, hcd_port_suspend};
 

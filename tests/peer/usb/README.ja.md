@@ -16,12 +16,12 @@ USB ホスト、EspUsbDevice は TinyUSB を S3 の OTG で動かすもの）な
 | ケース | DUT の役割 | DUT スケッチ（sketch_support/） | S3（sketch_support/usb_peer/） | 確かめること |
 |---|---|---|---|---|
 | usb-peer | デバイス | usb_contracts | device/peer_s3（EspUsbHost） | 列挙、CDC（往復・2000 バイト・ボーレート）、キーボード、ベンダー HID、LED、MIDI、再接続、DFU_DETACH → 工場 ISP → 復帰 |
-| usb-peer-classes | デバイス | usb_classes | device/peer_s3 | ベンダーバルクと要求（FIFO の経路と、`onRxData()` + `writeDirect()` の経路、`setInterfaceProtocol()` の subclass）、MSC（INQUIRY・容量・ブロックの読み書き・FAT 上のファイルの読み書き）、CCID（ATR・APDU） |
+| usb-peer-classes | デバイス | usb_classes | device/peer_s3 | ベンダーバルクと要求（FIFO の経路と、`onRxData()` + `writeDirect()` の経路、`setInterfaceProtocol()` の subclass）、端点の停止と解除、MSC（INQUIRY・容量・ブロックの読み書き・FAT 上のファイルの読み書き）、CCID（ATR・APDU） |
 | usb-peer-media | デバイス | usb_media（カメラはアイソクロナス） | device/peer_s3、device/peer_ch32rv（`PEER_MEDIA` のビルド） | スピーカー（合計値の一致）、カメラ（パターン）、マイク（連番） |
 | usb-peer-net | デバイス | usb_net | device/peer_s3、device/peer_ch32rv | NCM のフレームの往復 |
 | usb-peer-fs | デバイス | usb_fs（FS ライブラリ、128 ブロックの疎な RAM ディスク） | device/peer_s3 | FatFS がフォーマットして書いたボリュームを S3（ESP-IDF の FAT）が読み、S3 が書いたファイルを DUT が読む。長い名前のディレクトリとファイル、その場の書き換え。2 往復 |
 | usb-peer-host | ホスト | usb_peer_host | host_hid/peer_s3（EspUsbDevice: HID・CDC・MSC） | 列挙と文字列、CDC、キーボード・マウス・コンシューマ、LED、ベンダー HID、MSC |
-| usb-peer-host-classes | ホスト | usb_peer_host | host_classes/peer_s3（EspUsbDevice: MIDI・ベンダー・CCID） | MIDI、ベンダーバルクと要求、CCID |
+| usb-peer-host-classes | ホスト | usb_peer_host | host_classes/peer_s3（EspUsbDevice: MIDI・ベンダー・CCID） | MIDI、ベンダーバルクと要求、時間切れで打ち切った書き込みの続き、端点の停止と解除、CCID |
 | usb-peer-input | デバイス | usb_input（NKRO キーボード・マウス・ゲームパッド・コンシューマ・システム・カスタム HID、CDC 2 ポート） | device/peer_pico、device/peer_s3、device/peer_ch32rv | HID の各レポートのバイト列と解放、2 ポートの識別、ポートごとの行の設定・DTR/RTS のイベント、DTR を落とした間は送らないこと |
 | usb-peer-power | デバイス | usb_contracts | device/peer_ch32rv（suspend のあるホストは CH32RV だけ） | ホストの suspend で DUT が眠り、その前にリモートウェイクアップが有効にされたか、resume のあとの CDC、DUT のリモートウェイクアップでポートが戻ること（動いているバスでは断られること） |
 | usb-peer-host-input | ホスト | usb_peer_host | host_input/peer_pico、host_input/peer_s3（P4 だけ）、host_input/peer_ch32rv（HID 2 つ・CDC 2 ポート） | ゲームパッド、システムコントロール、レポート記述子、HID の生の入力、GET/SET_REPORT と Feature、SET_PROTOCOL、ロック状態とレイアウト、CDC の 2 ポートと行の設定・制御線、相手の抜き差し |
@@ -63,6 +63,7 @@ DUT と同じ OEP プローブに Pico をつなぎ、記録に `usb: {to: rp204
   - ホストの列挙のバッファを 1024 にする（usb_contracts の構成記述子は 302 バイト）。`tuh_edpt_xfer()` を有効にし、ホストの
     CDC のインターフェースを 2 つにする。
   - MSC ホストが転送の失敗で止まらないようにする。失敗した段は失敗の CSW で終え、列挙中は TEST UNIT READY に戻る。
+  - `hcd_edpt_clear_stall()` を、panic でなくデータトグルを DATA0 に戻す処理にする。
   - Adafruit TinyUSB の版は、arduino-pico が同梱する版に合わせます（libpico.a の中のデバイス側の TinyUSB と同じ中身）。
     ほかの版ではリンクが「multiple definition」で落ちます。arduino-pico が同梱の版を上げたら、パッチを見直します。
 
@@ -82,8 +83,12 @@ DUT の不具合と見分けるために残します。Adafruit TinyUSB を上�
   ときにも DISCONNECTED を出します。
 - **`*_sync` の記述子の取得には時間切れが無い。** 途中で装置が去ると、待ち続けることがありました。Pico のスケッチの要求は、
   全部時間切れ付きにしています。
-- **`hcd_edpt_clear_stall()` は panic する（上流も同じ）。** STALL した端点を戻せません。STALL の後は、DUT の再起動で
-  つなぎ直す順にしています（usb-peer-classes の pull の後）。
+- **STALL した端点をホストのクラスは戻さない（上流も同じ）。** `hcd_edpt_clear_stall()` は panic し、`hcd_edpt_close()` は
+  何もしないので、開き直してもデータトグルは戻りません。ベンダーの端点は、Pico のスケッチが CLEAR_FEATURE を送ってから
+  パッチを当てた `hcd_edpt_clear_stall()` を呼びます（`vhalt`）。MSC は、DUT の再起動でつなぎ直す順にしています
+  （usb-peer-classes の pull の後）。
+- **デバイスのベンダークラスは、停止された OUT の受信を出し直さない。** 停止で受信待ちの転送が捨てられ、解除しても次の
+  `tud_vendor_read()` まで受け取りません。host_classes のスケッチは、データが無くても `tud_vendor_read()` を呼びます。
 - **SdFat 2.3.1（arduino-pico に同梱）は FAT12 を切ってある（`FAT12_SUPPORT 0`）。** DUT の RAM ディスクは FAT12 です。
   そのため Pico のスケッチは、ルートの 8.3 名だけを読み書きする小さな FAT12 / FAT16 を自前で持ちます（`peer_fat.h`）。
 - **arduino-pico の device は、`setup()` の前に CDC だけで列挙される。** Pico のスケッチは、インタフェースを足してから

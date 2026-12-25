@@ -307,7 +307,7 @@ static bool beacon_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDesc
   `usbHaltCleared()`, `usbPoll()`. The sketch's callbacks run from the function given to `deliverWith()`, inside
   `deliverEvents()`.
 - **Transfers**: `device().transfer(address, buffer, length)` (bit 7 for IN; the buffer stays untouched until
-  `usbTransferred()`), `transferBusy()`, `abort()`, `stall()` / `stalled()`, `speed()`.
+  `usbTransferred()`; on a halted endpoint it waits until the host clears the halt), `transferBusy()`, `abort()`, `stall()` / `stalled()`, `speed()`.
 - `interfaceNumber()`, `interfaceName()` (the name the host sees), `winusb()` and `instance()` say where it is.
 
 ## Examples

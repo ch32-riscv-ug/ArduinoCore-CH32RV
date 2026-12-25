@@ -368,10 +368,10 @@ static void stop_active(void)
     active = -1;
 }
 
-/* For a suspend: the transaction on the wire is let end and its result kept. An IN that brought data was
- * acknowledged and the device has moved its toggle on - thrown away, that packet was lost (a CDC echo after a
- * suspend never came back, L103 / V205, 2026-11-19). Called with the port already down, so transfer_done()'s
- * schedule() starts nothing. */
+/* For a suspend and for a transfer given up: the transaction on the wire is let end and its result kept. A
+ * packet that got through has moved the device's toggle on - thrown away, an IN's data was lost (a CDC echo after
+ * a suspend never came back, L103 / V205, 2026-11-19), and the next transfer's first OUT packet carries the toggle
+ * before: the device takes it for a repeat, acknowledges it and drops it. Nothing new is started meanwhile. */
 static void finish_active(void)
 {
     if (active < 0) {
@@ -381,7 +381,10 @@ static void finish_active(void)
     for (volatile uint32_t d = 0; d < 20000u && !(INT_FG & UIF_TRANSFER); d++) {
     }
     if (INT_FG & UIF_TRANSFER) {
+        const bool up = port_up;
+        port_up = false;
         transfer_done();
+        port_up = up;
         return;
     }
     INT_EN &= (uint8_t)~UIE_TRANSFER;
@@ -829,7 +832,7 @@ static void hcd_abort(uint8_t daddr, uint8_t address)
             continue;
         }
         if ((int16_t)(ep - eps) == active) {
-            stop_active();
+            finish_active();
         }
         ep->state = EP_IDLE;
         ep->setup = 0;
@@ -1005,6 +1008,7 @@ const CH32RVUsbHcd ch32rv_usb_hcd_usbfs = {
     hcd_open, hcd_close, hcd_connected, hcd_port_reset, hcd_port_reset_end, hcd_port_disable,
     hcd_ep_open, hcd_ep_close, hcd_device_close, hcd_xfer, hcd_setup, hcd_abort, hcd_reset_toggle, hcd_frame,
     port_poll, nullptr, nullptr, hcd_prepare, port_close, nullptr, nullptr,
+    nullptr,
 };
 extern const CH32RVUsbHcdPower ch32rv_usb_hcd_usbfs_power = {&ch32rv_usb_hcd_usbfs, hcd_port_suspend};
 

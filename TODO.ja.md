@@ -177,6 +177,7 @@
 - [ ] ホストの残り:
   - ハブ越しの低速デバイス（PRE PID の実機確認）。
   - split の CLEAR_TT_BUFFER。
+  - HS のハブ越しの FS / LS のデバイスで、書き込みを途中で打ち切ったあとの最初のパケット（直結では欠けない。split は start と complete の間で打ち切ると、デバイスが受け取ったか分からないまま次へ進む）。
   - 第 1 世代 USBHS の split。
 - [ ] ファイルシステムの残り（docs/dev/filesystem.ja.md）:
   - FAT を NOR に載せる摩耗分散の層。

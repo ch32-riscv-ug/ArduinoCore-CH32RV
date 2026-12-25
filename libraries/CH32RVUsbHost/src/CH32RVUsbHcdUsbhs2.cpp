@@ -482,6 +482,29 @@ struct Hcd {
         schedule();
     }
 
+    /* For a transfer given up: the transaction on the wire is let end and
+     * its result kept. A packet that got through has moved the device's
+     * toggle on; thrown away, the next OUT would carry the one before, and
+     * the device takes that for a repeat, acknowledges it and drops it.
+     * Nothing new is started meanwhile. */
+    static void finish_active()
+    {
+        if (active < 0) {
+            return;
+        }
+        for (volatile uint32_t d = 0; d < 20000u && !(r8(H_INT_FLAG) & IF_TRANSFER); d++) {
+        }
+        const uint8_t flags = r8(H_INT_FLAG);
+        if (flags & IF_TRANSFER) {
+            const bool up = port_up;
+            port_up = false;
+            transfer_done(flags);
+            port_up = up;
+        } else {
+            stop_active();
+        }
+    }
+
     static void port_down()
     {
         port_up = false;
@@ -811,7 +834,7 @@ struct Hcd {
                 continue;
             }
             if ((int16_t)(ep - eps) == active) {
-                stop_active();
+                finish_active();
             }
             ep->state = EP_IDLE;
             ep->setup = 0;
@@ -844,7 +867,8 @@ struct Hcd {
     {
         return {name, PACKET_MAX, open, close, connected, port_reset, port_reset_end, port_disable,
                 ep_open, ep_close, device_close, xfer, setup, abort, reset_toggle, frame, poll,
-                nullptr, nullptr, nullptr, nullptr, USBHS2_BUFFER_ALLOC, USBHS2_BUFFER_FREE};
+                nullptr, nullptr, nullptr, nullptr, USBHS2_BUFFER_ALLOC, USBHS2_BUFFER_FREE,
+                nullptr};
     }
 };
 

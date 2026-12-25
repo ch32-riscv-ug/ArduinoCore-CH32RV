@@ -255,8 +255,8 @@ static bool beacon_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDesc
   `controlInGenerated()` で送りながら作る。`controlActualBytes()` はデータの段の数）、`usbSetInterface()`、
   `usbTransferred(address, length)`、`usbHaltCleared()`、`usbPoll()`。スケッチの callback は `deliverWith()` で渡した関数から
   `deliverEvents()` の中で呼びます。
-- **転送**: `device().transfer(address, buffer, length)`（bit 7 が IN。バッファは `usbTransferred()` まで触らない）、
-  `transferBusy()`、`abort()`、`stall()` / `stalled()`、`speed()`。
+- **転送**: `device().transfer(address, buffer, length)`（bit 7 が IN。バッファは `usbTransferred()` まで触らない。
+  停止中の endpoint では、ホストが停止を解除するまで待つ）、`transferBusy()`、`abort()`、`stall()` / `stalled()`、`speed()`。
 - `interfaceNumber()`、`interfaceName()`（host に見せる名前）、`winusb()`、`instance()` で自分の位置を読めます。
 
 ## 例

@@ -6,6 +6,11 @@
 
 #if CH32RV_USB_HOST_STACK
 
+static void arm_in(CH32RVUsbHostPipe &p);
+
+/* The next packet is asked for at once, while there is room: a write that
+ * waits runs these callbacks but not the drivers' poll, and a device that
+ * answers what it gets stops taking more when its answers are not fetched. */
 static void in_done(void *user, uint8_t result, uint16_t length)
 {
     CH32RVUsbHostPipe &p = *(CH32RVUsbHostPipe *)user;
@@ -21,6 +26,7 @@ static void in_done(void *user, uint8_t result, uint16_t length)
         p.ring[p.head] = p.in[i];
         p.head = next;
     }
+    arm_in(p);
 }
 
 static void arm_in(CH32RVUsbHostPipe &p)

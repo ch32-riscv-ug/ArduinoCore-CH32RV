@@ -47,6 +47,16 @@ def test_usb_peer_classes(dut, peers):
     assert int(m.group(2)) >= 1 and int(m.group(3)) == 0
     data = secrets.token_bytes(48)
     assert command(peer, "vend " + data.hex(), rb"VEND (\w*)").group(1).decode() == data.hex()
+    # An endpoint halt: what the DUT queues on its halted IN waits and comes once the host clears the halt; a write to
+    # the halted OUT is refused (the S3's library cannot go on after one: "-"), and the echo works afterwards.
+    for _ in range(3):
+        data = secrets.token_bytes(48)
+        m = command(peer, "vhalt " + data.hex(), rb"VHALT (\d) (\d) (\w*) (\S) (\S)")
+        assert m.group(1, 2) == (b"1", b"1"), "IN after SET_FEATURE(ENDPOINT_HALT): GET_STATUS, and the read refused"
+        assert m.group(3).decode() == data.hex(), "what was queued on the halted IN"
+        assert m.group(4, 5) == ((b"-", b"-") if peer.kind == "s3" else (b"1", b"1")), "OUT halted, the write refused"
+        data = secrets.token_bytes(48)
+        assert command(peer, "vend " + data.hex(), rb"VEND (\w*)").group(1).decode() == data.hex()
     m = command(peer, "vreq", rb"VREQ (\d) (\S*)")
     assert m.group(1) == b"1" and m.group(2) == b"CH32"
     # Data from the host (0x11) into the buffer sendControlResponse() was given, read back (0x12): less than a

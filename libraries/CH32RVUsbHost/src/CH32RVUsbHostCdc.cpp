@@ -526,6 +526,7 @@ bool chip_init(Port &p)
 
 /* ------------------------------------------------------------- the group */
 void in_done(void *user, uint8_t result, uint16_t length);
+size_t hand_on();
 
 void arm_in(Port &p)
 {
@@ -557,7 +558,14 @@ void in_done(void *user, uint8_t result, uint16_t length)
         arm_in(p);
         return;
     }
-    p.pendingLength = length;     /* the task hands it on, then the endpoint is armed again */
+    p.pendingLength = length;
+    /* To the Stream at once, and the endpoint armed again: a write that waits
+     * runs these callbacks but not poll(), and a device that answers what it
+     * gets stops taking more when its answers are not fetched. For
+     * onSerialData() the packet waits for deliverEvents(). */
+    if (!data_cb_set) {
+        hand_on();
+    }
 }
 
 /* The interfaces taken: CDC-ACM (control, and the data interface after it),

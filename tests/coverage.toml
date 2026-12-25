@@ -689,9 +689,10 @@ test = "usb-peer-power"
 scope = "once"
 
 [[item]]
-id = "usb-peer-classes"
+id = "usb-peer-classes"       # with an endpoint halt and its clearing, which is each device controller driver's own
 test = "usb-peer-classes"
-scope = "once"
+scope = "series"
+needs = ["USB_DEVICE"]
 
 [[item]]
 id = "usb-peer-media"

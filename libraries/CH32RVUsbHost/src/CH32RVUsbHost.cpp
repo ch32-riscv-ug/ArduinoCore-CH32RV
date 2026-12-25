@@ -312,10 +312,14 @@ bool control_start(uint8_t daddr, uint8_t requestType, uint8_t request, uint16_t
     return true;
 }
 
+void events_void(uint8_t daddr, uint8_t address);
+
 void control_abort(void)
 {
     if (ctl.stage != CTL_IDLE) {
         hcd->abort(ctl.daddr, 0x00);
+        events_void(ctl.daddr, 0x00);            /* a stage that ended meanwhile is not the next request's */
+        events_void(ctl.daddr, 0x80);
         ctl.stage = CTL_IDLE;
     }
 }
@@ -610,8 +614,17 @@ uint8_t ch32rv_usb_host_xfer_sync(uint8_t daddr, uint8_t address, uint8_t *buffe
         return CH32RV_USBH_FAILED;
     }
     if (!ch32rv_usb_host_wait(w.done, timeoutMs)) {
-        ch32rv_usb_host_abort(daddr, address);   /* w lives on this stack: nothing may reach it later */
-        return CH32RV_USBH_TIMEOUT;
+        if (hcd) {
+            hcd->abort(daddr, address);
+            pump();                              /* the packet on the wire may have completed it */
+        }
+        if (!w.done) {
+            ch32rv_usb_host_abort(daddr, address);   /* w lives on this stack: nothing may reach it later */
+            w.result = CH32RV_USBH_TIMEOUT;
+        }
+    }
+    if (hcd && hcd->inStep && !hcd->inStep(daddr, address)) {
+        ch32rv_usb_host_clear_halt(daddr, address);
     }
     if (actualLength) {
         *actualLength = w.length;
@@ -752,13 +765,32 @@ bool ch32rv_usb_host_control(CH32RVUsbHost &host, uint8_t daddr, uint8_t request
     return host.ok();
 }
 
+/* CLEAR_FEATURE(ENDPOINT_HALT) starts the pipe's data toggle or sequence
+ * number over on both sides, so nothing may move on it from the request to the
+ * host's own reset: a receive that waits there is taken off the bus, and ends
+ * as failed afterwards, for its owner to ask again. */
+static uint8_t clear_halt(uint8_t daddr, uint8_t address, uint32_t timeoutMs)
+{
+    if (hcd) {
+        hcd->abort(daddr, address);
+    }
+    const uint8_t r = ch32rv_usb_host_control_sync(daddr, 0x02, 1, 0, address, nullptr, 0, nullptr, timeoutMs);
+    if (hcd) {
+        hcd->abort(daddr, address);
+        hcd->resetToggle(daddr, address);
+        events_void(daddr, address);
+        if (ch32rv_usb_host_xfer_busy(daddr, address)) {
+            noInterrupts();
+            ch32rv_usbh_isr_xfer(daddr, address, CH32RV_USBH_FAILED, 0);
+            interrupts();
+        }
+    }
+    return r;
+}
+
 bool ch32rv_usb_host_clear_halt(uint8_t daddr, uint8_t address)
 {
-    const uint8_t r = ch32rv_usb_host_control_sync(daddr, 0x02, 1, 0, address, nullptr, 0, nullptr, 1000);
-    if (hcd) {
-        hcd->resetToggle(daddr, address);
-    }
-    return r == CH32RV_USBH_OK;
+    return clear_halt(daddr, address, 1000) == CH32RV_USBH_OK;
 }
 
 /* ------------------------------------------------------------- configuration windows
@@ -2360,6 +2392,14 @@ bool CH32RVUsbHost::vendorControlTransfer(uint8_t requestType, uint8_t request, 
     const uint8_t daddr = resolve(address);
     if (!daddr) {
         return fail(_started ? CH32RVUsbHostError::NotConnected : CH32RVUsbHostError::NotStarted);
+    }
+    if (requestType == 0x02 && request == 1 && value == 0 && (index & 0x0F) && !length &&
+        ch32rv_usb_host_connected(daddr)) {              /* CLEAR_FEATURE(ENDPOINT_HALT) */
+        if (actualLength) {
+            *actualLength = 0;
+        }
+        const uint8_t r = clear_halt(daddr, (uint8_t)index, timeoutMs);
+        return r == CH32RV_USBH_OK ? ok() : fail(ch32rv_usb_host_result_error(r));
     }
     return ch32rv_usb_host_control(*this, daddr, requestType, request, value, index, data, (uint16_t)length,
                                    actualLength, timeoutMs);

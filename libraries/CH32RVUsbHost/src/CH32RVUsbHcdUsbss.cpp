@@ -33,8 +33,9 @@
  *     and direction comes (UHIE_ERDY; HOST_STATUS names the endpoint). An
  *     ERDY carries no device address, so every waiting endpoint with that
  *     number and direction is tried again - the wrong device answers NRDY
- *     again, which costs one transaction. A missed ERDY is covered by trying
- *     again after ERDY_RETRY_MS;
+ *     again, which costs one transaction. HOST_STATUS holds one ERDY, so one
+ *     of two that come together is missed: after an ERDY, whatever else waits
+ *     is tried ERDY_LOST_MS later (erdy()), and anything after ERDY_RETRY_MS;
  *   - the clock is the 125 us bus interval: the ITP interrupt while an
  *     isochronous endpoint is open (ITPs are sent only then, itp_update()),
  *     else micros() from schedule(), which poll() runs - the stack calls it
@@ -243,9 +244,11 @@ constexpr unsigned ROUTES = 16;
 constexpr uint8_t BURST_MAX = 1;
 constexpr uint8_t FAIL_TRIES = 3;
 constexpr uint32_t CONTROL_TIMEOUT_MS = 5000;      /* USB 2.0 9.2.6.4, as the other drivers */
-/* An endpoint waiting for an ERDY is tried again after this long. Guess:
- * enough for a missed ERDY and short enough not to stall a CDC; measure:
- * how often it fires (it should not, with the ERDY interrupt working). */
+/* An endpoint waiting for an ERDY is tried again after this long: when the
+ * ERDY may have been missed (another one came meanwhile, see erdy()), doubled
+ * with each NRDY, so that one that waits for long costs the busy ones nothing;
+ * and whatever happened, which leaves the link its U1 / U2. */
+constexpr uint32_t ERDY_LOST_MS = 2;
 constexpr uint32_t ERDY_RETRY_MS = 100;
 /* A transaction whose completion never came. 1024-byte packets take about
  * 2 us each on the wire. */
@@ -273,10 +276,12 @@ struct Ep {
     uint8_t window;         /* packets per arm (bMaxBurst + 1, at most BURST_MAX) */
     uint8_t per_interval;   /* periodic: packets per service interval */
     uint8_t in_interval;    /* isochronous: packets moved in this one */
-    uint8_t tries;
+    uint8_t tries;          /* transactions without an answer, in a row */
     uint8_t streams;        /* STREAMS HOOK: the companion's MaxStreams; not carried */
     bool setup, status;     /* EP0: the transfer pending is the SETUP / the STATUS TP */
     bool fc;                /* in flow control: wait for an ERDY before the next transaction */
+    bool erdy_lost;         /* in flow control, and its ERDY may have been missed: see erdy() */
+    uint8_t lost_ms;        /* then it is tried after this long */
     bool bounced;           /* the arm in flight uses the bounce buffer */
     uint8_t armed_pkts;
     uint16_t mps, len, done, armed;
@@ -476,9 +481,15 @@ void finish(Ep *ep, uint8_t result)
     ch32rv_usbh_isr_xfer(ep->daddr, address, result, length);
 }
 
+void flow_control(Ep *ep, bool on)
+{
+    ep->fc = on;
+    ep->erdy_lost = false;
+}
+
 void wait_erdy(Ep *ep)
 {
-    ep->fc = true;
+    flow_control(ep, true);
     ep->state = EP_WAIT_ERDY;
     ep->wait_ms = millis();
 }
@@ -664,9 +675,8 @@ void tx_done()
     switch (res) {
     case RES_ACK:
         ep->tries = 0;
-        if (nump == 0) {
-            ep->fc = true;                               /* the next one waits for its ERDY */
-        }
+        ep->lost_ms = ERDY_LOST_MS;
+        flow_control(ep, nump == 0);                     /* 0: the next one waits for its ERDY */
         if (ep->setup) {
             /* The data and status stages start at sequence 0 both ways (EP0's
              * are software's, RM UH_TX_CTRL.SEQ); a NumP of 0 holds both until
@@ -675,7 +685,7 @@ void tx_done()
             ep->seq = 0;
             if (ep_in) {
                 ep_in->seq = 0;
-                ep_in->fc = ep->fc;
+                flow_control(ep_in, ep->fc);
             }
             finish(ep, CH32RV_USBH_OK);
         } else if (ep->status) {
@@ -698,8 +708,8 @@ void tx_done()
         wait_erdy(ep);
         break;
     case RES_STALL:
-        ep->seq = 0;
-        ep->fc = false;
+        ep->tries = 0;                                   /* the number stays: hcd_reset_toggle() */
+        flow_control(ep, false);
         finish(ep, CH32RV_USBH_STALLED);
         break;
     default:
@@ -752,6 +762,10 @@ void rx_done()
         }
         ep->done = (uint16_t)(ep->done + keep);
         ep->tries = 0;
+        ep->lost_ms = ERDY_LOST_MS;
+        if (!iso) {
+            ep->seq = (uint8_t)((ep->seq + got) & 0x1Fu);
+        }
         if (bytes > room) {
             finish(ep, CH32RV_USBH_FAILED);              /* babble: more than asked for */
             return;
@@ -764,7 +778,6 @@ void rx_done()
             }
             return;
         }
-        ep->seq = (uint8_t)((ep->seq + got) & 0x1Fu);
         /* EOB in the middle of a transfer: the device has no more for now
          * and sends an ERDY when it has (RM HOST_STATUS.EOB_LPF). EOB on the
          * packet that ends the transfer is not flow control: a USB memory sets
@@ -781,8 +794,8 @@ void rx_done()
     if (res == RES_NRDY) {
         wait_erdy(ep);
     } else if (res == RES_STALL) {
-        ep->seq = 0;
-        ep->fc = false;
+        ep->tries = 0;                                   /* the number stays: hcd_reset_toggle() */
+        flow_control(ep, false);
         finish(ep, CH32RV_USBH_STALLED);
     } else {
         failed(ep);
@@ -791,22 +804,57 @@ void rx_done()
 
 /* An ERDY for endpoint `n` (direction `in`): every endpoint of that number
  * and direction on any device may go again (the ERDY names no device). EP0's
- * ERDY frees both halves. */
+ * ERDY frees both halves.
+ * HOST_STATUS holds one ERDY. A second one within the interrupt's latency takes
+ * its place and the first is never seen (bench, a control transfer after each
+ * 16 KB written: one in some 2,600). So with any ERDY, the others in flow
+ * control may have had theirs: they are not held back for ERDY_RETRY_MS. */
 void erdy(uint32_t hst)
 {
     const uint8_t n = (uint8_t)HST_ERDY_EP(hst);
     const bool in = (hst & HST_ERDY_DIR) != 0;
     for (Ep &e : eps) {
-        if (e.state == EP_FREE || (e.ep_addr & 0x0F) != n) {
+        if (e.state == EP_FREE) {
             continue;
         }
-        if (n != 0 && ((e.ep_addr & 0x80) != 0) != in) {
+        if ((e.ep_addr & 0x0F) != n || (n != 0 && ((e.ep_addr & 0x80) != 0) != in)) {
+            e.erdy_lost = e.fc;
             continue;
         }
-        e.fc = false;
+        flow_control(&e, false);
         if (e.state == EP_WAIT_ERDY) {
             e.state = EP_PENDING;
             e.due = ticks;
+        }
+    }
+}
+
+/* The transaction on the wire has ended: take its result. */
+bool take_result()
+{
+    if (active < 0 || !((active_tx ? UH_TX_CTRL : UH_RX_CTRL) & UH_ACT)) {
+        return false;
+    }
+    if (active_tx) {
+        tx_done();
+    } else {
+        rx_done();
+    }
+    return true;
+}
+
+/* A transfer given up: the transaction on the wire is let end and its result
+ * counts. The device has moved its sequence number on with a packet it took;
+ * were that thrown away, every later packet of the pipe would carry the number
+ * before, and a CH32 device does not answer those (bench: no transfer went
+ * through again). */
+void finish_active()
+{
+    const uint32_t t0 = micros();
+    while (active >= 0 && !take_result()) {
+        if ((uint32_t)(micros() - t0) > TRANSACTION_MS * 1000u) {
+            eps[active].tries++;                         /* for hcd_in_step() */
+            stop_active();
         }
     }
 }
@@ -816,7 +864,7 @@ void erdy(uint32_t hst)
 void timeouts()
 {
     const uint32_t now = millis();
-    if (active >= 0 && (uint32_t)(now - active_ms) > TRANSACTION_MS) {
+    if (active >= 0 && (uint32_t)(now - active_ms) > TRANSACTION_MS && !take_result()) {
         Ep *ep = &eps[active];
         stop_active();
         if (ep->state == EP_PENDING) {
@@ -830,13 +878,19 @@ void timeouts()
         }
     }
     for (Ep &e : eps) {
-        if (e.state == EP_WAIT_ERDY && (uint32_t)(now - e.wait_ms) >= ERDY_RETRY_MS) {
-            e.state = EP_PENDING;                        /* the ERDY was missed, or will never come */
+        /* The ERDY was missed, or will never come. A transaction that failed
+         * (tries) keeps its full wait: the far end may still be on its way
+         * out of a low-power state. */
+        if (e.state == EP_WAIT_ERDY &&
+            (uint32_t)(now - e.wait_ms) >= (e.erdy_lost && e.tries == 0 ? e.lost_ms : ERDY_RETRY_MS)) {
+            e.lost_ms = e.lost_ms * 2u < ERDY_RETRY_MS ? (uint8_t)(e.lost_ms * 2u) : (uint8_t)ERDY_RETRY_MS;
+            flow_control(&e, false);
+            e.state = EP_PENDING;
             e.due = ticks;
         }
         if (e.type == CH32RV_USBH_CONTROL && (e.state == EP_PENDING || e.state == EP_WAIT_ERDY) &&
             (uint32_t)(now - e.since_ms) > CONTROL_TIMEOUT_MS && (&e - eps) != active) {
-            e.fc = false;
+            flow_control(&e, false);
             finish(&e, CH32RV_USBH_TIMEOUT);
         }
     }
@@ -1132,18 +1186,14 @@ void notification()
 void usb_isr(void)
 {
     const uint32_t st = USB_STATUS;
+    const uint32_t first = HOST_STATUS;                  /* a second ERDY overwrites it: see erdy() */
     /* The completion first: it reads the handshake from USB_STATUS, whose
      * RES fields are read-write - clearing the flags with a word write puts
      * 0 (ACK) there (guess; the EVT reads RES before it clears anything). */
-    if (active >= 0) {
-        if (active_tx && (UH_TX_CTRL & UH_ACT)) {
-            tx_done();
-        } else if (!active_tx && (UH_RX_CTRL & UH_ACT)) {
-            rx_done();
-        }
-    }
+    take_result();
     USB_STATUS = st & USBSS_FLAGS;                       /* W1C: only what the first read saw */
     if (st & USBSS_UHIF_ERDY) {
+        erdy(first);
         erdy(HOST_STATUS);
     }
     if (st & USBSS_UHIF_NOTIF) {
@@ -1362,6 +1412,7 @@ void hcd_ep_close(uint8_t daddr, uint8_t address)
 void queue(Ep *ep)
 {
     ep->tries = 0;
+    ep->lost_ms = ERDY_LOST_MS;
     ep->since_ms = millis();
     ep->in_interval = 0;
     ep->due = ticks;
@@ -1372,10 +1423,11 @@ void queue(Ep *ep)
     if (ep->status) {
         ep->due = ticks + STATUS_DELAY_TICKS;
     }
-    if (ep->fc) {
+    if (ep->fc && !ep->erdy_lost) {
         ep->state = EP_WAIT_ERDY;                        /* flow controlled since the last one */
         ep->wait_ms = ep->since_ms;
     } else {
+        flow_control(ep, false);
         ep->state = EP_PENDING;
     }
 }
@@ -1414,7 +1466,7 @@ bool hcd_setup(uint8_t daddr, const uint8_t packet[8])
         }
         if (ep_in) {
             ep_in->state = EP_IDLE;
-            ep_in->fc = false;
+            flow_control(ep_in, false);
         }
         memcpy(ep->setup_pkt, packet, 8);
         ep->buf = nullptr;
@@ -1422,7 +1474,7 @@ bool hcd_setup(uint8_t daddr, const uint8_t packet[8])
         ep->done = 0;
         ep->setup = true;
         ep->status = false;
-        ep->fc = false;                                  /* a SETUP ends the flow control (RM USB_STATUS) */
+        flow_control(ep, false);                         /* a SETUP ends it (RM USB_STATUS) */
         queue(ep);
         schedule();
     }
@@ -1440,7 +1492,7 @@ void hcd_abort(uint8_t daddr, uint8_t address)
             continue;
         }
         if ((int16_t)(ep - eps) == active) {
-            stop_active();
+            finish_active();
         }
         ep->state = EP_IDLE;
         ep->setup = ep->status = false;
@@ -1457,9 +1509,18 @@ void hcd_reset_toggle(uint8_t daddr, uint8_t address)
     Ep *ep = find(daddr, address);
     if (ep) {
         ep->seq = 0;
-        ep->fc = false;
+        ep->tries = 0;
+        flow_control(ep, false);
     }
     unlock(was);
+}
+
+/* Whether both ends agree on the next sequence number: not after a packet that
+ * got no answer, which may have arrived all the same. */
+bool hcd_in_step(uint8_t daddr, uint8_t address)
+{
+    const Ep *ep = find(daddr, address);
+    return !ep || ep->tries == 0;
 }
 
 /* SuperSpeed has no frames; milliseconds since open(), as the frame counter
@@ -1625,6 +1686,7 @@ const CH32RVUsbHcd ch32rv_usb_hcd_usbss = {
     hcd_open, hcd_close, hcd_connected, hcd_port_reset, hcd_port_reset_end, hcd_port_disable,
     hcd_ep_open, hcd_ep_close, hcd_device_close, hcd_xfer, hcd_setup, hcd_abort, hcd_reset_toggle, hcd_frame,
     hcd_poll, hcd_device_at, hcd_link_allow, nullptr, nullptr, buffer_alloc, buffer_free,
+    hcd_in_step,
 };
 extern const CH32RVUsbHcdPower ch32rv_usb_hcd_usbss_power = {&ch32rv_usb_hcd_usbss, hcd_port_suspend};
 

@@ -393,6 +393,11 @@ void loop() {
 `vendorAvailable()` what is waiting, `vendorClose()` closes it). `getVendorInterface()` shows the actual
 endpoints. The bulk byte stream has no application message boundaries.
 
+A `vendorWrite()` that ends with `Timeout` may have sent the beginning of its data: the device keeps that part, and the
+next `vendorWrite()` follows it. After `Stalled` the endpoint is halted: every write is refused until the halt is
+cleared with `vendorControlTransfer(0x02, 1, 0, usb.vendorOutEndpoint())` (CLEAR_FEATURE, ENDPOINT_HALT). A device that
+halts its IN endpoint sends nothing more until the same request with `usb.vendorInEndpoint()`.
+
 CCID has `ccidOpen()`, `ccidPowerOn()`, `ccidApdu()`, `ccidEscape()` and card
 state notifications. `ccidApdu()`'s response is the payload without SW1/SW2,
 and the status word is a separate output, but the receive buffer's capacity

@@ -305,6 +305,10 @@ void loop() {
 `vendorOpen()` で class `0xff` の interface を開き、`vendorWrite()`、`vendorRead()` / `onVendorData()` で通信します（`vendorReady()` で開いているか、`vendorAvailable()` で受けて待っている量、`vendorClose()` で閉じる）。
 `getVendorInterface()` で実際の endpoint を確認できます。bulk の byte列にアプリケーションのメッセージ境界はありません。
 
+`Timeout` で終わった `vendorWrite()` は、データの先頭を送り終えていることがあります。デバイスはその分を受け取っていて、次の `vendorWrite()` はその続きに並びます。
+`Stalled` のあとは endpoint が停止していて、`vendorControlTransfer(0x02, 1, 0, usb.vendorOutEndpoint())`（CLEAR_FEATURE、ENDPOINT_HALT）で解除するまで、書き込みは断られ続けます。
+デバイスが IN の endpoint を停止したときも、`usb.vendorInEndpoint()` で同じ要求を送るまで、データは届きません。
+
 CCID は `ccidOpen()`、`ccidPowerOn()`、`ccidApdu()`、`ccidEscape()`、カード状態通知を用意します。
 `ccidApdu()` の response は SW1/SW2 を除いた payload、status word は別の出力です。ただし受信 buffer の capacity は
 SW の2 bytesも収まるよう確保します。通信成功と `SW=9000` の命令成功を分けて扱います。

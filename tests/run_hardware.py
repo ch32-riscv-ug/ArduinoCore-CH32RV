@@ -298,7 +298,8 @@ CH32RV_PEERS = {
 # The host peer's FAT (its own, apart from the DUT's FatFS) is the Pico's: staged beside the CH32RV peer's sketch.
 PEER_FAT = TESTS / "sketch_support/usb_peer/device/peer_pico/peer_fat.h"
 # The Pico peers' TinyUSB: Adafruit TinyUSB Library 3.8.0 (arduino-pico 6.5.0's; it must be the bundled one) with
-# sketch_support/usb_peer/pico/adafruit-tinyusb-3.8.0.patch (the host's configuration, and its MSC driver's failed stages).
+# sketch_support/usb_peer/pico/adafruit-tinyusb-3.8.0.patch (the host's configuration, its MSC driver's failed
+# stages, and the clearing of an endpoint halt).
 PICO_TINYUSB = dict(version="3.8.0",
                     url="https://github.com/adafruit/Adafruit_TinyUSB_Arduino/archive/refs/tags/3.8.0.tar.gz",
                     sha256="d52b86fb494be87e6eb0aa25919c45a39ecbf37a6ca226be47f711cfb25ae2a4",

@@ -34,7 +34,8 @@
  *
  * The driver's own buffers are CH32RV_DMA_MEM: with CPU Core = V5F, in the
  * shared SRAM rather than the DTCM the V5F's data is in. A caller's IN data
- * that is not there goes out through the bounce buffer, see sendable().
+ * that is not there goes out through the bounce buffer, see
+ * ch32rv_usbss_sendable().
  *
  * CH32X315 has the same controller (USBSSD_TypeDef with the same offsets) at
  * 0x40038000, device only, with its own bring-up in its EVT: USBSS PLL and

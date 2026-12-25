@@ -11,6 +11,9 @@ tests/run_hardware.py applies this to the pinned release and puts the result in 
    Without it the state machine stopped at an assert, and the device was never mounted: it happened now and
    then while the driver repeated TEST UNIT READY for a medium not yet present (usb_fs before its prep) and
    other transfers ran. The RP2040 host cannot clear a stall, so the CSW after a stalled data stage is not read.
+3. portable/raspberrypi/rp2040/hcd_rp2040.c: hcd_edpt_clear_stall() starts the endpoint's data toggle over (it
+   was a panic), for the sketch that clears an endpoint halt itself; closing and opening the endpoint does not:
+   hcd_edpt_close() does nothing.
 
 --- a/src/arduino/ports/rp2040/tusb_config_rp2040.h
 +++ c/src/arduino/ports/rp2040/tusb_config_rp2040.h
@@ -94,3 +97,22 @@ tests/run_hardware.py applies this to the pinned release and puts the result in 
    msch_interface_t* p_msc = get_itf(dev_addr);
    uint8_t* enum_buf = usbh_get_enum_buf();
  
+--- a/src/portable/raspberrypi/rp2040/hcd_rp2040.c
++++ c/src/portable/raspberrypi/rp2040/hcd_rp2040.c
+@@ -865,11 +865,11 @@
+ 
+ bool hcd_edpt_clear_stall(uint8_t rhport, uint8_t dev_addr, uint8_t ep_addr) {
+   (void)rhport;
+-  (void)dev_addr;
+-  (void)ep_addr;
+-
+-  panic("hcd_clear_stall");
+-  // return true;
++  // After CLEAR_FEATURE(ENDPOINT_HALT): the endpoint's next packet is DATA0
++  hw_endpoint_t *ep = edpt_find(dev_addr, ep_addr);
++  TU_VERIFY(ep != NULL);
++  ep->next_pid = 0;
++  return true;
+ }
+ 
+ #endif

@@ -29,6 +29,13 @@
  *                        (getHostDeviceAddresses(), vendorOutEndpoint() / vendorInEndpoint() after vendorOpen(),
  *                        serialOutPacketSize(); hex endpoints)
  *   vend <hex>           H VEND <hex echoed back within 2 s>
+ *   vcut <rounds> <n>    H VCUT <writes that timed out> <lost> <wrong> <us a whole write took> <the first round
+ *                        lost or wrong, 0 none>:<us into the write it was cut>:<bytes back>:<the mark sent 0/1>
+ *                        (vendorWrite() of n bytes cut short by its timeout at a varying point, then a mark of
+ *                        16 bytes: lost - its echo never came, wrong - something else than a beginning of the n
+ *                        bytes came before it)
+ *   vhalt                H VHALT <IN halted> <echo after its clear> <OUT halted> <writes refused, of 2> <echo after>
+ *                        (SET_FEATURE / CLEAR_FEATURE(ENDPOINT_HALT) on the vendor pair)
  *   vreq                 H VREQ <ok> <answer as text>
  *   ccid                 H CCID <ok> <ATR hex>
  *   apdu <hex>           H APDU <ok> <response hex> <SW hex>
@@ -353,6 +360,135 @@ static void cmd_vend(const char *arg)
     CONSOLE.print("H VEND ");
     hex(rx, got);
     CONSOLE.println();
+}
+
+/* What the device had taken when a write was given up counts: were it forgotten, the next packet would carry a
+ * used toggle or sequence number, and the device drops it. */
+static void cmd_vcut(uint32_t rounds, size_t n)
+{
+    const size_t room = n + 64;   /* on the heap, for this command only: cdcrx's 1 KB buffer has to fit on a 20 KB part */
+    uint8_t *const tx = (uint8_t *)malloc(n), *const rx = (uint8_t *)malloc(room);
+    if (!tx || !rx) {
+        free(tx);
+        free(rx);
+        CONSOLE.println("H VCUT ERR memory");
+        return;
+    }
+    if (!usb.vendorReady() && !usb.vendorOpen()) {
+        free(tx);
+        free(rx);
+        CONSOLE.print("H VCUT ERR ");
+        CONSOLE.println(usb.lastErrorName());
+        return;
+    }
+    while (usb.vendorRead(rx, room)) {
+    }
+    constexpr uint32_t WHOLE = 8;   /* that many whole writes first: the quickest says how long one takes */
+    uint32_t cut = 0, lost = 0, wrong = 0, whole = UINT32_MAX, left = 0;
+    struct {
+        uint32_t round, left, got;
+        bool sent;
+    } bad = {};
+    for (uint32_t k = 0; k < WHOLE + rounds; k++) {
+        const bool cutting = k >= WHOLE;
+        for (size_t i = 0; i < n; i++) {
+            tx[i] = (uint8_t)(i * 7u + (i >> 8) + k);
+        }
+        uint8_t mark[16];
+        for (size_t i = 0; i < sizeof mark; i++) {
+            mark[i] = (uint8_t)(0xC3u ^ (i * 29u) ^ (k * 31u) ^ (k >> 3));
+        }
+        if (cutting) {   /* a timeout of 1 ms runs out at millis()' next step: start that much before it */
+            left = 1u + (k * 7919u) % whole;
+            const uint32_t m = millis();
+            while (millis() == m) {
+            }
+            if (left < 1000u) {
+                delayMicroseconds(1000u - left);
+            }
+        }
+        const uint32_t t0 = micros();
+        if (!usb.vendorWrite(tx, n, CH32RV_USB_HOST_ANY_ADDRESS, cutting ? 1 : 1000) && usb.lastError() == CH32RVUsbHostError::Timeout) {
+            cut++;
+        }
+        const uint32_t took = micros() - t0;
+        if (!cutting && took < whole) {
+            whole = took;
+        }
+        const bool sent = usb.vendorWrite(mark, sizeof mark);
+        size_t got = 0;
+        bool found = false;
+        for (uint32_t t1 = millis(); !found && millis() - t1 < 60;) {
+            const size_t more = usb.vendorRead(rx + got, room - got);
+            if (more) {
+                got += more;
+                t1 = millis();
+                found = got >= sizeof mark && memcmp(rx + got - sizeof mark, mark, sizeof mark) == 0;
+            }
+        }
+        if (!sent || !found) {
+            lost++;
+        } else if (got - sizeof mark > n || memcmp(rx, tx, got - sizeof mark) != 0) {
+            wrong++;
+        }
+        if (lost + wrong == 1 && !bad.round) {
+            bad = {k + 1, left, (uint32_t)got, sent};
+        }
+    }
+    CONSOLE.printf("H VCUT %lu %lu %lu %lu %lu:%lu:%lu:%d\r\n", (unsigned long)cut, (unsigned long)lost,
+                   (unsigned long)wrong, (unsigned long)whole, (unsigned long)bad.round, (unsigned long)bad.left,
+                   (unsigned long)bad.got, bad.sent);
+    free(tx);
+    free(rx);
+}
+
+static bool vendor_halt(uint8_t ep, bool on)
+{
+    uint8_t status[2] = {};
+    usb.vendorControlTransfer(0x02, on ? 3 : 1, 0, ep, nullptr, 0);
+    return usb.vendorControlTransfer(0x82, 0, 0, ep, status, 2) && (status[0] & 1);
+}
+
+/* 32 bytes out and back within 500 ms. */
+static bool vendor_echo(uint8_t seed)
+{
+    uint8_t tx[32], rx[32];
+    for (size_t i = 0; i < sizeof tx; i++) {
+        tx[i] = (uint8_t)(i * 5u + seed);
+    }
+    size_t got = 0;
+    if (usb.vendorWrite(tx, sizeof tx)) {
+        for (const uint32_t t0 = millis(); got < sizeof rx && millis() - t0 < 500;) {
+            got += usb.vendorRead(rx + got, sizeof rx - got);
+        }
+    }
+    return got == sizeof rx && memcmp(tx, rx, sizeof rx) == 0;
+}
+
+/* The device halts an endpoint (SET_FEATURE), this host's transfers there are refused, and CLEAR_FEATURE starts the
+ * data toggle or the sequence number over on both sides. */
+static void cmd_vhalt()
+{
+    if (!usb.vendorReady() && !usb.vendorOpen()) {
+        CONSOLE.print("H VHALT ERR ");
+        CONSOLE.println(usb.lastErrorName());
+        return;
+    }
+    const uint8_t in = usb.vendorInEndpoint(), out = usb.vendorOutEndpoint();
+    uint8_t one = 0;
+    unsigned ok[5] = {};
+    vendor_echo(1);                                      /* an odd number of packets: the toggle is not DATA0 */
+    ok[0] = vendor_halt(in, true);
+    delay(20);
+    vendor_halt(in, false);
+    ok[1] = vendor_echo(2);
+    ok[2] = vendor_halt(out, true);
+    for (int i = 0; i < 2; i++) {
+        ok[3] += !usb.vendorWrite(&one, 1) && usb.lastError() == CH32RVUsbHostError::Stalled;
+    }
+    vendor_halt(out, false);
+    ok[4] = vendor_echo(3);
+    CONSOLE.printf("H VHALT %u %u %u %u %u\r\n", ok[0], ok[1], ok[2], ok[3], ok[4]);
 }
 
 static void cmd_msc()
@@ -881,6 +1017,12 @@ static void reply(char *cmd)
         cmd_epinfo();
     } else if (strcmp(cmd, "vend") == 0) {
         cmd_vend(arg);
+    } else if (strcmp(cmd, "vcut") == 0) {
+        char *end;
+        const uint32_t rounds = strtoul(arg, &end, 10);
+        cmd_vcut(rounds, strtoul(end, nullptr, 10));
+    } else if (strcmp(cmd, "vhalt") == 0) {
+        cmd_vhalt();
     } else if (strcmp(cmd, "vreq") == 0) {
         char buf[16] = {};
         size_t got = 0;
