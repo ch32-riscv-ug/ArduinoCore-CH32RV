@@ -118,15 +118,12 @@ H417 / H416 use USBSS (`CH32RVUsbDcdUsbss.cpp`) and connect only to SuperSpeed h
   up to (maxBurst + 1) × (mult + 1) = 48 packets (48 KB). USBSS has no Mult setting; the driver moves one interval as one
   chain and sets LPF on the last packet (EVT's SS camera also uses bMaxBurst 15, Mult 2). Put the buffer on a 4-byte
   boundary (misaligned, it goes one packet at a time and the intervals do not line up).
-- **SuperSpeed bulk IN rarely corrupts data when a packet is retransmitted because of a link error (a hardware defect,
-  CH32H417).** No error or warning is raised. The controller rereads the packet the host asked to be resent from 384 bytes
-  (sometimes 416 bytes) further on. With the default prefetch during bursts (DMA_MODE=0 in USB_CONTROL), the rest of the
-  same chain (up to 16 packets) also arrives shifted. Measured frequency (sending 32 KB blocks continuously and checking
-  every word): once in about 450,000 blocks (14 GB) with transmit de-emphasis 6 dB (the default), and 24 times in about
-  470,000 blocks with 3.5 dB. Stopping the prefetch (DMA_MODE=1) limits the corruption to the one retransmitted packet,
-  but IN drops from 407 MB/s to 350–380 MB/s and the corruption does not go away. Neither the RM nor the errata mention
-  it, and the driver can neither detect nor fix it, so the default stays with prefetch. Apps that need correct data should
-  check it with a CRC or similar. If the cable or hub path raises link errors, the frequency rises with them.
+- **On SuperSpeed the drivers send from the shared SRAM only (CH32H417 / H416, device and host).** When the other end asks
+  for a damaged packet again, the controller reads it from memory a second time by itself. Out of the V5F's DTCM or the
+  flash it can then send data from the wrong place, with a good CRC and no error on either side (a hardware defect). So
+  bulk, interrupt and control data that is anywhere else is copied through a buffer in the shared SRAM first. With
+  CPU Core = V5F, static and local variables are in the DTCM: mark a buffer for fast transfers `CH32RV_DMA_MEM`, or take
+  it from `malloc()`, and it goes out without the copy. The same holds for a sketch that drives the controller itself.
 - **USBSS needs the system clock speed.** While running at HSI 25 MHz, the DMA could not keep up with the link, and 32-byte
   chunks were duplicated from the 96th byte of EP0 IN on. At the default 400 MHz (V3F and HCLK at 100 MHz), up to 512 bytes
   come back correctly.

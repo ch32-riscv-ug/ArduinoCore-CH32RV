@@ -332,21 +332,6 @@ static void ep0_send_next(void)
     ep0_arm_in(n);
 }
 
-/* Whether the DMA may send straight from `src`. When the host asks for a damaged
- * packet again, the controller fetches it once more, and out of a memory slower
- * than the main SRAM (H41x: the V5F's TCMs and the flash) it can send the packet
- * with a good CRC and the data 32 bytes off: corrupt, and nobody notices. No
- * isochronous packet is sent twice. */
-static bool sendable(const uint8_t *src)
-{
-#if defined(CH32RV_SERIES_CH32X315)
-    const uintptr_t ram = 0x20000000u;
-#else
-    const uintptr_t ram = 0x20100000u;
-#endif
-    return (uintptr_t)src - ram < 0x00100000u;
-}
-
 static void arm_in(uint8_t ep)
 {
     Xfer &x = xin[ep];
@@ -354,7 +339,7 @@ static void arm_in(uint8_t ep)
     const uint32_t left = x.len - x.done;
     uint16_t npkt, last;
     uint8_t *src = x.buf + x.done;
-    if (x.bounce && (((uintptr_t)src & 3u) != 0 || (!x.iso && !sendable(src)))) {
+    if (x.bounce && (((uintptr_t)src & 3u) != 0 || (!x.iso && !ch32rv_usbss_sendable(src)))) {
         /* Unaligned, or in a memory it may not be sent from: through the
          * bounce buffer, as much at a time as that holds. */
         const uint32_t room = (uint32_t)x.bounce_packets * x.mps;

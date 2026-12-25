@@ -46,9 +46,11 @@
  *     and trainings that end in SS.Inactive alternate the de-emphasis
  *     (deemph_fail());
  *   - packets go to and from the caller's buffer directly when it is 4-byte
- *     aligned and has room for whole packets, else through one bounce buffer
- *     each way (the device role found that a receive writes a whole maximum
- *     packet whatever room is left; guess: the host's receive does too).
+ *     aligned and has room for whole packets (OUT: is in a memory a packet
+ *     can be sent again from, ch32rv_usbss_sendable()), else through one
+ *     bounce buffer each way (the device role found that a receive writes a
+ *     whole maximum packet whatever room is left; guess: the host's receive
+ *     does too).
  *
  * Bursts: the EVT never offers more than one packet (its BrustNum is forced
  * to 1, udisk.c:368 / 423) and sends OUT one packet at a time. BURST_MAX
@@ -555,7 +557,7 @@ void start_out(Ep *ep)
         npkt = cap;
     }
     const uint8_t *src = ep->buf ? ep->buf + ep->done : nullptr;
-    const bool direct = src && ((uintptr_t)src & 3u) == 0;
+    const bool direct = src && ((uintptr_t)src & 3u) == 0 && (iso || ch32rv_usbss_sendable(src));
     if (!direct) {
         npkt = 1;
     }

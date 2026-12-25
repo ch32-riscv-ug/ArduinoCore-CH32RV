@@ -92,8 +92,8 @@ as follows.
   stopped within a few hundred replies in a pin test and could not even be halted from outside (moved to DTCM it did not
   stop in 10,000; the mechanism is unknown).
 - **DMA buffers:** DMA reaches DTCM too (no corruption with DMA1 memory-to-memory, ECDC, GPHA, HSADC). But a USBSS
-  IN packet sent again out of DTCM or flash can go out 32 bytes off (the driver sends from shared SRAM only), and
-  timer-paced DMA1 capture could not keep up writing to TCM at 12.5 MS/s
+  packet sent again out of DTCM or flash can go out with data from the wrong place, as a device and as a host (the drivers send from
+  shared SRAM only, `ch32rv_usbss_sendable()`), and timer-paced DMA1 capture could not keep up writing to TCM at 12.5 MS/s
   ([CH32H417 continuous GPIO capture (SRAM banks and DMA limits)](h417-capture.md)), so buffers that stream
   fast are marked `CH32RV_DMA_MEM` and placed in shared SRAM. The USB, ETH and USB PD drivers' buffers are marked too.
 

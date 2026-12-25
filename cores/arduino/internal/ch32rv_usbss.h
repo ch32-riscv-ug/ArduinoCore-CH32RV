@@ -16,6 +16,8 @@
  *                                      callers check from their task)
  *   ch32rv_usbss_clock_off()           the bus clock, PIPE and the PLL off
  *   ch32rv_usbss_phy_setup()           the PHY values of the series' EVT
+ *   ch32rv_usbss_sendable()            whether a packet that may be sent again can go
+ *                                      straight from this memory
  *   CH32RV_USBSS_LINK_DEEMPH           the LINK_CFG de-emphasis this core uses
  *   CH32RV_USBSS_LINK_CTRL_EXTRA       series bits of LINK_CTRL */
 #pragma once
@@ -115,6 +117,26 @@ static inline void ch32rv_usbss_clock_off(void)
     CH32RV_USBSS_PIPE_REG &= ~CH32RV_USBSS_PIPE_BITS;
     ch32rv_clock_disable(USBSS);
     CH32RV_RCC_CTLR &= ~CH32RV_USBSS_CTLR_PLLON;
+}
+
+/* Whether the DMA may send straight from `src`. When the far end asks for a
+ * damaged packet again, the controller fetches it once more by itself, and out
+ * of a memory slower than the main SRAM (H41x: the V5F's TCMs and the flash) it
+ * can send the packet, and the rest of a chain, with a good CRC and the data
+ * from 32 bytes back or 352 to 416 on (now and then 3 KB): corrupt, and nobody
+ * notices. Both roles do it.
+ * No isochronous packet is sent twice. (Bench, the memories in turn in one
+ * stream over a link with errors: DTCM 54 bad of 449 000 blocks of 32 KB, shared
+ * SRAM 0 of 871 000; as the host, DTCM 10 bad of 15 million packets, shared SRAM
+ * 0 of 22 million.) */
+static inline bool ch32rv_usbss_sendable(const void *src)
+{
+#if defined(CH32RV_SERIES_CH32X315)
+    const uintptr_t ram = 0x20000000u;
+#else
+    const uintptr_t ram = 0x20100000u;
+#endif
+    return (uintptr_t)src - ram < 0x00100000u;
 }
 
 /* The PHY window (EVT USBSS_PHY_Cfg: 0x1F8 / 0x1FC, undocumented), and on
