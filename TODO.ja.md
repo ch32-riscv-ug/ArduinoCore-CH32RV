@@ -56,7 +56,6 @@
 - [ ] 再発したら記録を取るもの（どれも再現していない）。
   - 10-2 の V006 がアプリで低速の列挙に失敗し続け、デバッグの線のリセットでも戻らない。
     出たら、ch32rv の reset がシステムリセットか、HSI の trim・クロックの状態を読む。
-  - softusb-upload で、discovery が `ch32rv-hid://` の口を見つけない（port not found）。出たら discovery の出力を [ch32rv] へ。
   - `ch32rv monitor --source hid --port ch32rv-hid://…` が「no HID device」で開けない。
     出たら /sys/class/hidraw の対応と ch32rv の出力を [ch32rv] へ。
 
@@ -138,12 +137,20 @@
   （`chunk_end()` が空きの印のビットごと足す。picolibc の main では直っている）。次のツールチェーンで、直った版に上げるかパッチを当てる。
   上げたら `ch32rv_heap_max_alloc.c` に「最後の空きの塊 + 残り」を戻す（戻し忘れは `memory` の試験が落ちて分かる）。
 - [ ] ch32rv-toolchain の iostream を、使えるようにするか、なくすかを決める（どちらもツールチェーンのリリースが要る）。
-  使えるようにした試作とサイズの測定を [toolchain] に依頼した。使わないスケッチのサイズが変わらなければ使えるようにし、変わればなくす方向。
-  `#include <ArduinoJson.h>` だけのスケッチがビルドできない: `__has_include(<ostream>)` が真なのに `std::ostream` が無い。
+  - 使えるようにした試作は V307 の実機で動いた（整数・書式・小数・`std::istringstream`・`std::cout` → Serial）。
+    使わないスケッチは 0 バイト増。使うと約 75 KB（V307）で、62 KB の石には入らない。ユーザーの判断待ち。
+  - 使えるようにする場合の残り: 全部の multilib で作り直す。`std::money_put` / `money_get` の `long double` は使えないと文書に書く。
+  - `#include <ArduinoJson.h>` だけのスケッチがビルドできない: `__has_include(<ostream>)` が真なのに `std::ostream` が無い。
   - なくす場合に外すもの: istream・ostream・iostream・sstream・fstream・iomanip・streambuf・syncstream・strstream・print。
     残りの公開ヘッダーは gnu++17 / 20 / 23 で今までどおり通る（23.1.8-2 の写しで構文検査）。`scripts/build-runtimes.sh` の後で消す。
-- [ ] ch32rv: 同じ系列で型番だけ違う石には、warning を出して書く（[ch32rv] に依頼した。候補のビルドが来たらコアの経路で実機で確かめ、同梱する）。
-  断るのは、系列が違う・実物の容量が小さい・ベクターの並びが違う（V203RBT6 とほかの V203）のとき。
+- [ ] 次の ch32rv（リリース待ち。出たら同梱する）。候補で確かめた範囲はすべて期待どおり。
+  - 同じ系列で型番だけ違う石には、warning（`chip-part-differs`）を出して書く。
+    断るのは、系列が違う・実物の容量が小さい・ベクターの並びが違う（V203RBT6 とほかの V203）のとき。
+  - 残り: 直した候補で HID の経路をもう一度見る。直すのは次の 3 つ（USB の機器が多い PC で出る。[ch32rv] に依頼した）。
+    - ブートローダーが出ているのに開くまで数秒かかり、RESET の案内が出る。
+    - 待っている間に戻ってきたスケッチに、ブートローダーへ入る依頼を送らない。
+    - discovery が最初の口を出すまで 1 秒を超え、arduino-cli の upload が port not found になる。
+  - 工場の ISP の経路は、PC に USB がつながった台が無いので実機では見ていない。
 - [ ] arduino-cli 1.6.0 / 1.6.1 の `upload` が固まることがある（上流の不具合 2 件。報告済み）。
   この機械の `~/.local/bin/arduino-cli` は 1.5.1 に戻してある（ビルド結果は 1.6.1 と同一。1 は起きない、2 は偽の 40 ポートで 8 回中 1 回）。上流で直るまで上げない。
   1. 書き込みの道具を起動する前: serial-discovery 1.5.2 が `add` を START_SYNC の `OK` より先に出し（30 回中 3 回）、それが 6 個以上あると、
@@ -251,7 +258,11 @@
 ## 製品ボード
 
 - [ ] Seeed Studio XIAO CH32X035（`SEEED_XIAO_X035`。定義と例はできた）の残り。
-  - UF2 の実験: Seeed の TinyUF2（先頭 16 KB）を残し、スケッチを 0x4000 から置いて `.uf2` で書けるか。ベンチの X035 で試し、正式に対応するかを決める。
+  - UF2 に正式に対応するかを決める（ユーザーの判断待ち）。実験は X035C8T6 で通った。
+    - Seeed の TinyUF2（先頭 16 KB）を残し、0x4000 にリンクしたスケッチの `.uf2` をドライブに書くと、flash と一致し、そのまま起動して USB の CDC も出る。
+    - 使える大きさは 62 KB → 46 KB。起動のたびに TinyUF2 が 0.5 秒待つ。
+    - スケッチから 0x20004FFC に 0xF01669EF を書いてリセットすると、UF2 のドライブに入る。
+    - 対応に要るもの: X035 の `.ld` の開始位置（H41x の `_ch32rv_app_start` と同じ形）、このボードだけのメニュー、`.uf2` を作る所（ch32rv）。
   - `Wire.begin()` だけで I2C が動くようにするか（D4 / D5 はデバッグの端子と兼用。今は先に `CH32RV.releaseDebugPins()` が要る）。
 
 ## 系列ごとの残り
