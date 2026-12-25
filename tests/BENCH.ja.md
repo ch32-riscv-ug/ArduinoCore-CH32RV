@@ -159,7 +159,7 @@ OEP の常設とは別の、小さな組にします。
 - 抜き差しは、DUT の `end()` → `begin()` と、相手側のポートのリセットで代える。サスペンドは相手が SOF を止めて起こす。
 - クラスを足すとき: 列挙・1 往復・ほかのクラスとの同時宣言で足りる。アイソクロナス転送（オーディオ・ビデオ）は転送速度と取りこぼしも測る。
 - 系列を足すとき: dcd と PHY・クロックが系列ごとに違うので、大きめの双方向転送、抜き差し、サスペンド・レジューム、ブートローダーへの切り替えまで確かめる。
-- PC を相手にするデバイスの試験は `tests/instrumented/usb`（`--case usb`、ホスト役は PC の `PcUsbHost`）、マイコンを相手にする試験は [tests/peer/usb](peer/usb/README.ja.md)（Pico・ESP32-S3 / P4・CH32RV のホスト）。`ch32rv isp flash --entry auto` での書き込みの往復は試験に入っていない。
+- PC を相手にするデバイスの試験は `tests/instrumented/usb`（`--case usb`、ホスト役は PC の `PcUsbHost`）、マイコンを相手にする試験は [tests/peer/usb](peer/usb/README.ja.md)（Pico・ESP32-S3 / P4・CH32RV のホスト）。工場の USB ISP での書き込みの往復は `--case usb-upload`（アプリの口・シリアルの口・ISP の口。ソフトから ISP に入れる系列だけ）。
 
 | DUT の口 | 持っている DUT | 相手 |
 |---|---|---|

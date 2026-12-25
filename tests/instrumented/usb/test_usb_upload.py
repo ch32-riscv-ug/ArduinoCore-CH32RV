@@ -1,11 +1,13 @@
-"""usb.upload-app-port, usb.upload-serial-port: an upload through the running sketch's own USB, as the IDE does it.
+"""usb.upload-app-port, usb.upload-serial-port, usb.upload-isp-port: an upload over USB alone, as the IDE does it.
 
 The board is flashed first through its debug probe (the runner's --flash-port) with tests/sketch_support/usb_contracts,
 whose USB device carries the DFU runtime and names this build in its product string. Then arduino-cli uploads the
-same image twice through the platform's recipes: once to the sketch's ch32rv-app://<USB serial> port (ch32rv_isp:
-DFU_DETACH, the factory USB ISP, the write) and once to its CDC serial port (the serial recipe; ch32rv recognises a
-CH32RV application's serial port and takes the same route). Each time the device must come back re-enumerated, as
-this build, and the sketch must answer on its console (the probe's, which an upload over USB does not touch).
+same image three times through the platform's recipes: to the sketch's ch32rv-app://<USB serial> port (ch32rv_isp:
+DFU_DETACH, the factory USB ISP, the write), to its CDC serial port (the serial recipe; ch32rv recognises a CH32RV
+application's serial port and takes the same route), and to the ch32rv-isp://<USB position> port of a board that is in
+the factory ISP already, as a new board is with its BOOT button held (here a 1200 bps touch puts it there, and the ISP
+must stay until the upload). Each time the device must come back re-enumerated, as this build, and the sketch must
+answer on its console (the probe's, which an upload over USB does not touch).
 """
 import json
 import pathlib
@@ -15,7 +17,7 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from usb_host import APP, PcUsbHost
+from usb_host import APP, ISP, PcUsbHost
 import bench_ready   # staged beside the test (run_hardware.py)
 
 
@@ -37,12 +39,17 @@ def test_usb_upload(dut, record_property):
     host = PcUsbHost.by_serial(serial_no)
     assert host.wait_ids(APP, 10), "application device did not enumerate"
 
-    for route in ("app-port", "serial-port"):
+    for route in ("app-port", "serial-port", "isp-port"):
         deadline = time.monotonic() + 10
         while not host.product().endswith(build_id) and time.monotonic() < deadline:
             time.sleep(0.1)
         assert host.product().endswith(build_id), "the device is not this build: " + host.product()
-        port = f"ch32rv-app://{serial_no}" if route == "app-port" else host.tty()
+        if route == "isp-port":
+            host.touch1200()
+            assert host.wait_ids(ISP, 10), "no factory ISP after the 1200 bps touch"
+            port = f"ch32rv-isp://{host.topology}"
+        else:
+            port = f"ch32rv-app://{serial_no}" if route == "app-port" else host.tty()
         devnum = host.devnum()
         command = ["arduino-cli", "upload", "-p", port, "-b", settings["target"]["fqbn"],
                    "--input-dir", str(_elf_dir(case_dir)), str(case_dir)]
