@@ -136,13 +136,12 @@
 - [ ] ch32rv-toolchain の picolibc（1.8.12）の `malloc()` は、ヒープの上端で返した塊を、その上の残りとつなげて伸ばさない
   （`chunk_end()` が空きの印のビットごと足す。picolibc の main では直っている）。次のツールチェーンで、直った版に上げるかパッチを当てる。
   上げたら `ch32rv_heap_max_alloc.c` に「最後の空きの塊 + 残り」を戻す（戻し忘れは `memory` の試験が落ちて分かる）。
-- [ ] ch32rv-toolchain の iostream を、使えるようにするか、なくすかを決める（どちらもツールチェーンのリリースが要る）。
-  - 使えるようにした試作は V307 の実機で動いた（整数・書式・小数・`std::istringstream`・`std::cout` → Serial）。
-    使わないスケッチは 0 バイト増。使うと約 75 KB（V307）で、62 KB の石には入らない。ユーザーの判断待ち。
-  - 使えるようにする場合の残り: 全部の multilib で作り直す。`std::money_put` / `money_get` の `long double` は使えないと文書に書く。
-  - `#include <ArduinoJson.h>` だけのスケッチがビルドできない: `__has_include(<ostream>)` が真なのに `std::ostream` が無い。
-  - なくす場合に外すもの: istream・ostream・iostream・sstream・fstream・iomanip・streambuf・syncstream・strstream・print。
-    残りの公開ヘッダーは gnu++17 / 20 / 23 で今までどおり通る（23.1.8-2 の写しで構文検査）。`scripts/build-runtimes.sh` の後で消す。
+- [ ] ch32rv-toolchain の iostream を使えるようにする（次のツールチェーンで。今はヘッダーだけあり、`std::cout << 1` がビルドできない）。
+  - V307 用の試作は実機で動いた（整数・書式・小数・`std::istringstream`・`std::cout` → Serial）。
+    使わないスケッチは 0 バイト増。使うと約 75 KB（V307）で、62 KB の石には入らない。
+  - [toolchain] に全部の multilib の候補を頼んだ。来たら確かめる: 使わないスケッチの .bin が変わらない、V203RB / V205 / V407 / X315 / H417 の表示、
+    `#include <ArduinoJson.h>` だけのスケッチがビルドできる、小さい石では flash 不足のリンクエラーになる。
+  - 文書に書く: 使える石と大きさ、`std::money_put` / `money_get` の `long double` は使えないこと。
 - [ ] 次の ch32rv（リリース待ち。出たら同梱する）。候補で確かめた範囲はすべて期待どおり。
   - 同じ系列で型番だけ違う石には、warning（`chip-part-differs`）を出して書く。
     断るのは、系列が違う・実物の容量が小さい・ベクターの並びが違う（V203RBT6 とほかの V203）のとき。

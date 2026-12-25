@@ -332,7 +332,9 @@ void fill_slots()
         uint8_t n = 0;
         if (!ctl_status_only) {
             n = ctl_left > 8 ? 8 : (uint8_t)ctl_left;
-            if (ctl_src == SRC_STREAM) {
+            if (n == 0) {
+                pack(w, pid, nullptr, 0, true);    /* the end of a reply shorter than wLength: no source is asked */
+            } else if (ctl_src == SRC_STREAM) {
                 CH32RVSoftUsbCore::type(ctl_iface).packReply(*ctl_iface, w, pid, ctl_off, n);
             } else if (ctl_src == SRC_BYTES) {
                 pack(w, pid, ctl_p + ctl_off, n, true);

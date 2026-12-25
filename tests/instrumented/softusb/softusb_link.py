@@ -1,6 +1,7 @@
 """The host side of SerialSoftUSB (libraries/CH32RVSoftUsbDevice/src/SerialSoftUSB.h) for the softusb cases: the
 sketch's device found by its product and serial, the 64-byte feature report's frames (SET then GET; sequence,
 acknowledgement, receive room, CRC-16) and an echo through them."""
+import contextlib
 import os
 import random
 import time
@@ -65,21 +66,55 @@ class Link:
             self.errors += 1
 
 
-def echo(dev, count, record_property=None):
-    """`count` random bytes through the sketch's echo; the bytes that came back, in order. The kernel's HID driver
-    is taken off interface 0 for it and given back after (without it the board has no hidraw node, and ch32rv - its
-    monitor, the IDE's port list - does not see the HID serial until it is plugged in again)."""
+@contextlib.contextmanager
+def interface(dev):
+    """Interface 0 without the kernel's HID driver, given back after (without it the board has no hidraw node, and
+    ch32rv - its monitor, the IDE's port list - does not see the HID serial until it is plugged in again)."""
     import usb.util
     detached = dev.is_kernel_driver_active(0)
     if detached:
         dev.detach_kernel_driver(0)
     try:
-        return _echo(dev, count, record_property)
+        yield
     finally:
         if detached:
             # pyusb claimed the interface for the class requests: released first, or the kernel will not take it.
             usb.util.dispose_resources(dev)
             dev.attach_kernel_driver(0)
+
+
+def get_lengths(dev, lengths):
+    """GET_REPORT(feature) asked with each wLength; the lengths answered (None: the transfer failed five times). One
+    past 64 makes the device end its 64 bytes with a zero-length packet."""
+    answered = []
+    with interface(dev):
+        for length in lengths:
+            for _ in range(5):
+                try:
+                    answered.append(len(dev.ctrl_transfer(0xA1, 0x01, 0x0300, 0, length, timeout=200)))
+                    break
+                except usb_core.USBError:
+                    pass
+            else:
+                answered.append(None)
+    return answered
+
+
+def set_lengths(dev, report_id, lengths):
+    """SET_REPORT(feature) of `report_id` with a data stage of each length: frames the sketch must drop (their CRC does
+    not hold). Whether the device takes or refuses one is not checked."""
+    with interface(dev):
+        for length in lengths:
+            try:
+                dev.ctrl_transfer(0x21, 0x09, 0x0300 | report_id, 0, bytes(length), timeout=200)
+            except usb_core.USBError:
+                pass
+
+
+def echo(dev, count, record_property=None):
+    """`count` random bytes through the sketch's echo; the bytes that came back, in order."""
+    with interface(dev):
+        return _echo(dev, count, record_property)
 
 
 def _echo(dev, count, record_property):

@@ -73,7 +73,7 @@ struct CH32RVSoftUsbFunctionType {
      * the stuffed bits dropped) and its length in bits; its CRC not checked yet. nullptr: none taken. */
     void (*outData)(CH32RVSoftUsbDeviceFunction &self, const uint32_t *raw, int bits);
     /* One chunk of a reply started with replyStream(): the DATA packet's words (ch32rv_softusb::pack / pack_words)
-     * for bytes off .. off + n of the reply. */
+     * for bytes off .. off + n of the reply, n from 1 to 8 (a reply's zero-length end is the device's own). */
     void (*packReply)(CH32RVSoftUsbDeviceFunction &self, uint32_t *words, uint8_t pid, uint16_t off, uint8_t n);
     /* The device begins (before it attaches): the function's own state as new. nullptr: none. */
     void (*reset)(CH32RVSoftUsbDeviceFunction &self);

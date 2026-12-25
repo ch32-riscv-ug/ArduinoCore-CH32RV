@@ -66,6 +66,8 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) `analogReadVref()`・`analogReadTemp()`・`analogReadMilliVolts()`・`getVddMillivolts()` を呼んだ後、`CH32RVAdcStream` が速い変換で端子を誤って読むことがあった（CH32V203: 2 本を 429 kHz で読むと、0 V の端子がほぼ最大の値になった）。読んだ後も内部の基準電圧が入ったままだった。切れる系列（V20x・V30x・V407 / V467・H41x・L103 / M103・X305 / X315）のすべてで、読むたびに切るようにした。
 - (EN) New board: Seeed Studio XIAO CH32X035, with its printed numbers (D0 to D17), A0 to A6, and the names of its LED, RGB LED, R button and battery reading. A sketch is written by the chip's own USB bootloader and has the whole 62 KB; the TinyUF2 the board comes with is erased. The board cannot take more than 5 V, so a sketch that uses CH32RVUsbPd does not build for it. New example: SeeedXIAOCH32X035Basic.
 - (JA) ボードに Seeed Studio XIAO CH32X035 を追加。基板の番号（D0〜D17）、A0〜A6、LED・RGB LED・R ボタン・電池の電圧の名前を使える。スケッチはチップの USB のブートローダーで書き、62 KB を全部使える（出荷時の TinyUF2 は消える）。基板が 5 V までしか耐えないので、CH32RVUsbPd を使うスケッチはこのボードではビルドエラーになる。例 SeeedXIAOCH32X035Basic を足した。
+- (EN) `SerialSoftUSB`: a host that asked for its HID feature report with a length over 64 bytes made the sketch stop, its USB gone until a reset (a read past the end of RAM while the reply's zero-length end was made). It now answers the 64 bytes and goes on.
+- (JA) `SerialSoftUSB`: ホストが HID のフィーチャーレポートを 64 バイトより長い長さで求めると、スケッチが止まり、リセットするまで USB が使えなくなっていた（応答の終わりの長さ 0 のパケットを作るときに、RAM の終わりを越えて読んでいた）。64 バイトを返して動き続けるようにした。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.
