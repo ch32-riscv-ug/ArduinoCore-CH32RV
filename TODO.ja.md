@@ -142,7 +142,7 @@
   - コア側はブランチ `ch32rv-next`（IAP とネットワークの書き込みにも、Erase All Flash と Remove Read Protection を渡す）。ch32rv と同時に入れる。
     0.68.0 はこの 2 つの経路で `--erase` を受けないので、先に入れると書き込みが止まる。
   - `boot uf2` はコマンドとして入るだけで、コアからは使わない。
-  - 残り: 次の候補を、コアの経路（arduino-cli の compile と upload）で確かめる。
+  - 残り: リリースされたら、版の更新と `ch32rv-next` を同時に main へ入れる。候補の確認は、本物の WeAct Logic Analyzer V2 への IAP の書き込みのほかは済んだ。
 - [ ] arduino-cli 1.6.0 / 1.6.1 の `upload` が固まることがある（上流の不具合 2 件。報告済み）。
   この機械の `~/.local/bin/arduino-cli` は 1.5.1 に戻してある（ビルド結果は 1.6.1 と同一。1 は起きない、2 は偽の 40 ポートで 8 回中 1 回）。上流で直るまで上げない。
   1. 書き込みの道具を起動する前: serial-discovery 1.5.2 が `add` を START_SYNC の `OK` より先に出し（30 回中 3 回）、それが 6 個以上あると、
