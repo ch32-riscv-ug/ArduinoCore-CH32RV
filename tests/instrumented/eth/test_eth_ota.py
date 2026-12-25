@@ -10,6 +10,8 @@ which image runs.
 - A wrong password: exit 15, onError(OTA_AUTH_ERROR), the sketch unchanged.
 - `ch32rv ota flash` with the password: the board restarts with the new tag; onStart, onProgress and onEnd ran
   (asked before the restart is not possible, so the next upload's refusal shows the counters start again).
+- arduino-cli upload with Tools > Erase All Flash on, which this route cannot do: refused (ch32rv's exit 24) before
+  anything is sent, the sketch unchanged.
 - arduino-cli upload of the case's build to ch32rv-ota://<address>: the first tag again.
 - With a ch32rv that reads HELLO's sketch fields (`ota list` shows a state): the upload says the new sketch runs,
   the same image again is skipped, an image over the capacity is refused before anything is sent (exit 24), and
@@ -31,7 +33,7 @@ from harness.workspace import tool_paths  # noqa: E402
 
 PASSWORD = "bench"
 OTA_AUTH_ERROR = 0
-EXIT_AUTH, EXIT_TOO_LARGE, EXIT_NOT_RUNNING = 15, 24, 50
+EXIT_AUTH, EXIT_TOO_LARGE, EXIT_CANNOT_ERASE, EXIT_NOT_RUNNING = 15, 24, 24, 50
 
 
 def ch32rv(tool, *args, password=PASSWORD, timeout=180):
@@ -128,13 +130,23 @@ def test_eth_ota(dut, record_property):
         assert code == EXIT_TOO_LARGE, f"an image over the capacity: exit {code}\n{text}"
         assert counters(dut)["starts"] == 0
 
+    def arduino_upload(fqbn):
+        command = ["arduino-cli", "upload", "-p", device, "--protocol", "ch32rv-ota", "-b", fqbn,
+                   "--upload-field", f"password={PASSWORD}", "--discovery-timeout", "10s",
+                   "--input-dir", str(next(case_dir.rglob("*.ino.bin")).parent), str(case_dir)]
+        done = subprocess.run(command, capture_output=True, text=True, timeout=240)
+        return done, done.stdout + done.stderr
+
+    # Erase All Flash, which a running sketch cannot do to itself: refused, not left out.
+    fqbn = case["target"]["fqbn"]
+    done, out_text = arduino_upload(fqbn + ("," if fqbn.count(":") > 2 else ":") + "erase=all")
+    assert done.returncode != 0 and f"exit status {EXIT_CANNOT_ERASE}" in out_text, \
+        f"Erase All Flash over the network was not refused:\n{out_text}"
+    assert counters(dut)["starts"] == 0 and board.info()["tag"] == a["tag"], "the refused upload was sent"
+
     # arduino-cli's upload of the case's own build: the first tag again.
-    command = ["arduino-cli", "upload", "-p", device, "--protocol", "ch32rv-ota", "-b", case["target"]["fqbn"],
-               "--upload-field", f"password={PASSWORD}", "--discovery-timeout", "10s",
-               "--input-dir", str(next(case_dir.rglob("*.ino.bin")).parent), str(case_dir)]
     t0 = time.monotonic()
-    done = subprocess.run(command, capture_output=True, text=True, timeout=240)
-    out_text = done.stdout + done.stderr
+    done, out_text = arduino_upload(fqbn)
     record_property("upload", json.dumps(dict(seconds=round(time.monotonic() - t0, 1),
                                               last=out_text.strip().splitlines()[-1] if out_text.strip() else "")))
     assert done.returncode == 0, f"arduino-cli upload to {device} failed:\n{out_text}"
