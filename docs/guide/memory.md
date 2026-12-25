@@ -24,7 +24,7 @@ All of them can be read with functions of `CH32RV` (`#include <CH32RV.h>`). The 
 | `getHeapSize()` | The heap size (from after the global variables to below the stack reservation) | Link | Small |
 | `getFreeHeap()` | Total free heap | Run time | About 170–250 B |
 | `getMinFreeHeap()` | The least free heap since startup (errs on the low side) | Run time | About 20 B |
-| `getMaxAllocHeap()` | The largest block one `malloc()` can get now | Run time | About 190 B |
+| `getMaxAllocHeap()` | The largest block one `malloc()` can get now | Run time | About 110 B |
 | `getStackSize()` | The stack reservation (Stack Size menu) | Link | Small |
 | `getFreeStack()` | The stack left below the current position | Run time | 20 B |
 | `getMinFreeStack()` | What was left at the deepest use since startup | Run time (only when the Stack Check menu is On; 0 when Off) | — |
@@ -141,8 +141,8 @@ What happens to a stack that goes past its reservation, and how to watch it with
 
 - **`getFreeHeap()` and `getMaxAllocHeap()`:** blocks returned with `free()` do not merge into one if a block in use lies
   between them. So the amount one call can get (`getMaxAllocHeap()`) may be smaller than the total (`getFreeHeap()`).
-  A block returned at the top of the heap and the unused rest above it do not become one either. Large blocks are easier
-  to get when they are allocated before small ones.
+  A block returned at the top of the heap becomes one with the unused rest above it. Large blocks are easier to get when
+  they are allocated before small ones.
 - **`getMinFreeHeap()`:** what is left above the highest point the heap has reached. `malloc()` never gives back what it
   grew by, so nothing has to be counted. Blocks freed below that point are not included, so where the free heap was in
   pieces it says less than the real minimum, never more.

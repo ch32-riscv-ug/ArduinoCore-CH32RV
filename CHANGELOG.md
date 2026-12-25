@@ -14,8 +14,6 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) `NetworkClient`: 受信したデータは、届いてまだ読んでいない分だけヒープを使う。これまでは接続ごとに、最初の 1 バイトから閉じるまで TCP のウィンドウの大きさのバッファを持ち（RAM 128 KB の CH32V307 で 5.8 KB）、NetworkServer はそこで 10 接続までだった。待っているだけの接続は、もうバッファを持たない。速さは同じで、flash は 80 バイト増える。
 - (EN) `NetworkClientSecure`: reading a record of up to 16 KB takes no second copy of it in the heap, and the flash is about 1 KB less. On CH32V307 the connection opened, and then a page of some 16 KB could not be read (`lastError()` -141, or -0x7180 as if the data were broken). TLS now fits CH32V307 / V317 with 96 KB of RAM or more in Tools > Flash / RAM Split.
 - (JA) `NetworkClientSecure`: 16 KB までのレコードを読むときに、ヒープに写しをもう 1 つ作らないようにした。flash も約 1 KB 減る。CH32V307 では、接続できても 16 KB ほどのページを読めないことがあった（`lastError()` が -141、またはデータが壊れたように見える -0x7180）。CH32V307 / V317 は、ツール → Flash / RAM Split で RAM を 96 KB 以上にすると TLS が入る。
-- (EN) `CH32RV.getMaxAllocHeap()` no longer says too much after a block at the top of the heap was freed: it counted that block and the unused heap above it as one, which `malloc()` does not do, so a `malloc()` of the value failed. It is about 40 bytes smaller.
-- (JA) `CH32RV.getMaxAllocHeap()` が、ヒープのいちばん上の塊を返した後に多すぎる値を返す不具合を直した。その塊と、上のまだ使っていない残りを 1 つに数えていたが、`malloc()` はつなげないので、その値の `malloc()` が失敗していた。約 40 バイト小さくなる。
 - (EN) CH32V103: PWM on PB0 and PB1 as TIM1's CH2N and CH3N (remap 1) comes out after TIM3 has been used. The chip keeps the two pads for TIM3 as long as TIM3 is clocked, and the core left a timer's clock on. A timer given back now has its clock turned off, on every series (16 to 28 bytes of flash where a timer is used).
 - (JA) CH32V103: PB0 と PB1 を TIM1 の CH2N・CH3N（remap 1）で使う PWM が、TIM3 を一度使った後に出なくなる不具合を直した。この石は TIM3 のクロックが入っている間、2 つの端子を TIM3 のものにするが、コアは使い終えたタイマーのクロックを入れたままにしていた。全系列で、放したタイマーのクロックを切るようにした（タイマーを使うスケッチの flash が 16〜28 バイト増える）。
 - (EN) CH32X305 / X315: the 288 KB of code flash past the zero-wait 192 KB can hold data - `CH32RV_FLASH_FAR_STORE`, `CH32RV_FLASH_FAR_CONST` and `CH32RV_FLASH_FAR_SIZE` work as on CH32V203, V30x and V407.
@@ -70,6 +68,10 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) `SerialSoftUSB`: ホストが HID のフィーチャーレポートを 64 バイトより長い長さで求めると、スケッチが止まり、リセットするまで USB が使えなくなっていた（応答の終わりの長さ 0 のパケットを作るときに、RAM の終わりを越えて読んでいた）。64 バイトを返して動き続けるようにした。
 - (EN) `printf()` and the like: after a `%Lf` (a `long double`) the arguments that follow are the right ones again; they were shifted by one. The `%Lf` itself is not printed, as before: it comes out as written. `%Ld` takes a `long long`, as in glibc.
 - (JA) `printf()` など: `%Lf`（`long double`）の後ろの引数が 1 つずれて、違う値が出ていたのを直した。`%Lf` そのものは今までどおり表示できず、書式のまま出る。`%Ld` は glibc と同じく `long long` を受け取る。
+- (EN) ch32rv-toolchain 23.1.8-3. C++'s `<iostream>` and `<sstream>` can be used: `std::cout` goes where `printf()` goes. They add about 80 KB once used (about 110 KB on CH32H41x's V5F), so they do not fit a part with 64 KB of flash or less; including them adds nothing.
+- (JA) ch32rv-toolchain 23.1.8-3。C++ の `<iostream>` と `<sstream>` が使えるようになった。`std::cout` は `printf()` と同じ所へ出る。使うと約 80 KB 増えるので（CH32H41x の V5F では約 110 KB）、flash が 64 KB 以下の品には入らない。`#include` だけなら増えない。
+- (EN) `malloc()` and `realloc()` use a freed block at the top of the heap together with the unused heap above it, so more fits and a growing `String` is copied less often. `CH32RV.getMaxAllocHeap()` is right there now: it already counted the two as one, and a `malloc()` of its value failed.
+- (JA) `malloc()` と `realloc()` が、ヒープのいちばん上の返した塊を、その上のまだ使っていない残りとつなげて使う。確保できる量が増え、伸びていく `String` のコピーが減る。`CH32RV.getMaxAllocHeap()` も正しくなった。前からこの 2 つを 1 つに数えていて、その値の `malloc()` が失敗していた。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.

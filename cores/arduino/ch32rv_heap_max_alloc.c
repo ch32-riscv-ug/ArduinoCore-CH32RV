@@ -1,14 +1,12 @@
 /* The largest block one malloc() can hand out now (internal/ch32rv_ram.h):
  * worked out from picolibc's malloc (malloc.c and local-malloc.h, picolibc
  * 1.8.12, built without the small-block buckets) as it would serve the
- * request - from the free list or from fresh heap - without allocating
- * anything.
+ * request - from the free list, by growing a free chunk that ends at the heap's
+ * top, or from fresh heap - without allocating anything.
  *
- * malloc is also meant to grow a free chunk that ends at the heap's top, but in
- * 1.8.12 it never does: chunk_end() adds the size word with its free bit, so
- * the end is one byte off the top. Later picolibc masks the bit; with such a
- * toolchain the last free chunk plus the room after it counts too (the memory
- * test then finds malloc(this value + 1) working). */
+ * The growing is the toolchain's (ch32rv-toolchain 23.1.8-3, picolibc's main
+ * after 1.8.12): 1.8.12 itself never does it, and this value is then too high
+ * by the last free chunk (the memory test fails). */
 #include <stddef.h>
 #include <stdint.h>
 #include <unistd.h>
@@ -71,7 +69,12 @@ uint32_t ch32rv_heap_max_alloc(void)
     const uintptr_t limit = heap_limit();
     const uintptr_t room = limit > brk ? limit - brk : 0u;
     for (const chunk_t *c = __malloc_free_list; c != NULL; c = c->next) {
-        const size_t n = chunk_bytes(c) - HEAD;
+        size_t n = chunk_bytes(c) - HEAD;
+        /* The last one, up to the heap's top: malloc grows it, by a smallest
+         * chunk or more. */
+        if (c->next == NULL && (uintptr_t)c + n == brk && ALIGN_DOWN(room) >= CHUNK_MIN) {
+            n += ALIGN_DOWN(room);
+        }
         if (n > best) {
             best = n;
         }

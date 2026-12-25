@@ -12,6 +12,8 @@
 - printf の `%f` と `scanf("%f")` は、Floating Point のメニュー（`float`）で有効にした変換 code を取り込む（[printf と浮動小数](printf-float.ja.md)）
 - `printf` と `Serial.print` を併用すると別々の format 実装が残る
 - `String` と動的確保は flash より RAM / heap の制約が先に問題になる場合がある
+- C++ の `<iostream>`・`<sstream>` は、使うと約 80 KB 増える（CH32H41x の V5F では約 110 KB）。flash が 64 KB 以下の品には入らない。
+  `#include` しただけでは増えない。`std::cout` は `printf()` と同じ標準出力（`Serial` など）へ出る
 
 既定（`float_printf`）は float で計算し、printf の `%f` を出します。`Serial.print(float)` と printf の `%f` は同じ
 fixed-point の処理を使います。soft-float の引き算は足し算で行うので、両方を使っても足し算 1 つ分です。

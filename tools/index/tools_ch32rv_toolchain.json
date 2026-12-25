@@ -1,51 +1,51 @@
 {
   "comment": "ch32rv-toolchain <version> tool definition (the toolchain), taken from the ch32-riscv-ug/ch32rv-toolchain release v<version>: clang + lld from LLVM with picolibc, compiler-rt, libc++ and GDB for the CH32 cores. The same organisation's own release, one root directory per archive. Rebuild with tools/index/bump_tool.py ch32rv-toolchain <version>, not by hand.",
   "name": "ch32rv-toolchain",
-  "version": "23.1.8-2",
-  "upstreamTag": "v23.1.8-2",
+  "version": "23.1.8-3",
+  "upstreamTag": "v23.1.8-3",
   "systems": [
     {
       "host": "x86_64-pc-linux-gnu",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-2/ch32rv-toolchain-23.1.8-2-x86_64-unknown-linux-gnu.tar.gz",
-      "archiveFileName": "ch32rv-toolchain-23.1.8-2-x86_64-unknown-linux-gnu.tar.gz",
-      "checksum": "SHA-256:331250420aba8b15373c16f3d4b1ecb8bcd50a130c3930a2f51a5720a661c15a",
-      "size": "67905100"
+      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-3/ch32rv-toolchain-23.1.8-3-x86_64-unknown-linux-gnu.tar.gz",
+      "archiveFileName": "ch32rv-toolchain-23.1.8-3-x86_64-unknown-linux-gnu.tar.gz",
+      "checksum": "SHA-256:a6cfea49492b4e347528178fa497d7ee9f0fc691a570673536362d8913ebafb5",
+      "size": "69114675"
     },
     {
       "host": "aarch64-linux-gnu",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-2/ch32rv-toolchain-23.1.8-2-aarch64-unknown-linux-gnu.tar.gz",
-      "archiveFileName": "ch32rv-toolchain-23.1.8-2-aarch64-unknown-linux-gnu.tar.gz",
-      "checksum": "SHA-256:4d2e66a4b96e748a646ae2181d1eacc8ea40ff36dd179aa035d83d842a736887",
-      "size": "66292793"
+      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-3/ch32rv-toolchain-23.1.8-3-aarch64-unknown-linux-gnu.tar.gz",
+      "archiveFileName": "ch32rv-toolchain-23.1.8-3-aarch64-unknown-linux-gnu.tar.gz",
+      "checksum": "SHA-256:9a6d98d4481589d6ba9678771c2f67e155e214b818e81eb5aac152277e22bbfe",
+      "size": "67499025"
     },
     {
       "host": "arm64-apple-darwin",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-2/ch32rv-toolchain-23.1.8-2-aarch64-apple-darwin.tar.gz",
-      "archiveFileName": "ch32rv-toolchain-23.1.8-2-aarch64-apple-darwin.tar.gz",
-      "checksum": "SHA-256:c339355b4065187558a7179c58ec946b34799a208350850966a6812bc01b1c3a",
-      "size": "51924701"
+      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-3/ch32rv-toolchain-23.1.8-3-aarch64-apple-darwin.tar.gz",
+      "archiveFileName": "ch32rv-toolchain-23.1.8-3-aarch64-apple-darwin.tar.gz",
+      "checksum": "SHA-256:94354436ff21dc0885fd99cb9e4a9a8fbaeeb4617ad101eb1ead08d46da0cb22",
+      "size": "53147297"
     },
     {
       "host": "x86_64-mingw32",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-2/ch32rv-toolchain-23.1.8-2-x86_64-pc-windows-msvc.zip",
-      "archiveFileName": "ch32rv-toolchain-23.1.8-2-x86_64-pc-windows-msvc.zip",
-      "checksum": "SHA-256:48dec0ed1cad60dec4b1a0ab56750d52676e7aa8718be3c7818f4dd410e1e886",
-      "size": "125985285"
+      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-3/ch32rv-toolchain-23.1.8-3-x86_64-pc-windows-msvc.zip",
+      "archiveFileName": "ch32rv-toolchain-23.1.8-3-x86_64-pc-windows-msvc.zip",
+      "checksum": "SHA-256:1b4d235ab3f5e549b6e2d4e007997374ad113aebd4fb7f28ba0956c7474585fe",
+      "size": "127102394"
     },
     {
       "host": "i686-mingw32",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-2/ch32rv-toolchain-23.1.8-2-x86_64-pc-windows-msvc.zip",
-      "archiveFileName": "ch32rv-toolchain-23.1.8-2-x86_64-pc-windows-msvc.zip",
-      "checksum": "SHA-256:48dec0ed1cad60dec4b1a0ab56750d52676e7aa8718be3c7818f4dd410e1e886",
-      "size": "125985285",
+      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-3/ch32rv-toolchain-23.1.8-3-x86_64-pc-windows-msvc.zip",
+      "archiveFileName": "ch32rv-toolchain-23.1.8-3-x86_64-pc-windows-msvc.zip",
+      "checksum": "SHA-256:1b4d235ab3f5e549b6e2d4e007997374ad113aebd4fb7f28ba0956c7474585fe",
+      "size": "127102394",
       "comment": "no 32-bit build: 64-bit Windows runs the x64 binary, and arduino-cli picks a host slot, not an architecture"
     },
     {
       "host": "arm64-mingw32",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-2/ch32rv-toolchain-23.1.8-2-x86_64-pc-windows-msvc.zip",
-      "archiveFileName": "ch32rv-toolchain-23.1.8-2-x86_64-pc-windows-msvc.zip",
-      "checksum": "SHA-256:48dec0ed1cad60dec4b1a0ab56750d52676e7aa8718be3c7818f4dd410e1e886",
-      "size": "125985285",
+      "url": "https://github.com/ch32-riscv-ug/ch32rv-toolchain/releases/download/v23.1.8-3/ch32rv-toolchain-23.1.8-3-x86_64-pc-windows-msvc.zip",
+      "archiveFileName": "ch32rv-toolchain-23.1.8-3-x86_64-pc-windows-msvc.zip",
+      "checksum": "SHA-256:1b4d235ab3f5e549b6e2d4e007997374ad113aebd4fb7f28ba0956c7474585fe",
+      "size": "127102394",
       "comment": "no native arm64 build: Windows on ARM runs the x64 binary under emulation"
     }
   ]

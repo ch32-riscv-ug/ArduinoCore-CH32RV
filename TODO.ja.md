@@ -132,10 +132,6 @@
   - [oep] は OepH41xLogic をこのコアの `maxTransfer()` に合わせる。SuperSpeed の機器の backlog の既定を大きくするかは [oep] が判断する。
   - oep-probe-arduino に LA V2 の例を置くのは、安定して動いてから（ユーザー）。
   - 起動時の VIO18 は PA5 の DAC2 が基板のレギュレーターの電圧を決め、チップの LDO は切る。入力の前段の回路図が無いので、出力にしない。
-- [ ] 次の ch32rv-toolchain（23.1.8-3。リリース待ち。出たら同梱する）。iostream が使えるようになり、`malloc()` / `realloc()` が隣の空きへ伸びる。
-  - コア側はブランチ `toolchain-23.1.8-3`（`getMaxAllocHeap()` の計算、iostream の大きさの文書）。ツールチェーンと同時に入れる。片方だけでは `memory` が落ちる。
-  - 候補で確かめた: 使わないスケッチの .bin は同じ、iostream は V203RB / V205 / V407 / X315 / H417（V5F・V3F）で正しい、ArduinoJson を include できる、
-    小さい石は flash 不足のリンクエラー、`String` と `realloc()` の負荷は V006 / X035 / V307 / H417（V5F・V3F）で誤り 0、`memory` は V003 / V006 / V203RB / V307 / H417。
 - [ ] 次の ch32rv（リリース待ち。出たら同梱する）。候補で確かめた範囲はすべて期待どおり。
   - 同じ系列で型番だけ違う石には、warning（`chip-part-differs`）を出して書く。
     断るのは、系列が違う・実物の容量が小さい・ベクターの並びが違う（V203RBT6 とほかの V203）のとき。

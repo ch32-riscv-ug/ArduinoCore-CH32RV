@@ -13,6 +13,9 @@ style saves, see [Making sketches smaller](small-sketch.md).
   ([printf and floating point](printf-float.md))
 - Using both `printf` and `Serial.print` leaves two separate formatting implementations
 - With `String` and dynamic allocation, RAM / heap limits can become the problem before flash does
+- C++'s `<iostream>` and `<sstream>` add about 80 KB once they are used (about 110 KB on CH32H41x's V5F), so they do not
+  fit a part with 64 KB of flash or less. Including them alone adds nothing. `std::cout` goes where `printf()` goes
+  (standard output: `Serial` and so on)
 
 The default (`float_printf`) computes in float and prints printf's `%f`. `Serial.print(float)` and printf's `%f` use the
 same fixed-point code. Soft-float subtraction is done with addition, so using both costs only one addition.
