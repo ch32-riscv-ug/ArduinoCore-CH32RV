@@ -464,6 +464,22 @@ def dhcp_server():
     return {"ok": ok, "first": first, "second": second, "again": again}
 
 
+def wait_listening(servers, ports, timeout=60):
+    """Until every port is listened on in this namespace (read from the kernel: a connection to look would be one the
+    server serves). A server that ended, or a port still closed after `timeout`, stops the run."""
+    end = time.monotonic() + timeout
+    while True:
+        with open("/proc/net/tcp") as f:
+            rows = [line.split() for line in f.readlines()[1:]]
+        missing = set(ports) - {int(row[1].rsplit(":", 1)[1], 16) for row in rows if row[3] == "0A"}      # 0A: LISTEN
+        if not missing:
+            return
+        ended = [p.args for p in servers if p.poll() is not None]
+        if ended or time.monotonic() > end:
+            raise RuntimeError(f"TLS servers not listening on {sorted(missing)}; ended: {ended}")
+        time.sleep(0.05)
+
+
 def tls_servers():
     """openssl s_server, reversing each line, offering TLS 1.2 and 1.3 unless said: the ECDSA chain on
     4431, the RSA chain on 4432, the ECDSA chain asking for a client certificate on 4433, a root missing
@@ -478,7 +494,7 @@ def tls_servers():
                serve(4434, "wrong-leaf", "wrong-root"), serve(4435, "impostor-leaf", "impostor/ec-root"),
                serve(4436, "ec-leaf", "ec-int", ("-tls1_3",)), serve(4437, "ec-leaf", "ec-int", ("-tls1_2",)),
                serve(4438, "rsa-leaf", "rsa-int", ("-tls1_2",))]
-    time.sleep(0.5)
+    wait_listening(servers, range(4431, 4439))
     return servers
 
 
@@ -489,11 +505,13 @@ TLS_COMMANDS = itertools.count(1)
 
 
 def tls(host, port, how, expect):
-    """expect: the TLS version the connection must agree on, or None for a refusal. On a lossy link the command
+    """expect: the TLS version the connection must agree on, or None for a refusal - one TLS made, with its error or
+    the certificate's flags: a server that is not there fails with neither. On a lossy link the command
     (or its reply) is resent with the same number, which the sketch answers again without a second connection."""
     _, reply = command(f"S {host} {port} {how} {next(TLS_COMMANDS)}", 30, 6) if LOSSY else \
         command(f"S {host} {port} {how} {next(TLS_COMMANDS)}", 180, 1)
-    ok = reply == f"STLS OK olleh {expect}" if expect else bool(reply and reply.startswith("STLS FAIL"))
+    ok = reply == f"STLS OK olleh {expect}" if expect else \
+        bool(reply and reply.startswith("STLS FAIL") and reply != "STLS FAIL -0x0000 0x0")
     return {"ok": ok, "reply": reply}
 
 

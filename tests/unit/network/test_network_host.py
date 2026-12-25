@@ -10,6 +10,7 @@ prints the stack of a loop() that hangs. The peer side runs in a user and
 network namespace (`unshare -rn`), so no root is needed; where the kernel
 does not allow that, or dnsmasq is missing, the tests skip.
 """
+import concurrent.futures
 import json
 import os
 import pathlib
@@ -35,7 +36,7 @@ def build(out: pathlib.Path, app: pathlib.Path = HERE / "app.cpp", extra_libs=()
     extra = [REPO / "libraries" / name / "src" for name in extra_libs]
     flags = ["-g", "-O1", "-fsanitize=address,undefined", "-DNETWORK_HOST_TEST",
              f"-I{HERE / 'host'}", f"-I{REPO / 'cores/arduino'}", f"-I{LIB}", f"-I{TLS}", *[f"-I{d}" for d in extra]]
-    objects = []
+    objects, commands = [], []
     c_sources = sorted((LIB / "lwip-src").rglob("*.c")) + sorted((TLS / "mbedtls-src").glob("*.c")) + [
         HERE / "host/link.c", REPO / "cores/arduino/itoa.c", REPO / "cores/arduino/dtostrf.c",
         REPO / "cores/arduino/ch32rv_service.c", REPO / "cores/arduino/ch32rv_format.c"]
@@ -56,8 +57,12 @@ def build(out: pathlib.Path, app: pathlib.Path = HERE / "app.cpp", extra_libs=()
         else:
             command = [cxx, "-std=gnu++17", *flags, "-include", str(HERE / "host/prelude.h"),
                        "-Wall", "-Wextra", "-Werror", "-c", str(source), "-o", str(obj)]
-        subprocess.run(command, check=True)
+        commands.append(command)
         objects.append(str(obj))
+    # half the CPUs: these run beside other work
+    with concurrent.futures.ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as pool:
+        for _ in pool.map(lambda command: subprocess.run(command, check=True), commands):
+            pass
     binary = out / "network-host"
     subprocess.run([cxx, "-rdynamic", "-fsanitize=address,undefined", "-Wl,--wrap=settimeofday,--wrap=malloc", *objects,
                     "-o", str(binary)], check=True)
