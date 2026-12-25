@@ -31,6 +31,12 @@ bool CH32RVAdcStream::simultaneous(const pin_size_t *pins2, uint8_t count)
     if (!_begun || _running || !pins2 || count != _count || _disc) {
         return false;
     }
+#if defined(CH32RV_ADC_MULTI)
+    if (_adc != 0 || _front) {
+        log_e("CH32RVAdcStream: simultaneous() is ADC1's stream with ADC2; follow() joins any of the four");
+        return false;
+    }
+#endif
     uint8_t channels[MAX_PINS];
     for (uint8_t i = 0; i < count; i++) {
         const pin_size_t pad = CH32RV_PIN_RESOLVE(pins2[i]);
@@ -48,6 +54,15 @@ bool CH32RVAdcStream::simultaneous(const pin_size_t *pins2, uint8_t count)
         }
 #endif
         channels[i] = (uint8_t)channel;
+    }
+#if defined(CH32RV_ADC_MULTI)
+    /* ADC2's own channel, unused here, held so that no stream takes ADC2. */
+    if (_dual == DUAL_OFF && !ch32rv_adc_dma_take(1)) {
+        log_e("CH32RVAdcStream: ADC2 or its DMA channel is used by something else");
+        return false;
+    }
+#endif
+    for (uint8_t i = 0; i < count; i++) {
         /* The pad in analog mode (on X305 / X315 ADC2 started too); ADC1's
          * set-up that this disturbs is configure()'s again below. */
         (void)analogRead(pins2[i]);
@@ -163,6 +178,9 @@ void CH32RVAdcStream::dualControl(uint8_t op)
         CH32RV_ADC_CTLR1_AT(CH32RV_ADC2_BASE) = CH32RV_ADC_CTLR1_RESET;
         CH32RV_ADC_RSQR1_AT(CH32RV_ADC2_BASE) = 0;
         ADC2_RSQR2 = 0;
+#if defined(CH32RV_ADC_MULTI)
+        ch32rv_adc_dma_give(1);
+#endif
         _dual = DUAL_OFF;
         _slow = false;
         break;

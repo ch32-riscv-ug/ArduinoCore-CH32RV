@@ -228,9 +228,9 @@ void ch32rv_adc2_begin(void)
 #endif
 
 #if defined(CH32RV_ADC1_BASE)
-uint32_t ch32rv_adc_ctlr1_with(uint32_t bits)
+uint32_t ch32rv_adc_ctlr1_with(uint32_t base, uint32_t bits)
 {
-    const uint32_t ctlr1 = CH32RV_ADC_CTLR1;
+    const uint32_t ctlr1 = CH32RV_ADC_CTLR1_AT(base);
     if (ctlr1 & CH32RV_ADC_CTLR1_JEOCIE) {
         bits |= ctlr1 & (CH32RV_ADC_CTLR1_JEOCIE | CH32RV_ADC_CTLR1_JAUTO | CH32RV_ADC_CTLR1_SCAN |
                          CH32RV_ADC_CTLR1_DUALMOD);
@@ -305,7 +305,7 @@ static uint32_t ch32rv_adc_scale(uint32_t value)
 #ifdef CH32RV_ADC_VREFINT_CHANNEL
 /* One conversion of an internal channel on ADC1, at the native width. The
  * variant names the channels (device-data adc_internal.csv); where they have
- * a switch (CTLR2.TSVREFE, X315's VREFE) it is turned on once and left on -
+ * a switch (CTLR2.TSVREFE, X315's VREFE) it is on for the reading only -
  * the sensor needs about 10 us to start. The first conversion after a channel
  * change is thrown away: the sample capacitor still holds the last pad. */
 static uint32_t ch32rv_adc_read_internal(uint32_t channel, int calibrated)
@@ -328,11 +328,13 @@ static uint32_t ch32rv_adc_read_internal(uint32_t channel, int calibrated)
 #ifdef CH32RV_ADC_BUFFER_ENABLE
     CH32RV_ADC_CTLR1_AT(base) &= ~CH32RV_ADC_BUFFER_ENABLE;
 #endif
-#if defined(CH32RV_ADC_INTERNAL_ENABLE) && defined(CH32RV_SERIES_CH32V103)
-    /* CH32V103: with TSVREFE on, the pads convert wrong - a pad driven to
-     * VDD read 1468-1786 of 4095, and 4095 again once the bit was cleared
-     * (bench, 2026-11-17, V103R8T6). Off again after every internal reading,
-     * so the next one waits the 20 us start above. */
+#ifdef CH32RV_ADC_INTERNAL_ENABLE
+    /* Left on, the pads convert wrong. CH32V103: a pad driven to VDD read
+     * 1468-1786 of 4095 by analogRead(). CH32V203: CH32RVAdcStream's fastest
+     * step read two pads at 1 and 0 as 1217 and 3931. CH32X315: ADC1 saw an
+     * edge 3 ADC clocks after the other ADCs. All right again with the bit
+     * cleared, so it is off after every internal reading and the next one
+     * waits the 20 us start above. */
     CH32RV_ADC_CTLR2_AT(base) &= ~CH32RV_ADC_INTERNAL_ENABLE;
 #endif
     return value;

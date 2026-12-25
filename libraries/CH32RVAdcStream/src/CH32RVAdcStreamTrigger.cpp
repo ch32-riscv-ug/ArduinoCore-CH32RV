@@ -8,9 +8,11 @@
 
 #include "internal/ch32rv_adc_run.h"
 
-/* One stream's timer at a time: there is one ADC1. */
-static ch32rv_adc_timer_trigger_t stream_timer;
-static uint8_t stream_extsel;
+/* One stream's timer at a time on each ADC. */
+static ch32rv_adc_timer_trigger_t stream_timers[CH32RV_ADC_COUNT];
+static uint8_t stream_extsels[CH32RV_ADC_COUNT];
+#define stream_timer  stream_timers[_adc]
+#define stream_extsel stream_extsels[_adc]
 
 enum : uint8_t { FREE = 0, TIMER = 1, PAD = 2 };
 
@@ -20,7 +22,7 @@ bool CH32RVAdcStream::triggerControl(uint8_t op)
         return false;
     }
     if (op == TRIGGER_START) {
-        ch32rv_adc_arm_triggered(stream_extsel);
+        ch32rv_adc_arm_triggered(_adc, stream_extsel);
         if (_trigger == TIMER) {
             ch32rv_adc_timer_trigger_start(&stream_timer);
         }
@@ -28,7 +30,7 @@ bool CH32RVAdcStream::triggerControl(uint8_t op)
         if (_trigger == TIMER) {
             ch32rv_adc_timer_trigger_stop(&stream_timer);
         }
-        ch32rv_adc_halt_triggered();
+        ch32rv_adc_halt_triggered(_adc);
     } else {
         if (_trigger == TIMER) {
             ch32rv_adc_timer_trigger_end(&stream_timer);

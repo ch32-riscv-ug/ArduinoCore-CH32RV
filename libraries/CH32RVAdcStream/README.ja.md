@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-ADC1 を一定のレートで（自走、タイマーの刻み、端子の縁で）回し続け、結果を DMA で 2 面のバッファへ交互に入れるライブラリです。`analogRead()` を何度も呼ぶ代わりに、変換は止まらずに進み、スケッチは埋まった半分を受け取って処理します。API の形は H41x の高速 ADC 用の [CH32RVHsAdc](../CH32RVHsAdc/README.ja.md) と同じです。
+ADC を一定のレートで（自走、タイマーの刻み、端子の縁で）回し続け、結果を DMA で 2 面のバッファへ交互に入れるライブラリです。`analogRead()` を何度も呼ぶ代わりに、変換は止まらずに進み、スケッチは埋まった半分を受け取って処理します。API の形は H41x の高速 ADC 用の [CH32RVHsAdc](../CH32RVHsAdc/README.ja.md) と同じです。
 
 ```cpp
 #include <CH32RVAdcStream.h>
@@ -24,7 +24,7 @@ void loop() {
 
 ## 対象
 
-ADC1 の DMA が DMA1 のチャネル 1 につながる系列です（ch32-device-data の dma.csv）。CH32V003 / V006、V103、V20x、V205、V30x、L103 / M103、M030、X033 / X035、X305 / X315 の ADC1 の端子。V407 / V467 は DMA1 のチャネル 12 で、使い方は同じです（V407 の 200 MHz で確認）。H415 / H416 / H417 は DMAMUX で DMA1 のチャネル 1 につなぎます（H417 で確認）。
+ADC1 の DMA が DMA1 のチャネル 1 につながる系列です（ch32-device-data の dma.csv）。CH32V003 / V006、V103、V20x、V205、V30x、L103 / M103、M030、X033 / X035、X305 / X315。V407 / V467 は DMA1 のチャネル 12、H415 / H416 / H417 は DMAMUX で DMA1 のチャネル 1 につなぎ、使い方は同じです。X305 / X315 は 4 つの ADC それぞれで使えます（[4 つの ADC](#four)）。
 
 ## 考え方
 
@@ -48,6 +48,7 @@ ADC1 の DMA が DMA1 のチャネル 1 につながる系列です（ch32-devic
 | `beginExternal(pin, triggerPin, edge[, maxRate])` / `beginExternal(pins, count, triggerPin, edge[, maxRate])` | `triggerPin` の縁ごとに 1 巡。トリガの端子でなければ false |
 | `isExternalTriggerPin(pin)` | その端子がこの石で `beginExternal()` のトリガになれるか |
 | `setDiscontinuous(n)` | 1 回のトリガで、全部の端子でなく次の `n` 本を変換する（ADC の不連続モード）。0 で戻す。`beginTimer()` / `beginExternal()` の後、`startContinuous()` の前。休まず回す `begin()` と ADC2 の併用では false。バッファの並びは同じで、1 回分は端子の数 / `n`（切り上げ）回のトリガ。`sampleRate()` はトリガの数のまま |
+| `follow(front, delay)` / `setScanOutput(lines)` | X305 / X315 だけ（[4 つの ADC](#four)） |
 | `conversions()` / `triggerTimer()` | `startContinuous()` からの巡の数。`beginTimer()` が取ったタイマー（番号） |
 | `startContinuous(buffer, samples)` | `buffer` は `samples` の 2 倍の長さ。前半と後半を交互に埋める |
 | `startContinuous(buf0, buf1, samples)` | CH32RVHsAdc と同じ形。buf1 は buf0 の直後に続くこと（1 本の配列の前半と後半） |
@@ -56,7 +57,7 @@ ADC1 の DMA が DMA1 のチャネル 1 につながる系列です（ch32-devic
 | `buffersFilled()` / `sampleRate()` / `sampleTimeStep()` | 埋まった半分の数、選んだ段の速さ（測定値）、段（0 が最速） |
 | `stop()` / `end()` | 止める。`end()` はタイマーかトリガの端子を返し、ADC を `analogRead()` 用の設定に戻す |
 
-取り込みの間は `analogRead()` を使わないでください。`end()` のあとは使えます。ADC1 は 1 つなので、このライブラリと arduino-esp32 の `analogContinuous()`（コアの Arduino.h）は同時には動きません。
+取り込みの間は、その ADC の端子に `analogRead()` を使わないでください。`end()` のあとは使えます。ADC1 は 1 つなので、このライブラリと arduino-esp32 の `analogContinuous()`（コアの Arduino.h）は同時には動きません。
 
 ## アナログウォッチドッグ
 
@@ -106,11 +107,48 @@ adc.beginInterleaved(PA4, CH32RVAdcStream::Slow);   // 1 つの ADC の最速で
 ADC2 のある系列（V30x、V4x7、X305 / X315、H41x、V203 の ADC が 2 つの部品。variant の `CH32RV_ADC_DUALMOD_SHIFT`）で使えます。V203 は部品によって ADC が 1 つなので、ボードのメニューで部品を選んだときだけ使えます（ANY では false）。
 `simultaneous()` は `begin()`・`beginTimer()`・`beginExternal()` のあとに呼び、ADC2 が `pins2[i]` を ADC1 の i 番目の端子と
 同じトリガで変換します。1 回分は「ADC1 の端子 0、ADC2 の端子 0、ADC1 の端子 1、…」で、`sampleRate()` は回数です。
-同じチャネルを両方で同時に変換することはできません（RM の禁止）。X305 / X315 の ADC2 は自分の端子だけです。
+同じチャネルを両方で同時に変換することはできません（RM の禁止）。X305 / X315 の ADC2 は自分の端子だけで、ほかのストリームが ADC2 を使っていれば false です。
 `beginInterleaved()` は 1 本の端子を最短のサンプル時間で交互に変換し、`readBuffer()` の半分は時刻の順に並びます
 （X305 / X315 は両方の ADC が届く端子が無いので false）。ウォッチドッグは ADC1 の値だけを見ます。
 `beginInterleaved(pin, CH32RVAdcStream::Slow)` は 7 でなく 14 ADC クロックごとに 1 サンプル（1 つの ADC の最速）で、
 サンプル時間は 1.5 でなく 13.5 クロックです。ADC をゆっくり充電する信号源向けです。`simultaneous()` / `beginInterleaved()` を呼ぶスケッチだけにリンクされます。
+
+<a id="four"></a>
+
+## 4 つの ADC（X305 / X315）
+
+```cpp
+CH32RVAdcStream a, b, c, d;                 // ADC ごとに 1 つ
+a.begin(PA2, 0xFFFFFFFF);                   // ADC1 の端子。一番速い段
+b.begin(PB6, 0xFFFFFFFF); b.follow(a);      // ADC2: a と同じ瞬間に
+c.begin(PA8, 0xFFFFFFFF); c.follow(a);      // ADC3
+d.begin(PA0, 0xFFFFFFFF); d.follow(a);      // ADC4
+d.startContinuous(bufD, 256);               // 続く側を先に
+c.startContinuous(bufC, 256);
+b.startContinuous(bufB, 256);
+a.startContinuous(bufA, 256);               // 先頭を最後に: 4 つとも始まる
+```
+
+X305 / X315 の 4 つの ADC は、それぞれ自分の端子を 12 本持ちます。`CH32RVAdcStream` は、渡した端子の ADC を使います。1 つのストリームの端子は、どれも同じ ADC のものにします。ADC ごとに 1 つずつ、別々のレートやトリガでも同時に動きます。
+
+- **`follow(front, delay = 0)`**: このストリームの 1 巡を、`front`（別の ADC のストリーム）の 1 巡と一緒に始めます。`delay`（0〜63）は遅れで、単位は ADC のクロックです。
+  - 順番は、続く側の `begin()`、`front` の `begin()` か `beginTimer()` か `beginExternal()`、`follow()`、続く側の `startContinuous()`、最後に `front` の `startContinuous()` です。
+  - 端子の数は同じにします。サンプル時間と `sampleRate()` は `front` と同じになります。
+  - `front` の `stop()` で、続く側も止まります。`front` を `begin()` し直すと、`follow()` もやり直します。
+  - 結果は、それぞれのバッファに入ります。
+- **4 倍の速さ**: 1 つの信号を 4 つの ADC の端子へつなぎ、`b.follow(a, 4)`、`c.follow(b, 4)`、`d.follow(c, 4)` とします。遅れは積み上がります。一番速い段の変換は 16 クロックなので、4 つで等間隔になり、CPU Clock が 240 MHz なら合わせて 1 秒に約 1500 万回です。
+- 同じ `front` に続くストリームは、遅れも同じです。違う遅れを付けるときは、上のように 1 つ前に続けます。
+- ADC2 は USART4、ADC3 と ADC4 は SPI3 と DMA のチャネルを共用します。`setRxBufferSize()` / `setTxBufferSize()` を使う USART4 や I2S が先に使っていれば、`begin()` は false です。
+
+### 外付けのアナログスイッチで 8 倍の端子（setScanOutput）
+
+```cpp
+adc.beginTimer(PA2, 8000);
+adc.setScanOutput(3);                       // PA10・PA11・PA12 をスイッチの A・B・C へ
+adc.startContinuous(buf, 256);              // buf[n] はスイッチの n % 8 番の信号
+```
+
+ADC が巡の数を数え、下から `lines` 本（1〜3）のビットを PA10・PA11・PA12 に出します。`startContinuous()` で 0 から始まり、1 巡が終わるたびに 1 進みます。74HC4051 や CH448 のような 8:1 のアナログスイッチを端子の前に置くと、1 本の端子で 8 つの信号を読めます。`beginTimer()` か `beginExternal()` のあとに呼びます（次のトリガまでの間に、スイッチが切り替わって落ち着きます）。`samples` を 8 の倍数にすると、番号がバッファの中でいつも同じ位置に並びます。0 で端子を戻します（`end()` でも戻ります）。
 
 ## 注入変換（CH32RVAdcInjected）
 
@@ -126,7 +164,7 @@ inj.onRound([](const uint16_t *v, uint8_t n) { /* ADC の割り込みから */ }
 inj.startTimer(1000);                  // タイマーで 1 秒に 1000 回
 ```
 
-ADC1 の注入グループです。`analogRead()` やストリームの通常の変換の合間に割り込んで、決めた瞬間に最大 4 本を
+ADC の注入グループです（ADC1。X305 / X315 では 4 つの ADC のどれでも）。`analogRead()` やストリームの通常の変換の合間に割り込んで、決めた瞬間に最大 4 本を
 変換します（PWM の周期の決まった位置でモーターの電流を取る、など）。値は変換器の生の数（`bits()` ビット、
 `analogReadResolution()` は効かない）。`startTimer()` のタイマーは、チップが注入グループを起動できる源
 （variant の `CH32RV_ADC_JTRIGGERS`、device-data の adc_triggers.csv から生成: タイマーの TRGO か、チャネルの
@@ -140,6 +178,12 @@ ADC1 の注入グループです。`analogRead()` やストリームの通常の
 1 回）で ADC1 の 1 回分、次で ADC2 の 1 回分なので、`hz` のタイマーではそれぞれ `hz / 2` 回です。`value()` と `convert()`
 （2 回起動します）は上と同じく両方を持ち、コールバックはいま終わった 1 回分（ADC1 か ADC2 の `count` 個）を受けます。
 
+X305 / X315 では、4 つの ADC に 1 つずつグループを作れます。渡した端子の ADC を使い、値・`rounds()`・`onRound()` はグループごとです。
+
+- `b.follow(a, delay = 0)`: `a` の起動のたびに `b` も 1 回分を変換します。`delay`（0〜63）は ADC のクロックの遅れです。4 つ続けると、4 本を同じ瞬間に読めます。`a.convert()` は続くグループも終わるまで待つので、すぐ `b.value(0)` を読めます。
+- `b.alternate(a)`、`c.alternate(a)`、`d.alternate(a)`: `a` の起動を順番に受けます。1 回目は `a`、2 回目は `b`、… と回るので、`a.startTimer(hz)` ではそれぞれ `hz` をグループの数で割った回数です。`a.convert()` は、全部のグループに 1 回分ずつ変換させます。
+- どちらも、両方の `begin()` のあと、`startTimer()` の前に呼びます。続く側の `convert()` と `startTimer()` は断ります。
+
 `setAutoInjection(true)` を `begin()` のあとに呼ぶと、代わりに通常の変換（`analogRead()` の 1 回ずつ、ストリームの
 1 サンプルずつ）のすぐ後に 1 回分を変換します。自分の起動は要らず、通常の端子と注入の端子が続けてサンプルされます。
 その間 `convert()` と `startTimer()` は断ります。休まず回るストリームの後ろでは、1 サンプルごとに 1 回分（と `onRound()`）が
@@ -150,3 +194,4 @@ ADC1 の注入グループです。`analogRead()` やストリームの通常の
 
 - [AdcStreamStats](examples/AdcStreamStats/README.ja.md): 1 本の端子を取り込み、1 秒ごとに数、最小・最大・平均、取りこぼしを表示します。
 - [AdcTriggered](examples/AdcTriggered/README.ja.md): 端子をタイマーの刻みで、次に別の端子の立ち上がりで変換します。
+- [AdcFourTogether](examples/AdcFourTogether/README.ja.md): X305 / X315 の 4 つの ADC で 4 本を同じ瞬間に変換します。または 1 つの信号を 4 倍の速さで取り込みます。

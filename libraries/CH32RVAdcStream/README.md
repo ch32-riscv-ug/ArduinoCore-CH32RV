@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-Keeps ADC1 converting at a steady rate - free-running, on a timer's tick or on a pin's edge - and moves the results by DMA into two buffers in turn. Instead of calling `analogRead()` over and over, the conversions never stop and the sketch takes each full half. The API has the shape of [CH32RVHsAdc](../CH32RVHsAdc/README.md), the H41x's high-speed ADC library.
+Keeps an ADC converting at a steady rate - free-running, on a timer's tick or on a pin's edge - and moves the results by DMA into two buffers in turn. Instead of calling `analogRead()` over and over, the conversions never stop and the sketch takes each full half. The API has the shape of [CH32RVHsAdc](../CH32RVHsAdc/README.md), the H41x's high-speed ADC library.
 
 ```cpp
 #include <CH32RVAdcStream.h>
@@ -24,7 +24,7 @@ void loop() {
 
 ## Where it runs
 
-On the families whose ADC1 DMA request is DMA1 channel 1 (ch32-device-data dma.csv): CH32V003 / V006, V103, V20x, V205, V30x, L103 / M103, M030, X033 / X035, and the ADC1 pads of X305 / X315. On V407 / V467 it is DMA1 channel 12, used the same way (checked on a V407 at 200 MHz). On H415 / H416 / H417 the DMAMUX routes it to DMA1 channel 1 (checked on an H417).
+On the families whose ADC1 DMA request is DMA1 channel 1 (ch32-device-data dma.csv): CH32V003 / V006, V103, V20x, V205, V30x, L103 / M103, M030, X033 / X035 and X305 / X315. On V407 / V467 it is DMA1 channel 12, and on H415 / H416 / H417 the DMAMUX routes it to DMA1 channel 1; both are used the same way. On X305 / X315 it works on each of the four ADCs ([Four ADCs](#four)).
 
 ## How it works
 
@@ -48,6 +48,7 @@ On the families whose ADC1 DMA request is DMA1 channel 1 (ch32-device-data dma.c
 | `beginExternal(pin, triggerPin, edge[, maxRate])` / `beginExternal(pins, count, triggerPin, edge[, maxRate])` | One round per edge of `triggerPin`. False when it is no trigger pad |
 | `isExternalTriggerPin(pin)` | Whether the pin can be `beginExternal()`'s trigger on this part |
 | `setDiscontinuous(n)` | Each trigger converts the next `n` of the pins instead of all (the ADC's discontinuous mode); 0 off. After `beginTimer()` / `beginExternal()`, before `startContinuous()`; false free-running or with ADC2. The buffer keeps the pins' order; a round takes the pin count / `n` triggers (rounded up), `sampleRate()` stays the triggers' |
+| `follow(front, delay)` / `setScanOutput(lines)` | X305 / X315 only ([Four ADCs](#four)) |
 | `conversions()` / `triggerTimer()` | Rounds since `startContinuous()`; the timer `beginTimer()` took (its number) |
 | `startContinuous(buffer, samples)` | `buffer` holds 2 x `samples`; the halves are filled in turn |
 | `startContinuous(buf0, buf1, samples)` | CH32RVHsAdc's form; buf1 has to follow buf0 directly (two halves of one array) |
@@ -109,12 +110,49 @@ adc.beginInterleaved(PA4, CH32RVAdcStream::Slow);   // one ADC's fastest rate, e
 On the series with an ADC2 (V30x, V4x7, X305 / X315, H41x, and the V203 parts with two ADCs; the variant's `CH32RV_ADC_DUALMOD_SHIFT`). Some V203 parts have one ADC, so there it needs the part chosen in the board menu (false for ANY).
 `simultaneous()` comes after `begin()`, `beginTimer()` or `beginExternal()`: ADC2 converts `pins2[i]` on the same
 trigger as ADC1's pin i. A round holds ADC1's pin 0, ADC2's pin 0, ADC1's pin 1, ...; `sampleRate()` counts rounds.
-The two cannot convert one channel at once (the manual forbids it); on X305 / X315 ADC2 has its own pads only.
+The two cannot convert one channel at once (the manual forbids it); on X305 / X315 ADC2 has its own pads only, and it is false while another stream uses ADC2.
 `beginInterleaved()` converts one pad in turn at the shortest sample time, and `readBuffer()`'s half comes in time
 order (false on X305 / X315: no pad reaches both ADCs). `beginInterleaved(pin, CH32RVAdcStream::Slow)` takes a sample
 every 14 ADC clocks instead of 7 - one ADC's fastest rate - each sampled for 13.5 clocks instead of 1.5, for a source
 that charges the ADC slowly. The watchdog sees ADC1's values only. Linked only
 into a sketch that calls `simultaneous()` or `beginInterleaved()`.
+
+<a id="four"></a>
+
+## Four ADCs (X305 / X315)
+
+```cpp
+CH32RVAdcStream a, b, c, d;                 // one per ADC
+a.begin(PA2, 0xFFFFFFFF);                   // a pin of ADC1, the fastest step
+b.begin(PB6, 0xFFFFFFFF); b.follow(a);      // ADC2: at the same instant as a
+c.begin(PA8, 0xFFFFFFFF); c.follow(a);      // ADC3
+d.begin(PA0, 0xFFFFFFFF); d.follow(a);      // ADC4
+d.startContinuous(bufD, 256);               // the followers first
+c.startContinuous(bufC, 256);
+b.startContinuous(bufB, 256);
+a.startContinuous(bufA, 256);               // the front last: all four start
+```
+
+Each of X305 / X315's four ADCs has twelve pins of its own, and a `CH32RVAdcStream` uses the ADC of the pins it is given - all of one stream's have to be on one ADC. One stream per ADC, all running at once, each at its own rate or on its own trigger if you like.
+
+- **`follow(front, delay = 0)`**: this stream's rounds start with those of `front`, a stream of another ADC, `delay` (0 to 63) ADC clocks after them.
+  - The order: `begin()` of the follower; `begin()`, `beginTimer()` or `beginExternal()` of `front`; `follow()`; `startContinuous()` of the followers; `startContinuous()` of `front` last.
+  - Both have the same number of pins. The follower takes the front's sample times and `sampleRate()`.
+  - `stop()` of `front` stops its followers too. After another `begin()` of `front`, call `follow()` again.
+  - Each stream's results go into its own buffer.
+- **Four times the rate**: one signal wired to a pin of each ADC, and `b.follow(a, 4)`, `c.follow(b, 4)`, `d.follow(c, 4)` - the delays add up. A conversion at the fastest step takes 16 clocks, so the four are evenly spaced: about 15 million samples per second together at a CPU Clock of 240 MHz.
+- Streams that follow the same `front` share one delay. For different ones, follow the one before, as above.
+- ADC2 shares its DMA channel with USART4, ADC3 and ADC4 theirs with SPI3: `begin()` is false when a USART4 with `setRxBufferSize()` / `setTxBufferSize()`, or I2S, has it.
+
+### Eight signals per pin with an analog switch (setScanOutput)
+
+```cpp
+adc.beginTimer(PA2, 8000);
+adc.setScanOutput(3);                       // PA10, PA11, PA12 to the switch's A, B, C
+adc.startContinuous(buf, 256);              // buf[n] is the switch's signal n % 8
+```
+
+The ADC counts its rounds and puts the lowest `lines` (1 to 3) bits of the count on PA10, PA11 and PA12: 0 from `startContinuous()`, up by one at the end of each round. With an 8:1 analog switch such as a 74HC4051 or a CH448 before the pin, one pin reads eight signals. Call it after `beginTimer()` or `beginExternal()`: the switch changes and settles in the time to the next trigger. With `samples` a multiple of 8, each signal keeps its places in the buffer. 0 gives the pads back, as `end()` does.
 
 ## Injected group (CH32RVAdcInjected)
 
@@ -130,7 +168,7 @@ inj.onRound([](const uint16_t *v, uint8_t n) { /* from the ADC's interrupt */ })
 inj.startTimer(1000);                  // rounds 1000 times a second from a timer
 ```
 
-ADC1's injected group: up to four channels converted at a set instant, between `analogRead()`'s and the stream's
+An ADC's injected group (ADC1's; on X305 / X315 any of the four): up to four channels converted at a set instant, between `analogRead()`'s and the stream's
 regular conversions (a motor's currents at a set point of the PWM period, say). Values are the converter's raw
 counts (`bits()` bits; `analogReadResolution()` does not apply). `startTimer()` takes a free timer among the
 sources the chip can start the group with (the variant's `CH32RV_ADC_JTRIGGERS`, generated from device-data's
@@ -147,6 +185,17 @@ round on one start - `convert()`'s or the timer's tick - ADC2's on the next, so 
 `hz / 2` rounds. `value()` and `convert()` (which starts twice) hold both as above; the callback gets the round just
 done, ADC1's `count` values or ADC2's.
 
+On X305 / X315 there can be a group on each of the four ADCs, chosen by its pins, with its own values, `rounds()` and
+`onRound()`:
+
+- `b.follow(a, delay = 0)`: `b` converts a round on each start of `a` too, `delay` (0 to 63) ADC clocks later. With all
+  four, four pins are read at one instant. `a.convert()` waits for its followers as well, so `b.value(0)` can be read
+  right after it.
+- `b.alternate(a)`, `c.alternate(a)`, `d.alternate(a)`: the groups take `a`'s starts in turn, `a` the first, `b` the
+  second and so on; with `a.startTimer(hz)` each gets `hz` over the number of groups. `a.convert()` gives each a round.
+- Call either after both `begin()`s and before `startTimer()`. `convert()` and `startTimer()` of a group that has joined
+  another are refused.
+
 `setAutoInjection(true)` after `begin()` converts the round right after every regular conversion instead - each
 `analogRead()`, each of a stream's samples - with no start of its own, so the regular pin and the injected pins are
 sampled back to back. `convert()` and `startTimer()` are refused while it is on; behind a free-running stream the
@@ -158,3 +207,4 @@ ends after it.
 
 - [AdcStreamStats](examples/AdcStreamStats/README.md): capture one pin and print, each second, the count, the minimum, maximum and mean, and any lost halves.
 - [AdcTriggered](examples/AdcTriggered/README.md): convert a pin on a timer's tick, then on another pin's rising edge.
+- [AdcFourTogether](examples/AdcFourTogether/README.md): four pins at one instant on X305 / X315's four ADCs, or one signal at four times the rate.

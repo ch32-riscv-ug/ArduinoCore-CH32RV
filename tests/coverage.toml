@@ -1230,6 +1230,41 @@ not_on = ["CH32V003", "CH32V002", "CH32V004"]  # 16 KB: the stream does not fit 
 kind = "self"
 
 [[item]]
+id = "selfapi-adc-four-streams"  # a CH32RVAdcStream on each of X305 / X315's four ADCs at once, one on a timer
+test = "selfapi::test_adc_four_streams"
+scope = "series"
+needs = ["ADC4"]
+kind = "self"
+
+[[item]]
+id = "selfapi-adc-four-follow"  # CH32RVAdcStream.follow(): the four started together, and 4 ADC clocks apart each
+test = "selfapi::test_adc_four_follow"
+scope = "series"
+needs = ["ADC4"]
+kind = "self"
+
+[[item]]
+id = "selfapi-adc-four-follow-timer"  # follow() of a stream on beginTimer(): a round of each per tick
+test = "selfapi::test_adc_four_follow_timer"
+scope = "series"
+needs = ["ADC4"]
+kind = "self"
+
+[[item]]
+id = "selfapi-adc-four-injected"  # CH32RVAdcInjected.follow() and alternate(front) on the four ADCs
+test = "selfapi::test_adc_four_injected"
+scope = "series"
+needs = ["ADC4"]
+kind = "self"
+
+[[item]]
+id = "selfapi-adc-scan-output"  # CH32RVAdcStream.setScanOutput(): the count of rounds on PA10..PA12
+test = "selfapi::test_adc_scan_output"
+scope = "series"
+needs = ["ADC4"]
+kind = "self"
+
+[[item]]
 id = "selfapi-logic-two"    # CH32RVLogicCapture and CH32RVLogicOutput at once, on TIM3 and TIM2
 test = "selfapi::test_logic_two"
 scope = "series"

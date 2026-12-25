@@ -1,6 +1,8 @@
-/* CH32RVAdcStream: ADC1 in continuous (and, with several pins, scan) mode,
- * its results moved by DMA1 channel 1 into one circular buffer whose halves
- * the half-transfer and transfer-complete interrupts hand over in turn. The
+/* CH32RVAdcStream: an ADC in continuous (and, with several pins, scan) mode,
+ * its results moved by its DMA channel into one circular buffer whose halves
+ * the half-transfer and transfer-complete interrupts hand over in turn. ADC1,
+ * and on X305 / X315 any of the four, a stream each (`_adc`, a constant 0
+ * elsewhere). The
  * DMA channel, its interrupt and the ADC's stops are the core's
  * (internal/ch32rv_adc_run.h); the triggered runs are
  * CH32RVAdcStreamTrigger.cpp's.
@@ -11,9 +13,16 @@
  * what analogRead() expects. */
 #include "CH32RVAdcStream.h"
 
+#include "ch32rv_priority.h"
 #include "internal/ch32rv_adc_run.h"
 
-static CH32RVAdcStream *active;
+static CH32RVAdcStream *active;            /* ADC1's */
+
+#if defined(CH32RV_ADC_MULTI)
+struct CH32RVAdcStreamIrq {
+    static void run(void *stream) { ((CH32RVAdcStream *)stream)->isr(); }
+};
+#endif
 
 bool CH32RVAdcStream::begin(pin_size_t pin, uint32_t rate)
 {
@@ -34,21 +43,40 @@ bool CH32RVAdcStream::begin(const pin_size_t *pins, uint8_t count, uint32_t rate
             log_e("CH32RVAdcStream: %s is no ADC input", digitalPinToName(pins[i]));
             return false;
         }
-#ifdef CH32RV_PIN_TO_ADC_INSTANCE
-        if (CH32RV_PIN_TO_ADC_INSTANCE(pad) != 1) {
-            log_e("CH32RVAdcStream: %s is on ADC2; only ADC1 streams here", digitalPinToName(pins[i]));
-            return false;                    /* X305 / X315: only ADC1 has this DMA request */
+#if defined(CH32RV_ADC_MULTI)
+        const uint8_t adc = (uint8_t)(CH32RV_PIN_TO_ADC_INSTANCE(pad) - 1u);
+        if (i == 0) {
+            _adc = adc;
+        } else if (adc != _adc) {
+            log_e("CH32RVAdcStream: %s is on ADC%u, the pins before it on ADC%u: a stream takes one ADC's pins",
+                  digitalPinToName(pins[i]), adc + 1u, _adc + 1u);
+            return false;
         }
 #endif
         _channels[i] = (uint8_t)channel;
+#if !defined(CH32RV_ADC_MULTI)
         /* analogRead() starts and calibrates the ADC and puts the pad in analog mode. */
         (void)analogRead(pins[i]);
+#endif
     }
     _count = count;
-    if (!ch32rv_adc_dma_take()) {
+    if (!ch32rv_adc_dma_take(_adc)) {
         log_e("CH32RVAdcStream: the ADC's DMA channel is used by something else");
         return false;
     }
+#if defined(CH32RV_ADC_MULTI)
+    /* ADC1's vector is the core's (ch32rv_adc_run.c); the others' may be
+     * another library's (I2S on SPI3), so they are attached when wanted. */
+    if (_adc && !ch32rv_irq_attach(CH32RV_ADC_DMA_IRQ(_adc), CH32RVAdcStreamIrq::run, this)) {
+        log_e("CH32RVAdcStream: ADC%u's DMA interrupt is another library's (I2S on SPI3)", _adc + 1u);
+        ch32rv_adc_dma_give(_adc);
+        return false;
+    }
+    /* Only now: another stream may have been running on this ADC. */
+    for (uint8_t i = 0; i < count; i++) {
+        (void)analogRead(pins[i]);
+    }
+#endif
 
     /* Fastest first: the first step at or below the rate is the one. */
     _step = 7;
@@ -66,7 +94,7 @@ bool CH32RVAdcStream::begin(const pin_size_t *pins, uint8_t count, uint32_t rate
     }
     if (_rate == 0) {
         log_e("CH32RVAdcStream: the ADC did not convert while measuring its rate");
-        ch32rv_adc_dma_give();
+        giveChannel();
         return false;
     }
     configure(_step);
@@ -78,7 +106,7 @@ bool CH32RVAdcStream::begin(const pin_size_t *pins, uint8_t count, uint32_t rate
  * `step`; single conversion mode, no DMA yet. */
 bool CH32RVAdcStream::configure(uint8_t step)
 {
-    uint32_t smpr1 = CH32RV_ADC_SAMPTR1, smpr2 = CH32RV_ADC_SAMPTR2;
+    uint32_t smpr1 = CH32RV_ADC_SAMPTR1_AT(CH32RV_ADC_UNIT(_adc)), smpr2 = CH32RV_ADC_SAMPTR2_AT(CH32RV_ADC_UNIT(_adc));
     uint32_t sq = 0;
     for (uint8_t i = 0; i < _count; i++) {
         const uint8_t c = _channels[i];
@@ -90,12 +118,12 @@ bool CH32RVAdcStream::configure(uint8_t step)
         sq |= (uint32_t)c << (5u * i);
     }
     CH32RV_ADC_STEP_MODE(step);
-    CH32RV_ADC_SAMPTR1 = smpr1;
-    CH32RV_ADC_SAMPTR2 = smpr2;
-    CH32RV_ADC_RSQR3 = sq;
-    CH32RV_ADC_RSQR2 = 0;
-    CH32RV_ADC_RSQR1 = (uint32_t)(_count - 1u) << 20;
-    CH32RV_ADC_CTLR1 = ch32rv_adc_ctlr1_with((_count > 1 ? CH32RV_ADC_CTLR1_SCAN : 0u) | (uint32_t)_disc << 11);
+    CH32RV_ADC_SAMPTR1_AT(CH32RV_ADC_UNIT(_adc)) = smpr1;
+    CH32RV_ADC_SAMPTR2_AT(CH32RV_ADC_UNIT(_adc)) = smpr2;
+    CH32RV_ADC_RSQR3_AT(CH32RV_ADC_UNIT(_adc)) = sq;
+    CH32RV_ADC_RSQR2_AT(CH32RV_ADC_UNIT(_adc)) = 0;
+    CH32RV_ADC_RSQR1_AT(CH32RV_ADC_UNIT(_adc)) = (uint32_t)(_count - 1u) << 20;
+    CH32RV_ADC_CTLR1_AT(CH32RV_ADC_UNIT(_adc)) = ch32rv_adc_ctlr1_with(CH32RV_ADC_UNIT(_adc), (_count > 1 ? CH32RV_ADC_CTLR1_SCAN : 0u) | (uint32_t)_disc << 11);
     watchdogApply();
     dualControl(DUAL_CONFIGURE);
     return true;
@@ -111,8 +139,8 @@ uint32_t CH32RVAdcStream::measure(uint8_t step)
     configure(step);
     const uint16_t n1 = (uint16_t)(32u / _count * _count);
     const uint16_t n2 = (uint16_t)(544u / _count * _count);
-    const uint32_t dt1 = ch32rv_adc_timed_run(n1);
-    const uint32_t dt2 = dt1 ? ch32rv_adc_timed_run(n2) : 0u;
+    const uint32_t dt1 = ch32rv_adc_timed_run(_adc, n1);
+    const uint32_t dt2 = dt1 ? ch32rv_adc_timed_run(_adc, n2) : 0u;
     if (dt2 <= dt1) {
         return 0;
     }
@@ -130,6 +158,16 @@ bool CH32RVAdcStream::setDiscontinuous(uint8_t n)
     return true;
 }
 
+void CH32RVAdcStream::giveChannel()
+{
+#if defined(CH32RV_ADC_MULTI)
+    if (_adc) {
+        ch32rv_irq_detach(CH32RV_ADC_DMA_IRQ(_adc));
+    }
+#endif
+    ch32rv_adc_dma_give(_adc);
+}
+
 void CH32RVAdcStream::end()
 {
     stop();
@@ -140,8 +178,12 @@ void CH32RVAdcStream::end()
     }
     dualControl(DUAL_END);
     averageEnd();
-    ch32rv_adc_restore();
-    ch32rv_adc_dma_give();
+#if defined(CH32RV_ADC_MULTI)
+    scanEnd();
+    followControl(FOLLOW_END);
+#endif
+    ch32rv_adc_restore(_adc);
+    giveChannel();
     _begun = false;
 }
 
@@ -164,33 +206,46 @@ bool CH32RVAdcStream::startContinuous(uint16_t *buffer, uint16_t samples)
         return false;
     }
     stop();
+#if defined(CH32RV_ADC_MULTI)
+    if (_front && !followControl(FOLLOW_CHECK)) {
+        return false;
+    }
+#endif
     _buf = buffer;
     _samples = samples;
     _ready = 0;
     _last = 0;
     _overruns = _filled = 0;
-    active = this;
-    ch32rv_adc_run_link();
+    if (_adc == 0) {
+        active = this;
+        ch32rv_adc_run_link();
+    }
     configure(_step);
-    ch32rv_adc_halt();
+    ch32rv_adc_halt(_adc);
     CH32RV_ADC_DMA_MUX();
-    CH32RV_ADC_DMA_PADDR = (uint32_t)(uintptr_t)&CH32RV_ADC_RDATAR;
-    CH32RV_ADC_DMA_MADDR = (uint32_t)(uintptr_t)buffer;
-    CH32RV_ADC_DMA_CNTR = (uint32_t)samples * 2u / each;
-    CH32RV_ADC_DMA_CFGR = CH32RV_ADC_DMA_MINC | CH32RV_ADC_DMA_CIRC |
+    CH32RV_ADC_DMA_PADDR(_adc) = (uint32_t)(uintptr_t)&CH32RV_ADC_RDATAR_AT(CH32RV_ADC_UNIT(_adc));
+    CH32RV_ADC_DMA_MADDR(_adc) = (uint32_t)(uintptr_t)buffer;
+    CH32RV_ADC_DMA_CNTR(_adc) = (uint32_t)samples * 2u / each;
+    CH32RV_ADC_DMA_CFGR(_adc) = CH32RV_ADC_DMA_MINC | CH32RV_ADC_DMA_CIRC |
                           (_dual ? CH32RV_ADC_DMA_16BIT * 2u : CH32RV_ADC_DMA_16BIT) | CH32RV_ADC_DMA_PL_HI |
                           CH32RV_ADC_DMA_HTIE | CH32RV_ADC_DMA_TCIE | CH32RV_ADC_DMA_EN;
     _running = true;
-    ch32rv_irq_enable(CH32RV_ADC_DMA_IRQN);
+    ch32rv_irq_enable(CH32RV_ADC_DMA_IRQ(_adc));
     dualControl(DUAL_START);
+#if defined(CH32RV_ADC_MULTI)
+    if (_front) {
+        followControl(FOLLOW_START);         /* its front starts it */
+        return true;
+    }
+#endif
     if (!triggerControl(TRIGGER_START)) {
-        uint32_t mode = ch32rv_adc_arm();
+        uint32_t mode = ch32rv_adc_arm(_adc);
 #ifdef CH32RV_ADC_DUAL_SLOW_INTERLEAVED
         if (_slow) {
             mode &= ~CH32RV_ADC_CTLR2_CONT;  /* the manual: no CONT in slow interleaved, it goes on by itself */
         }
 #endif
-        ch32rv_adc_go(mode);
+        ch32rv_adc_go(_adc, mode);
     }
     return true;
 }
@@ -200,9 +255,12 @@ void CH32RVAdcStream::stop()
     if (!_running) {
         return;
     }
-    ch32rv_irq_disable(CH32RV_ADC_DMA_IRQN);
+#if defined(CH32RV_ADC_MULTI)
+    followControl(FOLLOW_STOP);
+#endif
+    ch32rv_irq_disable(CH32RV_ADC_DMA_IRQ(_adc));
     if (!triggerControl(TRIGGER_STOP)) {
-        ch32rv_adc_halt();
+        ch32rv_adc_halt(_adc);
     }
     dualControl(DUAL_STOP);
     _running = false;
@@ -233,12 +291,12 @@ const uint16_t *CH32RVAdcStream::readBuffer()
 
 void CH32RVAdcStream::isr()
 {
-    const uint32_t f = CH32RV_ADC_DMA_INTFR;
-    CH32RV_ADC_DMA_INTFCR = f & CH32RV_ADC_DMA_ALL;
+    const uint32_t f = CH32RV_ADC_DMA_INTFR(_adc);
+    CH32RV_ADC_DMA_INTFCR(_adc) = f & CH32RV_ADC_DMA_ALL(_adc);
     /* Half-transfer: the first half is full; transfer-complete: the second.
      * Both at once (an interrupt held off for a whole half) - first, then second. */
     for (uint8_t half = 0; half < 2; half++) {
-        if (!(f & (half == 0 ? CH32RV_ADC_DMA_HTIF : CH32RV_ADC_DMA_TCIF))) {
+        if (!(f & (half == 0 ? CH32RV_ADC_DMA_HTIF(_adc) : CH32RV_ADC_DMA_TCIF(_adc)))) {
             continue;
         }
         if (_ready & (1u << half)) {
@@ -261,10 +319,10 @@ uint32_t CH32RVAdcStream::conversions() const
      * would count its lap twice or not at all. */
     for (;;) {
         noInterrupts();
-        pending = CH32RV_ADC_DMA_INTFR & CH32RV_ADC_DMA_TCIF;
+        pending = CH32RV_ADC_DMA_INTFR(_adc) & CH32RV_ADC_DMA_TCIF(_adc);
         laps = _filled / 2u;             /* halves alternate: every second one ends a lap */
-        remaining = CH32RV_ADC_DMA_CNTR;
-        const uint32_t again = CH32RV_ADC_DMA_INTFR & CH32RV_ADC_DMA_TCIF;
+        remaining = CH32RV_ADC_DMA_CNTR(_adc);
+        const uint32_t again = CH32RV_ADC_DMA_INTFR(_adc) & CH32RV_ADC_DMA_TCIF(_adc);
         interrupts();
         if (again == pending) {
             break;
@@ -301,16 +359,30 @@ __attribute__((weak)) bool CH32RVAdcStream::triggerControl(uint8_t op)
     return false;
 }
 
+#if defined(CH32RV_ADC_MULTI)
+/* CH32RVAdcStreamFollow.cpp's and CH32RVAdcStreamScan.cpp's, linked with
+ * follow() and setScanOutput(). */
+__attribute__((weak)) bool CH32RVAdcStream::followControl(uint8_t op)
+{
+    (void)op;
+    return true;
+}
+
+__attribute__((weak)) void CH32RVAdcStream::scanEnd()
+{
+}
+#else
 struct CH32RVAdcStreamIrq {
     static void run(CH32RVAdcStream *stream) { stream->isr(); }
 };
+#endif
 
 extern "C" void ch32rv_adc_stream_irq(void)
 {
     if (active) {
         CH32RVAdcStreamIrq::run(active);
     } else {
-        CH32RV_ADC_DMA_INTFCR = CH32RV_ADC_DMA_ALL;
+        CH32RV_ADC_DMA_INTFCR(0) = CH32RV_ADC_DMA_ALL(0);
     }
 }
 

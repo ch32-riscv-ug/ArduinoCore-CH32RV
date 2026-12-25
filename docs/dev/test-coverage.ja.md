@@ -140,7 +140,7 @@ hardware の厳密な周波数期待値をそのまま適用しません。
 | 相補 PWM・ワンパルス・出力比較（CH32RVTimerOutput） | あり（ビルドのみ。V003 の signals には入らない） | 現行: signals::test_complementary（20 kHz、デッドタイム 500・1000 ns を WireSkein の dead_time で 20 MS/s、BKIN の線があればブレーキと resume）、signals::test_one_pulse（50 µs・1 ms の 1 発）、signals::test_output_compare（TOGGLE の 500 Hz、FORCE） | ワンパルスのハードのトリガー、出力比較の callback、非対称デッドタイム |
 | 利用者向けタイマー（timerBegin / timerAlarm）・Ticker | あり（ビルドのみ。V003 の signals には入らない） | 現行: signals::test_hw_timer（250 µs ごとの alarm、1500 µs の 1 回）、signals::test_ticker（attach_us 500・100、once_us 2000） | timerWrite・timerStop、64 ビットの桁あふれ、複数の Ticker |
 | 低消費電力タイマー（CH32RVLowPowerTimer、L103・H41x） | あり（H417 で確認、L103 はビルドのみ） | 現行: periph::test_lptim（バスのクロックの周期、LSI の速さ、CH1 の縁の標本化・非同期の数え 1 kHz・10 kHz、LSI の周期で lightSleep() から起床） | 出力（PWM・ワンパルス）とエンコーダー（線が無い）、LSE、L103 の実機 |
-| ADC の DMA（CH32RVAdcStream） | あり | 現行: periph::test_adc_stream（1〜2 本、プローブの方形波の周波数とデューティ） | 3 本以上の並び、長時間 |
+| ADC の DMA（CH32RVAdcStream） | あり | 現行: periph::test_adc_stream（1〜2 本、プローブの方形波の周波数とデューティ）、selfapi::test_adc_four_streams・test_adc_four_follow・test_adc_four_follow_timer・test_adc_scan_output（X305 / X315 の 4 つの ADC。同時、`follow()` の遅れ 0 と 4 クロック、タイマー、巡の数の出力）。注入は selfapi::test_adc_four_injected | 3 本以上の並び、長時間 |
 | HSADC（CH32RVHsAdc、H41x） | あり | 現行: periph::test_hsadc（20 Msps と 1.25 Msps）。常駐の H417 は HSADC の端子に線が無い（TODO） | 実機の結果 |
 | ロジックの取り込み（CH32RVLogicCapture） | あり | 現行: logic | — |
 | ポートへのパターン出力（CH32RVLogicOutput） | あり（V003F4P6・V006・X035・V203・H417） | 現行: logicout | — |

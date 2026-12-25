@@ -1,6 +1,11 @@
-/* ADC1 runs moved by DMA: the parts CH32RVAdcStream and analogContinuous()
- * share. One run at a time - there is one ADC1 and one DMA channel its
- * requests reach - and analogRead() must wait until it ends.
+/* An ADC's runs moved by DMA: the parts CH32RVAdcStream and analogContinuous()
+ * share. One run at a time per ADC - each has one DMA channel its requests
+ * reach - and analogRead() on it must wait until it ends.
+ *
+ * Every helper takes the ADC's index, 0 for ADC1. Only CH32X305 / X315, whose
+ * four ADCs have pads of their own, use the others (CH32RV_ADC_MULTI: the
+ * variant's CH32RV_ADC_UNITS, ch32rv_adc_units.c); elsewhere the index is
+ * dropped and every register is ADC1's constant.
  *
  * The DMA channel differs between families and is this file's to know, not
  * its users': DMA1 channel 1 everywhere (ch32-device-data dma.csv), channel
@@ -29,17 +34,29 @@ extern "C" {
 #endif
 
 #define CH32RV_ADC_DMA1_BASE   0x40020000u
+#if defined(CH32RV_ADC_UNITS)
+#define CH32RV_ADC_MULTI 1
+#define CH32RV_ADC_COUNT CH32RV_ADC_INSTANCE_COUNT
+typedef struct {
+    uint32_t base;
+    ch32rv_dma_line_t dma;
+    uint8_t dma_irqn, irqn;            /* its DMA channel's interrupt, its own */
+} ch32rv_adc_unit_t;
+extern const ch32rv_adc_unit_t ch32rv_adc_units[CH32RV_ADC_COUNT];
+#define CH32RV_ADC_UNIT(i)     (ch32rv_adc_units[i].base)
+#else
+#define CH32RV_ADC_COUNT 1
+#define CH32RV_ADC_UNIT(i)     ((void)(i), CH32RV_ADC1_BASE)
+#endif
 #if defined(CH32RV_SERIES_CH32V407) || defined(CH32RV_SERIES_CH32V467)
-#define CH32RV_ADC_DMA_INTFR   CH32RV_REG32(CH32RV_ADC_DMA1_BASE + 0xF0u)
-#define CH32RV_ADC_DMA_INTFCR  CH32RV_REG32(CH32RV_ADC_DMA1_BASE + 0xF4u)
+#define CH32RV_ADC_DMA_INTFR_ADDR (CH32RV_ADC_DMA1_BASE + 0xF0u)   /* INTFCR is the next word */
 #define CH32RV_ADC_DMA_CH_BASE (CH32RV_ADC_DMA1_BASE + 0xD0u)
 #define CH32RV_ADC_DMA_SHIFT   16u
 #define CH32RV_ADC_DMA_CHANNEL 12u
 #define CH32RV_ADC_DMA_IRQN    CH32RV_IRQN_DMA1_Channel12
 #define CH32RV_ADC_DMA_HANDLER DMA1_Channel12_IRQHandler
 #else   /* every other family, and H41x through the DMAMUX */
-#define CH32RV_ADC_DMA_INTFR   CH32RV_REG32(CH32RV_ADC_DMA1_BASE + 0x00u)
-#define CH32RV_ADC_DMA_INTFCR  CH32RV_REG32(CH32RV_ADC_DMA1_BASE + 0x04u)
+#define CH32RV_ADC_DMA_INTFR_ADDR (CH32RV_ADC_DMA1_BASE + 0x00u)
 #define CH32RV_ADC_DMA_CH_BASE (CH32RV_ADC_DMA1_BASE + 0x08u)
 #define CH32RV_ADC_DMA_SHIFT   0u
 #define CH32RV_ADC_DMA_CHANNEL 1u
@@ -88,17 +105,30 @@ void ch32rv_adc_average_irq(void);
 #define CH32RV_ADC_AVG_DNIE    (1u << 25)
 #endif
 
-#define CH32RV_ADC_DMA_CFGR    CH32RV_REG32(CH32RV_ADC_DMA_CH_BASE + 0x00u)
-#define CH32RV_ADC_DMA_CNTR    CH32RV_REG32(CH32RV_ADC_DMA_CH_BASE + 0x04u)
-#define CH32RV_ADC_DMA_PADDR   CH32RV_REG32(CH32RV_ADC_DMA_CH_BASE + 0x08u)
-#define CH32RV_ADC_DMA_MADDR   CH32RV_REG32(CH32RV_ADC_DMA_CH_BASE + 0x0Cu)
+/* The channel of the ADC `i`: its registers, its flags' register and their
+ * place there. */
+#if defined(CH32RV_ADC_MULTI)
+#define CH32RV_ADC_DMA_CH(i)     (ch32rv_adc_units[i].dma.ch)
+#define CH32RV_ADC_DMA_FLAGS(i)  (ch32rv_adc_units[i].dma.flags)
+#define CH32RV_ADC_DMA_AT(i)     (ch32rv_adc_units[i].dma.shift)
+#define CH32RV_ADC_DMA_IRQ(i)    (ch32rv_adc_units[i].dma_irqn)
+#else
+#define CH32RV_ADC_DMA_CH(i)     ((void)(i), CH32RV_ADC_DMA_CH_BASE)
+#define CH32RV_ADC_DMA_FLAGS(i)  ((void)(i), CH32RV_ADC_DMA_INTFR_ADDR)
+#define CH32RV_ADC_DMA_AT(i)     ((void)(i), CH32RV_ADC_DMA_SHIFT)
+#define CH32RV_ADC_DMA_IRQ(i)    ((void)(i), CH32RV_ADC_DMA_IRQN)
+#endif
+#define CH32RV_ADC_DMA_CFGR(i)   CH32RV_REG32(CH32RV_ADC_DMA_CH(i) + 0x00u)
+#define CH32RV_ADC_DMA_CNTR(i)   CH32RV_REG32(CH32RV_ADC_DMA_CH(i) + 0x04u)
+#define CH32RV_ADC_DMA_PADDR(i)  CH32RV_REG32(CH32RV_ADC_DMA_CH(i) + 0x08u)
+#define CH32RV_ADC_DMA_MADDR(i)  CH32RV_REG32(CH32RV_ADC_DMA_CH(i) + 0x0Cu)
+#define CH32RV_ADC_DMA_INTFR(i)  CH32RV_REG32(CH32RV_ADC_DMA_FLAGS(i))
+#define CH32RV_ADC_DMA_INTFCR(i) CH32RV_REG32(CH32RV_ADC_DMA_FLAGS(i) + 0x04u)
 
 /* INTFR / INTFCR, the channel's four bits. */
-#define CH32RV_ADC_DMA_GIF   (1u << (CH32RV_ADC_DMA_SHIFT + 0u))
-#define CH32RV_ADC_DMA_TCIF  (1u << (CH32RV_ADC_DMA_SHIFT + 1u))
-#define CH32RV_ADC_DMA_HTIF  (1u << (CH32RV_ADC_DMA_SHIFT + 2u))
-#define CH32RV_ADC_DMA_TEIF  (1u << (CH32RV_ADC_DMA_SHIFT + 3u))
-#define CH32RV_ADC_DMA_ALL   (CH32RV_ADC_DMA_GIF | CH32RV_ADC_DMA_TCIF | CH32RV_ADC_DMA_HTIF | CH32RV_ADC_DMA_TEIF)
+#define CH32RV_ADC_DMA_TCIF(i)  (1u << (CH32RV_ADC_DMA_AT(i) + 1u))
+#define CH32RV_ADC_DMA_HTIF(i)  (1u << (CH32RV_ADC_DMA_AT(i) + 2u))
+#define CH32RV_ADC_DMA_ALL(i)   (0xFu << CH32RV_ADC_DMA_AT(i))
 
 /* CFGR */
 #define CH32RV_ADC_DMA_EN     (1u << 0)
@@ -112,7 +142,23 @@ void ch32rv_adc_average_irq(void);
 #define CH32RV_ADC_CTLR1_SCAN  (1u << 8)
 #define CH32RV_ADC_CTLR2_CONT  (1u << 1)
 #define CH32RV_ADC_CTLR2_DMA   (1u << 8)
-#define CH32RV_ADC_RSQR2       CH32RV_REG32(CH32RV_ADC1_BASE + 0x30u)
+#define CH32RV_ADC_RSQR2_AT(base) CH32RV_REG32((base) + 0x30u)
+
+/* CH32X305 / X315: an ADC started by another one (its pre-stage), and the
+ * count of rounds on three pads. The delay is written in the pre-stage's
+ * CONCFG and holds for every ADC that has it as theirs, in ADC clocks. */
+#if defined(CH32RV_ADC_MULTI)
+#define CH32RV_ADC_CTLR2_REGUCON  (1u << 26)   /* the regular group follows the pre-stage's */
+#define CH32RV_ADC_CTLR2_INJECON  (1u << 27)   /* the injected group does */
+#define CH32RV_ADC_CTLR2_CONTS(i) ((uint32_t)(i) << 28)   /* the pre-stage: one for both groups */
+#define CH32RV_ADC_CTLR2_CONTS_MASK (3u << 28)
+#define CH32RV_ADC_CONCFG_AT(base)  CH32RV_REG32((base) + 0x58u)
+#define CH32RV_ADC_SCANCNT_AT(base) CH32RV_REG32((base) + 0x5Cu)
+#define CH32RV_ADC_CTLR2_CASCADE  (CH32RV_ADC_CTLR2_INJECON | CH32RV_ADC_CTLR2_CONTS_MASK)
+#else
+#define CH32RV_ADC_CTLR2_REGUCON  0u
+#define CH32RV_ADC_CTLR2_CASCADE  0u
+#endif
 
 #define CH32RV_ADC_DMA_DONE() __asm__ volatile("fence rw, rw" ::: "memory")
 
@@ -131,12 +177,14 @@ void ch32rv_adc_average_irq(void);
 #define CH32RV_ADC_CTLR1_DUALMOD 0u
 #endif
 #if defined(CH32RV_ADC_JEXTSEL_SHIFT)
-#define CH32RV_ADC_CTLR2_INJECTED ((1u << 15) | (((1u << CH32RV_ADC_JEXTSEL_BITS) - 1u) << CH32RV_ADC_JEXTSEL_SHIFT))
+#define CH32RV_ADC_CTLR2_INJECTED                                                                          \
+    ((1u << 15) | (((1u << CH32RV_ADC_JEXTSEL_BITS) - 1u) << CH32RV_ADC_JEXTSEL_SHIFT) | CH32RV_ADC_CTLR2_CASCADE)
 #else
 #define CH32RV_ADC_CTLR2_INJECTED 0u
 #endif
-/* CTLR1 for the regular group: `bits` and the injected group's (wiring_analog.c). */
-uint32_t ch32rv_adc_ctlr1_with(uint32_t bits);
+/* CTLR1 of the ADC at `base` for the regular group: `bits` and the injected
+ * group's (wiring_analog.c). */
+uint32_t ch32rv_adc_ctlr1_with(uint32_t base, uint32_t bits);
 
 #define CH32RV_ADC_RUN_STATIC static __attribute__((unused))
 
@@ -179,22 +227,35 @@ uint32_t ch32rv_adc_ctlr1_with(uint32_t bits);
  * goes through ch32rv_dma_claims (internal/ch32rv_dma.h): without another
  * user of DMA channels in the sketch nothing can hold this one, and the ADC's
  * users pay nothing for it. */
-CH32RV_ADC_RUN_STATIC bool ch32rv_adc_dma_take(void)
+CH32RV_ADC_RUN_STATIC bool ch32rv_adc_dma_take(uint8_t i)
 {
+#if defined(CH32RV_ADC_MULTI)
+    /* ADC2..4's channels are SPI3's and USART4's too: claimed by name. */
+    if (!ch32rv_dma_claim(1, ch32rv_adc_units[i].dma.channel)) {
+        return false;
+    }
+#else
+    (void)i;
     if (ch32rv_dma_claims && !ch32rv_dma_claims->claim(1, CH32RV_ADC_DMA_CHANNEL)) {
         return false;
     }
+#endif
     ch32rv_clock_enable(DMA1);
     CH32RV_ADC_DMA_MUX();
     return true;
 }
 
 /* The channel let go (the run stopped already). */
-CH32RV_ADC_RUN_STATIC void ch32rv_adc_dma_give(void)
+CH32RV_ADC_RUN_STATIC void ch32rv_adc_dma_give(uint8_t i)
 {
+#if defined(CH32RV_ADC_MULTI)
+    ch32rv_dma_release(1, ch32rv_adc_units[i].dma.channel);
+#else
+    (void)i;
     if (ch32rv_dma_claims) {
         ch32rv_dma_claims->release(1, CH32RV_ADC_DMA_CHANNEL);
     }
+#endif
 }
 
 /* Stopping by clearing CONT lets the conversion in flight, and with several
@@ -204,21 +265,28 @@ CH32RV_ADC_RUN_STATIC void ch32rv_adc_dma_give(void)
  * the ADC down (ADON 0 drops whatever is converting) and up again (ADON 0 to 1
  * starts nothing: measured, no conversion follows without SWSTART), the mode
  * is set while it waits, and a start is the one write that sets SWSTART. */
-CH32RV_ADC_RUN_STATIC void ch32rv_adc_restart(uint32_t mode)
+CH32RV_ADC_RUN_STATIC void ch32rv_adc_restart(uint8_t i, uint32_t mode)
 {
-    CH32RV_ADC_CTLR2 = mode;
-    CH32RV_ADC_CTLR2 = mode | CH32RV_ADC_CTLR2_ADON;
+    CH32RV_ADC_CTLR2_AT(CH32RV_ADC_UNIT(i)) = mode;
+#if defined(CH32RV_ADC_MULTI)
+    /* X305 / X315: off and on in one ADC clock the ADC may not see it - the count of rounds (setScanOutput()) went on
+     * from where it was in 122 of 200 tries, and in none with this. */
+    for (volatile int off = 0; off < 4; off++) {
+    }
+#endif
+    CH32RV_ADC_CTLR2_AT(CH32RV_ADC_UNIT(i)) = mode | CH32RV_ADC_CTLR2_ADON;
     for (volatile int settle = 0; settle < 1000; settle++) {   /* as analogRead()'s power-up */
     }
-    (void)CH32RV_ADC_RDATAR;
+    (void)CH32RV_ADC_RDATAR_AT(CH32RV_ADC_UNIT(i));
 }
 
 /* What CTLR2 holds besides the bits a run sets (analogRead()'s trigger
- * selection, a temperature sensor enable). */
-CH32RV_ADC_RUN_STATIC uint32_t ch32rv_adc_mode(void)
+ * selection, the injected group's). REGUCON is a running follower's:
+ * a stopped one takes no starts from its pre-stage. */
+CH32RV_ADC_RUN_STATIC uint32_t ch32rv_adc_mode(uint8_t i)
 {
-    return CH32RV_ADC_CTLR2 & ~(CH32RV_ADC_CTLR2_ADON | CH32RV_ADC_CTLR2_CONT | CH32RV_ADC_CTLR2_DMA |
-                                CH32RV_ADC_CTLR2_SWSTART);
+    return CH32RV_ADC_CTLR2_AT(CH32RV_ADC_UNIT(i)) & ~(CH32RV_ADC_CTLR2_ADON | CH32RV_ADC_CTLR2_CONT | CH32RV_ADC_CTLR2_DMA |
+                                CH32RV_ADC_CTLR2_SWSTART | CH32RV_ADC_CTLR2_REGUCON);
 }
 
 /* Stopped, powered down and up (ch32rv_adc_restart), with no DMA request
@@ -230,37 +298,37 @@ CH32RV_ADC_RUN_STATIC uint32_t ch32rv_adc_mode(void)
  * CH32X035 / V003 with two or three pins, 2026-11-07). It is taken here into
  * a dummy, with the ADC's DMA bit set so the ADC sees it answered; with none
  * pending nothing moves. */
-CH32RV_ADC_RUN_STATIC void ch32rv_adc_halt(void)
+CH32RV_ADC_RUN_STATIC void ch32rv_adc_halt(uint8_t i)
 {
-    const uint32_t mode = ch32rv_adc_mode();
-    ch32rv_adc_restart(mode);
+    const uint32_t mode = ch32rv_adc_mode(i);
+    ch32rv_adc_restart(i, mode);
     static volatile uint16_t dummy;
-    CH32RV_ADC_DMA_CFGR = 0;
-    CH32RV_ADC_CTLR2 = mode | CH32RV_ADC_CTLR2_ADON | CH32RV_ADC_CTLR2_DMA;
-    CH32RV_ADC_DMA_PADDR = (uint32_t)(uintptr_t)&CH32RV_ADC_RDATAR;
-    CH32RV_ADC_DMA_MADDR = (uint32_t)(uintptr_t)&dummy;
-    CH32RV_ADC_DMA_CNTR = 1;
-    CH32RV_ADC_DMA_CFGR = CH32RV_ADC_DMA_16BIT | CH32RV_ADC_DMA_PL_HI | CH32RV_ADC_DMA_EN;
-    for (volatile int settle = 0; settle < 100 && CH32RV_ADC_DMA_CNTR; settle++) {
+    CH32RV_ADC_DMA_CFGR(i) = 0;
+    CH32RV_ADC_CTLR2_AT(CH32RV_ADC_UNIT(i)) = mode | CH32RV_ADC_CTLR2_ADON | CH32RV_ADC_CTLR2_DMA;
+    CH32RV_ADC_DMA_PADDR(i) = (uint32_t)(uintptr_t)&CH32RV_ADC_RDATAR_AT(CH32RV_ADC_UNIT(i));
+    CH32RV_ADC_DMA_MADDR(i) = (uint32_t)(uintptr_t)&dummy;
+    CH32RV_ADC_DMA_CNTR(i) = 1;
+    CH32RV_ADC_DMA_CFGR(i) = CH32RV_ADC_DMA_16BIT | CH32RV_ADC_DMA_PL_HI | CH32RV_ADC_DMA_EN;
+    for (volatile int settle = 0; settle < 100 && CH32RV_ADC_DMA_CNTR(i); settle++) {
     }
-    CH32RV_ADC_DMA_CFGR = 0;
-    CH32RV_ADC_CTLR2 = mode | CH32RV_ADC_CTLR2_ADON;
-    CH32RV_ADC_DMA_INTFCR = CH32RV_ADC_DMA_ALL;
+    CH32RV_ADC_DMA_CFGR(i) = 0;
+    CH32RV_ADC_CTLR2_AT(CH32RV_ADC_UNIT(i)) = mode | CH32RV_ADC_CTLR2_ADON;
+    CH32RV_ADC_DMA_INTFCR(i) = CH32RV_ADC_DMA_ALL(i);
 }
 
 /* Continuous with DMA, the ADC up and waiting (the DMA channel set up
  * already): the mode for ch32rv_adc_go(). */
-CH32RV_ADC_RUN_STATIC uint32_t ch32rv_adc_arm(void)
+CH32RV_ADC_RUN_STATIC uint32_t ch32rv_adc_arm(uint8_t i)
 {
-    const uint32_t mode = ch32rv_adc_mode();
-    ch32rv_adc_restart(mode);
+    const uint32_t mode = ch32rv_adc_mode(i);
+    ch32rv_adc_restart(i, mode);
     return mode | CH32RV_ADC_CTLR2_CONT | CH32RV_ADC_CTLR2_DMA;
 }
 
 /* The start: from the first pin of the sequence. */
-CH32RV_ADC_RUN_STATIC void ch32rv_adc_go(uint32_t mode)
+CH32RV_ADC_RUN_STATIC void ch32rv_adc_go(uint8_t i, uint32_t mode)
 {
-    CH32RV_ADC_CTLR2 = mode | CH32RV_ADC_CTLR2_ADON | CH32RV_ADC_CTLR2_SWSTART;
+    CH32RV_ADC_CTLR2_AT(CH32RV_ADC_UNIT(i)) = mode | CH32RV_ADC_CTLR2_ADON | CH32RV_ADC_CTLR2_SWSTART;
 }
 
 /* One round per trigger of the source `extsel` (the EXTSEL value of the
@@ -268,73 +336,73 @@ CH32RV_ADC_RUN_STATIC void ch32rv_adc_go(uint32_t mode)
  * up already: armed now, converting from the first trigger. The source is
  * switched with EXTTRIG on (analogRead() leaves it on): the caller starts its
  * timer, or its pad's EXTI line sees an edge, only after this. */
-CH32RV_ADC_RUN_STATIC void ch32rv_adc_arm_triggered(uint8_t extsel)
+CH32RV_ADC_RUN_STATIC void ch32rv_adc_arm_triggered(uint8_t i, uint8_t extsel)
 {
-    const uint32_t mode = ch32rv_adc_mode();
-    ch32rv_adc_restart(mode);
-    CH32RV_ADC_CTLR2 = (mode & ~CH32RV_ADC_EXTSEL_MASK) | CH32RV_ADC_EXTSEL(extsel) | CH32RV_ADC_CTLR2_DMA |
+    const uint32_t mode = ch32rv_adc_mode(i);
+    ch32rv_adc_restart(i, mode);
+    CH32RV_ADC_CTLR2_AT(CH32RV_ADC_UNIT(i)) = (mode & ~CH32RV_ADC_EXTSEL_MASK) | CH32RV_ADC_EXTSEL(extsel) | CH32RV_ADC_CTLR2_DMA |
                        CH32RV_ADC_CTLR2_ADON;
 }
 
 /* A triggered run stopped: the trigger selection back to analogRead()'s
  * software start first (a pad's edge starts nothing more), then halted. */
-CH32RV_ADC_RUN_STATIC void ch32rv_adc_halt_triggered(void)
+CH32RV_ADC_RUN_STATIC void ch32rv_adc_halt_triggered(uint8_t i)
 {
-    CH32RV_ADC_CTLR2 = (CH32RV_ADC_CTLR2 & ~(CH32RV_ADC_EXTSEL_MASK | CH32RV_ADC_CTLR2_DMA)) |
+    CH32RV_ADC_CTLR2_AT(CH32RV_ADC_UNIT(i)) = (CH32RV_ADC_CTLR2_AT(CH32RV_ADC_UNIT(i)) & ~(CH32RV_ADC_EXTSEL_MASK | CH32RV_ADC_CTLR2_DMA)) |
                        CH32RV_ADC_CTLR2_EXTSEL_SWSTART;
-    ch32rv_adc_halt();
+    ch32rv_adc_halt(i);
 }
 
 /* The DMA channel round `buffer` (`values` long, circular), its half and
  * full interrupts on. */
-CH32RV_ADC_RUN_STATIC void ch32rv_adc_dma_ring(uint16_t *buffer, uint32_t values)
+CH32RV_ADC_RUN_STATIC void ch32rv_adc_dma_ring(uint8_t i, uint16_t *buffer, uint32_t values)
 {
     CH32RV_ADC_DMA_MUX();
-    CH32RV_ADC_DMA_PADDR = (uint32_t)(uintptr_t)&CH32RV_ADC_RDATAR;
-    CH32RV_ADC_DMA_MADDR = (uint32_t)(uintptr_t)buffer;
-    CH32RV_ADC_DMA_CNTR = values;
-    CH32RV_ADC_DMA_CFGR = CH32RV_ADC_DMA_MINC | CH32RV_ADC_DMA_CIRC | CH32RV_ADC_DMA_16BIT | CH32RV_ADC_DMA_PL_HI |
+    CH32RV_ADC_DMA_PADDR(i) = (uint32_t)(uintptr_t)&CH32RV_ADC_RDATAR_AT(CH32RV_ADC_UNIT(i));
+    CH32RV_ADC_DMA_MADDR(i) = (uint32_t)(uintptr_t)buffer;
+    CH32RV_ADC_DMA_CNTR(i) = values;
+    CH32RV_ADC_DMA_CFGR(i) = CH32RV_ADC_DMA_MINC | CH32RV_ADC_DMA_CIRC | CH32RV_ADC_DMA_16BIT | CH32RV_ADC_DMA_PL_HI |
                           CH32RV_ADC_DMA_HTIE | CH32RV_ADC_DMA_TCIE | CH32RV_ADC_DMA_EN;
 }
 
 /* Microseconds from the start to the end of n conversions, each moved by DMA
  * into the same place (no memory increment, so n is not bounded by a buffer).
  * 0 if the DMA never finished. */
-CH32RV_ADC_RUN_STATIC uint32_t ch32rv_adc_timed_run(uint16_t n)
+CH32RV_ADC_RUN_STATIC uint32_t ch32rv_adc_timed_run(uint8_t i, uint16_t n)
 {
     static volatile uint16_t sink;
-    ch32rv_adc_halt();
-    CH32RV_ADC_DMA_PADDR = (uint32_t)(uintptr_t)&CH32RV_ADC_RDATAR;
-    CH32RV_ADC_DMA_MADDR = (uint32_t)(uintptr_t)&sink;
-    CH32RV_ADC_DMA_CNTR = n;
-    CH32RV_ADC_DMA_CFGR = CH32RV_ADC_DMA_16BIT | CH32RV_ADC_DMA_PL_HI | CH32RV_ADC_DMA_EN;
-    const uint32_t mode = ch32rv_adc_arm();
+    ch32rv_adc_halt(i);
+    CH32RV_ADC_DMA_PADDR(i) = (uint32_t)(uintptr_t)&CH32RV_ADC_RDATAR_AT(CH32RV_ADC_UNIT(i));
+    CH32RV_ADC_DMA_MADDR(i) = (uint32_t)(uintptr_t)&sink;
+    CH32RV_ADC_DMA_CNTR(i) = n;
+    CH32RV_ADC_DMA_CFGR(i) = CH32RV_ADC_DMA_16BIT | CH32RV_ADC_DMA_PL_HI | CH32RV_ADC_DMA_EN;
+    const uint32_t mode = ch32rv_adc_arm(i);
     const uint32_t t0 = micros();
-    ch32rv_adc_go(mode);
-    while ((CH32RV_ADC_DMA_INTFR & CH32RV_ADC_DMA_TCIF) == 0u) {
+    ch32rv_adc_go(i, mode);
+    while ((CH32RV_ADC_DMA_INTFR(i) & CH32RV_ADC_DMA_TCIF(i)) == 0u) {
         if ((uint32_t)(micros() - t0) > 200000u) {
-            ch32rv_adc_halt();
+            ch32rv_adc_halt(i);
             return 0;
         }
     }
     const uint32_t dt = (uint32_t)(micros() - t0);
-    ch32rv_adc_halt();
+    ch32rv_adc_halt(i);
     CH32RV_ADC_DMA_DONE();
     return dt ? dt : 1u;
 }
 
 /* Give the ADC back to analogRead(): its single-conversion, software-started
  * set-up and longest sample times, the injected group's kept (wiring_analog.c). */
-CH32RV_ADC_RUN_STATIC void ch32rv_adc_restore(void)
+CH32RV_ADC_RUN_STATIC void ch32rv_adc_restore(uint8_t i)
 {
-    CH32RV_ADC_CTLR1 = ch32rv_adc_ctlr1_with(0u);
-    ch32rv_adc_restart(CH32RV_ADC_CTLR2_EXTSEL_SWSTART | CH32RV_ADC_CTLR2_EXTTRIG |
-                       (CH32RV_ADC_CTLR2 & CH32RV_ADC_CTLR2_INJECTED));
+    CH32RV_ADC_CTLR1_AT(CH32RV_ADC_UNIT(i)) = ch32rv_adc_ctlr1_with(CH32RV_ADC_UNIT(i), 0u);
+    ch32rv_adc_restart(i, CH32RV_ADC_CTLR2_EXTSEL_SWSTART | CH32RV_ADC_CTLR2_EXTTRIG |
+                       (CH32RV_ADC_CTLR2_AT(CH32RV_ADC_UNIT(i)) & CH32RV_ADC_CTLR2_INJECTED));
     CH32RV_ADC_STEP_MODE(7u);
-    CH32RV_ADC_SAMPTR1 = 0x00FFFFFFu;
-    CH32RV_ADC_SAMPTR2 = 0x3FFFFFFFu;
-    CH32RV_ADC_RSQR1 = 0;
-    CH32RV_ADC_RSQR2 = 0;
+    CH32RV_ADC_SAMPTR1_AT(CH32RV_ADC_UNIT(i)) = 0x00FFFFFFu;
+    CH32RV_ADC_SAMPTR2_AT(CH32RV_ADC_UNIT(i)) = 0x3FFFFFFFu;
+    CH32RV_ADC_RSQR1_AT(CH32RV_ADC_UNIT(i)) = 0;
+    CH32RV_ADC_RSQR2_AT(CH32RV_ADC_UNIT(i)) = 0;
 }
 
 #ifdef CH32RV_ADC_DUALMOD_SHIFT

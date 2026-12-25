@@ -312,7 +312,10 @@ NOTE = {
         "series, bit 12 on X305/X315, PD3/PC2 on V00x, PA14/PB6 on M030), `conversions()`, discontinuous mode "
         "(`setDiscontinuous()`), M030's moving average (`setMovingAverage()`). arduino-esp32's `analogContinuous()` "
         "(timer driven, averaged per frame) is in the core too. Injected conversion is `CH32RVAdcInjected` (up to 4 "
-        "pins, started by a timer or software, auto-injection)",
+        "pins, started by a timer or software, auto-injection). On X305/X315 both work on any of the four ADCs, at once "
+        "too: `follow()` (started with another ADC, at the same instant or a set delay later), `setScanOutput()` (the "
+        "count of rounds on PA10-PA12, for an external analog switch), and the injected `alternate(front)` (two to four "
+        "take turns)",
     "ADC アナログウォッチドッグ":
         "`setWatchdog(low, high, pinIndex)`: a flag (`watchdogTripped()`) when a converted value leaves the range. "
         "Compared in hardware, nothing to do per sample",

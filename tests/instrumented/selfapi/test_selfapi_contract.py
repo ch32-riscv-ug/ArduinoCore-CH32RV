@@ -18,6 +18,10 @@ most 110 % + 50 mV of the supply at 1 and at most 10 % of it at 0 - the supply b
 or 3300 mV where the family has no reference in the data (M030). A wide band: the mV's accuracy is the manual
 test's (an outside voltage source), not this one's. H41x's VIO18 pads (1.2 V on the board) are left out.
 
+selfapi.adc-four (CH32X305 / X315; n/a elsewhere): the four ADCs, a pad each, driven by this chip - four
+CH32RVAdcStreams at once, follow() at delays of 0 and 4 ADC clocks (free-running) and on a timer, CH32RVAdcInjected's
+follow() and alternate(front), and setScanOutput()'s count on PA10..PA12.
+
 selfapi.priorities: two timers' update interrupts, the slow one's handler 300 us long, the fast one every 100 us:
 with the slow one a preemption level less urgent (CH32RV_IRQ_PRIORITY(1)), at least 80 % of its handlers are
 interrupted by the fast one (nesting); at the same level, and with the slow one more urgent, none is. At least 15
@@ -316,6 +320,94 @@ def test_adc_fastest(dut, ready, record_property):
     assert rounds, "the stream filled no buffer"
     assert high >= 0.88 * full and low <= 0.12 * full, \
         f"{pad(found[0])} at 1 read down to {high}, {pad(found[1])} at 0 up to {low}, of {full}, at {rate} rounds/s"
+
+
+def four_pads(dut, ready):
+    """CH32X305 / X315: a free pad of each of the four ADCs, by `adcpins`' order."""
+    if not ready.get("chip", "").startswith(("CH32X305", "CH32X315")):
+        pytest.skip("n/a: X305 and X315 only (four ADCs with pads of their own)")
+    pads, left = adc_free_pads(dut, ready)
+    found = {}
+    for pin, *_ in pads:
+        found.setdefault(X315_ADC.get(pad(pin), 1), pin)
+        if len(found) == 4:
+            return [found[k] for k in (1, 2, 3, 4)]
+    pytest.skip(f"ADC{sorted({1, 2, 3, 4} - set(found))} have no free pad" + (": " + ", ".join(left) if left else ""))
+
+
+# CH32X315RM table 12-2: ADC2, ADC3 and ADC4's pads; the rest are ADC1's
+X315_ADC = {**dict.fromkeys("PB6 PB7 PC8 PC9 PC10 PC11 PC12 PC13 PC14 PC15 PB8 PB9".split(), 2),
+            **dict.fromkeys("PB10 PB11 PD8 PD9 PD10 PD11 PD12 PD13 PA8 PA9 PD4 PD5".split(), 3),
+            **dict.fromkeys("PD14 PD15 PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 PA0 PA1".split(), 4)}
+
+
+def test_adc_four_streams(dut, ready, record_property):
+    """A CH32RVAdcStream on each of the four ADCs at once - 200, 500 and 1000 kS/s and one on a timer at 20 kHz -
+    with their pads driven 0, 1, 0, 1 by this chip: each buffer holds its own pad's level, none is overrun."""
+    pads = four_pads(dut, ready)
+    m = ask(dut, "four free " + " ".join(map(str, pads)), rb"FOUR (\d+)" + rb" (\d+)" * 8)
+    ok, *rest = (int(x) for x in m.groups())
+    record_property("four_streams", json.dumps(dict(pads=[pad(p) for p in pads], bad=rest[:4], overruns=rest[4:])))
+    assert ok, "a stream did not begin or filled no buffer"
+    assert rest == [0] * 8, f"samples of the wrong level {rest[:4]}, overruns {rest[4:]}"
+
+
+@pytest.mark.parametrize("clocks", (0, 4))
+def test_adc_four_follow(dut, ready, record_property, clocks):
+    """follow(): the pads toggled together while the four ADCs convert free-running at 16 ADC clocks a sample. With
+    no delay an edge falls into the same sample of all four; 4 clocks later each, a follower has seen the edge that
+    much earlier in its own samples: 0.25, 0.5 and 0.75 of a sample less."""
+    pads = four_pads(dut, ready)
+    m = ask(dut, f"four follow {' '.join(map(str, pads))} {clocks} 0", rb"FOUR (\d+) (\d+)" + rb" (-?\d+)" * 7, timeout=20)
+    ok, rate, *rest = (int(x) for x in m.groups())
+    counts, shift, wrong = rest[0:6:2], rest[1:6:2], rest[6]
+    record_property("four_follow", json.dumps(dict(clocks=clocks, rate=rate, edges=counts, shift=shift, wrong=wrong)))
+    assert ok, "a stream did not begin, follow or start"
+    assert wrong == 0 and min(counts) >= 500, f"edges compared {counts}, runs out of step {wrong}"
+    for k, got in enumerate(shift, 1):
+        assert abs(got + 1000 * k * clocks / 16) <= 60, f"follower {k}: {got / 1000} samples from the front's edge"
+
+
+def test_adc_four_follow_timer(dut, ready, record_property):
+    """follow() of a stream on a timer: every tick gives each ADC a round, none is missed."""
+    pads = four_pads(dut, ready)
+    m = ask(dut, f"four follow {' '.join(map(str, pads))} 0 1", rb"FOUR (\d+)" + rb" (\d+)" * 5)
+    ok, rate, *rounds = (int(x) for x in m.groups())
+    record_property("four_follow_timer", json.dumps(dict(rate=rate, rounds=rounds)))
+    assert ok and rate == 100000
+    assert 890 <= rounds[0] <= 1050, f"{rounds[0]} rounds in delay(10), 9 to 10 ms, at 100 kHz"
+    # read one after another, 10 us a tick
+    assert all(0 <= b - a <= 1 for a, b in zip(rounds, rounds[1:])), f"rounds {rounds}"
+
+
+def test_adc_four_injected(dut, ready, record_property):
+    """CH32RVAdcInjected on the four ADCs: with follow() one convert() gives each a round, its own pad's level in it,
+    and the followers refuse a start of their own; with alternate(front) it gives each a round again, and a timer at
+    8 kHz goes round 1, 2, 3, 4 - 2 kHz each."""
+    pads = four_pads(dut, ready)
+    m = ask(dut, "four inj " + " ".join(map(str, pads)),
+            rb"FOUR (\d+)" + rb" (\d+)" * 14 + rb" ([-1-4]+) (\d+)")
+    ok, *n = (int(x) for x in m.groups()[:15])
+    order, ok2 = m.group(16).decode(), int(m.group(17))
+    record_property("four_injected", json.dumps(dict(follow=n[:4], wrong=n[4], turns=n[5:9], rate=n[9], timer=n[10:14],
+                                                     order=order)))
+    assert ok and n[:4] == [1] * 4 and n[4] == 0, f"follow(): rounds {n[:4]}, values of the wrong level {n[4]}"
+    assert ok2 and n[5:9] == [1] * 4, f"alternate(): one convert() gave rounds {n[5:9]}"
+    assert n[9] == 8000 and order == "1234" * 3, f"turns {order} at {n[9]} Hz"
+    assert all(98 <= x <= 102 for x in n[10:14]), f"rounds in 50 ms {n[10:14]}, 100 each wanted"
+
+
+def test_adc_scan_output(dut, ready, record_property):
+    """setScanOutput(3): PA10..PA12 count the rounds - 1 when the first has ended, 0 again after the eighth - and a
+    new start begins from 0; refused without beginTimer() or beginExternal()."""
+    pads = four_pads(dut, ready)
+    held = {"PA10", "PA11", "PA12"} & set(ready.get("gpio_keep_off") or ())
+    if held:
+        pytest.skip(f"{', '.join(sorted(held))} kept off")
+    m = ask(dut, f"four scan {pads[0]}", rb"FOUR (\d+) (\S+)")
+    record_property("scan_output", m.group(2).decode())
+    assert m.group(1) == b"1"
+    assert m.group(2).decode() == "12345670123456701234" + "123"
 
 
 def test_logic_two(dut, ready, record_property):

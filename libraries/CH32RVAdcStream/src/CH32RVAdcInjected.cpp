@@ -1,6 +1,8 @@
-/* CH32RVAdcInjected: ADC1's injected group (CH32RVAdcInjected.h). */
+/* CH32RVAdcInjected: an ADC's injected group (CH32RVAdcInjected.h): ADC1's, on X305 / X315 any of the four
+ * (`_adc`, a constant 0 elsewhere). */
 #include "CH32RVAdcInjected.h"
 
+#include "ch32rv_priority.h"
 #include "internal/ch32rv_adc_run.h"
 #include "internal/ch32rv_irq.h"
 #include "internal/ch32rv_registers.h"
@@ -12,8 +14,11 @@
 
 namespace {
 
-#define ADC_JSQR  CH32RV_REG32(CH32RV_ADC1_BASE + 0x38u)
-#define ADC_JDR(i) CH32RV_REG32(CH32RV_ADC1_BASE + 0x3Cu + 4u * (i))
+#define ADC_JSQR  CH32RV_REG32(CH32RV_ADC_UNIT(_adc) + 0x38u)
+#define ADC_JDR(i) CH32RV_REG32(CH32RV_ADC_UNIT(_adc) + 0x3Cu + 4u * (i))
+#define ADC_CTLR1 CH32RV_ADC_CTLR1_AT(CH32RV_ADC_UNIT(_adc))
+#define ADC_CTLR2 CH32RV_ADC_CTLR2_AT(CH32RV_ADC_UNIT(_adc))
+#define ADC_STATR CH32RV_ADC_STATR_AT(CH32RV_ADC_UNIT(_adc))
 #if defined(CH32RV_ADC_DUAL_INJECTED_SIMULTANEOUS)
 #define ADC2_JSQR  CH32RV_REG32(CH32RV_ADC2_BASE + 0x38u)
 #define ADC2_JDR(i) CH32RV_REG32(CH32RV_ADC2_BASE + 0x3Cu + 4u * (i))
@@ -22,26 +27,26 @@ constexpr uint32_t STATR_JEOC = 1u << 2;
 constexpr uint32_t CTLR1_JEOCIE = 1u << 7, CTLR1_SCAN = 1u << 8, CTLR1_JAUTO = 1u << 10;
 constexpr uint32_t CTLR2_JEXTTRIG = 1u << 15, CTLR2_JSWSTART = 1u << 21;
 
-CH32RVAdcInjected *active;
+CH32RVAdcInjected *active[CH32RV_ADC_COUNT];   /* by their ADC */
 
 #if defined(INJECTED_READY)
-void source(uint32_t value)
+void source(uint8_t _adc, uint32_t value)
 {
     const uint32_t mask = ((1u << CH32RV_ADC_JEXTSEL_BITS) - 1u) << CH32RV_ADC_JEXTSEL_SHIFT;
-    CH32RV_ADC_CTLR2 = (CH32RV_ADC_CTLR2 & ~mask) | value << CH32RV_ADC_JEXTSEL_SHIFT | CTLR2_JEXTTRIG;
+    ADC_CTLR2 = (ADC_CTLR2 & ~mask) | value << CH32RV_ADC_JEXTSEL_SHIFT | CTLR2_JEXTTRIG;
 }
 #endif
 
 }  // namespace
 
 struct CH32RVAdcInjectedIrq {
-    static void run(CH32RVAdcInjected *adc) { adc->service(); }
+    static void run(void *adc) { ((CH32RVAdcInjected *)adc)->service(); }
 };
 
 extern "C" void ch32rv_adc_injected_irq(void)
 {
-    if (active) {
-        CH32RVAdcInjectedIrq::run(active);
+    if (active[0]) {
+        CH32RVAdcInjectedIrq::run(active[0]);
     }
 }
 
@@ -64,7 +69,7 @@ void CH32RVAdcInjected::service()
         }
     }
 #endif
-    if (!(CH32RV_ADC_STATR & STATR_JEOC)) {
+    if (!(ADC_STATR & STATR_JEOC)) {
         return;
     }
     uint16_t v[8];
@@ -82,7 +87,7 @@ void CH32RVAdcInjected::service()
         CH32RV_ADC_STATR_AT(CH32RV_ADC2_BASE) = ~STATR_JEOC;
     }
 #endif
-    CH32RV_ADC_STATR = ~STATR_JEOC;
+    ADC_STATR = ~STATR_JEOC;
     _rounds = _rounds + 1u;
     if (_callback) {
         _callback(v, (uint8_t)(_dual == 1 ? 2u * _count : _count));
@@ -93,8 +98,11 @@ bool CH32RVAdcInjected::begin(const pin_size_t *pins, uint8_t count)
 {
 #if defined(INJECTED_READY)
     end();
-    if (!pins || count == 0 || count > 4 || active) {
-        log_e("CH32RVAdcInjected: begin() takes 1..4 pins, and one injected group at a time");
+#if defined(CH32RV_ADC_MULTI)
+    _adc = pins && count ? (uint8_t)(CH32RV_PIN_TO_ADC_INSTANCE(CH32RV_PIN_RESOLVE(pins[0])) - 1u) : 0u;
+#endif
+    if (!pins || count == 0 || count > 4 || active[_adc]) {
+        log_e("CH32RVAdcInjected: begin() takes 1..4 pins, and one injected group at a time on an ADC");
         return false;
     }
     for (uint8_t i = 0; i < count; i++) {
@@ -104,9 +112,10 @@ bool CH32RVAdcInjected::begin(const pin_size_t *pins, uint8_t count)
             log_e("CH32RVAdcInjected: %s is no ADC input", digitalPinToName(pins[i]));
             return false;
         }
-#ifdef CH32RV_PIN_TO_ADC_INSTANCE
-        if (CH32RV_PIN_TO_ADC_INSTANCE(pad) != 1) {
-            log_e("CH32RVAdcInjected: %s is on ADC2; the injected group here is ADC1's", digitalPinToName(pins[i]));
+#if defined(CH32RV_ADC_MULTI)
+        if (CH32RV_PIN_TO_ADC_INSTANCE(pad) - 1u != _adc) {
+            log_e("CH32RVAdcInjected: %s is on ADC%u, the pins before it on ADC%u: a group takes one ADC's pins",
+                  digitalPinToName(pins[i]), (unsigned)CH32RV_PIN_TO_ADC_INSTANCE(pad), _adc + 1u);
             return false;
         }
 #endif
@@ -121,13 +130,23 @@ bool CH32RVAdcInjected::begin(const pin_size_t *pins, uint8_t count)
         jsqr |= (uint32_t)_channels[i] << (5u * (4u - count + i));
     }
     ADC_JSQR = jsqr;
-    CH32RV_ADC_CTLR1 |= CTLR1_SCAN | CTLR1_JEOCIE;   /* SCAN: every channel of the round */
-    CH32RV_ADC_STATR = ~STATR_JEOC;
-    source(CH32RV_ADC_JSWSTART_VALUE);
-    active = this;
+    ADC_CTLR1 |= CTLR1_SCAN | CTLR1_JEOCIE;   /* SCAN: every channel of the round */
+    ADC_STATR = ~STATR_JEOC;
+    source(_adc, CH32RV_ADC_JSWSTART_VALUE);
     _rounds = 0;
-    ch32rv_adc_irq_link();
-    ch32rv_irq_enable(CH32RV_ADC_IRQN);
+#if defined(CH32RV_ADC_MULTI)
+    if (_adc) {
+        if (!ch32rv_irq_attach(ch32rv_adc_units[_adc].irqn, CH32RVAdcInjectedIrq::run, this)) {
+            log_e("CH32RVAdcInjected: no interrupt slot is free for ADC%u", _adc + 1u);
+            return false;
+        }
+    } else
+#endif
+    {
+        ch32rv_adc_irq_link();
+        ch32rv_irq_enable(CH32RV_ADC_IRQN);
+    }
+    active[_adc] = this;
     _begun = true;
     return true;
 #else
@@ -166,6 +185,12 @@ bool CH32RVAdcInjected::pair(const pin_size_t *pins2, uint8_t count, uint8_t how
     if (!_begun || _dual || _auto || !pins2 || count != _count || ch32rv_timer_lease_valid(&_lease)) {
         return false;
     }
+#if defined(CH32RV_ADC_MULTI)
+    if (_adc != 0 || _front || active[1]) {
+        log_e("CH32RVAdcInjected: simultaneous() is ADC1's group with ADC2; follow() joins any of the four");
+        return false;
+    }
+#endif
     uint8_t channels[4];
     for (uint8_t i = 0; i < count; i++) {
         const pin_size_t pad = CH32RV_PIN_RESOLVE(pins2[i]);
@@ -207,7 +232,7 @@ bool CH32RVAdcInjected::pair(const pin_size_t *pins2, uint8_t count, uint8_t how
         mode = CH32RV_ADC_DUAL_ALTERNATE_TRIGGER;
     }
 #endif
-    CH32RV_ADC_CTLR1 = (CH32RV_ADC_CTLR1 & ~(0xFu << CH32RV_ADC_DUALMOD_SHIFT)) | (mode << CH32RV_ADC_DUALMOD_SHIFT);
+    ADC_CTLR1 = (ADC_CTLR1 & ~(0xFu << CH32RV_ADC_DUALMOD_SHIFT)) | (mode << CH32RV_ADC_DUALMOD_SHIFT);
     _dual = how;
     return true;
 #else
@@ -226,19 +251,27 @@ void CH32RVAdcInjected::end()
     stop();
 #if defined(INJECTED_READY) && defined(CH32RV_ADC_DUAL_INJECTED_SIMULTANEOUS)
     if (_dual) {
-        CH32RV_ADC_CTLR1 &= ~(0xFu << CH32RV_ADC_DUALMOD_SHIFT);
+        ADC_CTLR1 &= ~(0xFu << CH32RV_ADC_DUALMOD_SHIFT);
         CH32RV_ADC_CTLR1_AT(CH32RV_ADC2_BASE) &= ~(CTLR1_SCAN | CTLR1_JEOCIE);
         CH32RV_ADC_CTLR2_AT(CH32RV_ADC2_BASE) &= ~CTLR2_JEXTTRIG;
         _dual = 0;
     }
 #endif
 #if defined(INJECTED_READY)
-    CH32RV_ADC_CTLR1 &= ~(CTLR1_JEOCIE | CTLR1_SCAN | CTLR1_JAUTO);
+    ADC_CTLR1 &= ~(CTLR1_JEOCIE | CTLR1_SCAN | CTLR1_JAUTO);
     _auto = false;
-    ch32rv_irq_disable(CH32RV_ADC_IRQN);
-    CH32RV_ADC_CTLR2 &= ~CTLR2_JEXTTRIG;
+#if defined(CH32RV_ADC_MULTI)
+    joinEnd();
+    if (_adc) {
+        ch32rv_irq_detach(ch32rv_adc_units[_adc].irqn);
+    } else
 #endif
-    active = nullptr;
+    {
+        ch32rv_irq_disable(CH32RV_ADC_IRQN);
+    }
+    ADC_CTLR2 &= ~CTLR2_JEXTTRIG;
+#endif
+    active[_adc] = nullptr;
     _begun = false;
 }
 
@@ -248,14 +281,19 @@ bool CH32RVAdcInjected::setAutoInjection(bool on)
     if (!_begun || ch32rv_timer_lease_valid(&_lease)) {
         return false;
     }
+#if defined(CH32RV_ADC_MULTI)
+    if (_front || joined()) {
+        return false;                        /* the starts are the front's */
+    }
+#endif
     /* The manual's auto-injection: the injected group's own trigger off
      * (JEXTTRIG 0) while JAUTO starts it. */
     if (on) {
-        CH32RV_ADC_CTLR2 &= ~CTLR2_JEXTTRIG;
-        CH32RV_ADC_CTLR1 |= CTLR1_JAUTO;
+        ADC_CTLR2 &= ~CTLR2_JEXTTRIG;
+        ADC_CTLR1 |= CTLR1_JAUTO;
     } else {
-        CH32RV_ADC_CTLR1 &= ~CTLR1_JAUTO;
-        source(CH32RV_ADC_JSWSTART_VALUE);
+        ADC_CTLR1 &= ~CTLR1_JAUTO;
+        source(_adc, CH32RV_ADC_JSWSTART_VALUE);
     }
     _auto = on;
     return true;
@@ -271,10 +309,21 @@ bool CH32RVAdcInjected::convert(uint16_t *out)
     if (!_begun || _auto || ch32rv_timer_lease_valid(&_lease)) {
         return false;
     }
+#if defined(CH32RV_ADC_MULTI)
+    if (_front) {
+        return false;                        /* the front starts it */
+    }
+    const uint8_t starts = joined();
+    if (starts) {
+        if (!convertJoined(starts)) {
+            return false;
+        }
+    } else
+#endif
     /* alternate(): two starts, ADC1's round and ADC2's */
     for (uint8_t start = 0; start < (_dual == 2 ? 2u : 1u); start++) {
         const uint32_t before = _rounds;
-        CH32RV_ADC_CTLR2 |= CTLR2_JSWSTART;
+        ADC_CTLR2 |= CTLR2_JSWSTART;
         const uint32_t t0 = micros();
         while (_rounds == before) {
             if (micros() - t0 > 10000u) {
@@ -299,6 +348,12 @@ bool CH32RVAdcInjected::startTimer(uint32_t hz)
         log_e("CH32RVAdcInjected: startTimer() needs begin(), a rate above 0 and auto-injection off");
         return false;
     }
+#if defined(CH32RV_ADC_MULTI)
+    if (_front) {
+        log_e("CH32RVAdcInjected: startTimer() on the group this one follows");
+        return false;
+    }
+#endif
     stop();
 #if defined(CH32RV_SLTIM_BASE)
     /* The streamlined timer first: TIM1 / TIM2 stay free for PWM. HCLK straight into a 16-bit counter: from
@@ -306,7 +361,7 @@ bool CH32RVAdcInjected::startTimer(uint32_t hz)
     static const uint8_t compares[][2] = CH32RV_ADC_JSLTIM;   /* compare, JEXTSEL value */
     const uint32_t sl = CH32RV_HCLK_HZ / hz;
     if (ch32rv_sltim_take(sl, compares[0][0])) {
-        source(compares[0][1]);
+        source(_adc, compares[0][1]);
         _sltim = true;
         _rate = CH32RV_HCLK_HZ / sl;
         CH32RV_SLTIM_CTLR = 1u;                                         /* CEN */
@@ -352,7 +407,7 @@ bool CH32RVAdcInjected::startTimer(uint32_t hz)
                 CH32RV_TIM_BDTR(base) |= CH32RV_TIM_BDTR_MOE;
             }
         }
-        source(s[2]);
+        source(_adc, s[2]);
         _rate = (uint32_t)(ch32rv_timer_clock_hz(s[0]) / (prescale * steps));
         ch32rv_timer_start(&_lease);
         return true;
@@ -383,7 +438,7 @@ void CH32RVAdcInjected::stop()
     _rate = 0;
 #if defined(INJECTED_READY)
     if (_begun && !_auto) {
-        source(CH32RV_ADC_JSWSTART_VALUE);
+        source(_adc, CH32RV_ADC_JSWSTART_VALUE);
     }
 #endif
 }
@@ -394,6 +449,23 @@ void CH32RVAdcInjected::onRound(Callback callback)
     _callback = callback;
     interrupts();
 }
+
+#if defined(CH32RV_ADC_MULTI)
+/* CH32RVAdcInjectedFollow.cpp's, linked with follow() and alternate(front). */
+__attribute__((weak)) uint8_t CH32RVAdcInjected::joined()
+{
+    return 0;
+}
+
+__attribute__((weak)) bool CH32RVAdcInjected::convertJoined(uint8_t)
+{
+    return false;
+}
+
+__attribute__((weak)) void CH32RVAdcInjected::joinEnd()
+{
+}
+#endif
 
 uint16_t CH32RVAdcInjected::value(uint8_t i) const
 {

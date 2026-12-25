@@ -1,4 +1,4 @@
-/* ADC1's injected group: up to four channels converted as one round, started
+/* An ADC's injected group: up to four channels converted as one round, started
  * by the sketch or by a timer, ahead of (and between) analogRead()'s and the
  * stream's regular conversions - for samples that must be taken at a set
  * instant, such as a motor's currents in the middle of a PWM period.
@@ -23,6 +23,13 @@
  * value(), and in the callback's (values, 2 * count). Not together with a
  * dual CH32RVAdcStream (the two set the same mode).
  *
+ * On X305 / X315, whose four ADCs have pads of their own, a group object per
+ * ADC, all at once if wanted: the pins choose the ADC. follow(front, delay)
+ * puts this group on the other's starts - both rounds at one instant, or
+ * `delay` ADC clocks apart - and alternate(front) has the two, three or four
+ * take the front's starts in turn. Each keeps its own values, rounds and
+ * onRound().
+ *
  * setAutoInjection(true) after begin() converts the round after every regular
  * conversion instead - each analogRead(), each of a CH32RVAdcStream's - with
  * no start of its own: the regular pin and the injected pins sampled
@@ -41,7 +48,8 @@ public:
     typedef CH32RVCallback<void(const uint16_t *values, uint8_t count)> Callback;
 
     /* 1 .. 4 ADC pins, converted in this order. False for a pin that is no
-     * ADC1 channel. */
+     * ADC1 channel (X305 / X315: when they are not all one ADC's, or that
+     * ADC has a group already). */
     bool begin(const pin_size_t *pins, uint8_t count);
     bool begin(pin_size_t pin) { return begin(&pin, 1); }
     /* ADC2's pins beside ADC1's (dual mode); false without a second ADC, for
@@ -54,6 +62,21 @@ public:
      * round just done, ADC1's values or ADC2's (count of them). False as
      * simultaneous() is, or where the two ADCs have separate interrupts. */
     bool alternate(const pin_size_t *pins2, uint8_t count);
+    /* X305 / X315: this group's round on each start of `front`'s, a group of
+     * another ADC, `delay` (0 .. 63) ADC clocks after it. After both begin()s,
+     * before startTimer(). `front` may follow another itself (the delays add
+     * up); those that follow one group share its delay. The starts are then
+     * the first group's: its startTimer(), or its convert(), which waits for
+     * all of them - the others' are refused, their values in value(). False
+     * otherwise, and on other series. */
+    bool follow(CH32RVAdcInjected &front, uint8_t delay = 0);
+    /* X305 / X315: this group takes turns with `front` and the groups that
+     * joined it before: the first start is the front's, the next the first
+     * joined's, ... up to four, each then at startTimer()'s rate over their
+     * number. The front's convert() gives each a round. After both begin()s,
+     * before startTimer(); end() of one gives all their own starts back.
+     * False otherwise, and on other series. */
+    bool alternate(CH32RVAdcInjected &front);
     void end();
 
     /* One round now (software start), waited for: the values into `out`
@@ -91,6 +114,18 @@ private:
     uint8_t _dual = 0;                  /* 0 ADC1 alone, 1 simultaneous(), 2 alternate() */
     bool _begun = false;
     bool _auto = false;
+#if defined(CH32RV_ADC_UNITS)
+    uint8_t _adc = 0;                   /* 0 ADC1 .. 3 ADC4 */
+    uint8_t _delay = 0, _turn = 0;      /* follow()'s, alternate(front)'s */
+    CH32RVAdcInjected *_front = nullptr;
+    /* CH32RVAdcInjectedFollow.cpp's; the last three weak no-ops without it */
+    bool join(CH32RVAdcInjected &front, uint8_t delay, uint8_t turn);
+    uint8_t joined();
+    bool convertJoined(uint8_t starts);
+    void joinEnd();
+#else
+    static constexpr uint8_t _adc = 0;
+#endif
 #if defined(CH32RV_SLTIM_BASE)
     bool _sltim = false;                /* startTimer() runs the streamlined timer (V006 / V007 / M007) */
 #endif

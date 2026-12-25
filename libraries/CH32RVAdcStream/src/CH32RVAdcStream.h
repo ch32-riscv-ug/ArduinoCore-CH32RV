@@ -1,8 +1,8 @@
-/* Continuous ADC1 capture into two buffers by DMA, on the families whose ADC1
- * request is DMA1 channel 1 (ch32-device-data index/dma.csv): CH32V003 / V006,
- * V103, V20x, V205, V30x, L103 / M103, M030, X033 / X035 and the ADC1 pads of
- * X305 / X315; V407 / V467, where it is DMA1 channel 12; and H415 / H416 /
- * H417, where the DMAMUX routes it to DMA1 channel 1. The shape is CH32RVHsAdc's:
+/* Continuous ADC capture into two buffers by DMA. ADC1 on every family: its
+ * request is DMA1 channel 1 (ch32-device-data index/dma.csv), channel 12 on
+ * V407 / V467, and on H415 / H416 / H417 the DMAMUX routes it to channel 1. On
+ * X305 / X315, whose four ADCs have pads of their own, a stream for each: the
+ * pins choose the ADC. The shape is CH32RVHsAdc's:
  *
  *     CH32RVAdcStream adc;
  *     adc.begin(A0, 100000);                // pin, conversions per second
@@ -55,11 +55,20 @@
  *     conversion apart, free-running at the shortest sample time: twice the
  *     fastest rate begin() reaches. readBuffer()'s half is in time order.
  *
+ * Four ADCs (X305 / X315): a stream object per ADC, all at once if wanted,
+ * each with its own buffer (CH32RVAdcStreamFollow.cpp):
+ *   - follow(front, delay): this stream's rounds start with the other's, or
+ *     `delay` ADC clocks after them. Four pins at one instant; or one signal
+ *     wired to a pin of each ADC, 4 clocks apart (16 a conversion at the
+ *     fastest step): four times one ADC's rate.
+ *   - setScanOutput(lines): the count of rounds on PA10, PA11 and PA12, for
+ *     an external analog switch (CH32RVAdcStreamScan.cpp).
+ *
  * Continuous capture: the two halves alternate. A half is the sketch's from
  * readBuffer() until the next readBuffer() call; when the DMA comes back to a
  * half the sketch has not taken, it is counted in overruns() and its data is
- * lost. While the capture runs, analogRead() must not be used; end() gives
- * the ADC back to it. */
+ * lost. While the capture runs, analogRead() must not be used on its ADC;
+ * end() gives the ADC back. */
 #pragma once
 
 #include <Arduino.h>
@@ -69,7 +78,8 @@ class CH32RVAdcStream {
 public:
     static constexpr uint8_t MAX_PINS = 6;
 
-    /* False when a pin is no ADC1 input. `rate`: conversions (rounds, with
+    /* False when a pin is no ADC1 input (X305 / X315: when they are not all
+     * one ADC's, or that ADC has a stream already). `rate`: conversions (rounds, with
      * several pins) per second wanted; the nearest step at or below is used.
      * Re-callable to change pins or rate. */
     bool begin(pin_size_t pin, uint32_t rate);
@@ -119,6 +129,24 @@ public:
      * which. False without a second ADC, when the pin is no input of both,
      * or (Slow) where the series has no slow interleaved mode. */
     bool beginInterleaved(pin_size_t pin, Interleave speed = Fast);
+    /* X305 / X315: this stream's rounds start with `front`'s, a stream of
+     * another ADC, or `delay` (0 .. 63) ADC clocks after them. After this
+     * one's begin() and any begin*() of `front`; the pin counts are the same,
+     * and this one takes the front's sample times and sampleRate(). `front`
+     * may follow another itself: the delays add up. Several may follow one,
+     * with one delay between them. Then startContinuous() on the followers
+     * first, on the front last: its start starts them all, and its stop()
+     * stops them all. False otherwise, and on other series. */
+    bool follow(CH32RVAdcStream &front, uint8_t delay = 0);
+    /* X305 / X315: the count of rounds since startContinuous(), its lowest
+     * `lines` (1 .. 3) bits on PA10, PA11 and PA12: 0 during the first round,
+     * up by one at the end of each. For an analog switch before the pins -
+     * with 3 lines each pin reads eight signals, round n of the buffer
+     * switch position n % 8. After beginTimer() or beginExternal(), whose
+     * triggers leave the switch time to settle; 0 gives the pads back, as
+     * end() does. One stream at a time. False otherwise, and on other
+     * series. */
+    bool setScanOutput(uint8_t lines);
     /* Stops a capture, frees the timer or the trigger pad, and gives the ADC
      * back to analogRead(). */
     void end();
@@ -182,6 +210,8 @@ public:
 private:
     friend struct CH32RVAdcStreamIrq;   /* the DMA's interrupt, CH32RVAdcStream.cpp */
     void isr();
+    /* The DMA channel and, on X305 / X315, its interrupt let go. */
+    void giveChannel();
     enum : uint8_t { TRIGGER_STOP, TRIGGER_START, TRIGGER_END };
     bool configure(uint8_t step);
     uint32_t measure(uint8_t step);
@@ -212,6 +242,16 @@ private:
     uint8_t _channels2[MAX_PINS] = {};
 #else
     static constexpr uint8_t _dual = DUAL_OFF;   /* one ADC: every dual branch folds away */
+#endif
+#if defined(CH32RV_ADC_UNITS)
+    uint8_t _adc = 0;                   /* 0 ADC1 .. 3 ADC4 */
+    CH32RVAdcStream *_front = nullptr;  /* follow()'s */
+    uint8_t _delay = 0;
+    enum : uint8_t { FOLLOW_CHECK, FOLLOW_START, FOLLOW_STOP, FOLLOW_END };
+    bool followControl(uint8_t op);     /* a weak no-op without CH32RVAdcStreamFollow.cpp */
+    void scanEnd();                     /* CH32RVAdcStreamScan.cpp's */
+#else
+    static constexpr uint8_t _adc = 0;
 #endif
     /* Values in the buffer per round: the pin count, twice it simultaneous,
      * one interleaved (a round is then one sample). */

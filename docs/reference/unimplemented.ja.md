@@ -48,8 +48,6 @@
 | 機能 | 系列 | 優先 | 試験 | 要るもの | 出発点 |
 |---|---|---|---|---|---|
 | ADC の PGA（入力増幅） | L103、V205、H417 | 2 | 単発 | 外部の電圧源（精度はマニュアル試験） | EVT ADC/ADC_PGA |
-| X315 の ADC の縦続・走査出力・注入の交互 | X305/X315 | 2 | 自動 | プローブ | EVT CH32X315 ADC/ADC_Cascade・ADC_ScanOut・ADC_InjeAlter |
-| 外付け CH448 で 384 チャネル | X305/X315 | 2 | 単発 | CH448 の板 | — |
 | ADC の工場校正値（Get_CalibrationValue） | V20x、V30x | 決定済み: 作らない。この系列の EVT の値は校正のあとの読みから作る別のもので、V203C8T6 で +584〜+617、V307 で +1728 と大きく、足すと 3.3 V の板の VDD が 2.4〜2.6 V に読める（足さない Vrefint では 3.2〜3.4 V）。L103 の VDDA / 2 による補正は実装済み | — | — | — |
 | 外部の温度チャネル | V103、V20x、V30x | 2 | 単発 | 温度センサの板 | EVT ADC/Temperature_External_channel |
 | M030 の OPA（モーター段の電流検出。ほかの系列は CH32RVOpamp で実装済み） | M030 | 2 | 自動 | 自己（+ / - を GPIO で駆動、出力を ADC） | libraries/CH32RVOpamp |

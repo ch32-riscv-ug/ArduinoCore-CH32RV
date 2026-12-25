@@ -42,11 +42,11 @@ void ch32rv_adc_continuous_irq(void)
     if (!cont.running) {
         return;
     }
-    const uint32_t f = CH32RV_ADC_DMA_INTFR;
-    CH32RV_ADC_DMA_INTFCR = f & CH32RV_ADC_DMA_ALL;
+    const uint32_t f = CH32RV_ADC_DMA_INTFR(0);
+    CH32RV_ADC_DMA_INTFCR(0) = f & CH32RV_ADC_DMA_ALL(0);
     CH32RV_ADC_DMA_DONE();
     for (uint8_t half = 0; half < 2; half++) {
-        if (f & (half == 0 ? CH32RV_ADC_DMA_HTIF : CH32RV_ADC_DMA_TCIF)) {
+        if (f & (half == 0 ? CH32RV_ADC_DMA_HTIF(0) : CH32RV_ADC_DMA_TCIF(0))) {
             cont.ready |= (uint8_t)(1u << half);
             cont.last = half;
             if (cont.fn) {
@@ -57,8 +57,7 @@ void ch32rv_adc_continuous_irq(void)
 }
 
 /* The pins' ADC1 channels: false when one is no ADC1 input (X305 / X315: an
- * ADC2..4 pad, whose requests reach no DMA channel here). Each pad set up as
- * analogRead() does it (analog mode, the ADC started and calibrated). */
+ * ADC2..4 pad - CH32RVAdcStream takes those). Each pad set up as analogRead() does it (analog mode, the ADC started and calibrated). */
 static bool channels_of(const uint8_t *pins, uint8_t count)
 {
 #ifdef NUM_ANALOG_INPUTS
@@ -76,7 +75,7 @@ static bool channels_of(const uint8_t *pins, uint8_t count)
         cont.channels[i] = (uint8_t)channel;
         (void)analogRead(pins[i]);
     }
-    return ch32rv_adc_dma_take();
+    return ch32rv_adc_dma_take(0);
 #else
     (void)pins;
     (void)count;
@@ -91,7 +90,7 @@ static void sequence(uint8_t count, uint8_t step)
 {
     uint32_t smpr1 = CH32RV_ADC_SAMPTR1, smpr2 = CH32RV_ADC_SAMPTR2;
     CH32RV_ADC_RSQR1 = (uint32_t)(count - 1u) << 20;
-    CH32RV_ADC_RSQR2 = 0;
+    CH32RV_ADC_RSQR2_AT(CH32RV_ADC1_BASE) = 0;
     CH32RV_ADC_RSQR3 = 0;
     volatile uint32_t *sq = &CH32RV_ADC_RSQR3;
     uint8_t place = 0;
@@ -112,7 +111,7 @@ static void sequence(uint8_t count, uint8_t step)
     CH32RV_ADC_STEP_MODE(step);
     CH32RV_ADC_SAMPTR1 = smpr1;
     CH32RV_ADC_SAMPTR2 = smpr2;
-    CH32RV_ADC_CTLR1 = ch32rv_adc_ctlr1_with(count > 1u ? CH32RV_ADC_CTLR1_SCAN : 0u);
+    CH32RV_ADC_CTLR1 = ch32rv_adc_ctlr1_with(CH32RV_ADC1_BASE, count > 1u ? CH32RV_ADC_CTLR1_SCAN : 0u);
 }
 
 /* Rounds per second free-running at `step`, from two runs (what both pay
@@ -122,8 +121,8 @@ static uint32_t measure(uint8_t count, uint8_t step)
     sequence(count, step);
     const uint16_t n1 = (uint16_t)(32u / count * count);
     const uint16_t n2 = (uint16_t)(544u / count * count);
-    const uint32_t dt1 = ch32rv_adc_timed_run(n1);
-    const uint32_t dt2 = dt1 ? ch32rv_adc_timed_run(n2) : 0u;
+    const uint32_t dt1 = ch32rv_adc_timed_run(0, n1);
+    const uint32_t dt2 = dt1 ? ch32rv_adc_timed_run(0, n2) : 0u;
     if (dt2 <= dt1) {
         return 0;
     }
@@ -153,7 +152,7 @@ bool analogContinuous(const uint8_t pins[], size_t pins_count, uint32_t conversi
     /* One round of the pins per trigger: sampling_freq_hz conversions a
      * second, shared by the pins as ESP-IDF's pattern shares them. */
     if (!ch32rv_adc_timer_trigger_begin(&cont.timer, sampling_freq_hz, count)) {
-        ch32rv_adc_dma_give();
+        ch32rv_adc_dma_give(0);
         return false;
     }
     const uint32_t frame = conversions_per_pin * count;
@@ -165,7 +164,7 @@ bool analogContinuous(const uint8_t pins[], size_t pins_count, uint32_t conversi
         cont.buf = 0;
         cont.result = 0;
         ch32rv_adc_timer_trigger_end(&cont.timer);
-        ch32rv_adc_dma_give();
+        ch32rv_adc_dma_give(0);
         return false;
     }
     for (uint8_t k = 0; k < count; k++) {
@@ -253,11 +252,11 @@ bool analogContinuousStart(void)
     sequence(cont.count, cont.step);
     ch32rv_adc_run_link();
     ch32rv_irq_disable(CH32RV_ADC_DMA_IRQN);
-    ch32rv_adc_halt();
-    ch32rv_adc_dma_ring(cont.buf, 2u * cont.frame);
+    ch32rv_adc_halt(0);
+    ch32rv_adc_dma_ring(0, cont.buf, 2u * cont.frame);
     cont.running = true;
     ch32rv_irq_enable(CH32RV_ADC_DMA_IRQN);
-    ch32rv_adc_arm_triggered(cont.timer.extsel);
+    ch32rv_adc_arm_triggered(0, cont.timer.extsel);
     ch32rv_adc_timer_trigger_start(&cont.timer);
     return true;
 }
@@ -270,7 +269,7 @@ bool analogContinuousStop(void)
     if (cont.running) {
         ch32rv_adc_timer_trigger_stop(&cont.timer);
         ch32rv_irq_disable(CH32RV_ADC_DMA_IRQN);
-        ch32rv_adc_halt_triggered();
+        ch32rv_adc_halt_triggered(0);
         cont.running = false;
     }
     return true;
@@ -283,8 +282,8 @@ bool analogContinuousDeinit(void)
     }
     analogContinuousStop();
     ch32rv_adc_timer_trigger_end(&cont.timer);
-    ch32rv_adc_restore();
-    ch32rv_adc_dma_give();
+    ch32rv_adc_restore(0);
+    ch32rv_adc_dma_give(0);
     free(cont.buf);
     free(cont.result);
     cont.buf = 0;

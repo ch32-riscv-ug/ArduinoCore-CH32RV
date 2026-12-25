@@ -1,4 +1,4 @@
-/* What starts an ADC1 regular-group round besides software: a timer (its
+/* What starts an ADC's regular-group round besides software: a timer (its
  * TRGO or a capture / compare event) or a pad's edge, as each family's
  * CTLR2.EXTSEL names them (ch32rv_adc_trigger.c sets the source up;
  * ch32rv_adc_run.h runs the ADC on it).
@@ -37,6 +37,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "CH32RVTimer.h"
 #include "internal/ch32rv_pins.h"
 #include "internal/ch32rv_registers.h"
 
@@ -98,6 +99,10 @@ typedef struct {
     uint8_t extsel;
     uint32_t prescaler;   /* the timer's clock is divided by prescaler x period */
     uint32_t period;
+    CH32RVTimerLease lease;
+#if defined(CH32RV_ADC_UNITS)
+    CH32RVTimerOwner owner;   /* several ADCs, each on a timer of its own */
+#endif
 } ch32rv_adc_timer_trigger_t;
 
 /* A free timer among the family's sources, set to trigger hz / per rounds a

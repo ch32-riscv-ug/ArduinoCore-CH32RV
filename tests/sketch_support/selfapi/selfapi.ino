@@ -8,6 +8,18 @@
  *   adcpins                   ADCPINS <pin> ...: every bonded pad with an ADC channel
  *   fast <a> <b>              CH32RVAdcStream on the two pads at its fastest step, a driven 1 and b 0 by this chip:
  *                             FAST <begin() 1/0> <rate> <step> <rounds> <a's lowest> <b's highest> <full scale>
+ *   four free <a> <b> <c> <d> X305 / X315, a pad of each ADC, driven by this chip: a stream on each at once, at three
+ *                             rates and a timer's: FOUR <begun 1/0> then <samples below 90 % at 1 or above 10 % at 0> x4
+ *                             <overruns> x4
+ *   four follow <a> .. <d> <delay> <timer 1/0>  the four begun, b, c, d following one another (delay 0: all follow a),
+ *                             the pads toggled together: FOUR <ok 1/0> <a's rate> then for b, c, d <edges compared>
+ *                             <mean sample index of its edges less a's, x 1000> and <edges out of place, all three>;
+ *                             with the timer (100 kHz): FOUR <ok> <rate> <rounds of a b c d in 10 ms>
+ *   four inj <a> .. <d>       CH32RVAdcInjected on each: FOUR <ok 1/0> <a.convert()'s rounds of each with follow()>
+ *                             <wrong values> <a.convert()'s rounds with alternate()> <startTimer(8000)'s rate> <rounds
+ *                             of each in 50 ms> <the first 12 turns, 1..4>
+ *   four scan <a>             setScanOutput(3) with beginTimer(1000): FOUR <ok 1/0> <PA12..PA10 as each round lands,
+ *                             20 of them> <restarted: 3 more>
  *   logic <pin>              V006 / V007 / M007: CH32RVLogicOutput and CH32RVLogicCapture on TIM3 and TIM2 (logic_two()):
  *                             LOGIC <the output's timer> <the capture's, both running> <edges it saw in 64 samples>
  *                             <the capture's with TIM2 taken> <a second one then 1/0> <at 500 Hz> <at the end>
@@ -254,6 +266,7 @@ static void adc_fast(int a, int b)
     static uint16_t buf[64];
     const pin_size_t pins[2] = {(pin_size_t)a, (pin_size_t)b};
     uint32_t low1 = 0xFFFFu, high0 = 0, rounds = 0;
+    (void)analogReadVref();                      /* its reference must be off again: on, V203 converts these wrong */
     const bool ok = adc.begin(pins, 2, 0xFFFFFFFFu);
     if (ok) {
         for (uint8_t i = 0; i < 2; i++) {        /* begin() left them inputs */
@@ -282,6 +295,219 @@ static void adc_fast(int a, int b)
     CONSOLE.printf("FAST %d %lu %u %lu %lu %lu %lu\r\n", ok ? 1 : 0, (unsigned long)adc.sampleRate(), adc.sampleTimeStep(),
                    (unsigned long)rounds, (unsigned long)low1, (unsigned long)high0, (1ul << CH32RV_ADC_BITS) - 1u);
     adc.end();
+}
+#endif
+
+#if defined(CH32RV_ADC_UNITS)
+#define SELFAPI_ADC_FOUR 1
+#include <CH32RVAdcInjected.h>
+/* CH32X305 / X315: the four ADCs, a pad each, no wiring - this chip drives the pads it converts. */
+static void adc_four(int argc, char **argv)
+{
+    static CH32RVAdcStream adc[4];
+    static uint16_t buf[4][1024];
+    pin_size_t pads[4] = {};
+    const char what = argv[1][0] == 'f' && argv[1][1] == 'r' ? 'r' : argv[1][0];
+    for (uint8_t k = 0; k < 4 && k + 2 < argc; k++) {
+        pads[k] = CH32RV_PIN_RESOLVE(atoi(argv[k + 2]));
+    }
+    const auto drive = [&pads](uint8_t k, bool level) {
+        digitalWrite(pads[k], level ? HIGH : LOW);
+        pinMode(pads[k], OUTPUT);
+        digitalWrite(pads[k], level ? HIGH : LOW);
+    };
+    bool ok = true;
+    if (what == 'r') {
+        static const uint32_t rates[] = {200000, 0, 500000, 1000000};   /* 0: beginTimer(20000) */
+        uint32_t bad[4] = {};
+        for (uint8_t k = 0; k < 4; k++) {
+            ok = (rates[k] ? adc[k].begin(pads[k], rates[k]) : adc[k].beginTimer(pads[k], 20000)) && ok;
+        }
+        for (uint8_t k = 0; k < 4; k++) {
+            drive(k, k & 1);
+        }
+        delay(1);
+        for (uint8_t k = 0; k < 4; k++) {
+            ok = adc[k].startContinuous(buf[k], 512) && ok;
+        }
+        const uint32_t t0 = millis();
+        uint8_t halves[4] = {};
+        while (millis() - t0 < 200u) {
+            for (uint8_t k = 0; k < 4; k++) {
+                const uint16_t *v = adc[k].readBuffer();
+                for (uint16_t i = 0; v && i < 512; i++) {
+                    bad[k] += (k & 1) ? v[i] < 3686 : v[i] > 409;
+                }
+                halves[k] += v && halves[k] < 255;
+            }
+        }
+        CONSOLE.printf("FOUR %d", ok && halves[0] && halves[1] && halves[2] && halves[3] ? 1 : 0);
+        for (uint8_t k = 0; k < 4; k++) {
+            CONSOLE.printf(" %lu", (unsigned long)bad[k]);
+        }
+        for (uint8_t k = 0; k < 4; k++) {
+            CONSOLE.printf(" %lu", (unsigned long)adc[k].overruns());
+        }
+        CONSOLE.printf("\r\n");
+    } else if (what == 'f') {
+        const uint8_t delay_clocks = (uint8_t)atoi(argv[6]);
+        const bool timer = argv[7][0] == '1';
+        (void)analogReadVref();                 /* its reference must be off again: on, ADC1 is 3 clocks behind */
+        ok = timer ? adc[0].beginTimer(pads[0], 100000) : adc[0].begin(pads[0], 0xFFFFFFFFu);
+        for (uint8_t k = 1; k < 4; k++) {
+            ok = ok && adc[k].begin(pads[k], 0xFFFFFFFFu) && adc[k].follow(adc[delay_clocks ? k - 1 : 0], delay_clocks);
+        }
+        for (uint8_t k = 0; k < 4; k++) {
+            drive(k, false);
+        }
+        CONSOLE.printf("FOUR ");
+        if (timer) {
+            for (int8_t k = 3; k >= 0; k--) {
+                ok = ok && adc[k].startContinuous(buf[k], 512);
+            }
+            delay(10);
+            uint32_t rounds[4];
+            noInterrupts();                     /* conversions() lets them in again: the first is the oldest */
+            for (uint8_t k = 0; k < 4; k++) {
+                rounds[k] = adc[k].conversions();
+            }
+            interrupts();
+            CONSOLE.printf("%d %lu %lu %lu %lu %lu\r\n", ok ? 1 : 0, (unsigned long)adc[0].sampleRate(),
+                           (unsigned long)rounds[0], (unsigned long)rounds[1], (unsigned long)rounds[2],
+                           (unsigned long)rounds[3]);
+        } else {
+            int32_t sum[4] = {}, count[4] = {}, wrong = 0;
+            uint32_t random = 12345, masks[CH32RV_PORT_COUNT] = {};
+            for (const pin_size_t p : pads) {
+                masks[CH32RV_PIN_PORT(p)] |= 1u << CH32RV_PIN_BIT(p);
+            }
+            for (uint8_t run = 0; ok && run < 40; run++) {
+                for (int8_t k = 3; k >= 0; k--) {
+                    ok = ok && adc[k].startContinuous(buf[k], 512);
+                }
+                bool level = false;
+                const uint32_t t0 = millis();
+                while (adc[3].buffersFilled() == 0u && millis() - t0 < 10u) {
+                    /* the ports in either order, all the pads of one in one write: the time between the writes drops
+                     * out of the mean */
+                    level = !level;
+                    noInterrupts();
+                    for (uint8_t i = 0; i < CH32RV_PORT_COUNT; i++) {
+                        const uint8_t port = random & 0x10000u ? i : (uint8_t)(CH32RV_PORT_COUNT - 1 - i);
+                        if (masks[port]) {
+                            CH32RV_GPIO_BSHR(port) = level ? masks[port] : masks[port] << 16;
+                        }
+                    }
+                    interrupts();
+                    random = random * 1103515245u + 12345u;
+                    for (volatile uint32_t w = 40u + ((random >> 20) & 31u); w; w = w - 1u) {   /* some samples */
+                    }
+                }
+                adc[0].stop();                  /* and the others with it */
+                uint16_t edges[4][100];
+                uint8_t n[4] = {};
+                for (uint8_t k = 0; k < 4; k++) {
+                    for (uint16_t i = 1; i < 512; i++) {
+                        if ((buf[k][i] > 2048) != (buf[k][i - 1] > 2048) && n[k] < 100) {
+                            edges[k][n[k]++] = i;
+                        }
+                    }
+                }
+                for (uint8_t k = 1; k < 4; k++) {
+                    for (uint8_t i = 1; i + 1 < n[0] && i + 1 < n[k]; i++) {
+                        const int32_t d = (int32_t)edges[k][i] - edges[0][i];
+                        if (d > 3 || d < -3) {
+                            wrong++;
+                            break;
+                        }
+                        sum[k] += d;
+                        count[k]++;
+                    }
+                }
+            }
+            CONSOLE.printf("%d %lu", ok ? 1 : 0, (unsigned long)adc[0].sampleRate());
+            for (uint8_t k = 1; k < 4; k++) {
+                CONSOLE.printf(" %ld %ld", (long)count[k], (long)(count[k] ? sum[k] * 1000 / count[k] : 0));
+            }
+            CONSOLE.printf(" %ld\r\n", (long)wrong);
+        }
+    } else if (what == 'i') {
+        static CH32RVAdcInjected inj[4];
+        static volatile uint8_t turns;
+        static char order[13];
+        uint32_t rounds[4];
+        uint8_t wrong = 0;
+        for (uint8_t k = 0; k < 4; k++) {
+            ok = inj[k].begin(pads[k]) && (k == 0 || inj[k].follow(inj[0])) && ok;
+        }
+        for (uint8_t k = 0; k < 4; k++) {
+            drive(k, k & 1);
+        }
+        delay(1);
+        uint16_t v[4] = {};
+        const bool refused = !inj[1].convert(&v[1]) && !inj[2].startTimer(1000);
+        ok = refused && inj[0].convert(v) && ok;
+        CONSOLE.printf("FOUR %d", ok ? 1 : 0);
+        for (uint8_t k = 0; k < 4; k++) {
+            CONSOLE.printf(" %lu", (unsigned long)inj[k].rounds());
+            v[k] = inj[k].value(0);
+            wrong += (k & 1) ? v[k] < 3686 : v[k] > 409;
+        }
+        CONSOLE.printf(" %u", wrong);
+        for (int8_t k = 3; k >= 0; k--) {
+            inj[k].end();
+        }
+        for (uint8_t k = 0; k < 4; k++) {
+            ok = inj[k].begin(pads[k]) && (k == 0 || inj[k].alternate(inj[0])) && ok;
+        }
+        ok = inj[0].convert(nullptr) && ok;
+        for (uint8_t k = 0; k < 4; k++) {
+            CONSOLE.printf(" %lu", (unsigned long)inj[k].rounds());
+            rounds[k] = inj[k].rounds();
+        }
+        turns = 0;
+        inj[0].onRound([](const uint16_t *, uint8_t) { if (turns < 12) order[turns++] = '1'; });
+        inj[1].onRound([](const uint16_t *, uint8_t) { if (turns < 12) order[turns++] = '2'; });
+        inj[2].onRound([](const uint16_t *, uint8_t) { if (turns < 12) order[turns++] = '3'; });
+        inj[3].onRound([](const uint16_t *, uint8_t) { if (turns < 12) order[turns++] = '4'; });
+        ok = inj[0].startTimer(8000) && ok;
+        CONSOLE.printf(" %lu", (unsigned long)inj[0].rate());
+        delay(50);
+        inj[0].stop();
+        for (uint8_t k = 0; k < 4; k++) {
+            CONSOLE.printf(" %lu", (unsigned long)(inj[k].rounds() - rounds[k]));
+            inj[k].onRound(nullptr);
+        }
+        for (uint8_t k = 0; k < 4; k++) {
+            inj[k].end();
+        }
+        CONSOLE.printf(" %s %d\r\n", turns ? order : "-", ok ? 1 : 0);
+    } else {
+        ok = !adc[0].setScanOutput(3) && adc[0].beginTimer(pads[0], 1000) && adc[0].setScanOutput(3);
+        char seen[24] = {};
+        uint8_t n = 0;
+        for (uint8_t start = 0; ok && start < 2; start++) {
+            ok = adc[0].startContinuous(buf[0], 512);
+            const uint32_t t0 = millis();
+            const uint8_t until = start ? 23 : 20;
+            for (uint32_t last = 0; n < until && millis() - t0 < 100u;) {
+                const uint32_t now = adc[0].conversions();
+                if (now != last) {
+                    last = now;
+                    delayMicroseconds(20);
+                    seen[n++] = (char)('0' + digitalRead(PA10) + 2 * digitalRead(PA11) + 4 * digitalRead(PA12));
+                }
+            }
+            adc[0].stop();
+        }
+        CONSOLE.printf("FOUR %d %s\r\n", ok ? 1 : 0, n ? seen : "-");
+    }
+    for (uint8_t k = 0; k < 4; k++) {
+        adc[k].end();
+        if (pads[k]) {
+            pinMode(pads[k], INPUT);
+        }
+    }
 }
 #endif
 
@@ -1882,9 +2108,9 @@ static void cmptim(int plus, int minus, int want_timer, int want_channel)
 
 static void reply(char *command)
 {
-    char *argv[4];
+    char *argv[8];
     int argc = 0;
-    for (char *t = strtok(command, " "); t && argc < 4; t = strtok(nullptr, " ")) {
+    for (char *t = strtok(command, " "); t && argc < 8; t = strtok(nullptr, " ")) {
         argv[argc++] = t;
     }
     if (!argc) {
@@ -2180,6 +2406,10 @@ static void reply(char *command)
 #if SELFAPI_ADC_FAST
     } else if (!strcmp(argv[0], "fast") && argc == 3) {
         adc_fast(atoi(argv[1]), atoi(argv[2]));
+#endif
+#if SELFAPI_ADC_FOUR
+    } else if (!strcmp(argv[0], "four") && (argc == 6 || argc == 8 || (argc == 3 && !strcmp(argv[1], "scan")))) {
+        adc_four(argc, argv);
 #endif
 #if !SELFAPI_ADC
     } else if (!strcmp(argv[0], "adcpins")) {

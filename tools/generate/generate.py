@@ -1841,8 +1841,25 @@ DMAMUX_SPI_CHANNELS = {1: ((2, 6), (2, 7)), 2: ((2, 2), (2, 3)),
                        3: ((1, 8), (2, 1)), 4: ((1, 6), (1, 7))}
 # family -> {SPI number: {"RX" | "TX": dma_line tuple}} (load_spi_dma).
 SPI_DMA: dict = {}
+# family -> {ADC number: dma_line tuple} (load_adc_dma).
+ADC_DMA: dict = {}
 # family -> {block: base address} (load_dma_blocks): every DMA channel, for CH32RV_DMA_CHANNELS.
 DMA_BLOCKS: dict = {}
+
+
+def load_adc_dma(tables: pathlib.Path) -> dict:
+    """family -> {ADC number: (dma, channel, channel registers, flag register,
+    flag shift, 0)}, from index/dma.csv: the channel each ADC's own request
+    reaches, where a series' ADCs have pads of their own (CH32RV_ADC_UNITS)."""
+    blocks = load_dma_blocks(tables)
+    out: dict = {}
+    for r in read_table(tables, "dma.csv", ("family", "dma", "channel", "peripheral", "request", "remap")):
+        m = re.match(r"^ADC(\d+)$", r["request"])
+        if not m or r["peripheral"] != r["request"] or not r["dma"] or r["remap"] not in ("", "default"):
+            continue
+        out.setdefault(r["family"], {})[int(m.group(1))] = dma_line(
+            blocks, r["family"], int(r["dma"].removeprefix("DMA")), int(r["channel"]), 0, "an ADC")
+    return out
 
 
 def load_spi_dma(tables: pathlib.Path) -> dict:
@@ -5177,6 +5194,16 @@ def gen_pins(series: str, rows: list, pads: dict, adc: dict, uarts: dict,
             out.append(f"    {{ CH32RV_ADC{inst}_BASE, CH32RV_CLKEN_ADC{inst}_ADDR, "
                        f"CH32RV_CLKEN_ADC{inst}_MASK }}, \\")
         out.append("    }")
+        lines = [{i: ADC_DMA.get(f, {}).get(i) for i in instances} for f in families]
+        if any(entry != lines[0] or None in entry.values() for entry in lines):
+            raise SystemExit(f"{series}: dma.csv has no one DMA channel for each of ADC{instances}")
+        out.append("/* { base, DMA channel, the channel's interrupt, the ADC's own }, ADC1 first (dma.csv). */")
+        out.append("#define CH32RV_ADC_UNITS { \\")
+        for inst in instances:
+            dma, ch, cbase, flags, shift, request = lines[0][inst]
+            out.append(f"    {{ CH32RV_ADC{inst}_BASE, CH32RV_DMA_LINE({dma}, {ch}, {cbase:#010x}u, {flags:#010x}u, "
+                       f"{shift}u, {request}u), CH32RV_IRQN_DMA{dma}_Channel{ch}, CH32RV_IRQN_ADC{inst} }}, \\")
+        out.append("    }")
         out.append("#define CH32RV_PIN_TO_ADC_INSTANCE(p) ( \\")
         for (inst, ch), (port, bit) in sorted(
                 extra.items(), key=lambda kv: (kv[0][0], kv[0][1])):
@@ -6775,6 +6802,7 @@ def main() -> int:
     uart_dma = load_uart_dma(args.tables)
     RTC_LSE_FAMILIES.update(load_rtc_lse_families(args.tables))
     SPI_DMA.update(load_spi_dma(args.tables))
+    ADC_DMA.update(load_adc_dma(args.tables))
     DMA_BLOCKS.update(load_dma_blocks(args.tables))
     DAC_DMA.update(load_dac_dma(args.tables))
     TIM_UP_DMA.update(load_timer_up_dma(args.tables))

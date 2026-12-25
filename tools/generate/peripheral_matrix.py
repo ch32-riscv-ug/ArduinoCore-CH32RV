@@ -323,7 +323,7 @@ STATUS = {
         "自走の連続変換をDMAの2面バッファで受ける(1〜6本、全系列)。タイマーのトリガ(`beginTimer()`: 系列のトリガ源の空いたタイマー、TRGOかコンペア。周期は正確で、自走の下限より遅くもできる)"
         "と端子の縁のトリガ(`beginExternal()`: 多くの系列でビット11の端子、X305/X315はビット12、V00xはPD3/PC2、M030はPA14/PB6)、`conversions()"
         "`、不連続モード(`setDiscontinuous()`)、M030の移動平均(`setMovingAverage()`)。arduino-esp32の`analogContinuous()`(タイマーで回し、フレームごとの平均)もコアにある。"
-        "注入変換は`CH32RVAdcInjected`(最大4本、タイマーかsoftwareの開始、自動注入)"),
+        "注入変換は`CH32RVAdcInjected`(最大4本、タイマーかsoftwareの開始、自動注入)。X305/X315は4つのADCのどれでも、同時にも動く: `follow()`(別のADCと同じ瞬間、またはずらして開始)、`setScanOutput()`(巡の数をPA10〜PA12に出し、外付けのアナログスイッチを送る)、注入の`alternate(front)`(2〜4つで順番に)"),
     "ADC アナログウォッチドッグ": ("実装済", "CH32RVAdcStream(library)",
         "`setWatchdog(low, high, pinIndex)`: 変換値が範囲の外に出るとフラグ(`watchdogTripped()`)。比較はハードで、1回ごとの処理は無い"),
     "ADC デュアル": ("実装済", "CH32RVAdcStream / CH32RVAdcInjected(library)",
