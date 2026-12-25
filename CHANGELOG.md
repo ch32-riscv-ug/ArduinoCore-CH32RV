@@ -72,6 +72,8 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) ch32rv-toolchain 23.1.8-3。C++ の `<iostream>` と `<sstream>` が使えるようになった。`std::cout` は `printf()` と同じ所へ出る。使うと約 80 KB 増えるので（CH32H41x の V5F では約 110 KB）、flash が 64 KB 以下の品には入らない。`#include` だけなら増えない。
 - (EN) `malloc()` and `realloc()` use a freed block at the top of the heap together with the unused heap above it, so more fits and a growing `String` is copied less often. `CH32RV.getMaxAllocHeap()` is right there now: it already counted the two as one, and a `malloc()` of its value failed.
 - (JA) `malloc()` と `realloc()` が、ヒープのいちばん上の返した塊を、その上のまだ使っていない残りとつなげて使う。確保できる量が増え、伸びていく `String` のコピーが減る。`CH32RV.getMaxAllocHeap()` も正しくなった。前からこの 2 つを 1 つに数えていて、その値の `malloc()` が失敗していた。
+- (EN) Tools > Erase All Flash and Remove Read Protection now reach the uploads over the network (ArduinoOTA) and through WeAct's IAP too. Those routes cannot erase the whole flash, so an upload with Erase All Flash on stops with an error that says so; before, the choice was ignored.
+- (JA) ネットワーク（ArduinoOTA）と WeAct の IAP の書き込みにも、ツールの Erase All Flash と Remove Read Protection が渡るようになった。この 2 つの経路はフラッシュ全体を消せないので、Erase All Flash を Enabled にした書き込みは、理由を示すエラーで止まる。前は、選んでも無視されていた。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.
