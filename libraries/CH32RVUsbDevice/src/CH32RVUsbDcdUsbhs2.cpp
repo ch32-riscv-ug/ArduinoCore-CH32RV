@@ -85,8 +85,18 @@ struct Hs {
     static bool ep0_tog, ep0_rx_tog;  /* EP0's next IN / expected OUT toggle */
     static bool suspended;
 
-    static void set_tx(uint8_t ep, uint8_t res) { tx_ctrl(ep) = (uint8_t)((tx_ctrl(ep) & ~RES_MASK) | DONE | res); }
-    static void set_rx(uint8_t ep, uint8_t res) { rx_ctrl(ep) = (uint8_t)((rx_ctrl(ep) & ~RES_MASK) | DONE | res); }
+    /* An endpoint's response. A halted one keeps its STALL whatever is asked
+     * for here - a transfer that ends or is started then waits - until
+     * stall() clears it, or the endpoint is opened or closed: those write the
+     * register. */
+    static void set_res(volatile uint8_t &c, uint8_t res)
+    {
+        if ((c & RES_MASK) != RES_STALL) {
+            c = (uint8_t)((c & ~RES_MASK) | DONE | res);
+        }
+    }
+    static void set_tx(uint8_t ep, uint8_t res) { set_res(tx_ctrl(ep), res); }
+    static void set_rx(uint8_t ep, uint8_t res) { set_res(rx_ctrl(ep), res); }
 
     static void set_tog(uint8_t ep, bool in, bool data1)
     {
@@ -328,14 +338,10 @@ struct Hs {
         if (address & 0x80) {
             xin[ep].active = false;
             tx_len(ep) = 0;
-            if ((tx_ctrl(ep) & RES_MASK) != RES_STALL) {
-                set_tx(ep, RES_NAK);
-            }
+            set_tx(ep, RES_NAK);
         } else {
             xout[ep].active = false;
-            if ((rx_ctrl(ep) & RES_MASK) != RES_STALL) {
-                set_rx(ep, RES_NAK);
-            }
+            set_rx(ep, RES_NAK);
         }
         interrupts();
     }
@@ -360,16 +366,13 @@ struct Hs {
             /* CLEAR_FEATURE(HALT): DATA0 again; a transfer still armed resumes
              * from the packet the stall dropped. */
             x.tog = false;
+            (in ? tx_ctrl(ep) : rx_ctrl(ep)) = RES_NAK;
             if (x.active) {
                 if (in) {
                     send(ep);
                 } else {
                     receive(ep);
                 }
-            } else if (in) {
-                tx_ctrl(ep) = RES_NAK;
-            } else {
-                rx_ctrl(ep) = RES_NAK;
             }
         }
         interrupts();
@@ -482,9 +485,16 @@ struct Hs {
                     } else {
                         rx_ctrl(ep) = (uint8_t)(rx & ~DONE);
                         /* A packet out of toggle is the host's retransmission
-                         * after a lost ACK: already taken, keep it armed. */
-                        if (ep == 0 || xout[ep].iso || (rx & TOG_MATCH)) {
+                         * after a lost ACK: already taken. Armed again, for
+                         * the controller NAKs after every packet it took. */
+                        if (xout[ep].iso || (rx & TOG_MATCH)) {
                             out_done(ep, rx_len(ep));
+                        } else if (xout[ep].active) {
+                            if (ep) {
+                                receive(ep);
+                            } else {
+                                arm_ep0_out();
+                            }
                         }
                     }
                 }

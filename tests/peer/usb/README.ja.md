@@ -16,7 +16,7 @@ USB ホスト、EspUsbDevice は TinyUSB を S3 の OTG で動かすもの）な
 | ケース | DUT の役割 | DUT スケッチ（sketch_support/） | S3（sketch_support/usb_peer/） | 確かめること |
 |---|---|---|---|---|
 | usb-peer | デバイス | usb_contracts | device/peer_s3（EspUsbHost） | 列挙、CDC（往復・2000 バイト・ボーレート）、キーボード、ベンダー HID、LED、MIDI、再接続、DFU_DETACH → 工場 ISP → 復帰 |
-| usb-peer-classes | デバイス | usb_classes | device/peer_s3 | ベンダーバルクと要求（FIFO の経路と、`onRxData()` + `writeDirect()` の経路、`setInterfaceProtocol()` の subclass）、端点の停止と解除、MSC（INQUIRY・容量・ブロックの読み書き・FAT 上のファイルの読み書き）、CCID（ATR・APDU） |
+| usb-peer-classes | デバイス | usb_classes | device/peer_s3 | ベンダーバルクと要求（FIFO の経路と、`onRxData()` + `writeDirect()` の経路、`setInterfaceProtocol()` の subclass）、端点の停止と解除、線の上で失われた ACK（Pico だけ。応答の最後のパケット、OUT の要求のデータとステータス、バルク OUT）、MSC（INQUIRY・容量・ブロックの読み書き・FAT 上のファイルの読み書き）、CCID（ATR・APDU） |
 | usb-peer-media | デバイス | usb_media（カメラはアイソクロナス） | device/peer_s3、device/peer_ch32rv（`PEER_MEDIA` のビルド） | スピーカー（合計値の一致）、カメラ（パターン）、マイク（連番） |
 | usb-peer-net | デバイス | usb_net | device/peer_s3、device/peer_ch32rv | NCM のフレームの往復 |
 | usb-peer-fs | デバイス | usb_fs（FS ライブラリ、128 ブロックの疎な RAM ディスク） | device/peer_s3 | FatFS がフォーマットして書いたボリュームを S3（ESP-IDF の FAT）が読み、S3 が書いたファイルを DUT が読む。長い名前のディレクトリとファイル、その場の書き換え。2 往復 |
@@ -89,6 +89,9 @@ DUT の不具合と見分けるために残します。Adafruit TinyUSB を上�
   （usb-peer-classes の pull の後）。
 - **デバイスのベンダークラスは、停止された OUT の受信を出し直さない。** 停止で受信待ちの転送が捨てられ、解除しても次の
   `tud_vendor_read()` まで受け取りません。host_classes のスケッチは、データが無くても `tud_vendor_read()` を呼びます。
+- **失われた ACK は、コントローラーのレジスターで作る（`vlost`・`vtwice`・`vbtwice`）。** TinyUSB には、そのための呼び出しが
+  ありません。Pico のスケッチはスタックの割り込みを止めて、パケットを自分で流します。アイソクロナスの型の IN は、データを
+  受けて ACK を返しません。同じデータ PID で 2 回送る OUT は、デバイスの ACK が見えなかったホストが送るものと同じです。
 - **SdFat 2.3.1（arduino-pico に同梱）は FAT12 を切ってある（`FAT12_SUPPORT 0`）。** DUT の RAM ディスクは FAT12 です。
   そのため Pico のスケッチは、ルートの 8.3 名だけを読み書きする小さな FAT12 / FAT16 を自前で持ちます（`peer_fat.h`）。
 - **arduino-pico の device は、`setup()` の前に CDC だけで列挙される。** Pico のスケッチは、インタフェースを足してから

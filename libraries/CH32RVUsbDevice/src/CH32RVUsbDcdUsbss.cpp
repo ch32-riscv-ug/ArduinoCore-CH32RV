@@ -412,28 +412,49 @@ static void arm_filler(uint8_t ep)
 /* Taking the filler's place is only safe while the host is not asking: a
  * request that lands between the clear and the new chain (0.6 us) is answered
  * with the transfer's length from the filler's address, a packet of zeros
- * for the samples (bench: 40 of 8000 transfers that came late). So the times
- * of its requests are followed, and near the next one the filler stays. */
-static const uint32_t ISO_GUARD_US = 16;
-static const uint32_t ISO_BYTES_PER_US = 500;    /* what 5 Gbit/s carries at the most */
+ * for the samples, and a filler on its way at the clear reports its end as
+ * the new chain's: the transfer counts as sent, and the next one drops it.
+ * Aimed at on the bench, both come from 1 us before the request to 0.5 us
+ * after it, and never outside. So the times of the host's requests are
+ * followed, and near one the filler stays. */
+static const uint32_t ISO_GUARD_US = 10;         /* either side; the requests were up to 7 us off their grid (bench) */
+static const uint32_t ISO_BYTES_PER_US = 484;    /* 5 Gbit/s: 1024 bytes of data in 1056 on the wire */
+static const uint32_t ISO_KNOWN = 8;             /* intervals without a request after which the times count no more */
 
 /* A chain of this many bytes ended: the host asked for it that much earlier.
- * It asks every service interval, a multiple of 125 us. */
+ * It asks on a grid of service intervals, multiples of 125 us, also when an
+ * interval went by unheard (an error: its chain's rest goes out in the next
+ * one). What is seen here can only be late, by a slower chain or interrupt, so
+ * the earliest is right: a later one moves the grid by 1 us at the most, for
+ * the two clocks' difference. */
 static void iso_asked(Xfer &x, uint32_t bytes)
 {
     const uint32_t at = micros() - bytes / ISO_BYTES_PER_US;
     const uint32_t gap = at - x.asked;
-    if (x.period && gap > x.period + 1u && gap <= x.period + x.period / 2u) {
-        x.asked += x.period + 1u;       /* the chain or this interrupt took longer, the host is on time */
-        return;
+    if (x.period && gap < ISO_KNOWN * x.period) {
+        const uint32_t grid = (gap + x.period / 2u) / x.period * x.period;
+        const int32_t late = (int32_t)(gap - grid);
+        if (grid && late > -(int32_t)ISO_GUARD_US) {
+            x.asked += grid + (late > 0 ? 1u : (uint32_t)late);
+            return;
+        }
+        x.period = 0;                   /* off the grid: the host started again, or the interval is a shorter one */
+    } else {
+        x.period = x.period || gap > 0x10000u ? 0 : (gap + 62u) / 125u * 125u;
     }
-    x.period = x.period && gap > x.period + 1u ? 0 : (gap + 62u) / 125u * 125u;    /* 0: the host paused */
     x.asked = at;
 }
 
 static bool filler_may_go(const Xfer &x)
 {
-    return micros() - x.asked + ISO_GUARD_US < x.period;
+    const uint32_t since = micros() - x.asked;
+    if (!x.period || since >= ISO_KNOWN * x.period) {
+        return false;
+    }
+    const uint32_t phase = since % x.period;
+    /* Past the first interval the filler should have gone at the grid's last
+     * point: just after it, it may be going now. */
+    return phase + ISO_GUARD_US < x.period && (since < x.period || phase > ISO_GUARD_US);
 }
 
 /* An IN endpoint's chains start over at 0 with none armed. */
@@ -736,7 +757,12 @@ static bool dcd_xfer(uint8_t address, uint8_t *buffer, uint32_t length)
         x.len = length;
         x.done = 0;
         x.active = true;
-        if (address & 0x80) {
+        const bool in = address & 0x80;
+        if (EP_CR(in ? EP_TX(ep) : EP_RX(ep)) & EP_HALT) {
+            interrupts();
+            return true;                     /* dcd_stall() arms it when it clears the halt */
+        }
+        if (in) {
             if (x.iso && x.filling && (EP_ST(EP_TX(ep)) & (1u << x.fill)) && filler_may_go(x)) {
                 in_clear(ep);                /* the filler has not gone: the transfer takes its place */
             }

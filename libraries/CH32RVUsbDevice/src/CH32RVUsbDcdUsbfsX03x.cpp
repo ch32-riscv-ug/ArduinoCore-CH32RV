@@ -112,14 +112,21 @@ static Xfer xin[8], xout[8];
 static void isr(void);
 
 /* ------------------------------------------------------------ helpers */
+/* An endpoint's response. A halted one keeps its STALL whatever is asked for
+ * here - a transfer that ends or is started then waits - until dcd_stall()
+ * clears it, or the endpoint is opened or closed: those write the register. */
 static void set_t(uint8_t ep, uint8_t res)
 {
-    EP_CTL(ep) = (uint16_t)((EP_CTL(ep) & ~T_MASK) | res);
+    if ((EP_CTL(ep) & T_MASK) != T_STALL) {
+        EP_CTL(ep) = (uint16_t)((EP_CTL(ep) & ~T_MASK) | res);
+    }
 }
 
 static void set_r(uint8_t ep, uint8_t res)
 {
-    EP_CTL(ep) = (uint16_t)((EP_CTL(ep) & ~R_MASK) | res);
+    if ((EP_CTL(ep) & R_MASK) != R_STALL) {
+        EP_CTL(ep) = (uint16_t)((EP_CTL(ep) & ~R_MASK) | res);
+    }
 }
 
 static void load_in(uint8_t ep)
@@ -262,10 +269,10 @@ static void dcd_ep_close(uint8_t address)
     noInterrupts();
     (in ? xin[ep] : xout[ep]).active = false;
     if (in) {
-        set_t(ep, T_NAK);
+        EP_CTL(ep) = (uint16_t)((EP_CTL(ep) & ~T_MASK) | T_NAK);
         EP_LEN(ep) = 0;
     } else {
-        set_r(ep, R_NAK);
+        EP_CTL(ep) = (uint16_t)((EP_CTL(ep) & ~R_MASK) | R_NAK);
     }
     mode_bits(ep, in, false);
     interrupts();
@@ -328,14 +335,10 @@ static void dcd_abort(uint8_t address)
     if (address & 0x80) {
         xin[ep].active = false;
         EP_LEN(ep) = 0;
-        if ((EP_CTL(ep) & T_MASK) != T_STALL) {
-            set_t(ep, xin[ep].iso ? T_NONE : T_NAK);
-        }
+        set_t(ep, xin[ep].iso ? T_NONE : T_NAK);
     } else {
         xout[ep].active = false;
-        if ((EP_CTL(ep) & R_MASK) != R_STALL) {
-            set_r(ep, xout[ep].iso ? R_NONE : R_NAK);
-        }
+        set_r(ep, xout[ep].iso ? R_NONE : R_NAK);
     }
     interrupts();
 }

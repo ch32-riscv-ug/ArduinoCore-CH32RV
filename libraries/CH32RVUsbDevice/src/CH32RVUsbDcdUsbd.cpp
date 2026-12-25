@@ -90,6 +90,23 @@ static void set_stat_rx(uint8_t ep, uint16_t stat)
     EPR(ep) = (uint16_t)(((v & (KEEP | STAT_RX)) ^ (uint16_t)(stat << 12)) | CTR_RX | CTR_TX);
 }
 
+/* Ready for the next packet. A halted endpoint keeps its STALL: the transfer
+ * waits, and dcd_stall() makes it ready when it clears the halt. EP0's STALL
+ * ends with the next SETUP, whose answer this is. */
+static void ready_tx(uint8_t ep)
+{
+    if (ep == 0 || (EPR(ep) & STAT_TX) != S_STALL << 4) {
+        set_stat_tx(ep, S_VALID);
+    }
+}
+
+static void ready_rx(uint8_t ep)
+{
+    if (ep == 0 || (EPR(ep) & STAT_RX) != S_STALL << 12) {
+        set_stat_rx(ep, S_VALID);
+    }
+}
+
 static void clear_dtog(uint8_t ep, bool in)
 {
     const uint16_t v = EPR(ep);
@@ -154,7 +171,7 @@ static void send(uint8_t ep)
     }
     count_tx(ep) = n;
     x.last = n;
-    set_stat_tx(ep, S_VALID);
+    ready_tx(ep);
 }
 
 /* Endpoint 0 and the bus reset: the table, EP0's two buffers, address 0. */
@@ -332,7 +349,7 @@ static bool dcd_xfer(uint8_t address, uint8_t *buffer, uint32_t length)
     if (address & 0x80) {
         send(ep);
     } else {
-        set_stat_rx(ep, S_VALID);
+        ready_rx(ep);
     }
     interrupts();
     return true;
@@ -376,10 +393,9 @@ static void dcd_stall(uint8_t address, bool on)
     } else {
         clear_dtog(ep, in);                              /* DATA0 again */
         if (in) {
+            set_stat_tx(ep, S_NAK);
             if (xin[ep].active) {
                 send(ep);
-            } else {
-                set_stat_tx(ep, S_NAK);
             }
         } else {
             set_stat_rx(ep, xout[ep].active ? S_VALID : S_NAK);
@@ -438,7 +454,7 @@ static void out_done(uint8_t ep)
         x.active = false;
         ch32rv_usbd_isr_xfer(ep, x.done);
     } else {
-        set_stat_rx(ep, S_VALID);
+        ready_rx(ep);
     }
 }
 

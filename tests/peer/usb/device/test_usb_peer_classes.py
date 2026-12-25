@@ -49,7 +49,7 @@ def test_usb_peer_classes(dut, peers):
     assert command(peer, "vend " + data.hex(), rb"VEND (\w*)").group(1).decode() == data.hex()
     # An endpoint halt: what the DUT queues on its halted IN waits and comes once the host clears the halt; a write to
     # the halted OUT is refused (the S3's library cannot go on after one: "-"), and the echo works afterwards.
-    for _ in range(3):
+    for _ in range(10):
         data = secrets.token_bytes(48)
         m = command(peer, "vhalt " + data.hex(), rb"VHALT (\d) (\d) (\w*) (\S) (\S)")
         assert m.group(1, 2) == (b"1", b"1"), "IN after SET_FEATURE(ENDPOINT_HALT): GET_STATUS, and the read refused"
@@ -69,6 +69,33 @@ def test_usb_peer_classes(dut, peers):
     for data in (bytes(101), b"\xee\x01"):
         m = command(peer, "vreqout " + data.hex(), rb"VREQOUT (\d) (\w*)")
         assert m.group(1) == b"0" and not m.group(2), f"{len(data)} bytes"
+    # ACKs lost on the wire (USB 2.0 section 8.5.3.3; the Pico's sketch leaves its own out, and sends a packet again as
+    # if it had not seen the device's). The host's, of an answer's last packet: the device sends it again when asked,
+    # and takes the status stage, which says that the host has the data; the next request works. The device's, of the
+    # data of a request OUT: the host sends the packet again, which the device takes and leaves out. The host's, of
+    # that request's status: for the host it is done, so the device's ACK stage comes with the next SETUP.
+    if peer.kind == "pico":
+        for n in (4, 64, 100):                             # 64 asked for with more: the empty packet is the last
+            assert command(peer, "vreqout " + bytes(range(1, n + 1)).hex(), rb"VREQOUT (\d) \w*").group(1) == b"1"
+            for asked in (n, 128):
+                packets = (n + 63) // 64 - 1 + (asked > n and n % 64 == 0)
+                m = command(peer, f"vlost 0x12 {asked} {packets}", rb"VLOST (\d+) (\d+) (\d) (\d) (\d+)")
+                assert m.group(1, 2, 3) == (b"%d" % n, b"%d" % n, b"1"), f"{n} of {asked}: the packet sent again"
+                assert m.group(4) == b"1", f"{n} of {asked}: the status stage refused for {int(m.group(5))} ms"
+                assert command(peer, "vreq", rb"VREQ (\d) (\S*)").group(2) == b"CH32"
+        for n in (3, 64, 100, 65):
+            data = bytes([n]) + secrets.token_bytes(n - 1)
+            m = command(peer, "vtwice " + data.hex(), rb"VTWICE (\d+) (\d+) (\d) (\w*)")
+            assert m.group(1, 2, 3) == (b"%d" % ((n + 63) // 64), b"0", b"1"), f"{n} bytes: a repeated packet refused"
+            assert m.group(4).decode() == data.hex(), f"{n} bytes"
+        # The same on a bulk OUT, and the next transfer goes on from there.
+        for n in (3, 100, 128):
+            data = secrets.token_bytes(n)
+            m = command(peer, "vbtwice " + data.hex(), rb"VBTWICE (\d+) (\d+) (\w*)")
+            assert m.group(1, 2) == (b"%d" % ((n + 63) // 64), b"0"), f"{n} bytes: a repeated packet refused"
+            assert m.group(3).decode() == data.hex(), f"{n} bytes"
+            data = secrets.token_bytes(48)
+            assert command(peer, "vend " + data.hex(), rb"VEND (\w*)").group(1).decode() == data.hex()
     # The next request right behind the last one's status, with loop() away for both: the finished request still
     # reaches its ACK stage (which is where 0x11 takes its data as good).
     dut.write("slow 2500")

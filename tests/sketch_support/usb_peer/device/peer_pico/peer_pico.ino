@@ -28,6 +28,18 @@
  *   vhalt <hex>          P VHALT <IN halted> <IN refused> <hex> <OUT halted> <OUT refused>   (SET_FEATURE(ENDPOINT_HALT)
  *                        on the vendor IN, the bytes written meanwhile, CLEAR_FEATURE, then what comes back within
  *                        2 s; then the same halt on OUT, whose write is refused, cleared as well)
+ *   vlost <request> <n> <packets>
+ *                        P VLOST <n1> <n2> <same> <status> <ms>   (a vendor request IN of n bytes; packets of the
+ *                        answer are taken as usual, the next one - its last - gets no ACK, as when the host's ACK is
+ *                        lost on the wire: the bytes of the answer, the bytes when that packet is asked for again -
+ *                        again no ACK - and whether they are the same, whether the device then took the status
+ *                        stage, and after how long)
+ *   vtwice <hex>         P VTWICE <packets> <refused> <status> <hex read back>   (vendor request 0x11 with the bytes,
+ *                        every data packet sent twice, as when the device's ACK is lost on the wire, the status
+ *                        stage taken without an ACK; then 0x12 reads them: the packets of the data, how many of the
+ *                        second ones the device did not take, whether the empty status packet came)
+ *   vbtwice <hex>        P VBTWICE <packets> <refused> <hex>   (the bytes to the vendor bulk OUT, every packet sent
+ *                        twice as well; then what comes back within 2 s)
  *   vreq                 P VREQ <ok> <answer as text>
  *   vreqout <hex>        P VREQOUT <ok> <hex read back>   (vendor request 0x11 with the bytes, 0x12 reads them)
  *   msc                  P MSC <ok> <vendor> <product> <blocks> <block size>
@@ -57,6 +69,9 @@
  * video). The RP2040's host controller driver has no isochronous transfers. */
 #include <Adafruit_TinyUSB.h>
 #include <RTTStream.h>
+#include <hardware/irq.h>
+#include <hardware/structs/usb.h>
+#include <hardware/structs/usb_dpram.h>
 #include <SEGGER_RTT.h>   /* SEGGER_RTT_ConfigDownBuffer(): a larger console input buffer (setup()) */
 #include "peer_fat.h"
 #include "peer_pico.h"
@@ -591,6 +606,158 @@ static void cmdVreq()
   char buf[16] = {};
   const bool ok = control(0xC0, 0x10, 0, 0, buf, sizeof buf - 1) == XFER_RESULT_SUCCESS;
   say("P VREQ %u %s\n", ok ? 1 : 0, buf);
+}
+
+/* One packet on EPX, straight at the controller: the stack's interrupt is off meanwhile. False when nothing came
+ * within ms. An IN of the isochronous type gets no ACK. */
+static bool rawPacket(uint32_t direction, uint32_t type, uint32_t pid, uint16_t length, uint32_t ms)
+{
+  const uint32_t moves = USB_SIE_CTRL_SEND_SETUP_BITS | USB_SIE_CTRL_SEND_DATA_BITS | USB_SIE_CTRL_RECEIVE_DATA_BITS |
+                         USB_SIE_CTRL_START_TRANS_BITS | USB_SIE_CTRL_STOP_TRANS_BITS | USB_SIE_CTRL_PREAMBLE_EN_BITS;
+  const uint32_t ends = USB_SIE_STATUS_TRANS_COMPLETE_BITS | USB_SIE_STATUS_RX_TIMEOUT_BITS |
+                        USB_SIE_STATUS_STALL_REC_BITS | USB_SIE_STATUS_DATA_SEQ_ERROR_BITS;
+  const bool setup = direction == USB_SIE_CTRL_SEND_SETUP_BITS;
+  const uint32_t base = usb_hw->sie_ctrl & ~moves;
+  hw_clear_alias(usb_hw)->sie_status = ends;
+  if (!setup)
+  {
+    usbh_dpram->epx_ctrl = EP_CTRL_ENABLE_BITS | EP_CTRL_INTERRUPT_PER_BUFFER |
+                           offsetof(usb_host_dpram_t, epx_data) | (type << EP_CTRL_BUFFER_TYPE_LSB);
+    const uint32_t buffer = length | pid | USB_BUF_CTRL_SEL | USB_BUF_CTRL_LAST |
+                            (direction == USB_SIE_CTRL_SEND_DATA_BITS ? USB_BUF_CTRL_FULL : 0);
+    usbh_dpram->epx_buf_ctrl = buffer;
+    busy_wait_at_least_cycles(12);
+    usbh_dpram->epx_buf_ctrl = buffer | USB_BUF_CTRL_AVAIL;
+  }
+  usb_hw->sie_ctrl = base | direction;
+  busy_wait_at_least_cycles(12);
+  usb_hw->sie_ctrl = base | direction | USB_SIE_CTRL_START_TRANS_BITS;
+  const uint32_t t0 = millis();
+  bool done = false;
+  while (!done && millis() - t0 < ms)
+    done = setup ? (usb_hw->sie_status & USB_SIE_STATUS_TRANS_COMPLETE_BITS) != 0 : (usb_hw->buf_status & 1u) != 0;
+  if (!done)
+  {
+    usb_hw->sie_ctrl = base | USB_SIE_CTRL_STOP_TRANS_BITS;
+    while (usb_hw->sie_ctrl & USB_SIE_CTRL_STOP_TRANS_BITS) {}
+  }
+  usb_hw->sie_ctrl = base;
+  hw_clear_alias(usb_hw)->buf_status = 1u;
+  hw_clear_alias(usb_hw)->sie_status = ends;
+  return done;
+}
+
+/* A vendor request's SETUP, from which on the packets are rawPacket()'s until rawEnd(). */
+static bool rawBegin(uint8_t type, uint8_t request, uint16_t length)
+{
+  pause(20);                                            /* nothing of the stack's on EPX */
+  irq_set_enabled(USBCTRL_IRQ, false);
+  usb_hw->dev_addr_ctrl = dev.address;
+  const uint8_t setup[8] = {type, request, 0, 0, 0, 0, (uint8_t)length, (uint8_t)(length >> 8)};
+  for (unsigned i = 0; i < 8; i++) usbh_dpram->setup_packet[i] = setup[i];
+  return rawPacket(USB_SIE_CTRL_SEND_SETUP_BITS, 0, 0, 0, 10);
+}
+
+static void rawEnd()
+{
+  usbh_dpram->epx_buf_ctrl = 0;
+  irq_set_enabled(USBCTRL_IRQ, true);
+}
+
+static void cmdVlost(const char *arg)
+{
+  char *more;
+  const uint8_t request = (uint8_t)strtoul(arg, &more, 0);
+  const uint16_t length = (uint16_t)strtoul(more, &more, 0);
+  uint32_t packets = strtoul(more, nullptr, 0);
+  static uint8_t first[64];
+  uint32_t n1 = 0, n2 = 0, took = 0, total = 0, pid = USB_BUF_CTRL_DATA1_PID;
+  bool same = false, status = false;
+  if (rawBegin(0xC0, request, length))
+  {
+    while (packets-- && rawPacket(USB_SIE_CTRL_RECEIVE_DATA_BITS, TUSB_XFER_CONTROL, pid, 64, 500))
+    {
+      total += usbh_dpram->epx_buf_ctrl & USB_BUF_CTRL_LEN_MASK;
+      pid ^= USB_BUF_CTRL_DATA1_PID;
+    }
+    delay(20);                                          /* an isochronous IN is not repeated after a NAK */
+    if (rawPacket(USB_SIE_CTRL_RECEIVE_DATA_BITS, TUSB_XFER_ISOCHRONOUS, pid, 64, 20))
+    {
+      n1 = usbh_dpram->epx_buf_ctrl & USB_BUF_CTRL_LEN_MASK;
+      for (uint32_t i = 0; i < n1; i++) first[i] = usbh_dpram->epx_data[i];
+      if (rawPacket(USB_SIE_CTRL_RECEIVE_DATA_BITS, TUSB_XFER_ISOCHRONOUS, pid, 64, 20))
+      {
+        n2 = usbh_dpram->epx_buf_ctrl & USB_BUF_CTRL_LEN_MASK;
+        same = n2 == n1;
+        for (uint32_t i = 0; i < n2; i++) same = same && first[i] == usbh_dpram->epx_data[i];
+      }
+      const uint32_t t0 = millis();
+      status = rawPacket(USB_SIE_CTRL_SEND_DATA_BITS, TUSB_XFER_CONTROL, USB_BUF_CTRL_DATA1_PID, 0, 1000);
+      took = millis() - t0;
+    }
+  }
+  rawEnd();
+  say("P VLOST %lu %lu %u %u %lu\n", (unsigned long)(total + n1), (unsigned long)(total + n2), same, status,
+      (unsigned long)took);
+}
+
+static void cmdVtwice(const char *arg)
+{
+  static uint8_t data[128];
+  const size_t n = parseHex(arg, data, sizeof data);
+  unsigned packets = 0, refused = 0;
+  bool status = false;
+  if (rawBegin(0x40, 0x11, (uint16_t)n))
+  {
+    uint32_t pid = USB_BUF_CTRL_DATA1_PID;
+    for (size_t at = 0; at < n; at += 64, pid ^= USB_BUF_CTRL_DATA1_PID, packets++)
+    {
+      const uint16_t now = (uint16_t)(n - at < 64 ? n - at : 64);
+      for (uint16_t i = 0; i < now; i++) usbh_dpram->epx_data[i] = data[at + i];
+      if (!rawPacket(USB_SIE_CTRL_SEND_DATA_BITS, TUSB_XFER_CONTROL, pid, now, 500)) break;
+      if (!rawPacket(USB_SIE_CTRL_SEND_DATA_BITS, TUSB_XFER_CONTROL, pid, now, 500)) refused++;
+    }
+    delay(20);                                          /* an isochronous IN is not repeated after a NAK */
+    status = rawPacket(USB_SIE_CTRL_RECEIVE_DATA_BITS, TUSB_XFER_ISOCHRONOUS, USB_BUF_CTRL_DATA1_PID, 64, 20) &&
+             !(usbh_dpram->epx_buf_ctrl & USB_BUF_CTRL_LEN_MASK);
+  }
+  rawEnd();
+  uint32_t actual = 0;
+  memset(data, 0, sizeof data);
+  if (control(0xC0, 0x12, 0, 0, data, sizeof data, &actual) != XFER_RESULT_SUCCESS) actual = 0;
+  say("P VTWICE %u %u %u ", packets, refused, status);
+  printHex(data, actual);
+  rtt.println();
+}
+
+static void cmdVbtwice(const char *arg)
+{
+  static uint8_t tx[128], rx[128 + 64];
+  const size_t n = parseHex(arg, tx, sizeof tx);
+  if (!openVendor())
+  {
+    rtt.println("P VBTWICE ERR no vendor interface");
+    return;
+  }
+  haltVendor(vendorOut, false);                         /* both sides start from DATA0 */
+  unsigned packets = 0, refused = 0;
+  pause(20);
+  irq_set_enabled(USBCTRL_IRQ, false);
+  usb_hw->dev_addr_ctrl = dev.address | (uint32_t)vendorOut << USB_ADDR_ENDP_ENDPOINT_LSB;
+  uint32_t pid = 0;
+  for (size_t at = 0; at < n; at += 64, pid ^= USB_BUF_CTRL_DATA1_PID, packets++)
+  {
+    const uint16_t now = (uint16_t)(n - at < 64 ? n - at : 64);
+    for (uint16_t i = 0; i < now; i++) usbh_dpram->epx_data[i] = tx[at + i];
+    if (!rawPacket(USB_SIE_CTRL_SEND_DATA_BITS, TUSB_XFER_BULK, pid, now, 500)) break;
+    if (!rawPacket(USB_SIE_CTRL_SEND_DATA_BITS, TUSB_XFER_BULK, pid, now, 500)) refused++;
+  }
+  rawEnd();
+  haltVendor(vendorOut, false);
+  const size_t got = readVendor(rx, n, 2000);
+  say("P VBTWICE %u %u ", packets, refused);
+  printHex(rx, got);
+  rtt.println();
 }
 
 static void cmdVreqOut(const char *arg)
@@ -1295,6 +1462,9 @@ static void run(char *cmd)
   else if (!strcmp(cmd, "vhalt")) cmdVhalt(arg);
   else if (!strcmp(cmd, "vreq")) cmdVreq();
   else if (!strcmp(cmd, "vreqout")) cmdVreqOut(arg);
+  else if (!strcmp(cmd, "vlost")) cmdVlost(arg);
+  else if (!strcmp(cmd, "vtwice")) cmdVtwice(arg);
+  else if (!strcmp(cmd, "vbtwice")) cmdVbtwice(arg);
   else if (!strcmp(cmd, "hididle")) cmdHidIdle(arg);
   else if (!strcmp(cmd, "msc")) cmdMsc();
   else if (!strcmp(cmd, "mscraw")) cmdMscRaw(strtoul(arg, nullptr, 10));

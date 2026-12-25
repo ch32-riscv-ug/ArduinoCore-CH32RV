@@ -111,14 +111,21 @@ static void dcd_poll(void)
 }
 
 /* ------------------------------------------------------------ helpers */
+/* An endpoint's response. A halted one keeps its STALL whatever is asked for
+ * here - a transfer that ends or is started then waits - until dcd_stall()
+ * clears it, or the endpoint is opened or closed: those write the register. */
 static void set_t(uint8_t ep, uint8_t res)
 {
-    EP_TCTL(ep) = (uint8_t)((EP_TCTL(ep) & ~RES_MASK) | res);
+    if ((EP_TCTL(ep) & RES_MASK) != RES_STALL) {
+        EP_TCTL(ep) = (uint8_t)((EP_TCTL(ep) & ~RES_MASK) | res);
+    }
 }
 
 static void set_r(uint8_t ep, uint8_t res)
 {
-    EP_RCTL(ep) = (uint8_t)((EP_RCTL(ep) & ~RES_MASK) | res);
+    if ((EP_RCTL(ep) & RES_MASK) != RES_STALL) {
+        EP_RCTL(ep) = (uint8_t)((EP_RCTL(ep) & ~RES_MASK) | res);
+    }
 }
 
 static void load_in(uint8_t ep)
@@ -307,14 +314,10 @@ static void dcd_abort(uint8_t address)
     if (address & 0x80) {
         xin[ep].active = false;
         EP_TLEN(ep) = 0;
-        if ((EP_TCTL(ep) & RES_MASK) != RES_STALL) {
-            set_t(ep, xin[ep].iso ? RES_NONE : RES_NAK);
-        }
+        set_t(ep, xin[ep].iso ? RES_NONE : RES_NAK);
     } else {
         xout[ep].active = false;
-        if ((EP_RCTL(ep) & RES_MASK) != RES_STALL) {
-            set_r(ep, xout[ep].iso ? RES_NONE : RES_NAK);
-        }
+        set_r(ep, xout[ep].iso ? RES_NONE : RES_NAK);
     }
     interrupts();
 }

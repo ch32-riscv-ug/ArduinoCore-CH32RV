@@ -155,6 +155,8 @@ def test_usb_ss_iso_in(dut, record_property, alt):
     sizes, last, spills = {}, -1, []
     spilled = 0
     disorder = []
+    order = "".join("X" if st else "." if not p else "W" if len(p) == packets * mps else "p"
+                    for p, st in zip(got, statuses))      # each interval: an error, empty, whole, a part
     for i, (p, st) in enumerate(zip(got, statuses)):
         sizes[len(p)] = sizes.get(len(p), 0) + 1
         if st != 0:
@@ -197,13 +199,15 @@ def test_usb_ss_iso_in(dut, record_property, alt):
     record_property("iso_in_spilled", spilled)
     record_property("iso_in_errors", errors)
     record_property("iso_in_sizes", json.dumps(sizes))
+    record_property("iso_in_order", order)
     record_property("iso_in_partial_heads", json.dumps(spills))
     assert not disorder, "packets out of place: " + "; ".join(disorder[:5])
     assert partial <= intervals * PARTIAL_MAX, \
         f"{partial} of {intervals} intervals came with part of their {packets} packets (sizes {sizes}): " \
         f"the bursts after the first are not served"
     assert whole >= intervals * WHOLE_MIN, \
-        f"only {whole} of {intervals} intervals whole (empty {empty}, errors {errors}, DUT {served})"
+        f"only {whole} of {intervals} intervals whole (empty {empty}, errors {errors}, DUT {served}): " \
+        f"{order[:200]}"
 
 
 @pytest.mark.parametrize("alt", [1, 2, 3, 5])

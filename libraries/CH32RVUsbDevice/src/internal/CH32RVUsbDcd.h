@@ -43,7 +43,9 @@ struct CH32RVUsbDcd {
     /* Drop the transfer in flight without completing it; the endpoint NAKs
      * (isochronous: sends nothing) until the next xfer. */
     void (*abort)(uint8_t address);
-    /* Stall, or clear the stall and reset the data toggle to DATA0. */
+    /* Stall, or clear the stall and reset the data toggle to DATA0. An xfer
+     * on a stalled endpoint waits, the STALL kept, and goes on - as one that
+     * was under way - when the stall is cleared. */
     void (*stall)(uint8_t address, bool on);
     void (*ep0Stall)(void);       /* both directions, until the next SETUP */
     void (*remoteWakeup)(void);   /* resume signalling (SuperSpeed: function wake) */

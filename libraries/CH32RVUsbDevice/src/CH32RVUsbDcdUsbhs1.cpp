@@ -115,8 +115,17 @@ static void dcd_poll(void)
 }
 
 /* ------------------------------------------------------------ helpers */
-static void set_tx(uint8_t ep, uint8_t res) { TX_CTRL(ep) = (uint8_t)((TX_CTRL(ep) & ~RES_MASK) | res); }
-static void set_rx(uint8_t ep, uint8_t res) { RX_CTRL(ep) = (uint8_t)((RX_CTRL(ep) & ~RES_MASK) | res); }
+/* An endpoint's response. A halted one keeps its STALL whatever is asked for
+ * here - a transfer that ends or is started then waits - until dcd_stall()
+ * clears it, or the endpoint is opened or closed: those write the register. */
+static void set_res(volatile uint8_t &c, uint8_t res)
+{
+    if ((c & RES_MASK) != RES_STALL) {
+        c = (uint8_t)((c & ~RES_MASK) | res);
+    }
+}
+static void set_tx(uint8_t ep, uint8_t res) { set_res(TX_CTRL(ep), res); }
+static void set_rx(uint8_t ep, uint8_t res) { set_res(RX_CTRL(ep), res); }
 
 static void send(uint8_t ep)
 {
@@ -423,7 +432,7 @@ static void out_done(uint8_t ep, uint16_t n, bool tog_ok)
     if (!x.active) {
         return;
     }
-    if (!tog_ok && ep != 0 && !x.iso) {
+    if (!tog_ok && !x.iso) {
         return;                                          /* a retransmission: already taken */
     }
     const uint16_t room = (uint16_t)(x.len - x.done);

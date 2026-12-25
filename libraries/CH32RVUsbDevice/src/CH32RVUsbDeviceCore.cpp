@@ -43,6 +43,7 @@ struct CH32RVUsbDeviceCore {
     static void *gen_context;
     static uint16_t gen_offset, gen_chunk;
     static uint8_t pending_address;
+    static bool status_sent;                         /* the status IN waits for the host's ACK only */
     static uint8_t reply[2];
 
     /* The configuration. */
@@ -68,6 +69,8 @@ struct CH32RVUsbDeviceCore {
     static void ep0_done(bool in, uint16_t length);
     static void ep0_superseded(bool in, uint16_t length);
     static bool ep0_xfer(uint8_t address, uint8_t *buffer, uint16_t length);
+    static bool ep0_in(uint8_t *buffer, uint16_t length);
+    static void ep0_take_out();
     static void ep0_stall();
     static void task();
 
@@ -109,6 +112,7 @@ void (*CH32RVUsbDeviceCore::gen_fill)(void *, uint32_t, uint8_t *, uint16_t);
 void *CH32RVUsbDeviceCore::gen_context;
 uint16_t CH32RVUsbDeviceCore::gen_offset, CH32RVUsbDeviceCore::gen_chunk;
 uint8_t CH32RVUsbDeviceCore::pending_address;
+bool CH32RVUsbDeviceCore::status_sent;
 uint8_t CH32RVUsbDeviceCore::reply[2];
 CH32RVUsbSpeed CH32RVUsbDeviceCore::speed;
 bool CH32RVUsbDeviceCore::speed_settled;
@@ -259,11 +263,16 @@ extern "C" void ch32rv_usbd_isr_setup(const uint8_t setup[8])
     /* EP0's old stages are void, except a status stage that completed: that
      * request is over, and its owner is still to hear Ack. The task finishes
      * it before this one (ep0_superseded()). A host that sends its next
-     * request at once comes here before the task has seen the status. */
+     * request at once comes here before the task has seen the status - or
+     * even the end of the data stage before it (DATA_IN: ep0_take_out()). A
+     * status IN that was sent and got no ACK is complete as well: the host
+     * has it and went on, its ACK was lost. */
     if (Core::ep0 != Core::STATUS_IN) {
         Core::done_in = (uint16_t)(Core::done_in & ~1u);
+    } else if (Core::status_sent) {
+        Core::done_in |= 1u;
     }
-    if (Core::ep0 != Core::STATUS_OUT) {
+    if (Core::ep0 != Core::STATUS_OUT && Core::ep0 != Core::DATA_IN) {
         Core::done_out = (uint16_t)(Core::done_out & ~1u);
     }
 }
@@ -645,6 +654,8 @@ void Core::handle_setup()
     in_length = 0;
     ep0_actual = 0;
     ep0 = IDLE;
+    status_sent = false;
+    pending_address = 0;                             /* a SET_ADDRESS the host gave up is not carried out later */
     bool ok = false;
     const uint8_t type = s.bmRequestType & 0x60, recipient = s.bmRequestType & 0x1F;
     if (type == 0x00) {
@@ -691,7 +702,9 @@ void Core::ep0_done(bool in, uint16_t length)
             return;
         }
         ep0 = STATUS_OUT;
-        ep0_xfer(0x00, nullptr, 0);
+        if (ch32rv_usb_at(speed, CH32RVUsbSpeed::Super)) {
+            ep0_xfer(0x00, nullptr, 0);                  /* else it is armed already: ep0_take_out() */
+        }
     } else if (!in && ep0 == DATA_OUT) {
         ep0_actual = length;
         bool ok = true;
@@ -707,7 +720,15 @@ void Core::ep0_done(bool in, uint16_t length)
         }
         ep0 = STATUS_IN;
         ep0_xfer(0x80, nullptr, 0);
-    } else if ((in && ep0 == STATUS_IN) || (!in && ep0 == STATUS_OUT)) {
+        ep0_take_out();
+    } else if (!in && ep0 == STATUS_IN) {
+        ep0_take_out();                                  /* the last data packet once more: left out */
+    } else if ((in && ep0 == STATUS_IN) || (!in && (ep0 == STATUS_OUT || ep0 == DATA_IN))) {
+        if (ep0 == DATA_IN) {                            /* the host went on without the last ACK */
+            ep0_actual = gen_fill ? (uint16_t)(gen_offset + gen_chunk) : in_length;
+            gen_fill = nullptr;
+            zlp = false;
+        }
         ep0 = IDLE;
         if (pending_address) {
             dcd->setAddress(pending_address);
@@ -737,8 +758,35 @@ bool Core::ep0_xfer(uint8_t address, uint8_t *buffer, uint16_t length)
         return true;
     }
     const bool ok = dcd->xfer(address, buffer, length);
+    /* Not a SET_ADDRESS: a host still at the old address did not get the
+     * status. SuperSpeed's link repeats what is lost: no ACK is, there. */
+    status_sent = ep0 == STATUS_IN && !pending_address && !ch32rv_usb_at(speed, CH32RVUsbSpeed::Super);
     interrupts();
     return ok;
+}
+
+/* The answer's (first) packet, and with it the status stage. */
+bool Core::ep0_in(uint8_t *buffer, uint16_t length)
+{
+    const bool ok = ep0_xfer(0x80, buffer, length);
+    ep0_take_out();
+    return ok;
+}
+
+/* USB 2.0: EP0 takes an OUT while it sends, for the ACKs lost on the wire
+ * (section 8.5.3.3). In a data stage IN: when the host's ACK of the last
+ * packet is lost, the host goes on to its status stage while the controller
+ * still offers that packet, and the status is what says the host has it all;
+ * refused, the request failed at the host's time limit. In the status stage
+ * of a request OUT: when the device's ACK of the last data packet is lost,
+ * the host sends that packet again until it is taken, and only then asks for
+ * the status. SuperSpeed's driver takes the status by itself, and its link
+ * repeats what is lost. */
+void Core::ep0_take_out()
+{
+    if (!ch32rv_usb_at(speed, CH32RVUsbSpeed::Super)) {
+        ep0_xfer(0x00, nullptr, 0);
+    }
 }
 
 void Core::ep0_stall()
@@ -765,7 +813,7 @@ void Core::ep0_superseded(bool in, uint16_t length)
             ch32rv_usb_platform.request(CH32RVUsbControlStage::Data, req);
         }
         ep0 = STATUS_IN;
-    } else if (in && ep0 == DATA_IN) {
+    } else if (ep0 == DATA_IN) {
         ep0_actual = in_length;
         ep0 = STATUS_OUT;
     }
@@ -1096,14 +1144,11 @@ bool CH32RVUsbDevice::transfer(uint8_t address, void *buffer, uint32_t length)
         return false;
     }
     busy |= bit;
+    /* On a halted endpoint it waits, and the driver starts it when the host
+     * clears the halt, as it does one that was under way before. */
     if (!Core::dcd->xfer(address, (uint8_t *)buffer, length)) {
         busy &= (uint16_t)~bit;
         return false;
-    }
-    if (stalled(address)) {
-        /* Halted: the transfer waits, and the driver starts it when the host
-         * clears the halt, as it does one that was under way before. */
-        Core::dcd->stall(address, true);
     }
     return true;
 }
@@ -1165,7 +1210,7 @@ bool CH32RVUsbDevice::controlIn(const void *data, uint16_t length)
     Core::in_length = n;
     Core::zlp = n < Core::req.wLength && n && (n % Core::ep0_mps) == 0;
     Core::ep0 = Core::DATA_IN;
-    return Core::ep0_xfer(0x80, (uint8_t *)data, n);
+    return Core::ep0_in((uint8_t *)data, n);
 }
 
 bool CH32RVUsbDevice::controlInGenerated(uint16_t length,
@@ -1181,14 +1226,14 @@ bool CH32RVUsbDevice::controlInGenerated(uint16_t length,
     Core::zlp = n < Core::req.wLength && n && (n % Core::ep0_mps) == 0;
     Core::ep0 = Core::DATA_IN;
     if (!n) {
-        return Core::ep0_xfer(0x80, nullptr, 0);
+        return Core::ep0_in(nullptr, 0);
     }
     Core::gen_fill = fill;
     Core::gen_context = context;
     Core::gen_offset = 0;
     Core::gen_chunk = n < Core::ep0_mps ? n : Core::ep0_mps;
     fill(context, 0, ep0_packet, Core::gen_chunk);
-    return Core::ep0_xfer(0x80, ep0_packet, Core::gen_chunk);
+    return Core::ep0_in(ep0_packet, Core::gen_chunk);
 }
 
 uint16_t CH32RVUsbDevice::controlActualBytes() const

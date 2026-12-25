@@ -157,11 +157,16 @@ def commands(sketch):
     return set(re.findall(r'strcmp\(cmd, "([^"]+)"\)', sketch.read_text()))
 
 
+# Lost ACKs, made at the RP2040 controller's own registers: usb-peer-classes asks the Pico only.
+PICO_ONLY = {"device": {"vlost", "vtwice", "vbtwice"}}
+
+
 @pytest.mark.parametrize("family", ["device", "host_hid", "host_classes", "host_input", "host_storage"])
 def test_the_peer_sketches_take_the_picos_commands(family):
     pico = TESTS / f"sketch_support/usb_peer/{family}/peer_pico/peer_pico.ino"
     mine = TESTS / f"sketch_support/usb_peer/{family}/peer_ch32rv/peer_ch32rv.ino"
-    assert commands(pico) <= commands(mine), commands(pico) - commands(mine)
+    wanted = commands(pico) - PICO_ONLY.get(family, set())
+    assert wanted <= commands(mine), wanted - commands(mine)
     # Every answer carries the tag the tests expect of this peer (device_peer.Peer / host_peer.IDENTITY).
     import device_peer
     import host_peer
