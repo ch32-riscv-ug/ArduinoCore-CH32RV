@@ -229,7 +229,8 @@ first time, that sketch is written by another route.
   Uploading to it makes ch32rv send the image; the board receives and checks it, restarts and installs it.
 - When the sketch set a password, the IDE asks for it at the upload. With arduino-cli it is
   `--upload-field password=<password>`.
-- ch32rv refuses before sending when the chip the board answers with is not the image's (exit 23).
+- ch32rv compares the chip the board answers with and the image's before sending ("When the chip is not the part
+  chosen" below).
 - If the uploaded sketch does not run ArduinoOTA too, the port does not appear again.
 - The port has no serial monitor.
 - The largest image, and going back to the sketch before with Tools > Remote Update On, are as
@@ -260,6 +261,21 @@ A line is left out on a board that has no such setting.
 | `user.ramsplit`, `user.resetpin`, `user.iwdg` | `<value>/<mask>`: the bits of the USER option byte the image writes at boot when the chip's differ (Flash / RAM Split, Reset Pin, Watchdog Auto Start) |
 
 To read it: `llvm-objcopy --dump-section .ch32rv.info=info.txt sketch.elf`.
+
+## When the chip is not the part chosen
+
+On the routes that tell the chip's part number, ch32rv compares the part chosen and the image with the chip before it
+writes.
+
+| The chip | What happens |
+|---|---|
+| Another series | Refused, nothing is written (exit 23) |
+| The same series, with less flash or RAM than the part chosen | The same |
+| A CH32V203 whose interrupt vectors are laid out differently (CH32V203RBT6 against the other parts) | The same |
+| Another part of the same series, with at least the flash and RAM of the part chosen | Written, with a warning that names both parts (`chip-part-differs`) |
+
+A sketch written with that warning runs with the pins and the sizes of the part chosen; a pin the chip lacks does
+nothing. The warning goes away when the Part Number menu names the chip.
 
 ## The name an image carries (0x18 of the `.bin` / `.hex`)
 
