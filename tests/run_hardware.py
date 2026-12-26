@@ -612,6 +612,11 @@ def hid_bootloaders():
     return out
 
 
+# lui t0,0x20000 / addi t0,t0,0x780 / lui t1,0xB007B / addi t1,t1,7 / sw t1,0(t0): 0xB007B007 at 0x20000780, the
+# request the UIAPduino's softreboot bootloader (bootloaders/uiapduino) stays on, as a sketch leaves it.
+SOFTREBOOT_REQUEST = [0x200002B7, 0x78028293, 0xB007B337, 0x00730313, 0x0062A023]
+
+
 def enter_hid(target):
     from oep_client import core, link, uiapduino
     before = hid_bootloaders()
@@ -627,11 +632,10 @@ def enter_hid(target):
             time.sleep(0.2)
     try:
         core.take(host, 30000, owner="ArduinoCore HID contract")
-        gpio = core.find(host, "oep.fixture.gpio")
-        core.plan_apply(host, [(gpio, 1, target["nrst_channel"])])
-        # PREPARE_BOOT right after the NRST pulse (oep-client-python 0.0.60): with the 0.3 s it waited before, a sketch
-        # of this core that reads getResetReason() in setup() had cleared PINRSTF first and the bootloader left at once.
-        uiapduino.enter_bootloader(host, swio_wire(host), gpio, target["nrst_channel"])
+        # By the bootloader's own request, not by a RESET-pin reset: the test sketches read getResetReason() first
+        # thing, which clears PINRSTF before the probe can halt the chip (16 ms after the pulse), and the bootloader
+        # then went straight on to the sketch.
+        uiapduino.run_payload(host, swio_wire(host), SOFTREBOOT_REQUEST + uiapduino.PREPARE_BOOT)
     finally:
         try:
             host.end()
@@ -862,6 +866,8 @@ def main(argv=None):
                         case_env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(TESTS), env.get("PYTHONPATH")]))
                         if target.get("record", {}).get("board") == places.UIAPDUINO_BOARD:
                             case_env["CH32_TEST_UIAPDUINO"] = "1"   # harness/uiapduino_upload.py writes it
+                            if case not in places.SOFTUSB_CASES:
+                                case_env["CH32_TEST_UIAPDUINO_NO_USB"] = "1"   # the sketch does not answer the host
                         if args.execute and (case == "hid" or (case != "power" and target.get("upload_port", "").startswith("ch32rv-hid://"))):
                             enter_hid(staged)
                         command = [sys.executable, "-m", "pytest", "-c", str(TESTS / "pyproject.toml")]

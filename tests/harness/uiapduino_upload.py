@@ -8,6 +8,8 @@ resets (POR) in the middle of the write, which then fails (2026-12-02, usbmon on
 cycle, every one failed with PORRSTF set; claiming the hub's port, clearing its PORT_ENABLE or unbinding usbhid did not
 stop the kernel). Halted where it runs, with no reset, the hub sees nothing. So the sketch is written with ch32rv 0.48's
 `--before halt` (the watchdogs frozen while halted, interrupts off while its loader runs) and then reset to run.
+A sketch that does not answer on USB (CH32_TEST_UIAPDUINO_NO_USB) has that power cycle ahead of it: the host tries to
+enumerate the board, cuts its power about 0.8 s after the start and gives up 2.5 s after it. The test begins after that.
 Until 2026-12-02 this wrote an image of zeros first and claimed and disabled the hub's port, which only made the
 failure less frequent.
 """
@@ -22,6 +24,7 @@ from harness.workspace import tool_paths
 
 CHIP = "CH32V003F4U6"
 TRIES = 3
+HOST_GIVES_UP_S = 4
 
 
 def run(command, log):
@@ -50,6 +53,8 @@ def pytest_arduino_cli_upload(config, role, port, profile, fqbn, sketch_dir, bui
                     "--non-interactive", "--progress", "none", "--probe", port], log)
         print(f"uiapduino upload attempt {attempt}: exit {code}\n" + log[-1], flush=True)
         if code == 0:
+            if os.environ.get("CH32_TEST_UIAPDUINO_NO_USB") == "1":
+                time.sleep(HOST_GIVES_UP_S)
             return True
         time.sleep(1)
     raise RuntimeError(f"UIAPduino upload failed {TRIES} times:\n" + "\n".join(log[-4:]))
