@@ -127,7 +127,7 @@ CPU Clock の周波数を、何から作るかです。
 | ふつうはこのまま | `float_printf`（既定）。AVR の Arduino と同じ精度（7 桁ほど）で、`%f` も出る |
 | 小数を使わずに `printf` を使う。1 KB でも減らしたい | `float` |
 | 緯度経度など、15 桁の精度が要る | `double` か `double_printf` |
-| `%e`、`%g`、`sscanf("%f")` が要る | `libc` の付く項目（5〜9 KB 増える） |
+| `%e`、`%g`、`sscanf("%f")` が要る | `libc` の付く項目（5〜11 KB 増える） |
 
 小数も `printf` も使わないスケッチは、どれを選んでも同じ大きさです。既定の理由、測った大きさ、C の `printf` との違いは [printf と浮動小数](printf-float.ja.md) にあります。
 

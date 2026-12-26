@@ -50,12 +50,21 @@ Both menus put the default first. The rest of Floating Point is in order of fewe
 3. `double` (soft-double when decimals are used)
 4. `double_printf` (soft-double when printf is used)
 5. picolibc's `double_libc_printf`, `double_libc_scanf`, `double_printf_scanf`, `float_printf_scanf`,
-   `double_libc_printf_scanf` (+5–9 KB)
+   `double_libc_printf_scanf` (+5–11 KB)
 
 The sizes of the picolibc items are the increase over `double` for a sketch that uses `sscanf("%f")` and
-`snprintf("%f %e %g")` once each. On X035: `double_libc_printf` +5.8 KB, `double_libc_scanf` +5.0 KB, `double_printf_scanf`
-+9.3 KB, `float_printf_scanf` +5.9 KB, `double_libc_printf_scanf` +9.3 KB. V003 and V307 are within 1 KB of these; on V003
-(16 KB), `double_printf_scanf` came to 16,328 B and `double_libc_printf_scanf` overflowed by 16 B.
+`snprintf("%f %e %g")` once each.
+
+| Item | X035 | V003 |
+| --- | ---: | ---: |
+| `double_libc_printf` | +5.8 KB | +6.7 KB |
+| `double_libc_scanf` | +5.0 KB | +5.8 KB |
+| `double_printf_scanf` | +9.1 KB | +10.4 KB |
+| `float_printf_scanf` | +5.9 KB | +6.9 KB |
+| `double_libc_printf_scanf` | +9.2 KB | +10.7 KB |
+
+On V003 (16,384 B) this sketch alone takes 16,088 B with `double_printf_scanf` and 16,296 B with
+`double_libc_printf_scanf`.
 
 ## Measured sizes (whole-sketch flash, ch32rv-toolchain 23.1.8-3)
 

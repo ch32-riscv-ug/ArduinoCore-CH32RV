@@ -126,7 +126,7 @@ Whether decimals are computed in 32 bits (float) or 64 bits (double), and whethe
 | Normally | `float_printf` (default): the precision of Arduino on AVR (about 7 digits), with `%f` |
 | `printf` without decimals, and every kilobyte counts | `float` |
 | 15 digits, for coordinates and the like | `double` or `double_printf` |
-| `%e`, `%g` or `sscanf("%f")` | An entry with `libc` (5-9 KB more) |
+| `%e`, `%g` or `sscanf("%f")` | An entry with `libc` (5-11 KB more) |
 
 A sketch that uses neither decimals nor `printf` is the same size with every entry. The reasons for the default, the measured sizes and the differences from C's `printf` are in [printf and floating point](printf-float.md).
 

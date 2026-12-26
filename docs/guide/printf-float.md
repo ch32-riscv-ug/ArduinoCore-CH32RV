@@ -34,7 +34,7 @@ Using decimals and `printf()`, what they cost on small chips, and which menu ite
 
 - With a "not printed" item, `%.2f` comes out as the characters `%.2f`.
 - `Serial.print(float)`, `String(float)` and `dtostrf()` work with every item.
-- Items with "libc" add 5 to 9 KB. On V003 (16 KB) they may not fit.
+- Items with "libc" add 5 to 11 KB. On V003 (16 KB) they may not fit.
 
 ### When the arithmetic is float
 

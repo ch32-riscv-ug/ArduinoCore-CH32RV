@@ -43,11 +43,20 @@ float と double の変換（`__extendsfdf2`、`__truncdfsf2`）、先頭と末�
 2. `float`（soft-float だけ）
 3. `double`（小数を使うと soft-double）
 4. `double_printf`（printf を使うと soft-double）
-5. picolibc の `double_libc_printf`、`double_libc_scanf`、`double_printf_scanf`、`float_printf_scanf`、`double_libc_printf_scanf`（+5〜9 KB）
+5. picolibc の `double_libc_printf`、`double_libc_scanf`、`double_printf_scanf`、`float_printf_scanf`、`double_libc_printf_scanf`（+5〜11 KB）
 
 picolibc の項目の大きさは、`sscanf("%f")` と `snprintf("%f %e %g")` を 1 回ずつ使うスケッチで、
-`double` より増える分です。X035 で `double_libc_printf` +5.8 KB、`double_libc_scanf` +5.0 KB、`double_printf_scanf` +9.3 KB、`float_printf_scanf` +5.9 KB、`double_libc_printf_scanf` +9.3 KB。
-V003 と V307 もこれと 1 KB 以内の差で、V003（16 KB）では `double_printf_scanf` が 16,328 B、`double_libc_printf_scanf` が 16 B はみ出しました。
+`double` より増える分です。
+
+| 項目 | X035 | V003 |
+| --- | ---: | ---: |
+| `double_libc_printf` | +5.8 KB | +6.7 KB |
+| `double_libc_scanf` | +5.0 KB | +5.8 KB |
+| `double_printf_scanf` | +9.1 KB | +10.4 KB |
+| `float_printf_scanf` | +5.9 KB | +6.9 KB |
+| `double_libc_printf_scanf` | +9.2 KB | +10.7 KB |
+
+V003（16,384 B）では、このスケッチだけで `double_printf_scanf` が 16,088 B、`double_libc_printf_scanf` が 16,296 B になります。
 
 ## 大きさの実測（スケッチ全体の flash、ch32rv-toolchain 23.1.8-3）
 
