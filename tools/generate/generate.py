@@ -965,10 +965,10 @@ _V00X_CLOCKS = [("48", 48, 48, "48MHz"), ("24", 24, 24, "24MHz"),
 # L103 / M103: 96 MHz. A WCH-LinkE attaches to the part at 96 / 72 / 48 MHz, and
 # so does the OEP probe (P4X, 0.0.67, 2026-12-01: flash 20 times over images at
 # 72 / 96 MHz); the RP2350 probe could not on 2026-10-22, not checked since.
-_L103_CLOCKS = [("96", 96, 96, "96MHz (USB, not checked)"), ("72", 72, 72, "72MHz (USB, not checked)"),
-                ("48", 48, 48, "48MHz (USB, not checked)"), ("8", 8, 8, "8MHz (HSI, lowest power, no USB)")]
-_X035_CLOCKS = [("48", 48, 48, "48MHz (USB)"), ("24", 48, 24, "24MHz (USB not checked)"),
-                ("12", 48, 12, "12MHz (USB not checked)"), ("8", 48, 8, "8MHz (lowest power, no ADC, USB not checked)")]
+_L103_CLOCKS = [("96", 96, 96, "96MHz (USB)"), ("72", 72, 72, "72MHz (USB)"),
+                ("48", 48, 48, "48MHz (USB)"), ("8", 8, 8, "8MHz (HSI, lowest power, no USB)")]
+_X035_CLOCKS = [("48", 48, 48, "48MHz (USB)"), ("24", 48, 24, "24MHz (USB)"),
+                ("12", 48, 12, "12MHz (USB)"), ("8", 48, 8, "8MHz (USB, lowest power, no ADC)")]
 CLOCK_MENU = {
     "CH32V003": _V00X_CLOCKS,
     **{s: _V00X_CLOCKS for s in ("CH32V002", "CH32V004", "CH32V005", "CH32V006", "CH32V007", "CH32M007")},
@@ -1059,12 +1059,11 @@ PPRE1_FAMILIES = {"CH32V20x", "CH32V307", "CH32L103", "CH32V103", "CH32V205", "C
 
 
 def clock_label(label: str, default: bool) -> str:
-    """A CPU Clock label in the menus' one style: "144 MHz", USB that has not
-    been run at that clock as "USB untested", V30x's 72 MHz (USB HS from its
-    own PLL, no USB FS; V305 / V307 / V317) as "USB HS only, no USB FS", the oscillator left out of "lowest
-    power" (the Clock Source menu says which), and the default marked."""
+    """A CPU Clock label in the menus' one style: "144 MHz", V30x's
+    72 MHz (USB HS from its own PLL, no USB FS; V305 / V307 / V317) as "USB HS
+    only, no USB FS", the oscillator left out of "lowest power" (the Clock
+    Source menu says which), and the default marked."""
     label = re.sub(r"(\d)MHz", r"\1 MHz", label)
-    label = label.replace("USB, not checked", "USB untested").replace("USB not checked", "USB untested")
     label = label.replace("no USB FS", "USB HS only, no USB FS").replace("HSI, lowest power", "lowest power")
     return label + " (default)" if default else label
 
