@@ -67,7 +67,7 @@ On a board that is new to you, this order works well.
 | Keep settings in the chip | [BootCounter](../../libraries/Preferences/examples/BootCounter/README.md) → [SavedSettings](../../libraries/Preferences/examples/SavedSettings/README.md) |
 | Keep a struct as it is (advanced) | [FlashSettings](../../libraries/CH32RV/examples/06.System/FlashSettings/README.md). Read [Saving to flash](flash-store.md) first |
 | An I2C EEPROM | [I2CEeprom](../../libraries/Wire/examples/I2CEeprom/README.md) |
-| An SD card | [CardInfo](../../libraries/SD/examples/CardInfo/README.md) (SPI), [CardInfo](../../libraries/SD_MMC/examples/CardInfo/README.md) (SDIO) |
+| An SD card | [SdLogger](../../libraries/SD/examples/SdLogger/README.md) → [CardInfo](../../libraries/SD/examples/CardInfo/README.md) (SPI), [CardInfo](../../libraries/SD_MMC/examples/CardInfo/README.md) (SDIO) |
 | Exchange files with a PC | [MSCFileSystem](../../libraries/CH32RVUsbDevice/examples/MSCFileSystem/README.md) |
 
 The [storage guide](storage.md) explains which one to choose.
@@ -107,6 +107,7 @@ Which pins of which chip carry USB is in [Using USB](usb.md#ports-by-series).
 | Serve web pages | [HelloServer](../../libraries/WebServer/examples/HelloServer/README.md); [MdnsWebServer](../../libraries/Network/examples/MdnsWebServer/README.md) opens by name |
 | Fetch from the web | [BasicHttpClient](../../libraries/HTTPClient/examples/BasicHttpClient/README.md), [HttpsGet](../../libraries/NetworkClientSecure/examples/HttpsGet/README.md) (HTTPS) |
 | Set the clock | [NetworkTime](../../libraries/Network/examples/NetworkTime/README.md) |
+| Update from an SD card or over Serial | [SdUpdate](../../libraries/Update/examples/SdUpdate/README.md), [SerialUpdate](../../libraries/Update/examples/SerialUpdate/README.md) |
 | Upload from a distance | [BasicOTA](../../libraries/ArduinoOTA/examples/BasicOTA/README.md), [BasicHttpUpdate](../../libraries/HTTPUpdate/examples/BasicHttpUpdate/README.md) |
 
 [Using the network](networking.md) explains how to start.
@@ -120,6 +121,7 @@ Which pins of which chip carry USB is in [Using USB](usb.md#ports-by-series).
 | A single pulse | [OnePulse](../../libraries/CH32RVTimerOutput/examples/OnePulse/README.md) |
 | Sample the ADC without a break | [AdcStreamStats](../../libraries/CH32RVAdcStream/examples/AdcStreamStats/README.md) → [AdcTriggered](../../libraries/CH32RVAdcStream/examples/AdcTriggered/README.md) |
 | Never miss a voltage leaving a range | [AdcWatchdog](../../libraries/CH32RVAdcStream/examples/AdcWatchdog/README.md) |
+| Convert pins at set instants while the sketch works | [AdcTimedRounds](../../libraries/CH32RVAdcStream/examples/AdcTimedRounds/README.md) |
 | The high-speed ADC (H41x) | [HsAdcRead](../../libraries/CH32RVHsAdc/examples/HsAdcRead/README.md) → [HsAdcStream](../../libraries/CH32RVHsAdc/examples/HsAdcStream/README.md) |
 | Capture or drive waveforms on pins | [LogicPulseDecode](../../libraries/CH32RVLogicCapture/examples/LogicPulseDecode/README.md), [LogicOutputCounter](../../libraries/CH32RVLogicOutput/examples/LogicOutputCounter/README.md) |
 | Output a waveform's voltage (DAC) | [DacWaves](../../libraries/CH32RVDac/examples/DacWaves/README.md) |
@@ -135,6 +137,7 @@ Which pins of which chip carry USB is in [Using USB](usb.md#ports-by-series).
 | Use the small I/O processor (X03x, V205, H41x) | [PiocWs2812](../../libraries/CH32RVPioc/examples/PiocWs2812/README.md), [the other PIOC examples](../../libraries/CH32RVPioc/README.md) |
 | Leave copying memory to DMA | [DmaCopy](../../libraries/CH32RVDma/examples/DmaCopy/README.md) |
 | Run a function from RAM to make it faster | [RunFromRam](../../libraries/CH32RV/examples/06.System/RunFromRam/README.md) |
+| Put a clock of the chip on a pin | [ClockOutput](../../libraries/CH32RV/examples/06.System/ClockOutput/README.md) |
 | Encryption (H41x) | [EcdcAes](../../libraries/CH32RVEcdc/examples/EcdcAes/README.md) |
 | A camera, a PDM microphone | [DvpFrameInfo](../../libraries/CH32RVDvp/examples/DvpFrameInfo/README.md), [PdmLevel](../../libraries/CH32RVDfsdm/examples/PdmLevel/README.md) |
 

@@ -134,6 +134,8 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) X033 / X035（24・12・8 MHz）、XIAO CH32X035、L103 / M103（96・72・48 MHz）のツール → CPU Clock の項目名の「USB untested」を「USB」にした。これらのクロックで USB のデバイスとホストが動く。
 - (EN) ch32rv 0.70.0: the serial monitor opened while another program holds the OEP probe waits until it is free, and says so, instead of ending after 10 seconds.
 - (JA) ch32rv 0.70.0: ほかのプログラムが OEP のプローブを使っている間にシリアルモニターを開くと、10 秒で終わらずに、空くまで待つようにした（待っていることを表示する）。
+- (EN) New examples CH32RVAdcStream / AdcTimedRounds (two pins converted on a timer's tick while the sketch does other work; runs without wiring), CH32RV / 06.System / ClockOutput (a clock of the chip on a pin), SD / SdLogger (a log file on a card) and Update / SdUpdate (a new sketch from a file on a card).
+- (JA) 新しい例 CH32RVAdcStream / AdcTimedRounds（スケッチが別の仕事をする間も、2 本の端子をタイマーの刻みで変換する。配線なしで動く）、CH32RV / 06.System / ClockOutput（チップのクロックを端子に出す）、SD / SdLogger（カードのファイルにログを書く）、Update / SdUpdate（カードのファイルから新しいスケッチに切り替える）。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.

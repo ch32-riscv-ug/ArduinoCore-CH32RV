@@ -46,4 +46,5 @@ void loop() { }
 
 ## 例
 
+- [SdLogger](examples/SdLogger/README.ja.md): 1 秒ごとにログのファイルへ 1 行書き足し、起動時にファイルの終わりを表示します。
 - [CardInfo](examples/CardInfo/README.ja.md): カードの種類と大きさ、ファイルの書き込みと読み戻し、ルートの一覧、256 KB の書き込みと読み出しの時間。

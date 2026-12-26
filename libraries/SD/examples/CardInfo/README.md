@@ -7,7 +7,7 @@ written and read with the time each took.
 
 ## Hardware and connections
 
-An SD card on the board's SPI (SCK, MISO, MOSI of the bus, chip select on `SS`, or PA4 where the variant has no SS; set `SD_CS_PIN` in build_opt.h for another), a card with a FAT volume, the serial monitor.
+An SD card on the board's SPI (SCK, MISO, MOSI of the bus, chip select on `SS`, or PA4 where the variant has no SS; change `SD_CS_PIN` in the sketch for another), a card with a FAT volume, the serial monitor.
 
 ## Steps and expected results
 

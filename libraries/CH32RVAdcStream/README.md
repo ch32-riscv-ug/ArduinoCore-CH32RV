@@ -208,4 +208,5 @@ ends after it.
 - [AdcStreamStats](examples/AdcStreamStats/README.md): capture one pin and print, each second, the count, the minimum, maximum and mean, and any lost halves.
 - [AdcTriggered](examples/AdcTriggered/README.md): convert a pin on a timer's tick, then on another pin's rising edge.
 - [AdcWatchdog](examples/AdcWatchdog/README.md): have the ADC watch whether a voltage leaves a range (runs without wiring).
+- [AdcTimedRounds](examples/AdcTimedRounds/README.md): convert two pins together on a timer's tick with the injected group, while the sketch calls `analogRead()` (runs without wiring).
 - [AdcFourTogether](examples/AdcFourTogether/README.md): four pins at one instant on X305 / X315's four ADCs, or one signal at four times the rate.

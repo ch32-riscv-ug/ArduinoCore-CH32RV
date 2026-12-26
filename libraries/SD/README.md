@@ -49,4 +49,5 @@ begins the bus); `cardType()`, `blocks()` (the same as `blockCount()`) and
 
 ## Examples
 
+- [SdLogger](examples/SdLogger/README.md): Appends a line to a log file every second, and shows the file's end at start.
 - [CardInfo](examples/CardInfo/README.md): The card's type and size, a file written and read back, the root listed, 256 KB timed each way.

@@ -67,7 +67,7 @@
 | 設定を石の中に残す | [BootCounter](../../libraries/Preferences/examples/BootCounter/README.ja.md) → [SavedSettings](../../libraries/Preferences/examples/SavedSettings/README.ja.md) |
 | 構造体をそのまま残す（上級） | [FlashSettings](../../libraries/CH32RV/examples/06.System/FlashSettings/README.ja.md)。先に [フラッシュへの保存](flash-store.ja.md) を読む |
 | I2C の EEPROM | [I2CEeprom](../../libraries/Wire/examples/I2CEeprom/README.ja.md) |
-| SD カード | [CardInfo](../../libraries/SD/examples/CardInfo/README.ja.md)（SPI）、[CardInfo](../../libraries/SD_MMC/examples/CardInfo/README.ja.md)（SDIO） |
+| SD カード | [SdLogger](../../libraries/SD/examples/SdLogger/README.ja.md) → [CardInfo](../../libraries/SD/examples/CardInfo/README.ja.md)（SPI）、[CardInfo](../../libraries/SD_MMC/examples/CardInfo/README.ja.md)（SDIO） |
 | PC とファイルを受け渡す | [MSCFileSystem](../../libraries/CH32RVUsbDevice/examples/MSCFileSystem/README.ja.md) |
 
 [保存のガイド](storage.ja.md)に、どれを選ぶかの説明があります。
@@ -107,6 +107,7 @@
 | Web のページを出す | [HelloServer](../../libraries/WebServer/examples/HelloServer/README.ja.md)、名前で開けるようにする [MdnsWebServer](../../libraries/Network/examples/MdnsWebServer/README.ja.md) |
 | Web から取ってくる | [BasicHttpClient](../../libraries/HTTPClient/examples/BasicHttpClient/README.ja.md)、[HttpsGet](../../libraries/NetworkClientSecure/examples/HttpsGet/README.ja.md)（HTTPS） |
 | 時刻を合わせる | [NetworkTime](../../libraries/Network/examples/NetworkTime/README.ja.md) |
+| SD カードやシリアルから更新する | [SdUpdate](../../libraries/Update/examples/SdUpdate/README.ja.md)、[SerialUpdate](../../libraries/Update/examples/SerialUpdate/README.ja.md) |
 | 離れた所から書き込む | [BasicOTA](../../libraries/ArduinoOTA/examples/BasicOTA/README.ja.md)、[BasicHttpUpdate](../../libraries/HTTPUpdate/examples/BasicHttpUpdate/README.ja.md) |
 
 始め方は [ネットワーク](networking.ja.md) にあります。
@@ -120,6 +121,7 @@
 | 1 回だけのパルス | [OnePulse](../../libraries/CH32RVTimerOutput/examples/OnePulse/README.ja.md) |
 | ADC を続けて取り込む | [AdcStreamStats](../../libraries/CH32RVAdcStream/examples/AdcStreamStats/README.ja.md) → [AdcTriggered](../../libraries/CH32RVAdcStream/examples/AdcTriggered/README.ja.md) |
 | 電圧が範囲から出たことを逃さない | [AdcWatchdog](../../libraries/CH32RVAdcStream/examples/AdcWatchdog/README.ja.md) |
+| 決まった瞬間に端子を測る（スケッチは別の仕事） | [AdcTimedRounds](../../libraries/CH32RVAdcStream/examples/AdcTimedRounds/README.ja.md) |
 | 高速 ADC（H41x） | [HsAdcRead](../../libraries/CH32RVHsAdc/examples/HsAdcRead/README.ja.md) → [HsAdcStream](../../libraries/CH32RVHsAdc/examples/HsAdcStream/README.ja.md) |
 | 端子の波形を取り込む、出す | [LogicPulseDecode](../../libraries/CH32RVLogicCapture/examples/LogicPulseDecode/README.ja.md)、[LogicOutputCounter](../../libraries/CH32RVLogicOutput/examples/LogicOutputCounter/README.ja.md) |
 | 波形の電圧を出す（DAC） | [DacWaves](../../libraries/CH32RVDac/examples/DacWaves/README.ja.md) |
@@ -135,6 +137,7 @@
 | 小さな I/O プロセッサを使う（X03x、V205、H41x） | [PiocWs2812](../../libraries/CH32RVPioc/examples/PiocWs2812/README.ja.md)、[ほかの PIOC の例](../../libraries/CH32RVPioc/README.ja.md) |
 | メモリのコピーを DMA に任せる | [DmaCopy](../../libraries/CH32RVDma/examples/DmaCopy/README.ja.md) |
 | 関数を RAM で動かして速くする | [RunFromRam](../../libraries/CH32RV/examples/06.System/RunFromRam/README.ja.md) |
+| チップのクロックを端子に出す | [ClockOutput](../../libraries/CH32RV/examples/06.System/ClockOutput/README.ja.md) |
 | 暗号（H41x） | [EcdcAes](../../libraries/CH32RVEcdc/examples/EcdcAes/README.ja.md) |
 | カメラ、PDM マイク | [DvpFrameInfo](../../libraries/CH32RVDvp/examples/DvpFrameInfo/README.ja.md)、[PdmLevel](../../libraries/CH32RVDfsdm/examples/PdmLevel/README.ja.md) |
 

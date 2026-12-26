@@ -44,7 +44,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
-| Capturing the ADC with a timer (TIM/ADC_Capture) | M030 | 2 | Auto | Probe | EVT CH32M030 TIM/ADC_Capture |
+| Capturing the ADC with a timer (TIM/ADC_Capture; a prototype works on hardware, the API is to be decided) | M030 | 2 | Auto | Probe | EVT CH32M030 TIM/ADC_Capture |
 
 ## Analog
 
@@ -136,7 +136,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
-| GPHA watermarks (non-waiting calls and `onDone()` at the end are implemented) | H417 | 2 | Auto | Self (memory to memory) | libraries/CH32RVGpha |
+| GPHA watermarks (a prototype works on hardware, the API is to be decided; non-waiting calls and `onDone()` at the end are implemented) | H417 | 2 | Auto | Self (memory to memory) | libraries/CH32RVGpha |
 | SerDes (1.5 Gbps) | H417 | 2 | Auto | A second H417 and differential lines | — |
 | The rest of UHSIF (slave mode, output, external clock, 24 bit, control line output) | H41x | 2 | One-off→auto | An external master (FPGA) or a second unit, probe | — |
 | The rest of CH32RVLogicCapture (UHSIF with an external clock, 8/32 bit, output) | Every series | 2 | Auto | Probe | — |

@@ -25,6 +25,8 @@ if (Update.end()) {
   areas are kept.
 - Before `end()` returns true it checks: every page reads back, the image starts with this core's reset entry, the
   length, and the staged flash's CRC-32 equals that of the bytes written. Otherwise false, and nothing changed.
+- **It does not check whether the image was built for another chip.** Installing one leaves the board unable to start; a
+  probe or the factory bootloader has to write it again. Put the part number in the names of the files you hand out.
 - The switch happens at the restart (`CH32RV.restart()` / `Update.restart()`): a copy over the sketch, from RAM, with
   interrupts off. Any other restart (power, a watchdog, NRST) keeps the running sketch.
 - Losing power during the copy (about a second for 64 KB) leaves a part-written sketch; the factory bootloader and the
@@ -32,7 +34,7 @@ if (Update.end()) {
 - A sketch running a USB device ends it first (`USBDevice.end()`): it does not answer during the copy.
 
 Details: [the USB guide's firmware update section](../../docs/guide/usb.md#firmware-update-dfu-download-uf2-drive)
-(Japanese) and the core's `internal/ch32rv_update.h`.
+and the core's `internal/ch32rv_update.h`.
 
 ## Remote Update (updates through a loader)
 
@@ -88,5 +90,6 @@ void loop() {
 
 ## Examples
 
+- [SdUpdate](examples/SdUpdate/README.md): reads a new sketch from a file on an SD card and switches to it.
 - [SerialUpdate](examples/SerialUpdate/README.md): receives a length and an image over the UART and switches to it.
 - [HttpUpdate](examples/HttpUpdate/README.md): an Ethernet board fetches a new sketch from an HTTP server and switches to it.

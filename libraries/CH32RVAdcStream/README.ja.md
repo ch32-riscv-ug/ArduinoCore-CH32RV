@@ -195,4 +195,5 @@ X305 / X315 では、4 つの ADC に 1 つずつグループを作れます。�
 - [AdcStreamStats](examples/AdcStreamStats/README.ja.md): 1 本の端子を取り込み、1 秒ごとに数、最小・最大・平均、取りこぼしを表示します。
 - [AdcTriggered](examples/AdcTriggered/README.ja.md): 端子をタイマーの刻みで、次に別の端子の立ち上がりで変換します。
 - [AdcWatchdog](examples/AdcWatchdog/README.ja.md): 電圧が範囲から出ていないかを ADC に見張らせます（配線なしで動きます）。
+- [AdcTimedRounds](examples/AdcTimedRounds/README.ja.md): スケッチが `analogRead()` を呼ぶ合間に、2 本の端子をタイマーの刻みでまとめて変換します（注入グループ。配線なしで動きます）。
 - [AdcFourTogether](examples/AdcFourTogether/README.ja.md): X305 / X315 の 4 つの ADC で 4 本を同じ瞬間に変換します。または 1 つの信号を 4 倍の速さで取り込みます。

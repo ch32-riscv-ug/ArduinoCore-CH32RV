@@ -25,6 +25,10 @@
     - CTLR3 の CMP_XOR_MODE を立てると、1 変換（4 µs）ごとに比べ直す。3 つが同じ信号だと 1 回の変化が 3 つに分かれるので、位相の違う 3 相の入力に使う。
     - 案: `CH32RVAdcHall hall(TIM2); hall.begin(基準, U, V, W);`、`state()`（3 ビット）、`onEdge(関数)`（状態と前の変化からの µs）。PWM は TIM1 を使うので TIM2 / TIM3 で受ける。
     - モーターを回す確認は、端子を出力にしない決まりの外の台が要る。
+  - [ ] GPHA のウォーターマーク（指定した行まで進んだときの知らせ）。公開 API なので、形を決めてから入れる。
+    - 試したこと: LWR に行の番号（0 から）を書くと、その行を書き終えたときに TWIF が立つ。320×240 の塗りつぶし（772 µs）で、60 行目は 197 µs、120 行目は 389 µs。
+      高さ以上の番号では立たない。LWR は次の仕事でも残る。
+    - 案: `onLine(行, 関数)`。行を渡さなければ何も変わらない。書き終わった所から順に表示へ回す、次の仕事の準備を早く始める、という使い方になる。
   - [ ] 読み出し・書き込みの保護、M030 のフラッシュの ECC（除外: 石を傷める。専用チップで、事前にユーザーに聞く）
   - [ ] 工場 ISP への入口（H41x、BOOT_MODE の無い系列）、user flash の DFU ブートローダー（除外: 電源の入れ直しを見る経路が要る）
     - H417 は BOOT_MODE を立ててシステムリセットしても ISP に留まらない。ISP に入る条件は電源投入時のもの（USB ISP は PA12 High）。
@@ -233,9 +237,7 @@
 - [ ] 応用の候補:
   - ETH↔UART 中継、audio 録音、カメラ（DVP）の表示。
 - [ ] API はあるが、例がまだ無いもの（配線か部品が要る。自分の端子だけで動く形にできるものから）:
-  - ADC の注入グループ（`CH32RVAdcInjected`）、SPI の CRC（`setCRC()`）と half-duplex、Wire の 10 bit・PEC、クロックの出力（MCO）。
-  - QSPI の memory map（`memoryMap()`）、SD のファイル操作だけの短い例、CAN の 2 台。
-  - SD からの更新（SD_Update。`Update` は SerialUpdate と HttpUpdate がある）。
+  - SPI の CRC（`setCRC()`）と half-duplex、Wire の 10 bit・PEC、QSPI の memory map（`memoryMap()`）、CAN の 2 台。
 - [ ] ドライバが先に要るもの: I3C、CAN FD、FMC・PSRAM、SerDes、SWPMI、FAT のカードの USB との所有権の切り替え。
 - ESP32 の Wi-Fi / BLE / ESP-NOW / Matter などと、EVT の OS 移植・CoreMark・製品デモは、例をそろえるためだけには足さない。
 
