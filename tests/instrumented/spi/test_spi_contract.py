@@ -675,7 +675,10 @@ def test_spi_three_wire(dut, oep_host, ws_run, record_property):
     pins, no target: six random bytes sent on MOSI's line, then four received from it - the line held by the probe's
     pull-up (0xFF) or pull-down (0x00) while the DUT lets it go. WireSkein judges the bus (spi: the six bytes then four of
     the held level on that line, exactly 80 clocks - the receive stops on the byte asked); compared here: receive()'s
-    bytes are the held level. At 250 kHz and 1 MHz."""
+    bytes are the held level. At 250 kHz and 1 MHz.
+    The last byte's top bit is 0: the SPI leaves that bit on the line after its last clock. So with the pull-up every
+    run shows the line let go, 0 to 1. The pull-down is not asked to bring a 1 down: on X315's PA0-PA2, PA5, PA6, PA15
+    and PD3 a weak pull-down takes up to 30 us for that, a plain GPIO let go just the same (2026-12-27)."""
     from oep_client.fixture import Gpio
     from wireskein.runlog import ends, spi, starts
     case = settings(__file__)
@@ -695,7 +698,7 @@ def test_spi_three_wire(dut, oep_host, ws_run, record_property):
             for hz in (250_000, 1_000_000):
                 for level in (1, 0):
                     name = f"{hz // 1000} kHz, the line pulled {'up' if level else 'down'}"
-                    out = secrets.token_bytes(6)
+                    out = secrets.token_bytes(5) + bytes([secrets.randbelow(128)])
                     held = (b"\xff" if level else b"\x00") * 4
                     gpio.configure(lines[mosi]["channel"], Gpio.INPUT_PULLUP if level else Gpio.INPUT_PULLDOWN)
                     wait(0.005)

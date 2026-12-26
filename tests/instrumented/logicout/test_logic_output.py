@@ -103,7 +103,10 @@ def test_logic_output(dut, oep_host, ws_run, record_property):
     try:
         for ch in chans:
             gpio.configure(ch, Gpio.INPUT_PULLDOWN)
-        ws_capture.stream(ws_run, oep_host, lines, rate=CAPTURE, steps=steps)
+        # The probe's glitch filter, as signals': while the DUT has let the lines go, the edges of the command on the
+        # console's UART show on V407's PA0 as pulses of under 50 ns, sampled as 1 us ones (2026-12-27: 64 in 1100
+        # characters, none with the filter).
+        ws_capture.stream(ws_run, oep_host, lines, rate=CAPTURE, steps=steps, glitch_filter_ns=25)
     finally:
         for ch in chans:
             gpio.configure(ch, Gpio.INPUT)
