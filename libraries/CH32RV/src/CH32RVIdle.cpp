@@ -1,11 +1,13 @@
 /* CH32RV.idle() (CH32RVSystem.h): the core's sleep mode - the CPU waits in
  * WFI, SLEEPDEEP clear, so every clock and peripheral keeps running and any
- * interrupt (SysTick's each millisecond among them) wakes it. A file of its
- * own, linked only when called. */
+ * interrupt (SysTick's each millisecond among them) wakes it. Where a WFI
+ * stops a DMA at work it waits awake instead (internal/ch32rv_wfi.h). A file
+ * of its own, linked only when called. */
 #include "CH32RVSystem.h"
 
 #include "Arduino.h"
 #include "internal/ch32rv_registers.h"
+#include "internal/ch32rv_wfi.h"
 
 namespace arduino {
 
@@ -26,7 +28,9 @@ void CH32RVSystem::idle(uint32_t ms)
     const uint32_t t0 = millis();
     do {
         yield();
-        __asm__ volatile("wfi");
+        if (ch32rv_wfi_allowed()) {
+            __asm__ volatile("wfi");
+        }
     } while (millis() - t0 < ms);
     CH32RV_PFIC_SCTLR = (CH32RV_PFIC_SCTLR & ~(1u << 2)) | (sctlr & (1u << 2));
 #endif

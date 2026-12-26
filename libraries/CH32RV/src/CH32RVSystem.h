@@ -45,7 +45,9 @@
  *    STM32LowPower's / Arduino-LowPower's LowPower.idle(ms). Each interrupt
  *    (SysTick's every millisecond among them) wakes the CPU, runs and
  *    idles again; idle() with no ms returns after the next one. On V103
- *    SysTick does not end a WFI, so idle() waits there awake.
+ *    SysTick does not end a WFI, so idle() waits there awake; so it does on
+ *    V003, V20x, X03x and V30x while a DMA, USB, the network or USB PD is at
+ *    work, which a sleeping CPU would stop there.
  *  - On the AWU families the first sleep of a boot measures the AWU's clock
  *    first: about 40 ms more than asked (four 8 ms periods and a phase).
  *  - millis() keeps counting through a timer wake: the sleep is measured and

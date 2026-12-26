@@ -384,10 +384,19 @@ def test_pin_speed(dut, ready, record_property):
 def test_idle(dut, ready, record_property):
     """CH32RV.idle(ms) (2026-11-23): the CPU waits in WFI while a hardware timer interrupts every 1 ms - its alarms
     keep coming (the peripheral and its interrupt run through the idle) and millis() moves as asked: both within 3
-    of 200. Then idle(0) with the timer on returns (after the next interrupt)."""
+    of 200. A DMA fill started before idle() ends as soon as with the CPU awake. Then idle(0) with the timer on
+    returns (after the next interrupt)."""
     n, took, began = (int(x) for x in ask(dut, "idle 200", rb"IDLE (\d+) (\d+) (\d)").groups())
     record_property("idle", json.dumps(dict(alarms=n, millis=took, timer=began)))
     assert 200 <= took <= 203, f"idle(200) took {took} ms"
+    # V003, V20x, X03x and V30x stop every DMA while the CPU is in WFI, so idle() stays awake while one works
+    # (internal/ch32rv_wfi.h): the fill ends as soon as with the CPU awake, not at the next interrupt's.
+    m = ask(dut, "idledma", rb"IDLEDMA (?:(\d+) (\d+) (\d)|NONE)")
+    if m.group(1) is not None:
+        asleep, awake, right = (int(x) for x in m.groups())
+        record_property("idledma", json.dumps(dict(idle_us=asleep, awake_us=awake)))
+        assert right, "the DMA fill's bytes are wrong"
+        assert 0 < asleep <= awake + 100, f"a DMA fill took {asleep} us in idle(), {awake} us with the CPU awake"
     if not began:
         pytest.skip("no hardware timer for timerBegin() in this build")
     assert abs(n - took) <= 3, f"{n} timer alarms in {took} ms of idle()"

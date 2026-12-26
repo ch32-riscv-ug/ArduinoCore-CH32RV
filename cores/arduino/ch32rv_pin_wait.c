@@ -9,12 +9,15 @@
  * any interrupt that comes pending too - SysTick's every millisecond, which
  * keeps the timeout. An edge between the look and the wfi leaves the event
  * set, and the wfi falls through. A sleep this light keeps every clock.
- * V103 (QingKe V3A) waits awake: SysTick does not end its WFI / WFE, so the
- * timeout never came and millis() stood still across the wait (measured, as
- * lightSleep()'s last second in ch32rv_power.c). */
+ * The services (USB, the network, USB PD) run between the sleeps, as in
+ * delay(). Awake where a sleep would stop a DMA at work (ch32rv_wfi.h), and on
+ * V103 (QingKe V3A): SysTick does not end its WFI / WFE, so the timeout never
+ * came and millis() stood still across the wait (measured, as lightSleep()'s
+ * last second in ch32rv_power.c). */
 #include "Arduino.h"
 #include "internal/ch32rv_power.h"
 #include "internal/ch32rv_registers.h"
+#include "internal/ch32rv_wfi.h"
 
 extern volatile uint32_t ch32rv_exti_seen;                          /* ch32rv_exti_seen.c */
 
@@ -53,10 +56,11 @@ int ch32rv_pin_wait(int pin, int mode, uint32_t timeout_ms)
         if (timeout_ms != 0u && (uint32_t)(millis() - start) >= timeout_ms) {
             break;
         }
-#if !defined(CH32RV_SERIES_CH32V103)
-        CH32RV_PFIC_SCTLR |= SCTLR_WFITOWFE;
-        __asm__ volatile ("wfi");
-#endif
+        yield();
+        if (ch32rv_wfi_allowed()) {
+            CH32RV_PFIC_SCTLR |= SCTLR_WFITOWFE;
+            __asm__ volatile ("wfi");
+        }
     }
     CH32RV_PFIC_SCTLR = (CH32RV_PFIC_SCTLR & ~(SCTLR_SLEEPDEEP | SCTLR_SEVONPEND)) | keep;
     ch32rv_exti_event_release(mask);

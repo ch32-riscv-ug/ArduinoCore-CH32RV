@@ -39,6 +39,11 @@ void ch32rv_service_detach(ch32rv_service_t *s)
     }
 }
 
+int ch32rv_services_any(void)
+{
+    return head != NULL;
+}
+
 void ch32rv_services_run(void)
 {
     if (running) {

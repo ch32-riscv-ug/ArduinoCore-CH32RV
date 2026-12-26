@@ -13,6 +13,9 @@
  *                             hex digits> <setPinSpeed() on an input: 1 / 0>
  *   idle <ms>                 CH32RV.idle(ms) with a hardware timer interrupting every 1 ms (timerBegin /
  *                             timerAlarm): IDLE <alarms counted> <millis() moved> <0 / 1 the timer began>
+ *   idledma                   a 256-byte DMA fill started right before CH32RV.idle(3): IDLEDMA <us until its
+ *                             end's interrupt, 0 if none> <the same with the CPU awake> <1: the bytes are right>, or
+ *                             IDLEDMA NONE (V003: not in its 16 KB with the rest)
  *   sleep <ms>                lightSleep() with a timer wake after ms:
  *                             SLEEP <CH32RVSleepResult> <getWakeupCause()> <millis() across it>
  *   adcpins                   ADCPINS <pin> ...: every bonded pad with an ADC channel
@@ -48,6 +51,9 @@
  * first bytes after a reset. */
 #include <Arduino.h>
 #include <CH32RV.h>
+#if !defined(CH32RV_VARIANT_CH32V003)
+#include <CH32RVDma.h>
+#endif
 #include "bench_console.h"
 #include <Servo.h>
 #include <math.h>
@@ -98,6 +104,11 @@ static void wwdg_wait(uint32_t start, uint32_t due, bool watch)
 /* RCC_RSTSCKR as it was at boot, before getResetReason() reads and clears its flags: the WHY line's last field, so a
  * reason of "unknown" shows which flags (none?) the reset left. */
 static uint32_t boot_rstsckr;
+
+#if !defined(CH32RV_VARIANT_CH32V003)
+static uint8_t idleDmaTo[256] CH32RV_DMA_MEM;   /* idledma */
+static volatile uint32_t idleDmaAt;
+#endif
 
 #define EWI_MAGIC 0xE1A1C0DEu
 static uint32_t ewi_seen, ewi_span, ewi_steps;
@@ -341,6 +352,31 @@ static void reply(char *command)
         pinMode(pin, INPUT);
         const bool onInput = CH32RV.setPinSpeed(pin, CH32RVPinSpeed::High);
         CONSOLE.printf("SPEED %s %s %d\r\n", oks, bits, onInput ? 1 : 0);
+    } else if (!strcmp(argv[0], "idledma")) {
+#if defined(CH32RV_VARIANT_CH32V003)
+        CONSOLE.println("IDLEDMA NONE");
+#else
+        CH32RVDma dma;
+        uint32_t us[2] = { 0, 0 };
+        bool right = dma.begin();
+        dma.onDone([] { idleDmaAt = micros(); });
+        for (uint8_t i = 0; right && i < 2; i++) {
+            idleDmaAt = 0;
+            const uint32_t t0 = micros();
+            dma.fillAsync(idleDmaTo, (uint8_t)(0x5A + i), sizeof idleDmaTo);
+            if (i == 0) {
+                CH32RV.idle(3);
+            } else {
+                delay(3);
+            }
+            us[i] = idleDmaAt ? idleDmaAt - t0 : 0u;
+            for (uint8_t b : idleDmaTo) {
+                right = right && b == 0x5A + i;
+            }
+        }
+        dma.end();
+        CONSOLE.printf("IDLEDMA %lu %lu %d\r\n", (unsigned long)us[0], (unsigned long)us[1], right ? 1 : 0);
+#endif
     } else if (!strcmp(argv[0], "idle") && argc == 2) {
         static volatile uint32_t alarms;
         alarms = 0;

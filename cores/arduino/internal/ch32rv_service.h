@@ -49,6 +49,9 @@ void ch32rv_service_detach(ch32rv_service_t *s);
 /* One round over the attached services. delay() and main() call it. */
 extern void ch32rv_services_run(void) __attribute__((weak));
 
+/* Whether a service is attached. Weak as well (ch32rv_wfi.c). */
+extern int ch32rv_services_any(void) __attribute__((weak));
+
 #ifdef __cplusplus
 }
 #endif
