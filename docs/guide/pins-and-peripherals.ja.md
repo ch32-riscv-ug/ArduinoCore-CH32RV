@@ -72,7 +72,7 @@ uint32_t mv = analogReadMilliVolts(A1); // mV
 - 端子に入れてよいのは 0 V から電源電圧までです。
 - アナログ入力の番号と端子の対応は石で違います。多くの系列では `A0`〜`A7` が `PA0`〜`PA7`、`A8` が `PB0`、`A9` が `PB1` です。V003 は `A0` から順に PA2、PA1、PC4、PD2、PD3、PD5、PD6、PD4 です。
 
-続けて速く取り込むときは [CH32RVAdcStream](../../libraries/CH32RVAdcStream/README.ja.md)、石の温度は `analogReadTemp()`、触った端子の検出は `touchRead()` を使います。
+続けて速く取り込むときは [CH32RVAdcStream](../../libraries/CH32RVAdcStream/README.ja.md)、決まった瞬間に測るときは同じライブラリの `CH32RVAdcInjected`（例 [AdcTimedRounds](../../libraries/CH32RVAdcStream/examples/AdcTimedRounds/README.ja.md)）、石の温度は `analogReadTemp()`、触った端子の検出は `touchRead()` を使います。
 
 ## PWM（`analogWrite()`）
 

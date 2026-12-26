@@ -70,7 +70,7 @@ void loop() {}
 
 - `File` is used as on ESP32 (`open()`, `exists()`, `mkdir()`, `openNextFile()` and so on).
 - SDHC / SDXC cards and FAT32 / exFAT are supported (exFAT is left out on the small series).
-- If power may go while you are logging, call `flush()` often.
+- If power may go while you are logging, call `flush()` often. The example [SdLogger](../../libraries/SD/examples/SdLogger/README.md) opens and closes the file for every line.
 - Long wires do not work at a high clock. Slow it down to try, for example `SD.begin(cs, SPI, 1000000)`.
 
 | | SD (SPI) | SD_MMC (SDIO) |

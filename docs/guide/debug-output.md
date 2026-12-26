@@ -79,6 +79,8 @@ The numbers in `/dev/ttyACM0` and `COM7` change when things are plugged in again
 | Garbled text | The monitor's baud rate against `Serial.begin()`. [Clock Source](board-menus.md#clock-source-clocksrc) set to `crystal` on a board whose crystal has another frequency |
 | Nothing from `Serial` | TX and RX crossed, GND connected. The pins in use against the [USARTn menu](board-menus.md#usartn--i2cn--spin-pin_usart1-and-so-on) |
 | Nothing from `SerialDMSeq` and the like | Whether the port is a `wchlink://` or `oep://` one. Whether the sketch uses the debug pins as GPIO |
+| `waiting: another session holds the probe` appears | Something else, such as an upload or a debug session, is using the same probe. The monitor starts by itself when the probe is free |
+| A line starting with `stopped:` appears and nothing follows | The monitor lost the probe or the port (unplugged, or no longer readable). Fix what the line says and open the monitor again |
 | `warning: reading the UART only` | No permission on Linux. [Permissions on Linux](getting-started.md#permissions-on-linux) |
 | "no permission: udev rules missing" in the port list | The same |
 

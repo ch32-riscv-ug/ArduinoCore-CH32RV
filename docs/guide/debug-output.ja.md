@@ -79,6 +79,8 @@ arduino-cli monitor -p wchlink://<serial>
 | 文字が化ける | モニターのボーレートと `Serial.begin()` の値。[Clock Source](board-menus.ja.md#clock-sourceclocksrc) が `crystal` で、基板の水晶の周波数が違う |
 | `Serial` が何も出ない | TX と RX が交差しているか、GND。使っている端子が [USARTn のメニュー](board-menus.ja.md#usartn--i2cn--spinpin_usart1-など) と同じか |
 | `SerialDMSeq` などが出ない | ポートに `wchlink://` か `oep://` を選んだか。デバッグの端子を GPIO に使っていないか |
+| `waiting: another session holds the probe` と出る | 書き込みやデバッグなど、ほかの操作が同じプローブを使っている。待てば、空いたときに自動で始まる |
+| `stopped:` で始まる行が出て止まった | プローブやポートを失った（抜けた、読めなくなった）。行の理由を見て直し、モニターを開き直す |
 | `warning: reading the UART only` と出る | Linux の権限が無い。[Linux の権限](getting-started.ja.md#linux-の権限) |
 | 一覧に「no permission: udev rules missing」と出る | 同上 |
 

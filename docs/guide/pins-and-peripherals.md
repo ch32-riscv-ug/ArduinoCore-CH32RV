@@ -72,7 +72,7 @@ uint32_t mv = analogReadMilliVolts(A1); // mV
 - Never put anything outside 0 V to the supply voltage on the pin.
 - Which pin an analog number is differs by chip. On most series `A0` to `A7` are `PA0` to `PA7`, `A8` is `PB0` and `A9` is `PB1`. On V003, `A0` onwards are PA2, PA1, PC4, PD2, PD3, PD5, PD6, PD4.
 
-For fast continuous sampling use [CH32RVAdcStream](../../libraries/CH32RVAdcStream/README.md), for the chip's temperature `analogReadTemp()`, and to detect a touched pin `touchRead()`.
+For fast continuous sampling use [CH32RVAdcStream](../../libraries/CH32RVAdcStream/README.md), for samples at set instants the same library's `CH32RVAdcInjected` (example [AdcTimedRounds](../../libraries/CH32RVAdcStream/examples/AdcTimedRounds/README.md)), for the chip's temperature `analogReadTemp()`, and to detect a touched pin `touchRead()`.
 
 ## PWM (`analogWrite()`)
 

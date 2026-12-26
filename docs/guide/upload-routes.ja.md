@@ -8,6 +8,7 @@
 - [デバッグ線](#デバッグ線)
 - [USB だけで書く](#usb-だけで書く)
 - [ネットワークから書く（ArduinoOTA）](#ネットワークから書くarduinoota)
+- [SD カードやシリアルから書き換える（Update）](#sd-カードやシリアルから書き換えるupdate)
 - [前の内容を消すか（Erase All Flash Before Sketch Upload）](#前の内容を消すかerase-all-flash-before-sketch-upload)
 - [読み出し保護を外して書く（Remove Read Protection Before Sketch Upload）](#読み出し保護を外して書くremove-read-protection-before-sketch-upload)
 - [選んだ型番と実物の石が違うとき](#選んだ型番と実物の石が違うとき)
@@ -90,6 +91,13 @@ USB を動かさないスケッチを書くと、次はまたボタンが要り�
 - 新しく書くスケッチにも ArduinoOTA を入れてください。入れないと、次からこのポートは現れません。
 - このポートでシリアルモニタは使えません。
 - 受け取れる大きさと、失敗したとき前のスケッチに戻す設定は、[ボードメニューの Remote Update](board-menus.ja.md#remote-updateupdate) と [Update](../../libraries/Update/README.ja.md) にあります。
+
+## SD カードやシリアルから書き換える（Update）
+
+[Update](../../libraries/Update/README.ja.md) ライブラリを使うスケッチは、好きな方法で受け取った `.bin` で自分を置き換えられます。例は [SdUpdate](../../libraries/Update/examples/SdUpdate/README.ja.md)（SD カードのファイル）、[SerialUpdate](../../libraries/Update/examples/SerialUpdate/README.ja.md)（シリアル）、[HttpUpdate](../../libraries/Update/examples/HttpUpdate/README.ja.md)（Web サーバー）です。
+
+- 渡すファイルは、「スケッチ > コンパイルしたバイナリを出力」でできる `.ino.bin` です。
+- **別の石のためにビルドしたファイルは見分けられません。** 入れるとボードは起動しなくなり、プローブなどで書き直すことになります。
 
 ## 前の内容を消すか（Erase All Flash Before Sketch Upload）
 

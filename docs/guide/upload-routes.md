@@ -8,6 +8,7 @@ The ways to write a sketch to a chip, the pins to connect and the upload setting
 - [Debug lines](#debug-lines)
 - [Uploading over USB alone](#uploading-over-usb-alone)
 - [Uploading over the network (ArduinoOTA)](#uploading-over-the-network-arduinoota)
+- [Replacing the sketch from an SD card or over Serial (Update)](#replacing-the-sketch-from-an-sd-card-or-over-serial-update)
 - [Erasing what was there (Erase All Flash Before Sketch Upload)](#erasing-what-was-there-erase-all-flash-before-sketch-upload)
 - [Removing read protection (Remove Read Protection Before Sketch Upload)](#removing-read-protection-remove-read-protection-before-sketch-upload)
 - [When the chip is not the part chosen](#when-the-chip-is-not-the-part-chosen)
@@ -90,6 +91,13 @@ A sketch that runs [ArduinoOTA](../../libraries/ArduinoOTA/README.md) can be rep
 - Put ArduinoOTA in the new sketch too, or this port will not appear again.
 - The serial monitor does not work on this port.
 - How large a sketch may be, and going back to the previous sketch when the new one fails, are in [Remote Update in Board menus](board-menus.md#remote-update-update) and [Update](../../libraries/Update/README.md).
+
+## Replacing the sketch from an SD card or over Serial (Update)
+
+A sketch that uses the [Update](../../libraries/Update/README.md) library can replace itself with a `.bin` it received any way it likes. The examples are [SdUpdate](../../libraries/Update/examples/SdUpdate/README.md) (a file on an SD card), [SerialUpdate](../../libraries/Update/examples/SerialUpdate/README.md) (Serial) and [HttpUpdate](../../libraries/Update/examples/HttpUpdate/README.md) (a web server).
+
+- The file to hand over is the `.ino.bin` that Sketch > Export Compiled Binary makes.
+- **A file built for another chip cannot be told apart.** Installing one leaves the board unable to start, and it has to be written again with a probe or the like.
 
 ## Erasing what was there (Erase All Flash Before Sketch Upload)
 

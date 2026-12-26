@@ -70,7 +70,7 @@ void loop() {}
 
 - `File` の使い方（`open()`、`exists()`、`mkdir()`、`openNextFile()` など）は ESP32 と同じです。
 - SDHC / SDXC、FAT32 / exFAT に対応します（小さい系列では exFAT は入りません）。
-- 記録の途中で電源が切れるなら、こまめに `flush()` を呼びます。
+- 記録の途中で電源が切れるなら、こまめに `flush()` を呼びます。1 行ごとに開いて閉じる書き方は、例 [SdLogger](../../libraries/SD/examples/SdLogger/README.ja.md) にあります。
 - 配線が長いと高いクロックで読めません。`SD.begin(cs, SPI, 1000000)` のように遅くして試します。
 
 | | SD（SPI） | SD_MMC（SDIO） |

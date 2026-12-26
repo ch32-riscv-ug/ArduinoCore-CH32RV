@@ -264,7 +264,7 @@ tools.ch32rv.cmd.windows=ch32rv.exe
 #   oep      oep://<probe>/<port>, from ch32rv's discovery (<port> is the
 #            name the probe's saved pin labels give, S of S.swdio / S.swio)
 #   ch32rv-hid  ch32rv-hid://<topology>, the board's own HID port at that USB
-#            position (ch32rv 0.47.0): a sketch speaking HID Serial (docs/
+#            position (ch32rv 0.47.0): a sketch speaking HID Serial (docs/reference/
 #            hid-serial.md; SerialSoftUSB), a sketch with CH32RVSoftUsbDevice's
 #            DFU runtime, or an rv003usb-style HID bootloader (UIAPduino's b803,
 #            rv003usb's b003, or any by its report descriptor). Uploading from
