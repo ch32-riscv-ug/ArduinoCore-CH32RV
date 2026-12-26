@@ -99,9 +99,9 @@ typedef struct {
     uint8_t extsel;
     uint32_t prescaler;   /* the timer's clock is divided by prescaler x period */
     uint32_t period;
-    CH32RVTimerLease lease;
 #if defined(CH32RV_ADC_UNITS)
-    CH32RVTimerOwner owner;   /* several ADCs, each on a timer of its own */
+    CH32RVTimerLease lease;   /* several ADCs, each on a timer of its own */
+    CH32RVTimerOwner owner;
 #endif
 } ch32rv_adc_timer_trigger_t;
 

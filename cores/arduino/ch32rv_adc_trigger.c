@@ -17,8 +17,15 @@
 #define TIM_CTLR2_MMS_UP  (2u << 4)          /* TRGO: the update event */
 #define TIM_OCMODE_PWM1   0x60u              /* OCxM 110, no preload */
 
-#if !defined(CH32RV_ADC_UNITS)
+/* The timer held for the ADC. With several ADCs each trigger keeps its own; with one it is this file's, so that a
+ * sketch without a timer trigger links nothing of the timer manager (inside the trigger the linker could not see
+ * that it stays unset: 800 bytes on CH32V003). */
+#if defined(CH32RV_ADC_UNITS)
+#define LEASE(t) (&(t)->lease)
+#else
 static const CH32RVTimerOwner trigger_owner = {&trigger_owner, 0, 0};
+static CH32RVTimerLease trigger_lease;
+#define LEASE(t) (&trigger_lease)
 #endif
 
 static const struct {
@@ -78,11 +85,11 @@ bool ch32rv_adc_timer_trigger_begin(ch32rv_adc_timer_trigger_t *t, uint32_t hz, 
         const CH32RVTimerRequest request = {
             cap->number, CH32RV_TIMER_WHOLE, {(uint16_t)(prescaler - 1u), period - 1u, 0u}
         };
-        t->lease = ch32rv_timer_try_acquire(&request, owner);
-        if (!ch32rv_timer_lease_valid(&t->lease)) {
+        *LEASE(t) = ch32rv_timer_try_acquire(&request, owner);
+        if (!ch32rv_timer_lease_valid(LEASE(t))) {
             continue;
         }
-        ch32rv_timer_apply_base(&t->lease);
+        ch32rv_timer_apply_base(LEASE(t));
         const uint32_t base = cap->register_base;
         if (event == CH32RV_ADC_TRGO) {
             TIM_CTLR2(base) = TIM_CTLR2_MMS_UP;
@@ -124,14 +131,14 @@ uint32_t ch32rv_adc_timer_trigger_millihz(const ch32rv_adc_timer_trigger_t *t)
 void ch32rv_adc_timer_trigger_start(const ch32rv_adc_timer_trigger_t *t)
 {
     if (t->timer) {
-        ch32rv_timer_start(&t->lease);
+        ch32rv_timer_start(LEASE(t));
     }
 }
 
 void ch32rv_adc_timer_trigger_stop(const ch32rv_adc_timer_trigger_t *t)
 {
     if (t->timer) {
-        ch32rv_timer_stop(&t->lease);
+        ch32rv_timer_stop(LEASE(t));
     }
 }
 
@@ -141,9 +148,9 @@ void ch32rv_adc_timer_trigger_end(ch32rv_adc_timer_trigger_t *t)
         return;
     }
     const CH32RVTimerCapability *cap = ch32rv_timer_capability_for(t->timer);
-    if (ch32rv_timer_lease_valid(&t->lease)) {
+    if (ch32rv_timer_lease_valid(LEASE(t))) {
         TIM_CTLR2(cap->register_base) = 0;
-        ch32rv_timer_release(&t->lease);   /* stops it, its channels off */
+        ch32rv_timer_release(LEASE(t));   /* stops it, its channels off */
     }
     t->timer = 0;
 }

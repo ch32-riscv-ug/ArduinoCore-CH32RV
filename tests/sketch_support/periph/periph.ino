@@ -174,7 +174,9 @@
 static CH32RVLtdc ltdc;
 #endif
 #include <CH32RVDfsdm.h>
+#if CH32RV_HAS_DFSDM
 static CH32RVDfsdm dfsdms[2] = {CH32RVDfsdm(0), CH32RVDfsdm(1)};
+#endif
 #include <I2S.h>
 #include <CH32RVDvp.h>
 #if defined(CH32RV_DVP_PADS)
