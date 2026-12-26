@@ -2,8 +2,8 @@
 
 [日本語](unimplemented.ja.md)
 
-A list of features not there yet. What is implemented is in [Support by series](support-status.md) and the
-[peripheral support table (by family)](peripheral-support.md).
+A list of features not there yet. What is implemented is in [Support by series](../reference/support-status.md) and the
+[peripheral support table (by family)](../reference/peripheral-support.md).
 
 Basically every feature is built. Only special ones are not (currently just BLE). Not being implemented, or having no
 hardware or peer to test with, is not a reason to leave a feature out. Features without equipment to check them are
@@ -139,7 +139,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | GPHA watermarks (non-waiting calls and `onDone()` at the end are implemented) | H417 | 2 | Auto | Self (memory to memory) | libraries/CH32RVGpha |
 | SerDes (1.5 Gbps) | H417 | 2 | Auto | A second H417 and differential lines | — |
 | The rest of UHSIF (slave mode, output, external clock, 24 bit, control line output) | H41x | 2 | One-off→auto | An external master (FPGA) or a second unit, probe | — |
-| The rest of CH32RVLogicCapture (a deep ring for UHSIF, external clock, 8/32 bit, output) | Every series | 2 | Auto | Probe | — |
+| The rest of CH32RVLogicCapture (UHSIF with an external clock, 8/32 bit, output) | Every series | 2 | Auto | Probe | — |
 | LVDS | V205 | 2 | One-off | Undecided (starting from checking its use) | — |
 | High-voltage supply and gate drivers | M030 (4 half bridges), M007 (3-phase) | 2 | One-off | Motor board (risk of damage; a dedicated chip, ask first) | — |
 | Motor control (FOC, SVPWM), IQmath | L103, M030, V006, V20x | 3 (scope decision) | One-off | A motor | — |

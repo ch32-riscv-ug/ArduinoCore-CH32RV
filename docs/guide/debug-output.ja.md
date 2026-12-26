@@ -2,132 +2,90 @@
 
 [English](debug-output.md)
 
-CH32RV では UART と debug interface を使う複数の `Print` / `Stream` を選べます。
+スケッチの文字を PC に出す方法は 4 つあります。UART の `Serial` のほかに、書き込みに使うデバッグの線をそのまま使うものが 3 つあります。
 
-| API | Host 側 | 方向 | 主な制約 |
+## どれを使うか
+
+| 使うもの | 要る線 | 向き | 向いている場面 |
 |---|---|---|---|
-| `Serial` | Arduino Serial Monitor | 双方向 | UART pin と baud rate が必要 |
-| `SerialSDI` | `ch32rv monitor --source sdi` | target → host | 郵便受け（DM の DATA0）を使う。`SerialDMDATA`・`SerialDMSeq` と併用不可 |
-| `SerialDMDATA` | `ch32rv monitor --source dmdata` | 双方向 | `SerialSDI` と同じ register を使うため併用不可 |
-| `SerialDMSeq` | `ch32rv monitor --source dmseq` | 双方向 | DMI transport が必要。通し番号と CRC-8 を使用 |
+| **`Serial`** | UART の TX / RX | 双方向 | ふつうはこれ。プローブの有無に関係なく動く |
+| **[`SerialDMSeq`](../../libraries/SerialDMSeq/README.ja.md)** | デバッグの線だけ | 双方向 | UART の端子が足りないとき。抜けや重複があれば分かる |
+| [`SerialSDI`](../../libraries/SerialSDI/README.ja.md) | デバッグの線だけ | スケッチ → PC | いちばん小さい。ログを出すだけのとき（数を出すスケッチで X035 972 バイト。`SerialDMSeq` は 1848、`Serial` は 2356） |
+| [`SerialDMDATA`](../../libraries/SerialDMDATA/README.ja.md) | デバッグの線だけ | 双方向 | ch32fun の minichlink で読みたいとき。抜けや重複は分からない |
 
-API の buffer size、`printf()`、同時使用制約は各 library の README を正本とします。
+USB のある石では、`SerialUSB` も使えます（[USB の使い方](usb.ja.md)）。
 
-**郵便受けの経路は host を待ちません。**`SerialSDI`・`SerialDMDATA`・`SerialDMSeq` は、書いたものを送りの
-バッファに積んですぐ戻り、郵便受けは呼び出しのたびと SysTick の割り込みで 1 ms ごとに見ます。host（monitor を開いた
-ch32rv・OEP の probe）がいない間は、書いたものをすぐ捨てます（いるかどうかは、最後に答えてから 100 ms 以内かで決めます）。
-`begin()` の直後と、休止などで target 自身が止まっていた後は、host が答えるか 1 秒たつまで「分からない」として、書いたものを
-積みます（待たない）。host がいる間にバッファがあふれたときだけ、`Serial` が線の速さで待つのと同じように、host が取るのを待ちます。monitor を
-閉じても、スケッチは止まりません。`SerialDMSeq` は、捨てた後の最初のフレームに印（D）を付けるので、切れた行が分かります。
+```cpp
+#include <SerialDMSeq.h>
 
-**どれを使うか:**
+void setup() {
+  SerialDMSeq.begin(115200);   // 速さの値は使われない
+  SerialDMSeq.println("hello");
+}
 
-1. **UART が使えるなら `Serial`。** debug interface に attach しないので、target に何も起きません。
-2. **UART が使えないなら `SerialDMSeq`。** debug の線だけで双方向に使え、通し番号と CRC-8 で取りこぼしや重複が分かります。
-3. **ログを出すだけ（一方向）で、大きさを最小にしたいなら `SerialSDI`。** 例のスケッチ（X035）で `SerialSDI` 1264 B、
-   `SerialDMSeq` 2392 B でした。PC からスケッチへは送れません。
-
-`SerialDMDATA`（ch32fun の minichlink と同じ書き方。番号が無く、重複や欠けを見分けられない）は、それが要る事情があるときに選びます。
-
-RTT（SEGGER の RAM のリング）はありません。CH32 の debug module は走っている hart のメモリを止めずに
-読めない（system bus access が無い）ので、host が読むたびに 7〜15 ms hart を止めるためです。
-
-## Arduino IDE / CLI
-
-WCH-Link は `wchlink://…`、OEP probe は `oep://…` の port として discovery されます。WCH-LinkE の UART bridge は、それとは
-別の serial port（Windows の `COMx`、Linux の `/dev/ttyACM…`）として出ます。
-
-モニターが何を読むかは、ch32rv の monitor の設定 **Monitor Source**（id は `source`）で決まります。既定は **Auto** で、
-スケッチが使っている経路を全部一緒に読むので、ふつうは選ぶ必要がありません。
-
-**Auto（既定）:**
-
-- **読むもの:** UART（LinkE の CDC、OEP の probe の fixture-uart）と、郵便受け系の 1 つ（`SerialDMSeq`・`SerialSDI`・`SerialDMDATA`
-  のうちスケッチが使うもの）を、1 本にまとめて出します。どの経路から来た行かは付きません。
-  行は経路ごとにまとめて出すので、2 つの経路の行が 1 行に混ざることはありません。
-- **送るもの:** 窓から送った文字は、スケッチの出力が最後に来た経路へ送ります。まだ何も来ていなければ UART へ送ります。
-  `SerialSDI` は受け取れないので、最後が SDI のときも UART へ送ります。
-- **Auto で開いた印:** 開いた直後に、窓の先頭に `[ch32rv monitor] auto: uart; looking for dmseq / sdi / dmdata, rtt` のような行が
-  1 行だけ出ます。どの経路が見つかったかは出しません（その経路の出力が窓に出ることが、読めている印です）。
-- **`wchlink://`:** モニターを開くたびにスケッチを最初から走らせ直します（接続でクロックが組み直されたり、V103 / V205 で
-  レジスタが壊れたりする副作用を、走らせ直しで消すため）。開く前に窓で打った文字は捨てます。スケッチが自分で再起動したら、
-  郵便受け系を選び直します。
-- **`oep://`:** スケッチを止めず、走らせ直しもしません。郵便受け系は DMSeq → SDI → DMDATA の順に 3 秒ずつ試して、データが来た
-  ものに決めます（決まるまで数秒かかります）。決めた経路が 5 秒黙ったら試し直します。UART は、probe の口に rx / tx のラベルが
-  あるときだけ読みます。
-- **serial port（LinkE の COM など）:** UART だけを読みます。
-
-| Monitor Source | serial port（LinkE の COM など） | `wchlink://` | `oep://` |
-|---|---|---|---|
-| `auto`（既定） | UART だけ | CDC の UART・郵便受け系 | fixture-uart・郵便受け系 |
-| `uart` | UART bridge の素通し | Link の CDC | ―（`fixture-uart`: probe の UART の線） |
-| `dmseq` / `dmdata` / `sdi` | その経路（debug で attach） | 同じ | 同じ |
-
-`SDI` は、WCH-Link でも ch32rv が郵便受けを DMI で直接読むので、UART と一緒に読めて、Link の設定も変えません。
-LinkE 自身の SDI の転送（WCH 純正のやり方）は、あまりおすすめしません。ch32rv が Link を開くたびに（書き込みも、Auto の
-モニターも）切れ、転送している間は CDC に UART の出力が届かず、IDE では読めないためです（LinkE 2.23 は、ch32rv が最初に送る
-probe 情報の問い合わせで転送を止めます）。利点は、WCH-Link で直接読むより約 2 倍速いことだけです（V307 で約 20 KB/s と約
-10 KB/s。OEP は直接読んで約 28 KB/s）。それでも使うときは、書き込んだ後に `ch32rv monitor sdi on`（または WCH-LinkUtility・
-wlink）で有効にして、Link を開かない `uart` で読みます。戻すときは `ch32rv monitor sdi off` です（[SerialSDI の README](../../libraries/SerialSDI/README.ja.md)）。
-
-**選び方:** Auto 以外にしたいときに使います。
-
-- **Arduino IDE 2:** 選べません。IDE 2 の Serial Monitor の窓は、monitor の設定のうちボーレートと改行しか出さないためです。
-  また IDE 2 は、その口で一度モニターを開くと、monitor の設定を全部 `pluggable-monitor-settings.json` に保存し、次からはそれを
-  使い続けます（[arduino/arduino-ide#2988](https://github.com/arduino/arduino-ide/issues/2988)）。一度開いた
-  口が Auto にならないときは、IDE を閉じて、IDE の設定のフォルダー（Windows は `C:\Users\<ユーザー名>\.arduinoIDE`）の
-  `pluggable-monitor-settings.json` から、その口の項目（`ch32-riscv-ug:ch32rv:<ボード>-<口>-<protocol>`）を消します。
-- **arduino-cli:** `arduino-cli monitor -p <口> --config source=dmseq` のように、開くたびに選べます。sketch.yaml の profile では
-  `port_config:` の `source:` に書けます。
-- **VS Code:** [Arduino CLI Wrapper](https://marketplace.visualstudio.com/items?itemName=tanakamasayuki.vscode-arduino-cli-wrapper)
-  は、monitor の設定（Monitor Source・Baud Rate (UART) など）をラベルで出すので、口ごとに選べます。
-
-ツールメニューに Monitor Source はありません（IDE 2 では上の保存のため、変えても効かないため）。
-
-`uart` 以外の source を選ぶと debug で attach するので、走っている firmware のクロックが組み直されることがあり、V103 / V205 では
-register が 1 つ壊れることがあります（[系列ごとの注意点](../reference/chip-caveats.ja.md)）。モニターの窓の先頭に
-`[ch32rv monitor] attaching may have changed the target clock` が出たら attach した印です（Auto の `wchlink://` は走らせ直すので出ません）。
-
-CLI では次の形です。
-
-```sh
-ch32rv probe list
-ch32rv monitor --source auto --probe serial:<probe-serial>
+void loop() { }
 ```
 
-通常の UART は OS の serial port を Arduino monitor で開きます。
+- デバッグの線を使う 3 つは、同じ場所を通るので、1 つのスケッチではどれか 1 つだけを使います。`Serial` とは一緒に使えます。
+- `printf()` とコアのログの出力先は、`Serial.setDebugOutput(true)` と同じように、どのオブジェクトでも `setDebugOutput(true)` で選べます。
+
+### PC が読んでいないとき
+
+デバッグの線を使う 3 つは、PC が読んでいなければ、書いたものをすぐ捨てます。モニターを閉じても、スケッチは止まりません。
+モニターを開いている間に送りきれないほど書いたときだけ、`Serial` と同じように待ちます。`begin()` の直後の 1 秒間は、モニターがつながるのを見込んで貯めておきます。
+
+## シリアルモニターで見る
+
+ツール → ポートで選んだ口で、読めるものが変わります。
+
+| ポート | 出るもの |
+|---|---|
+| シリアルポート（WCH-LinkE や USB-UART の `COMx`、`/dev/ttyACM…`） | `Serial` だけ |
+| `wchlink://…`（WCH-Link） | `Serial`（Link の TX / RX につないだとき）と、デバッグの線のもの |
+| `oep://…`（OEP プローブ） | `Serial`（プローブに UART をつないだとき）と、デバッグの線のもの |
+
+- 何も選ばなくても、スケッチが使っているものを見つけて、1 つの窓に出します。
+- 開いた直後に `[ch32rv monitor] auto: …` の行が出ます。モニターが動き始めた印です。
+- **`wchlink://` は、開くたびにスケッチを最初から走らせ直します。** `oep://` は走らせ直しません。その代わり、出始めるまで数秒かかることがあります。
+- 窓から送った文字は、最後に出力が来た方へ送られます。
+- モニターを開いたまま、同じプローブで書き込みもデバッグもできます。書き込んだ後は、新しいスケッチの出力が続きます。
+- WCH-LinkUtility など、ほかの道具がプローブを開いている間は使えません。先に終了します。
+
+### 読むものを 1 つに決める
+
+Monitor Source という設定です。値は `auto`（既定）、`uart`、`dmseq`、`sdi`、`dmdata` です。
+
+- **arduino-cli:** `arduino-cli monitor -p <口> --config source=dmseq`。sketch.yaml の profile では、`port_config:` の `source:` に書きます。
+- **VS Code:** [Arduino CLI Wrapper](https://marketplace.visualstudio.com/items?itemName=tanakamasayuki.vscode-arduino-cli-wrapper) では、口ごとに一覧から選べます。
+- **Arduino IDE 2:** 選べません。いつも `auto` で足ります。
+
+IDE 2 は、口ごとに前の設定を覚えていて、それを使い続けることがあります（[arduino-ide#2988](https://github.com/arduino/arduino-ide/issues/2988)）。何も出なくなったら、IDE を閉じて、IDE の設定のフォルダー（Windows は `C:\Users\<ユーザー名>\.arduinoIDE`）の `pluggable-monitor-settings.json` から、その口の項目を消します。
+
+`dmseq`、`sdi`、`dmdata` を選ぶと、走っている石に途中からつなぎます。クロックが変わることがあり（窓に `attaching may have changed the target clock` と出ます）、V103 と V205 ではスケッチがおかしくなることもあります。そのときはリセットします。`auto` は走らせ直すか、止めずに読むので、この影響はありません。
+
+### コマンドで見る
 
 ```sh
-arduino-cli monitor -p /dev/ttyACM0 -b ch32-riscv-ug:ch32rv:CH32V103
+arduino-cli monitor -p /dev/ttyACM0 --config baudrate=115200
+arduino-cli monitor -p wchlink://<serial>
 ```
 
-複数 probe がある場合は USB serial または discovery が返した port URI で対象を指定します。`/dev/ttyACM0` や
-`COM7` のような番号は抜き差しで変わるため、設定の識別子として固定しません。
+`/dev/ttyACM0` や `COM7` の番号は、抜き差しで変わります。設定に書くときは、`arduino-cli board list` に出る `wchlink://…` や `oep://…` の方が変わりません。
 
-## Linux の権限
+## うまく出ないとき
 
-WCH-Link と OEP probe を root 以外で開くには、udev のルールが要ります（入れ方は [README](../../README.ja.md#インストール)）。
-ボードマネージャで入れると `post_install.sh` が手順を出しますが、普通のユーザーで動くので、ルールそのものは書けません。
-sketch.yaml の profile で入れた場合は、`post_install.sh` は動きません。権限が無いと、次のようになります。
+| 症状 | 確かめること |
+|---|---|
+| 文字が化ける | モニターのボーレートと `Serial.begin()` の値。[Clock Source](board-menus.ja.md#clock-sourceclocksrc) が `crystal` で、基板の水晶の周波数が違う |
+| `Serial` が何も出ない | TX と RX が交差しているか、GND。使っている端子が [USARTn のメニュー](board-menus.ja.md#usartn--i2cn--spinpin_usart1-など) と同じか |
+| `SerialDMSeq` などが出ない | ポートに `wchlink://` か `oep://` を選んだか。デバッグの端子を GPIO に使っていないか |
+| `warning: reading the UART only` と出る | Linux の権限が無い。[Linux の権限](getting-started.ja.md#linux-の権限) |
+| 一覧に「no permission: udev rules missing」と出る | 同上 |
 
-- **port の一覧:** OEP probe は口の名前が読めないので、`oep://<unit>` が 1 つだけ「no permission: udev rules missing」の
-  label で出ます。
-- **モニター（Auto）:** debug の経路が開けなくても、UART だけで開いて読み、`[ch32rv monitor] warning: reading the UART only; …`
-  の行で原因と手順を出します。
-- **書き込みや、debug の経路を選んだモニター:** エラーに、打つ手順（その環境の `ch32rv` の絶対パス入り）がそのまま出ます。
+## WCH-LinkE の SDI の転送
 
-診断は `ch32rv doctor` です（PATH には無いので、`~/.arduino15/packages/ch32-riscv-ug/tools/ch32rv/<版>/ch32rv doctor`）。
+WCH-LinkE には、`SerialSDI` の出力を自分のシリアルポートに流す機能があります。このコアの道具は、それを使わずに読みます。
+転送を有効にしている間は Link の UART が読めなくなり、書き込むたびに切れるため、おすすめしません。
+使うときは `ch32rv monitor sdi on` で有効に、`ch32rv monitor sdi off` で元に戻します（[SerialSDI の README](../../libraries/SerialSDI/README.ja.md)）。
 
-ルールは WCH-Link と OEP probe の serial port（tty）も、ログインしている利用者が開けるようにします（`uaccess`）。ほかの
-USB-UART などの serial port には、distribution の serial-port group（`dialout` 等）への所属が要ります。
-
-## 経路の選び方
-
-- 通常の user I/O と互換性を優先するなら `Serial`
-- UART pin と RAM を使わず一方向の log だけ欲しいなら `SerialSDI`
-- RAM を節約し、DMI が安定している環境なら `SerialDMDATA`
-- 欠落・重複を検出できる console が必要なら `SerialDMSeq`
-
-monitor を開いたまま、同じ probe で upload とデバッグができます。monitor は、書き込んだスケッチの出力を続けて読みます。
-デバッグ中の upload はできません。WCH-LinkUtility など、ch32rv でない道具が probe を開いている間は、ch32rv からは使えない
-ので、先に終了します。
+SEGGER の RTT はありません。CH32 は、走っている石のメモリを止めずに読めないためです。

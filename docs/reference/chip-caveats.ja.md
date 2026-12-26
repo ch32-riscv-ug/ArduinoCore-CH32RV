@@ -2,7 +2,7 @@
 
 [English](chip-caveats.md)
 
-知らないとつまずく振る舞いをまとめます。公式のエラッタに無いものが中心で、どれもベンチで実際に起きたことです。エラッタにあるものも、使い方に響くものは載せます（errata の id は ch32-device-data の `curated/errata.csv` のもの）。
+知らないとつまずく振る舞いをまとめます。公式のエラッタに無いものが中心です。エラッタにあるものも、使い方に響くものは載せます（errata の id は ch32-device-data の `curated/errata.csv` のもの）。
 
 項目ごとに、次の 3 つを書きます。
 
@@ -21,7 +21,7 @@
 | V103 を除く系列は、割り込みに入るときにハードウェアがレジスタを退避する（HPE） | 割り込みの処理は `CH32RV_INTERRUPT`（WCH-Interrupt-fast）で作る（`internal/ch32rv_interrupt.h`） | 自分で割り込みの処理を書くときは、`CH32RV_INTERRUPT` を付けるか、`attachInterrupt()` などのコアの入口を使う。ふつうの `interrupt` 属性でも動くが、退避が二重になって遅い |
 | 休止（standby）から起きたときのリセットの印が、系列で違う。V307 は SBF、V203 は WUF だけ、V103 は何も残さない | `CH32RV.getResetReason()` が `CH32RVResetReason::DeepSleep` に読み替える（`ch32rv_power.c`） | RCC_RSTSCKR を自分で読んで起きた理由を決めない。`getResetReason()` を使う |
 | WFI で眠っている間、V003・V203・X035 では DMA が進まない（V006・L103 は進み、WFI は DMA の完了の割り込みで終わる） | `delay()` も CH32RVDma の `wait()` も WFI を使わない。`lightSleep()` は HCLK ごと止める（DMA も止まる） | DMA の終わりを WFI で待たない。待つなら完了のフラグを読む |
-| リセットの印（RCC_RSTSCKR）は、RMVF を書くまで消えない。いちばん古いリセットのまま残る | `getResetReason()` は最初の呼び出しで読み、印を消す | UIAPduino のブートローダーは、NRST の印が残っているときだけ留まる。setup() で `getResetReason()` を呼ぶスケッチは、その印を消す（[UIAPduino Pro Micro CH32V003 V1.4 の HID 書き込み](../guide/uiapduino-hid-upload.ja.md)） |
+| リセットの印（RCC_RSTSCKR）は、RMVF を書くまで消えない。いちばん古いリセットのまま残る | `getResetReason()` は最初の呼び出しで読み、印を消す | UIAPduino のブートローダーは、NRST の印が残っているときだけ留まる。setup() で `getResetReason()` を呼ぶスケッチは、その印を消す（[UIAPduino Pro Micro CH32V003 V1.4 の書き込み](../guide/uiapduino-hid-upload.ja.md)） |
 | タイマーの相補出力で、CCxE と CCxNE を両方 0 にすると、OSSR = 1 でも出力は無効になり、端子は浮く（V205） | `CH32RVSixStep` の止めた相は、強制非アクティブにして CCxE だけを立て、CHxN も OSSR で Low に駆動する | 相を止めるときに両方の有効の bit を落とさない。強制非アクティブで止める |
 
 ## コアが補っていること（まね・代わりの処理）

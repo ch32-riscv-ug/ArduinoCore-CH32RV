@@ -27,7 +27,7 @@ A CH32H417 board with **CPU Core = V5F** (the default).
 
 ## Adapting the example
 
-A peripheral is used from one core only (`Serial` the V5F, `Serial1` the V3F). No heap on the V3F (`String`, `new`). In an interrupt handler pass 0 as `ipcSend()`'s wait and use `hsemTryTake()`, never `hsemTake()`. Built with CPU Core = V3F the V5F stays asleep: `ipcSend()` returns false and no answer comes. The whole set of rules is in the [CH32RV README](../../../../README.md) under "H41x's two cores".
+A peripheral is used from one core only (`Serial` the V5F, `Serial1` the V3F). `String` and `new` work on both cores. In an interrupt handler pass 0 as `ipcSend()`'s wait and use `hsemTryTake()`, never `hsemTake()`. Built with CPU Core = V3F the V5F stays asleep: `ipcSend()` returns false and no answer comes. The whole set of rules is in the [CH32RV README](../../../../README.md) under "H41x's two cores".
 
 ## Related documentation
 

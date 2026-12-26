@@ -76,8 +76,7 @@ void loop() {
   EspUsbDevice のように `onRead()` にラムダを結び付ける形ではありません。
 - **USB ネットワークの IP 層**（`ipConfig()`、`dhcpServer()`、`dhcpClient()`、`dhcpAdvertiseGateway()`、`dhcpDns()`、
   `defaultRoute()`、`beginNetwork()`、`networkUp()`、`localIP()`）は、Network ライブラリが持っています。使うスケッチは
-  `#include <Network.h>` も書きます。Network ライブラリは Ethernet の MAC を持つ系列（V208、V307 / V317、V407 / V467、
-  H41x）向けで、X035 では使えません。`beginNetwork()` を呼ばなければ、生の Ethernet フレームを扱うだけです。
+  `#include <Network.h>` も書きます。flash が 64 KB、RAM が 20 KB の石から使えます。`beginNetwork()` を呼ばなければ、生の Ethernet フレームを扱うだけです。
   USB controller ごとの対応は [USB の対応表](../../docs/guide/usb.ja.md#対応状況) にあります。
 - **ファームウェア更新**: `CH32RVUsbDeviceDfu`（DFU のダウンロード）と `CH32RVUsbDeviceMscFirmwareDisk`（UF2 / `.bin` のドライブ）。
   イメージはスケッチの後ろの flash に置いて確かめ、再起動のときに先頭へコピーします（

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-ここには core API の examples、レジスタレベルの逃げ道、チップ全体を扱う `CH32RV` オブジェクトが入っています。
+チップ全体を扱う `CH32RV` オブジェクト（リセット、休止、ウォッチドッグ、時計、メモリの残り、固有 ID など）のライブラリです。コアの API の例と、レジスタを直接触るための入口も入っています。
 
 ## `CH32RV` オブジェクト (CH32RVSystem.h)
 
@@ -12,7 +12,7 @@ ESP core の `ESP.*` と同じ役割で、Arduino 標準 API がない chip 全�
 #include <CH32RV.h>
 
 CH32RV.restart();                        // ソフトウェアリセット(戻らない)
-CH32RV.getResetReason();                    // CH32RVResetReason::Software / _WATCHDOG / _PANIC（Stack Check がスタックのあふれでリセットした）/ _DEEPSLEEP（deepSleep() のスタンバイから起きた）...
+CH32RV.getResetReason();                    // CH32RVResetReason::Software / ::Watchdog / ::Panic（Stack Check がスタックのあふれでリセットした）/ ::DeepSleep（deepSleep() のスタンバイから起きた）...
 CH32RV.getResetReasonName();                // "software" など、印字用
 CH32RV.releaseDebugPins();               // デバッグの端子（X035 の PC18 / PC19、V003 の PD1 など）をリセットまで普通の端子にする
 CH32RV.debugPinsReleased();              // リセットの後に releaseDebugPins() を呼んだか
@@ -23,8 +23,8 @@ CH32RV.wwdgFeed();
 CH32RV.setBackupRegister(0, 42);         // リセットをまたいで残る16ビットの語（RTCの系列）
 CH32RV.getBackupRegister(0);
 CH32RV.setAlarm(time(nullptr) + 60, onAlarm);  // RTCのアラーム。time()の秒かstruct tmで
-CH32RV.getClockSource();                    // CH32RVClockSource::Hse / _HSI（Clock Source メニュー）
-CH32RV.getRtcClock();                       // CH32RVRtcClock::Lse / _LSI / _NONE（RTC Clock メニュー）
+CH32RV.getClockSource();                    // CH32RVClockSource::Hse / ::Hsi（Clock Source メニュー）
+CH32RV.getRtcClock();                       // CH32RVRtcClock::Lse / ::Lsi / ::None（RTC Clock メニュー）
 CH32RV.calibrateHsi(&ppm);               // HSI を LSE と比べて HSITRIM を合わせる（getHsiTrim() / setHsiTrim() も）
 CH32RV.setClockOutput(CH32RV_MCO_HSI);    // MCO の端子（CH32RV_MCO_PIN）に HSI を出す。0 で止める
 CH32RV.setRtcCalibration(20);            // LSE の RTC を 20 ppm 遅く（負なら速く）。setRtcOutput() で 512 Hz を TAMPER に
@@ -120,7 +120,7 @@ CH32RV.lightSleep();                       // 起きたら戻る。RAMと端子�
 CH32RV.deepSleep();                        // 起きたら setup() から（ソフトで再起動）
 CH32RV.enableAlarmWakeup();                // または setAlarm() の時刻に（RTC の系列）
 CH32RV.enableExtiLineWakeup(CH32RV_EXTI_PVD); // またはピンでない EXTI の線で（下）
-CH32RV.getWakeupCause();                      // CH32RVWakeupCause::Timer / _PIN / _ALARM / _EXTI_LINE / _UNDEFINED
+CH32RV.getWakeupCause();                      // CH32RVWakeupCause::Timer / ::Pin / ::Alarm / ::ExtiLine / ::Undefined
 CH32RV.disableWakeup();                       // 付けた起こし方を全部外す
 CH32RV.getTimeDomain();                       // 測れない時間を飛ばすたびに増える
 ```
@@ -173,7 +173,7 @@ SW_CFG を 100b にします）。呼ばずにその端子で経路を選ぶと�
 
 USB で書き込む石では、手放すスケッチの中で USB のデバイスを動かしておきます（`SerialUSB.begin()`。DFU ランタイムが付き、
 `ch32rv-app://` の口とシリアルポートが出ます）。USB のデバイスを動かさずに手放すと、次の書き込みの手段が無くなり、基板の
-BOOT / DOWNLOAD キーでしか書き直せません（WeAct X035 で実際に起きました）。
+BOOT / DOWNLOAD キーでしか書き直せません。
 
 X035 では、手放す前の PC18（SWDIO）はデバッグの機能が Low に押さえているので、I2C の SDA にするとどのアドレスでも
 タイムアウト（`endTransmission()` が 5）になります。手放した後は、PC18 / PC19 を GPIO にも I2C にも使えます。I2C には
@@ -186,7 +186,7 @@ pinMode(PA1, OUTPUT);
 CH32RV.setPinSpeed(PA1, CH32RVPinSpeed::Low);   // 立ち上がりを緩く（雑音を減らす）
 ```
 
-- `LOW`（2 MHz）・`MEDIUM`（10 MHz。`pinMode(OUTPUT)` の値）・`HIGH`（50 MHz。V003 は 30 MHz）。X305 / X315 は専用の SPEED レジスタの 4 段（`VERY_HIGH` まで、端子 0〜15）。
+- `CH32RVPinSpeed::Low`（2 MHz）・`Medium`（10 MHz。`pinMode(OUTPUT)` の値）・`High`（50 MHz。V003 は 30 MHz）。X305 / X315 は専用の SPEED レジスタの 4 段（`VeryHigh` まで、端子 0〜15）。
 - `pinMode()` や周辺の `begin()` が端子のモードを書き直すので、その後に呼びます。入力には false です。
 - X033 / X035・M030・V00x（V002 / V004 / V005 / V006 / V007）は出力の速さを選べないので、いつも false です。
 
@@ -345,78 +345,18 @@ uint32_t m; CH32RV.ipcReceive(m);   // コールバック無しで取る
   ポートの別の端子を 2 つのコアで分けてかまいません。
 - **ヒープ（`malloc`・`new`・`String`）は両方のコアで使えます**。CPU Core = V5F のビルドは picolibc の malloc の入口を
   ロック（そのコアの割り込みを止めて HSEM のチャネル 30）で包みます。V3F を起こさないスケッチではロックが消え、大きさは変わりません
-  （起こすスケッチで +396 B）。h417qeu6-pico で両方のコアから 5 秒割り当てと解放を続けて、壊れ 0（ロックなしは壊れて V3F が止まった）。
+  （起こすスケッチで +396 B）。
   割り込みを止めて取るので、同じコアの割り込み処理の中の `malloc` も守られます。
 - **V3F で使わないもの:** システムのサービス（USB、IP のスタック、USB PD）、休止・`restart()`・ウォッチドッグ・
   RTC・フラッシュ（`CH32RV.*`）、命令の数で時間を作るもの（`rgbLedWrite()`：`F_CPU` は V5F の 400 MHz）。
-- 例: [DualCoreMessages](examples/07.Chips/CH32H417/DualCoreMessages/README.ja.md)。試験は selfapi の `test_cores_hsem`・
-  `test_cores_ipc`・`test_cores_v3f_serial`（1 つのイメージに両方のコアのコードが入るので、書き込みは 1 回）。
+- 例: [DualCoreMessages](examples/07.Chips/CH32H417/DualCoreMessages/README.ja.md)。
 
-オブジェクト、examples、逃げ道が同居している理由は、Arduinoのプラットフォームが**ライブラリ経由でしかexamplesを
-配れない**ことと、ライブラリには最低1つヘッダが要ることです。
-他のコアがこの用途に空のダミーを置いているのに対し、
-こちらはそのファイルに仕事を持たせました。
+## サンプル
 
-## examples
+`digitalWrite()`・`analogRead()`・`tone()` などコアの機能の例と、上の API の例は、このライブラリに置いています（Arduino IDE では ファイル → スケッチ例 → CH32RV）。
+一覧と、配線・操作の共通の説明は [基本サンプルの使い方と一覧](examples/README.ja.md) にあります。製品ボードごとの例もそこにあります。
 
-配線・操作・API と改造時の注意は [基本サンプルの使い方](examples/README.ja.md) と各フォルダの README を参照してください。
-
-`digitalWrite()`・`analogRead()`・`tone()`などはcoreのもので、
-どのライブラリにも属さないので、examplesはここに置いています。すべて共通で:
-
-- pinはpad名(`PC0`・`PA1`)かvariantの名前(`A0`・`SDA`・`SCK`…)で書きます。
-  数値は書きません。exampleが選んだpadは**exampleの都合であって変更前提**です
-  — Generic boardはsiliconのseriesであって基板ではないので`LED_BUILTIN`を
-  定義せず、coreが勝手に決めることもしません(`docs/dev/board-layer-rules.ja.md`)
-- 冒頭コメントに**何を示すか**と**必要な配線**を書いています
-- CI で、いちばん広い板といちばん狭い板の両方でビルドしています
-
-| example | 何を示すか |
-|---|---|
-| [Blink](examples/01.Basics/Blink/README.ja.md) | `pinMode`・`digitalWrite`・`delay` |
-| [SerialEcho](examples/04.Serial/SerialEcho/README.ja.md) | `Serial`の入出力 |
-| [AnalogRead](examples/03.Analog/AnalogRead/README.ja.md) | `analogRead`・`analogReadMilliVolts` |
-| [AnalogContinuous](examples/03.Analog/AnalogContinuous/README.ja.md) | `analogContinuous`・`analogContinuousRead`（arduino-esp32 の連続 ADC の API） |
-| [Fade](examples/01.Basics/Fade/README.ja.md) | `analogWrite` |
-| [ToneMelody](examples/01.Basics/ToneMelody/README.ja.md) | `tone`・`noTone` |
-| [PinInterrupt](examples/02.GPIO/PinInterrupt/README.ja.md) | `attachInterrupt`とISRとの状態共有 |
-| [LowVoltageDetect](examples/06.System/LowVoltageDetect/README.ja.md) | `CH32RV.setLowVoltageDetect`、`triggerExtiLine`（PVDのEXTIの線） |
-| [ShiftOut](examples/01.Basics/ShiftOut/README.ja.md) | 74HC595への`shiftOut` |
-| [PulseIn](examples/02.GPIO/PulseIn/README.ja.md) | `pulseIn`・`delayMicroseconds` |
-| [TimerAlarm](examples/05.Timer/TimerAlarm/README.ja.md) | `timerBegin`・`timerAttachInterrupt`・`timerAlarm`（arduino-esp32 のタイマー API） |
-| [Timing](examples/01.Basics/Timing/README.ja.md) | `millis`・`micros`と、その巻き戻り |
-| [RandomNumbers](examples/01.Basics/RandomNumbers/README.ja.md) | `random`・`randomSeed`・`ch32rv_random`・`ch32rv_fill_random` |
-| [Crc32](examples/06.System/Crc32/README.ja.md) | `CH32RV.crc32`（1 回で、分けて） |
-| [RgbLed](examples/02.GPIO/RgbLed/README.ja.md) | 1 個は `rgbLedWrite`、チェーンは `ch32rv_rgb_led_write` |
-| [InterruptPriority](examples/05.Timer/InterruptPriority/README.ja.md) | `ch32rv_irq_set_priority`、コアの SysTick の下での入れ子 |
-| [AnalogResolution](examples/03.Analog/AnalogResolution/README.ja.md) | `analogReadResolution`・`analogWriteResolution` |
-| [CriticalSection](examples/05.Timer/CriticalSection/README.ja.md) | `interrupts`・`noInterrupts`・`volatile` |
-| [PrintFormatting](examples/01.Basics/PrintFormatting/README.ja.md) | `Print`・`String`・`dtostrf` |
-| [TimerResource](examples/05.Timer/TimerResource/README.ja.md) | タイマーの取得・設定・所有権を扱う上級例 |
-| [PinCapabilities](examples/02.GPIO/PinCapabilities/README.ja.md) | このチップに実在するpad |
-| [DualCoreV3F](examples/07.Chips/CH32H417/DualCoreV3F/README.ja.md) | CH32H417: 2 つ目のコアでの `setup1()` / `loop1()` と `CH32RV.startV3F()` |
-| [DualCoreMessages](examples/07.Chips/CH32H417/DualCoreMessages/README.ja.md) | CH32H417: 2 つのコアの間の `CH32RV.ipcSend()` と `CH32RV.hsemTake()`、V3F の `Serial1` |
-
-**知らないboardで最初に走らせるべきはPinCapabilities**です。
-CH32のpin番号は`((port + 2) << 5) | bit`なので飛び飛びで、
-PA0が64、PB0が96、その間のほとんどの番号はpadに対応しません(0〜63は製品boardの印刷番号用)。
-このsketchは推測せずvariantに問い合わせます。
-
-### 製品ボードのテンプレート
-
-製品ボードごとに、その板が出しているペリフェラルを全部初期化して使う雛形です。板のpinをすべて名前付きで書いて
-あり、要らないものを消して使い始めます。同時に使えないものはコメントで外してあり、何と引き換えになるかを書いて
-います。その板（fqbn）だけでビルドします（`board:` 宣言、`docs/dev/examples-build-rules.ja.md`）。
-
-| example | 板 | 初期化するもの |
-|---|---|---|
-| [WeActCH32X035Basic](examples/08.Boards/WeActCH32X035/WeActCH32X035Basic/README.ja.md) | WeAct CH32X035 Core Board（CH32X035F8U6） | LED（PB12）の点滅と、USB-C の `SerialUSB` への出力だけ。2 回目からは `ch32rv-app://` の口で DOWNLOAD キーなしに書ける |
-| [WeActCH32X035Peripherals](examples/08.Boards/WeActCH32X035/WeActCH32X035Peripherals/README.ja.md) | WeAct CH32X035 Core Board（CH32X035F8U6） | USB（`SerialUSB` + 書き込み用の DFU ランタイム）、USB PD（5 V）、UART 2系統、SPI、ADC 2本、PWM、LED（PB12）。I2C は USB か SWD の端子にしか出ていないのでコメントで外してある |
-| [WeActCH32X035OledSH1106](examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106/README.ja.md) | WeAct CH32X035 Core Board（CH32X035F8U6） | PC18 / PC19 の SH1106 の OLED を U8g2 で（`releaseDebugPins()` で端子を手放し、`SerialUSB` を動かして書き込みは USB） |
-| [WeActCH32X035OledSH1106TinyGFX](examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.ja.md) | WeAct CH32X035 Core Board（CH32X035F8U6） | 同じ OLED を TinyGFX で（内蔵の文字のフォント、棒は画面全体のバッファで描く） |
-| [PPVisionCH32X035Basic](examples/08.Boards/PPVisionCH32X035/PPVisionCH32X035Basic/README.ja.md) | ppvision CH32X035（CH32X035G8U6） | 160×80 の ST7735 の液晶（SPI1、CS PB4 / DC PB1 / RST PB0）を Adafruit のライブラリで、ボタン（PB8 / PB6）、LED（PA0、PA1、PC0、PC3）、`SerialUSB` |
-| [PPVisionCH32X035TinyGFX](examples/08.Boards/PPVisionCH32X035/PPVisionCH32X035TinyGFX/README.ja.md) | ppvision CH32X035（CH32X035G8U6） | 同じ液晶を TinyGFX で（Google Fonts の Silkscreen を拡大）、ボタンと LED は同じ |
-| [UIAPduinoProMicroBasic](examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBasic/README.ja.md) | UIAPduino Pro Micro CH32V003 V1.4 | LED（PC0 = 印刷の 2）の点滅だけ。基板の USB はブートローダーのもので、スケッチが使うには SerialSoftUSB（Serial は PD5 / PD6 の UART、または SWIO に WCH-LinkE）。README に端子の対応表 |
+知らないボードでは、まず [PinCapabilities](examples/02.GPIO/PinCapabilities/README.ja.md) を走らせると、その石にある端子と使える機能が分かります。
 
 ## 逃げ道
 

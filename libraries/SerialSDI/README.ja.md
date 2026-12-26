@@ -2,18 +2,9 @@
 
 [English](README.md)
 
-デバッグモジュール経由のシリアル出力です。**UARTもpinも配線も要りません。**
-
-`data0`/`data1`の2ワードはRISC-Vデバッグモジュールのabstract data registerで、
-hartのアドレス空間に見えています。番地は`hartinfo.dataaddr`がハードウェア自身で
-述べている事実で、**魔法の番地ではありません**。
-host（同梱のch32rv、またはWCH-LinkE自身）がデバッグの線越しにこれを読みます。
-**coreは一度もhaltしません。**
-
-番地は**familyで違います**。V2系(V003/V00x)が`0xE00000F4`、V3系の多く
-(V205/V407/X315/M030)が`0xE0000340`、V4系とV103が`0xE0000380`です。
-boardが`CH32RV_DM_DATA0_ADDR`として渡すので**sketch側で指定するものはありません**
-(出所は`ch32-device-data`の`evidence/debug_data.csv`)。
+プローブのデバッグの線だけで、スケッチからPCへ文字を送ります。**UARTも、空いている端子も、追加の配線も要りません。**
+`Serial`やほかの2つ（[SerialDMSeq](../SerialDMSeq/README.ja.md)、[SerialDMDATA](../SerialDMDATA/README.ja.md)）より小さいので、
+ログを出すだけのときに向いています。PCからの入力も要るときはSerialDMSeqを使います。選び方は[デバッグ出力](../../docs/guide/debug-output.ja.md)にあります。
 
 ```cpp
 #include <SerialSDI.h>
@@ -30,7 +21,7 @@ void setup() {
 ## 読み方
 
 **Arduino IDEのシリアルモニターで、そのまま読めます。** モニターの既定のAutoが、`Serial`（UART）と一緒に
-SerialSDIの出力も読みます（同梱のch32rv 0.35.0から）。portは`wchlink://...`（WCH-Link）か`oep://...`（OEPのprobe）を選びます。
+SerialSDIの出力も読みます。portは`wchlink://...`（WCH-Link）か`oep://...`（OEPのprobe）を選びます。
 ch32rvが郵便受けをデバッグの線越しに直接読むので、**probeの設定は何も変えません**。
 
 ```
@@ -88,6 +79,12 @@ ch32rv_set_stdout(nullptr);         // 捨てる
 動くのは**stdioだけ**です。`Serial`という名前はコンパイル時に決まるので追随せず、
 `Serial.println()`はこれまでどおりの出力先に出ます。
 
+## 仕組み
+
+デバッグモジュールの2つのレジスタ（`data0`と`data1`）に文字を置き、PC側（同梱のch32rvか、WCH-LinkE自身）がデバッグの線越しに
+読みます。スケッチは読まれている間も止まりません。レジスタの番地は系列で違いますが、ボードの定義が決めるので、設定するものは
+ありません。
+
 ## 知っておくとよいこと
 
 - **居ないhostを待ちません。** ベンダ実装はprobeがフレームを取るまで無限に待ちますが、こちらは
@@ -99,7 +96,7 @@ ch32rv_set_stdout(nullptr);         // 捨てる
 - **`begin()`の直後と、target自身が止まっていた後**(休止、halt)は、hostが答えるか
   `CH32RV_SDI_GRACE_MS`(1秒)(送るものがある間で数えて)まで、居るとも居ないとも決めません。その間の書込みは積み、
   待たず、時間切れで捨てます。probeはリセットから数ms後に答え始め、OEPのprobeはstopモードの休止の
-  後150〜200 msかかりました。これが無いと最初の行が欠けていました。その間`alive()`はfalseです。
+  後に150〜200 msかかります。最初の行を欠かさないための決まりです。その間`alive()`はfalseです。
 - **probeが取っている間にバッファがあふれたら、空くまで待ちます。** `Serial`が線の速さで待つのと
   同じです。途中でprobeが消えたら、残りを捨てます。居るか分からない間は待たず、残りと、まだバッファに
   あるその行の頭を捨てます。

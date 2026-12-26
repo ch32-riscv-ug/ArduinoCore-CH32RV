@@ -2,34 +2,26 @@
 
 [English](peripheral-support.md)
 
-**生成物**: `tools/generate/peripheral_matrix.py`がEVTの`EXAM/`ディレクトリ一覧から作ります。手で編集しないでください。
+石の周辺ごとに、このコアで使えるか、どの関数やライブラリで使うかを引く表です。ライブラリから引くときは[同梱ライブラリ](libraries.ja.md)、系列ごとの制約は[系列ごとの対応と制約](support-status.ja.md)を見てください。
 
-```
-uv run --no-project python tools/generate/peripheral_matrix.py \
-    --evt-root ~/dev_wch --tables ~/dev_wch/ch32-device-data --out docs/reference/peripheral-support.ja.md
-```
-
-列はfamily(EVTの単位)ごとで、セルは**このcoreがそのfamilyで使えるか**です。siliconにあるかどうかは、EVTに**そのペリフェラルの例があるか**(例の中のサブフォルダ、たとえば`RCC/MCO`や`TIM/Encoder`も含む)と、`ch32-device-data`の`index/register_blocks.csv`に**レジスタのブロックがあるか**のどちらかで判断しています(EVTは**参照のみ**で、このrepositoryには取り込みません)。
-family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無いなど)は備考に書きます。
-
-「状態」と各セルはこのcoreの実装状況で、生成ではなく`peripheral_matrix.py`の`STATUS`と`CELLS`で維持管理しています。実機で確かめた範囲は[実装・テストカバレッジ](../dev/test-coverage.ja.md)を見てください。
+列は、似た系列をまとめたものです。系列の中で違うところ(V303にHigh SpeedのUSBが無い、X305にSPI1が無いなど)は備考に書きます。
 
 | 記号 | 意味 |
 |---|---|
 | ● | 使える |
 | ◐ | 一部だけ使える(備考に記載) |
-| ○ | siliconにあるが未実装 |
-| − | 作らないと決めたもの(ユーザーの判断。今はBLEだけ) |
-| 空欄 | EVTに例が無く、レジスタのブロックも無い |
+| ○ | 石にはあるが、このコアではまだ使えない |
+| − | 石にはあるが、対応しない(Bluetooth LEだけ) |
+| 空欄 | その石に無いか、WCHの資料に使い方が無い |
 
-**空欄は「siliconに無い」とは限りません**。EVTに例が置かれていないだけのこともあります。実装する前にreference manualか`ch32-device-data`で裏を取ってください。
+「状態」の欄は、全部の系列をまとめた見方です。
 
 | 状態 | 意味 |
 |---|---|
-| 実装済 | 公開APIと実装がある |
-| 一部実装 | 備考に記載した範囲だけ実装がある |
-| 未実装 | siliconに機能はあるがcoreの公開API/実装がない |
-| 除外 | 作らないと決めたもの(ユーザーの判断。今はBLEだけ)。ほかはすべて作る。未実装の一覧と順番は[未実装の機能](unimplemented.ja.md) |
+| 実装済 | 使える |
+| 一部実装 | 備考に書いた範囲だけ使える |
+| 未実装 | まだ使えない |
+| 除外 | 対応しない |
 
 ## 基本ペリフェラル
 
@@ -69,7 +61,7 @@ family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無�
 | PMP (メモリ保護) | 実装済 | `ch32rv_pmp_protect` |  |  |  | ◐ |  | ● | ● | ● |  | ● |  | ● | スケッチのコード(ユーザーモード)から読むだけ・触れない範囲を作る(NAPOTの形、最大3つ、Stack Checkの見張りがあると1つ)。V4BのV203には無くfalse |
 | FPU | 実装済 | float/double |  |  |  |  |  | ● |  |  |  |  | ● | ● | 単精度のFPU。`-march`のfでコンパイラが使う |
 | ICache | 実装済 | - |  |  |  |  |  |  |  |  |  |  |  | ● | 起動時にEVTと同じCORECFGRを書く |
-| V5F (2つ目のコア)/HSEM/IPC | 実装済 | CPU Core menu, setup1()/loop1(), CH32RV.startV3F(), CH32RV.hsem*()/ipc*() |  |  |  |  |  |  |  |  |  |  |  | ● | H417。スケッチはV5Fで動き、V3Fを2つ目のコアとして使える(例DualCoreV3F・DualCoreMessages)。V3Fは割り込みとV5Fの使わない周辺(Serial1など)を使える。HSEM・IPCの公開API。V3Fのヒープ、V3Fを外から止める仕組みは未 |
+| V5F (2つ目のコア)/HSEM/IPC | 実装済 | CPU Core menu, setup1()/loop1(), CH32RV.startV3F(), CH32RV.hsem*()/ipc*() |  |  |  |  |  |  |  |  |  |  |  | ● | H417。スケッチはV5Fで動き、V3Fを2つ目のコアとして使える(例DualCoreV3F・DualCoreMessages)。V3Fは割り込みとV5Fの使わない周辺(Serial1など)を使える。HSEM・IPCの公開API。V3Fを外から止める仕組みは未 |
 | RAM実行 | 実装済 | CH32RV_RAMFUNC | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 関数に付けるとRAMに置く(.highcode、起動時に.dataと一緒に写す)。その大きさ分のRAMを使う。H41xは全部RAMで動き、V5Fでは付けた関数をITCMの先頭に置き、入りきらないとリンクのエラー(付けていないコードはITCMを保証しない) |
 | AWU (自動起床) | 実装済 | CH32RV.enableTimerWakeup | ● | ● |  |  |  |  |  |  | ● | ● |  |  | 休止からのタイマー起床に使う(V003・V00x・M030はPWRの中、X035は別のブロック)。LSIで動くもの(V00x・M030)は起動後最初の休止で速さを測る。M030は分周が51000固定で約150 ms単位 |
 | オプションバイト | 一部実装 | `ch32rv_option_user_set` / `ch32rv_option_data_set` | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | USERのビット(リセット端子、ウォッチドッグ、起動先など。書いてリセット)とDATA0/DATA1。読み出し保護・書き込み保護は未 |
@@ -94,7 +86,7 @@ family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無�
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | USB (FS device/host) | 一部実装 | `CH32RVUsbDevice` / `CH32RVUsbHost` |  |  | ◐ | ◐ | ◐ | ◐ |  | ◐ | ◐ | ● |  | ◐ | stackは自前。deviceはX035/X033・H417・V103・V20x(USBFSとUSBD)・V30x・V205・L103/M103・M030(コントローラとドライバの一覧はdocs/guide/usb.ja.md)。L103/M103・V20x/V30xはCPU ClockがUSBの作れる周波数のときだけ(メニューの項目に書いてある)。hostはX035(R8T6/C8T6/G8U6/G8R6、F8U6などはシリコンに無い)とUSBOTG_FSの系列(V20x・V30x・V205・L103/M103・M030・H41x)のUSBFS、V103の旧IP。工場ISPへの切り替えはX033/X035とX305/X315。ほかはBOOT_MODEが無いかH41xのように動かない |
 | USB HS | 一部実装 | `CH32RVUsbDevice`(`CH32RVUsbController::HighSpeed`) |  |  |  |  | ◐ | ◐ | ◐ |  |  |  | ◐ | ◐ | 第1世代USBHS(V305/V307/V317、HSEが要る)と第2世代USBHS(V205・V407/V467・X305/X315・H41x)のdeviceドライバがある。hostも両世代にある(第2世代はHSハブの先のFS・LSをsplitで)。V303はUSBHSが無い。H41xのUSBHSはSWDと端子を共有する |
-| USB SS | 一部実装 | `CH32RVUsbDevice`(`CH32RVUsbController::SuperSpeed`) |  |  |  |  |  |  |  |  |  |  | ◐ | ◐ | H417/H416のUSBSS deviceとX315のdevice。等時の1間隔に複数burst（Mult 1〜2、`superSpeedBurst()`）。hostはH417/H416(CH32RVUsbHcdUsbss。U1〜U3からの復帰とSSハブの先の複数の機器は未確認) |
+| USB SS | 一部実装 | `CH32RVUsbDevice`(`CH32RVUsbController::SuperSpeed`) |  |  |  |  |  |  |  |  |  |  | ◐ | ◐ | H417/H416のUSBSS deviceとX315のdevice。等時の1間隔に複数burst（Mult 1〜2、`superSpeedBurst()`）。hostは下書き(CH32RVUsbHcdUsbss、試験のcaseはまだ) |
 | USB PD | 一部実装 | `CH32RVUsbPd`(library: `USBPD`、`USBPDSource`) |  |  |  |  | ◐ |  |  | ◐ | ◐ | ◐ | ◐ | ◐ | sinkとsource。X035・L103/M103・V205・X305/X315・H41x・M030(CCの端子と設定はlibraries/CH32RVUsbPd/README.ja.md)。X033はCCの端子が無い。M030はUSBPD0(PA0/PA1)だけ(比較器のビットが別。USBPD1は未対応) |
 | ソフト USB（GPIO、LS device） | 一部実装 | CH32RVSoftUsbDevice(library) | ◐ | ◐ |  |  |  |  |  |  |  |  |  |  | V003・V00x・M007 の 48 MHz、D+ / D- は同じポートの 0〜7 の 2 本（setPins）。HID の feature report のフレームでの双方向のバイト列 |
 
@@ -120,8 +112,8 @@ family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無�
 | GPHA (2D DMA) | 一部実装 | CH32RVGpha |  |  |  |  |  |  |  |  |  |  |  | ● | fill・copy（形式の変換）・blend・CLUT。待つ形と、待たない形（`fillAsync()`など、`onDone()`・`pause()`/`resume()`） |
 | ARGB (LEDドライバ) | 実装済 | `rgbLedWrite` / `ch32rv_rgb_led_write` |  |  |  |  |  |  | ● |  |  |  | ● |  | ARGBの端子(V4x7はPA15、X3x5はPA15・PD3・PD4)では同じ関数がブロックとDMAで送り、割り込みを止めない。ほかの端子と系列はソフト(arduino-esp32の名前、どの端子でも、全系列) |
 | RNG | 実装済 | `ch32rv_random` |  |  |  |  |  | ● | ● |  |  |  |  | ● | `ch32rv_random()`・`ch32rv_fill_random()`(arduino-esp32の`esp_random()`・`esp_fill_random()`)。TLS(mbedTLS)とTCPの乱数にも使う(`ch32rv_rng_read`)。回路の無い系列ではUIDと時刻を混ぜたソフトの値(暗号には使えない)。`random()`はArduinoのとおり再現できる疑似乱数のまま(`randomSeed(ch32rv_random())`) |
-| BLE | 除外 | - |  |  |  | − |  |  |  |  |  |  |  |  | V208のみ。ユーザーの判断で作らない |
-| LVDS | 未実装 | - |  |  |  |  | ○ |  |  |  |  |  |  |  | V205。用途は未確認(ch32-device-dataに問い合わせ中) |
+| BLE | 除外 | - |  |  |  | − |  |  |  |  |  |  |  |  | V208だけにある。無線のスタックが要るため対応しない |
+| LVDS | 未実装 | - |  |  |  |  | ○ |  |  |  |  |  |  |  | V205 |
 
 ## デバッグ出力
 
@@ -131,16 +123,13 @@ family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無�
 | DMDATA mailbox (debug出力) | 実装済 | SerialDMDATA(library) | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 双方向。SerialSDIと同時使用不可 |
 | DMSEQ console (debug出力) | 実装済 | SerialDMSeq(library) | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 双方向。通し番号とCRC-8を使用 |
 
-## RTOS
+## この表の作り方
 
-| ペリフェラル | 状態 | Arduino API | V003 | V00x/M007 | V103 | V203/V208 | V205 | V303/305/307/317 | V407/V467 | L103/M103 | M030 | X033/X035 | X305/X315 | H415/H416/H417 | 備考 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| FreeRTOS | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す) |
-| RT-Thread | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す) |
-| HarmonyOS | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す) |
-| TencentOS | 未実装 | - |  |  | ○ | ○ | ○ | ○ |  | ○ | ○ | ○ |  |  | coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す) |
+この表は`tools/generate/peripheral_matrix.py`が作ります。手で編集せず、状態と備考は`peripheral_matrix.py`の`STATUS`と`CELLS`(英語は`peripheral_matrix_en.py`)を直して作り直します。
 
-## この表の使いかた
+```
+uv run --no-project python tools/generate/peripheral_matrix.py \
+    --evt-root ~/dev_wch --tables ~/dev_wch/ch32-device-data --out docs/reference/peripheral-support.ja.md
+```
 
-- 状態は repository 内の実装範囲を表します。
-- series列が空欄のペリフェラルは、そのfamilyの silicon に無いかEVTに例が無いかのどちらかです。実装するときは`ch32-device-data`側でも裏を取ってください。
+石にあるかどうかは、WCHのEVTにその周辺の例があるか(EVTは参照するだけで、取り込みません)、`ch32-device-data`の`index/register_blocks.csv`にレジスタのブロックがあるかで判断しています。空欄でも石にあることがあるので、実装する前に資料で確かめます。未実装の一覧は[未実装の機能](../dev/unimplemented.ja.md)、実機の試験の範囲は[実装・テストカバレッジ](../dev/test-coverage.ja.md)にあります。

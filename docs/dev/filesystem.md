@@ -45,7 +45,7 @@ Construction:
 | HTTP settings server (settings JSON, static web files) | Internal flash, SPI NOR flash | No | Power-loss resilience, wear levelling, many small files |
 | Sensor node logs | SD card | Yes (read on a PC) | Append speed, how much power loss destroys |
 | Reading from the sketch an SD shown as a USB MSC device | SD card | Yes | FAT. Exclusion while the PC uses it |
-| USB MSC host (`mscMount()`, USB memory) | USB memory | Yes | FAT32, exFAT |
+| USB MSC host (`CH32RVUsbHostMscFS`, USB memory) | USB memory | Yes | FAT32, exFAT |
 | Updating with UF2 | — | — | No FS needed (only shows a virtual FAT) |
 
 ### Required versus "only see whether it can be done"

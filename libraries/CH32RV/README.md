@@ -2,8 +2,8 @@
 
 [日本語](README.ja.md)
 
-Three things live here: the **`CH32RV` object** for the chip as a whole, the
-**examples for the core's own APIs**, and the **register-level escape hatch**.
+The library of the **`CH32RV` object**, which stands for the chip as a whole: reset, sleep, the watchdogs, the clock, what is left of
+memory, the unique ID and more. The examples for the core's own APIs and the way in to the registers live here too.
 
 ## The `CH32RV` object (CH32RVSystem.h)
 
@@ -14,7 +14,7 @@ standard Arduino API.
 #include <CH32RV.h>
 
 CH32RV.restart();                        // software reset (does not return)
-CH32RV.getResetReason();                    // CH32RVResetReason::Software / _WATCHDOG / _PANIC (Stack Check reset on a stack overflow) / _DEEPSLEEP (woke from deepSleep()'s standby) ...
+CH32RV.getResetReason();                    // CH32RVResetReason::Software / ::Watchdog / ::Panic (Stack Check reset on a stack overflow) / ::DeepSleep (woke from deepSleep()'s standby) ...
 CH32RV.getResetReasonName();                // "software" and so on, for printing
 CH32RV.releaseDebugPins();               // the debug pads (X035 PC18 / PC19, V003 PD1, ...) as ordinary pads until reset
 CH32RV.debugPinsReleased();              // whether releaseDebugPins() has run since reset
@@ -25,8 +25,8 @@ CH32RV.wwdgFeed();
 CH32RV.setBackupRegister(0, 42);         // 16-bit words that survive a reset (RTC families)
 CH32RV.getBackupRegister(0);
 CH32RV.setAlarm(time(nullptr) + 60, onAlarm);  // the RTC alarm, in time()'s seconds or a struct tm
-CH32RV.getClockSource();                    // CH32RVClockSource::Hse / _HSI (Clock Source menu)
-CH32RV.getRtcClock();                       // CH32RVRtcClock::Lse / _LSI / _NONE (RTC Clock menu)
+CH32RV.getClockSource();                    // CH32RVClockSource::Hse / ::Hsi (Clock Source menu)
+CH32RV.getRtcClock();                       // CH32RVRtcClock::Lse / ::Lsi / ::None (RTC Clock menu)
 CH32RV.calibrateHsi(&ppm);               // HSI against the LSE, HSITRIM set (also getHsiTrim() / setHsiTrim())
 CH32RV.setClockOutput(CH32RV_MCO_HSI);    // HSI on the MCO pad (CH32RV_MCO_PIN); 0 stops it
 CH32RV.setRtcCalibration(20);            // the LSE RTC 20 ppm slower (faster when negative); setRtcOutput(): 512 Hz on TAMPER
@@ -141,7 +141,7 @@ CH32RV.lightSleep();                       // returns on waking; RAM and pin sta
 CH32RV.deepSleep();                        // starts again from setup() (a software restart)
 CH32RV.enableAlarmWakeup();                // or at setAlarm()'s time (RTC families)
 CH32RV.enableExtiLineWakeup(CH32RV_EXTI_PVD); // or on an EXTI line that is not a pin (below)
-CH32RV.getWakeupCause();                      // CH32RVWakeupCause::Timer / _PIN / _ALARM / _EXTI_LINE / _UNDEFINED
+CH32RV.getWakeupCause();                      // CH32RVWakeupCause::Timer / ::Pin / ::Alarm / ::ExtiLine / ::Undefined
 CH32RV.disableWakeup();                       // removes every wake source set
 CH32RV.getTimeDomain();                       // moves on whenever unmeasured time was skipped
 ```
@@ -209,7 +209,7 @@ I2C (D4 / D5) is on the debug pins, and `Wire.begin()` switches them by itself.
 On a chip you upload over USB, keep a USB device running in a sketch that releases the pads
 (`SerialUSB.begin()`: it carries the DFU runtime and gives the `ch32rv-app://` port and a serial port).
 Release them with no USB device and nothing is left to upload the next sketch through but the board's
-BOOT / DOWNLOAD key (it happened on the WeAct X035).
+BOOT / DOWNLOAD key.
 
 On X035, before the release the debug function holds PC18 (SWDIO) low, so as I2C's SDA every address
 times out (`endTransmission()` 5). After it, PC18 / PC19 work as GPIO and as I2C. I2C needs the bus's
@@ -222,7 +222,7 @@ pinMode(PA1, OUTPUT);
 CH32RV.setPinSpeed(PA1, CH32RVPinSpeed::Low);   // slower edges (less noise)
 ```
 
-- `LOW` (2 MHz), `MEDIUM` (10 MHz, what `pinMode(OUTPUT)` sets), `HIGH` (50 MHz; 30 MHz on V003). X305 / X315 have four steps in a SPEED register of their own (up to `VERY_HIGH`, pads 0-15).
+- `CH32RVPinSpeed::Low` (2 MHz), `Medium` (10 MHz, what `pinMode(OUTPUT)` sets), `High` (50 MHz; 30 MHz on V003). X305 / X315 have four steps in a SPEED register of their own (up to `VeryHigh`, pads 0-15).
 - `pinMode()` and a peripheral's `begin()` set the pad's mode again: call it after them. False for an input.
 - X033 / X035, M030 and V00x (V002 / V004 / V005 / V006 / V007) cannot choose an output's speed: always false there.
 
@@ -387,83 +387,19 @@ uint32_t m; CH32RV.ipcReceive(m);   // take one without a callback
   may be split between the cores.
 - **The heap (`malloc`, `new`, `String`) works from both cores**. A CPU Core = V5F build wraps picolibc's
   malloc entry points in a lock (this core's interrupts masked, HSEM channel 30). A sketch that never starts the V3F
-  has the lock folded away, at no size (one that starts it: +396 B). On h417qeu6-pico both cores allocating and
-  freeing for 5 s corrupted nothing (without the lock blocks were corrupted and the V3F stopped). With the
+  has the lock folded away, at no size (one that starts it: +396 B). With the
   interrupts masked, a `malloc` in this core's own interrupt handler is covered too.
 - **Not on the V3F:** the system services (USB, the IP stack, USB PD), sleep, `restart()`, the watchdogs, the RTC
   and the flash (`CH32RV.*`), anything timed by counting instructions (`rgbLedWrite()`: `F_CPU` is the V5F's 400
   MHz).
-- Example: [DualCoreMessages](examples/07.Chips/CH32H417/DualCoreMessages/README.md). Tests: selfapi's `test_cores_hsem`,
-  `test_cores_ipc` and `test_cores_v3f_serial` (one image holds both cores' code, so one write).
-
-The object, the examples and the escape hatch share a library because an
-Arduino platform can only ship examples through one, and a library needs at
-least one header to be well formed. Rather than the empty placeholder other
-cores use for this, the header does a job.
+- Example: [DualCoreMessages](examples/07.Chips/CH32H417/DualCoreMessages/README.md).
 
 ## The examples
 
-See [basic example setup](examples/README.md) and each example README for wiring, operation, API roles and adaptation notes.
+The examples for what the core itself does - `digitalWrite()`, `analogRead()`, `tone()` and so on - and for the API above are in this library (in the Arduino IDE: File > Examples > CH32RV).
+The list, and what they have in common in wiring and operation, is in [Basic examples](examples/README.md); the examples for each product board are there too.
 
-`digitalWrite()`, `analogRead()`, `tone()` and the rest belong to the core, not
-to any library, so their examples are here. Every one of them:
-
-- names its pins as pads (`PC0`, `PA1`) or through the names the variant
-  provides (`A0`, `SDA`, `SCK`…), never as bare numbers. A pad an example
-  picks is the example's own choice, meant to be changed - a Generic board is
-  a silicon series, not a PCB, so it defines no `LED_BUILTIN` and the core
-  will not invent one (`docs/dev/board-layer-rules.ja.md`);
-- says in its header comment what it shows and what wiring it needs;
-- is compiled in CI for the widest board and the narrowest one.
-
-| Example | Shows |
-|---|---|
-| [Blink](examples/01.Basics/Blink/README.md) | `pinMode`, `digitalWrite`, `delay` |
-| [SerialEcho](examples/04.Serial/SerialEcho/README.md) | `Serial` in and out |
-| [AnalogRead](examples/03.Analog/AnalogRead/README.md) | `analogRead`, `analogReadMilliVolts` |
-| [AnalogContinuous](examples/03.Analog/AnalogContinuous/README.md) | `analogContinuous`, `analogContinuousRead` (arduino-esp32's continuous ADC API) |
-| [Fade](examples/01.Basics/Fade/README.md) | `analogWrite` |
-| [ToneMelody](examples/01.Basics/ToneMelody/README.md) | `tone`, `noTone` |
-| [PinInterrupt](examples/02.GPIO/PinInterrupt/README.md) | `attachInterrupt`, sharing state with an ISR |
-| [LowVoltageDetect](examples/06.System/LowVoltageDetect/README.md) | `CH32RV.setLowVoltageDetect`, `triggerExtiLine` (the PVD's EXTI line) |
-| [ShiftOut](examples/01.Basics/ShiftOut/README.md) | `shiftOut` into a 74HC595 |
-| [PulseIn](examples/02.GPIO/PulseIn/README.md) | `pulseIn`, `delayMicroseconds` |
-| [TimerAlarm](examples/05.Timer/TimerAlarm/README.md) | `timerBegin`, `timerAttachInterrupt`, `timerAlarm` (arduino-esp32's timer API) |
-| [Timing](examples/01.Basics/Timing/README.md) | `millis`, `micros`, and how they wrap |
-| [RandomNumbers](examples/01.Basics/RandomNumbers/README.md) | `random`, `randomSeed`, `ch32rv_random`, `ch32rv_fill_random` |
-| [Crc32](examples/06.System/Crc32/README.md) | `CH32RV.crc32`, in one call and in pieces |
-| [RgbLed](examples/02.GPIO/RgbLed/README.md) | `rgbLedWrite` for one LED, `ch32rv_rgb_led_write` for a chain |
-| [InterruptPriority](examples/05.Timer/InterruptPriority/README.md) | `ch32rv_irq_set_priority`, nesting under the core's SysTick |
-| [AnalogResolution](examples/03.Analog/AnalogResolution/README.md) | `analogReadResolution`, `analogWriteResolution` |
-| [CriticalSection](examples/05.Timer/CriticalSection/README.md) | `interrupts`, `noInterrupts`, `volatile` |
-| [PrintFormatting](examples/01.Basics/PrintFormatting/README.md) | `Print`, `String`, `dtostrf` |
-| [TimerResource](examples/05.Timer/TimerResource/README.md) | Advanced timer acquisition, setup and ownership |
-| [PinCapabilities](examples/02.GPIO/PinCapabilities/README.md) | which pads this chip actually has |
-| [DualCoreV3F](examples/07.Chips/CH32H417/DualCoreV3F/README.md) | CH32H417: `setup1()` / `loop1()` and `CH32RV.startV3F()` on the second core |
-| [DualCoreMessages](examples/07.Chips/CH32H417/DualCoreMessages/README.md) | CH32H417: `CH32RV.ipcSend()` and `CH32RV.hsemTake()` between the cores, `Serial1` on the V3F |
-
-**PinCapabilities is the one to run first on a board you do not know.** CH32 pin
-numbers are `((port + 2) << 5) | bit`, so they are sparse: PA0 is 64, PB0 is 96,
-and most numbers in between belong to no pad (0..63 are kept for a product
-board's printed numbers). That sketch asks the variant instead
-of guessing.
-
-### Product board templates
-
-One per product board: every peripheral the board brings out, set up with all
-its pins named, to start from and cut down. What cannot run together with the
-rest is commented out, saying what it would cost. Each is built for its own
-board (fqbn) only (`board:`, `docs/dev/examples-build-rules.ja.md`).
-
-| Example | Board | Sets up |
-|---|---|---|
-| [WeActCH32X035Basic](examples/08.Boards/WeActCH32X035/WeActCH32X035Basic/README.md) | WeAct CH32X035 Core Board (CH32X035F8U6) | The LED (PB12) blinking and lines on the USB-C `SerialUSB`, nothing more; later uploads go to the `ch32rv-app://` port with no DOWNLOAD key |
-| [WeActCH32X035Peripherals](examples/08.Boards/WeActCH32X035/WeActCH32X035Peripherals/README.md) | WeAct CH32X035 Core Board (CH32X035F8U6) | USB (`SerialUSB` + the DFU runtime for uploads), USB PD (5 V), two UARTs, SPI, two analog inputs, PWM, the LED (PB12). I2C exists only on the USB or SWD pins, so it is commented out |
-| [WeActCH32X035OledSH1106](examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106/README.md) | WeAct CH32X035 Core Board (CH32X035F8U6) | An SH1106 OLED on PC18 / PC19 with U8g2 (`releaseDebugPins()` hands the pads over, `SerialUSB` keeps uploads on USB) |
-| [WeActCH32X035OledSH1106TinyGFX](examples/08.Boards/WeActCH32X035/WeActCH32X035OledSH1106TinyGFX/README.md) | WeAct CH32X035 Core Board (CH32X035F8U6) | The same OLED with TinyGFX (built-in text fonts, a bar drawn through a whole-screen buffer) |
-| [PPVisionCH32X035Basic](examples/08.Boards/PPVisionCH32X035/PPVisionCH32X035Basic/README.md) | ppvision CH32X035 (CH32X035G8U6) | The 160x80 ST7735 LCD (SPI1, CS PB4 / DC PB1 / RST PB0) with Adafruit's library, the buttons (PB8 / PB6) and LEDs (PA0, PA1, PC0, PC3), `SerialUSB` |
-| [PPVisionCH32X035TinyGFX](examples/08.Boards/PPVisionCH32X035/PPVisionCH32X035TinyGFX/README.md) | ppvision CH32X035 (CH32X035G8U6) | The same LCD with TinyGFX (Google Fonts' Silkscreen, scaled), the same buttons and LEDs |
-| [UIAPduinoProMicroBasic](examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBasic/README.md) | UIAPduino Pro Micro CH32V003 V1.4 | The LED (PC0, printed 2) blinking, nothing more: the board's USB is the bootloader's, and a sketch reaches it through SerialSoftUSB (Serial is the UART on PD5 / PD6, or a WCH-LinkE on SWIO). The README maps the pins |
+On a board you do not know, run [PinCapabilities](examples/02.GPIO/PinCapabilities/README.md) first: it prints the pads this chip has and what they can do.
 
 ## The escape hatch
 

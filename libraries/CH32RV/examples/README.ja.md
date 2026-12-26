@@ -94,6 +94,7 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 | [WatchdogRecovery](06.System/WatchdogRecovery/README.ja.md) | 操作でwatchdogを開始し、給餌停止による再起動を確認します。 |
 | [WindowWatchdog](06.System/WindowWatchdog/README.ja.md) | 操作で窓ウォッチドッグを開始し、遅い餌と早い餌でのリセットを確認します。 |
 | [RtcAlarm](06.System/RtcAlarm/README.ja.md) | RTCで日時を保ち、アラームを鳴らし、アラームまで眠り、起動の回数をバックアップレジスタで数えます。 |
+| [SleepLogger](06.System/SleepLogger/README.ja.md) | 10 秒ごとに電源電圧を測って出し、間は `lightSleep()` で眠ります（電池で動くセンサーの形）。 |
 | [FlashSettings](06.System/FlashSettings/README.ja.md) | 内蔵のフラッシュの 1 ページに設定を保存し、リセット後に読み戻します（上級者向け。推奨は外部の SD・EEPROM）。 |
 | [FlashSettingsTwoBanks](06.System/FlashSettingsTwoBanks/README.ja.md) | 2 ページに交互に保存し、保存中の電源断でも前の設定を残します（上級者向け）。 |
 

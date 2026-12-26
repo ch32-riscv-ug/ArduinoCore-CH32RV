@@ -2,23 +2,20 @@
 
 [English](flash-size.md)
 
-小容量の CH32 では、標準 library の一機能が sketch 本体より大きくなることがあります。
-推測で API を避けるのではなく、ELF と linker map から原因を特定します。メニューや書き方ごとの効き目の
-目安は [スケッチを小さくする](small-sketch.ja.md) にあります。
+スケッチが大きくなった原因を、ビルドの結果から見つける手順です。設定や書き方ごとの効き目は [スケッチを小さくする](small-sketch.ja.md) にあります。先にそちらの設定を試し、それでも足りないときに使います。
 
 ## 大きくなりやすいもの
 
-- `Serial.print(double)` は software floating-point 演算を取り込む
-- printf の `%f` と `scanf("%f")` は、Floating Point のメニュー（`float`）で有効にした変換 code を取り込む（[printf と浮動小数](printf-float.ja.md)）
-- `printf` と `Serial.print` を併用すると別々の format 実装が残る
-- `String` と動的確保は flash より RAM / heap の制約が先に問題になる場合がある
-- C++ の `<iostream>`・`<sstream>` は、使うと約 80 KB 増える（CH32H41x の V5F では約 110 KB）。flash が 64 KB 以下の品には入らない。
-  `#include` しただけでは増えない。`std::cout` は `printf()` と同じ標準出力（`Serial` など）へ出る
+- **小数を double で計算する。** 計算の部品が最大約 3.7 KB 入ります（[printf と浮動小数](printf-float.ja.md)）。
+- **`printf()` と `Serial.print()` の両方を使う。** 書式化の処理が 2 つ入ります。どちらかにそろえます。
+- **C++ の `<iostream>`、`<sstream>`。** 使うと約 80 KB 増えます（H41x の V5F では約 110 KB）。flash が 64 KB 以下の石には入りません。
+- **使っていない通信の機能。** ライブラリのオブジェクトを宣言して `begin()` を呼ぶと、その機能の全部が入ります。
 
-既定（`float_printf`）は float で計算し、printf の `%f` を出します。`Serial.print(float)` と printf の `%f` は同じ
-fixed-point の処理を使います。soft-float の引き算は足し算で行うので、両方を使っても足し算 1 つ分です。
+`String` は flash より先に、RAM が足りなくなることが多いものです。
 
-## 成果物を残して build する
+`F()` と `PROGMEM` は書いてもかまいませんが、大きさは変わりません。CH32 では、文字列は初めから flash に置かれ、RAM を使いません。
+
+## 1. ビルドの結果を残す
 
 ```sh
 arduino-cli compile \
@@ -27,63 +24,59 @@ arduino-cli compile \
   <sketch>
 ```
 
-`platform.txt` は ELF、map、hex、bin を `--build-path` に出します。
+`/tmp/ch32rv-build` に、`<sketch>.ino.elf` と `<sketch>.ino.map` ができます。
 
-全 section の概要:
+次の `llvm-size` と `llvm-nm` は、ボードマネージャが入れたツールチェーンの中にあります（Linux では `~/.arduino15/packages/ch32-riscv-ug/tools/ch32rv-toolchain/<版>/bin/`）。
+
+## 2. 何が大きいかを見る
+
+全体の内訳です。
 
 ```sh
 llvm-size -A /tmp/ch32rv-build/<sketch>.ino.elf
 ```
 
-大きい symbol の順:
+`.text` が関数、`.rodata` が文字列と表、`.data` と `.bss` が変数（RAM）です。
+
+大きい関数と変数から順に並べます。
 
 ```sh
-llvm-nm --size-sort -S -r --radix=d \
-  /tmp/ch32rv-build/<sketch>.ino.elf | head -30
+llvm-nm --size-sort -S -r --radix=d /tmp/ch32rv-build/<sketch>.ino.elf | head -30
 ```
 
-tool は Board Manager が導入した ch32rv-toolchain の `bin/`、または `.tools/` にあります。
+知らない名前は、たいてい次のどれかです。
 
-## Map file の読み方
+| 名前 | 正体 |
+|---|---|
+| `__adddf3`、`__muldf3`、`__divdf3` | double の足し算、掛け算、割り算 |
+| `__addsf3`、`__mulsf3`、`__divsf3` | float の足し算、掛け算、割り算（FPU の無い石） |
+| `__udivdi3`、`__divdi3` | 64 ビットの割り算 |
+| `ch32rv_vformat` など `ch32rv_` で始まるもの | コアの処理（この例は `printf()` の書式化） |
+| `malloc`、`free` | `String`、`new`、ライブラリの動的な確保 |
 
-リンカーは lld です。map は 1 行 1 項目の表で、列は `VMA LMA Size Align Out In Symbol` です。
-section の行（`.text.<関数名>` など）に、置かれた番地、大きさ（16 進）、どの object から来たかが出ます。
+## 3. なぜ入ったかを見る
 
-```text
-     718      718      42e     2         .../libclang_rt.builtins.a(adddf3.c.obj):(.text.__adddf3)
-     718      718      42e     1                 __adddf3
-```
-
-この例（CH32V003、Floating Point が Double、`analogRead(A1) * 0.25 + 1.5` を `Serial.println`）では、double の足し算
-`__adddf3`（0x42e = 1,070 B）が compiler-rt の software floating-point routine から入っています。
-
-どの参照でライブラリの部品が入ったかは、lld の `--why-extract` で書き出せます。
+どこから呼ばれてその部品が入ったかを、リンカーに書き出させます。
 
 ```sh
-arduino-cli compile ... --build-property "compiler.c.elf.extra_flags=-Wl,--why-extract=/tmp/why.txt" <sketch>
+arduino-cli compile --fqbn … --build-path /tmp/ch32rv-build \
+  --build-property "compiler.c.elf.extra_flags=-Wl,--why-extract=/tmp/why.txt" <sketch>
 ```
 
 ```text
 reference                       extracted                                         symbol
 .../<sketch>.ino.elf.lto.o      .../libclang_rt.builtins.a(adddf3.c.obj)          __adddf3
-.../libclang_rt.builtins.a(muldf3.c.obj)  .../libclang_rt.builtins.a(muldi3.c.obj)  __muldi3
 ```
 
-1 行目は、LTO の後のスケッチ（`.lto.o`）が double の足し算を呼んだことを示します。2 行目のように、ライブラリの部品が
-別の部品を連れてくることもあります。
+この行は、スケッチ（`.lto.o`）が double の足し算を使ったことを示します。小数の計算に、`double` と書いた変数か、`L` の付いた定数が混ざっていないかを探します。
 
-`--gc-sections` で消えた section は map に出ません。map に無い source を削っても、最終の binary は小さくなりません。
+map のファイルは、置かれた番地、大きさ（16 進）、どこから来たかの表です。使われずに消えたものは出ません。map に無い処理をスケッチから消しても、小さくはなりません。
 
-## 削減の優先順位
+## 4. 減らす
 
-1. 浮動小数点表示が不要なら、固定小数点の整数として保持・表示する
-2. `printf` と `Serial.print` のどちらかへ統一する
-3. RAM の小さい型番では、`String` と一時 buffer の heap 使用も確認する
-4. API 単位で sketch / library を分け、未使用 code を linker が除去できる境界にする
+1. 小数の計算を float にそろえる。表示だけなら、整数で持って小数点を付けて出す。
+2. `printf()` か `Serial.print()` のどちらかにそろえる。
+3. 使っていないライブラリの宣言を消す。
+4. [スケッチを小さくする](small-sketch.ja.md) の、メニューの設定を試す。
 
-`-Os`、`-ffunction-sections`、`-fdata-sections`、`--gc-sections` は既定です。追加しても差は出ません。
-
-`F()` と `PROGMEM` は AVR 互換 macro です。CH32 では文字列 literal は最初から flash の `.rodata` にあり、
-これらを付けても別の address space へ移動しません。
-
-runtime の選択理由は [ADR-0004](../adr/0004-runtime-and-cxx.ja.md) を参照してください。
+`-Os` や `--gc-sections` などの指定を足す必要はありません。既定で、それより小さくなる設定です。

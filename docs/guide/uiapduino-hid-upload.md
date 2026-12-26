@@ -1,103 +1,93 @@
-# HID upload for the UIAPduino Pro Micro CH32V003 V1.4
+# Uploading to the UIAPduino Pro Micro CH32V003 V1.4
 
 [日本語](uiapduino-hid-upload.ja.md)
 
-The board's FQBN is `ch32-riscv-ug:ch32rv:UIAPDUINO_V003_V14`, and the bootloader's USB ID is `1209:b803`.
+A UIAPduino can be written with nothing but its USB cable. Its CH32V003 has no USB peripheral; the bootloader it ships with
+speaks USB in software. Uploads work only while that bootloader runs, so the first thing to learn is how to get into it.
+[Replacing the bootloader](#uploading-without-pressing-reset) does away with that step.
 
-## Ordinary upload
+## Uploading from the IDE
 
-1. Hold RESET while plugging into USB, and **release RESET as soon as it is plugged in**
-2. When `1209:b803` appears, select the UIAPduino board and its port in the Arduino IDE
-3. Run Upload
+1. Tools > Board: choose "UIAPduino Pro Micro CH32V003 V1.4".
+2. Tools > Port: choose `ch32rv-bootloader://WAIT_FOR_BOOT`, and press Upload.
+3. When the output says it is waiting, **hold the board's RESET, plug in USB, and let go of RESET at once**.
+4. The upload starts as soon as the bootloader is found, and the sketch runs when it is done.
 
-If you keep holding RESET, the bootloader is not entered and the application starts. If `1209:b803` does not appear, unplug
-USB and start again from step 1. Pressing RESET while USB is plugged in does not enter the bootloader.
+On Linux, install the [udev rules](getting-started.md#permissions-on-linux) once first.
 
-Why:
+If the bootloader does not come up:
 
-- The bootloader stays only when there is a record of a reset by the RESET pin (`RCC_RSTSCKR.PINRSTF`). Power-on alone does
-  not set this flag, so RESET is pressed while plugging in.
-- After RESET is released and the bootloader starts, it moves on to the application if no USB traffic comes from the host
-  within a short time. In the source settings this is about 525 ms (`BOOTLOADER_TIMEOUT_PWR = 7`).
-- This board has a fixed pull-up from D- to 3.3 V, so the host starts enumerating the moment it is plugged in. While RESET
-  is held the board cannot answer, so if you keep holding it the host gives up enumerating and no traffic comes within the
-  bootloader's wait time.
+- **Holding RESET down keeps you out.** The board cannot answer the PC meanwhile, and the PC gives up on it. Let go within a second of plugging in.
+- **Pressing RESET with USB already plugged in may not work.** Unplug USB and start again from step 3.
+- **About 0.5 s after RESET is released, the sketch starts if the PC has said nothing.** If a hub makes that too slow, plug straight into the PC.
 
-To write directly from the CLI:
+If an upload fails part way, enter the bootloader again and run the same upload. Pages that already match are skipped, so it carries on from there.
+
+## Uploading from the command line
+
+With arduino-cli, give the same name as the port:
+
+```sh
+arduino-cli upload -b ch32-riscv-ug:ch32rv:UIAPDUINO_V003_V14 -p ch32rv-bootloader://WAIT_FOR_BOOT MySketch
+```
+
+A board already in its bootloader can be written with `ch32rv` directly:
 
 ```sh
 ch32rv boot hid flash MySketch.ino.elf --usb-id 1209:b803
 ```
 
-The IDE also passes the `.elf` the Arduino build produced (`.bin` can be written too). An image larger than the chip's
-flash, and an ELF image linked with more RAM than the chip has, are refused before writing. After writing, the data is read
-back and verified. On success the application starts, so it is normal for the HID device to disappear from USB.
+## Uploading without pressing RESET
 
-## Writing without RESET (automatic upload)
+With these two in place, pressing Upload in the IDE is all it takes.
 
-The factory bootloader stays only after a reset by the RESET pin, so as shipped the steps above are needed every time. To
-write with just the IDE's Upload, both of the following are needed.
-
-1. **Update the bootloader to this core's one (softreboot).** Write the example
+1. **Replace the bootloader with this core's softreboot.** Upload the example
    [UIAPduinoProMicroBootloader](../../libraries/CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.md)
-   once (using the ordinary steps above). With a debug probe, Tools > Burn Bootloader also installs it
-   ([bootloaders/uiapduino](../../bootloaders/uiapduino/README.md)). The upload conventions (`1209:b803`, the HID reports) are
-   the same as the factory one, and the RESET steps still work.
-2. **The running sketch runs SerialSoftUSB or declares DFU runtime
-   ([CH32RVSoftUsbDevice](../../libraries/CH32RVSoftUsbDevice/README.md)).** Select the `ch32rv-hid://<USB location>` port the
-   IDE shows and press Upload: ch32rv asks the sketch (DFU_DETACH if it has DFU runtime, otherwise SerialSoftUSB's CMD `B`),
-   the sketch does a software reset into the bootloader, the bootloader sees it and stays, and the upload goes ahead.
+   once (entering the bootloader as above). Uploads work the way they did with the factory one, the RESET steps still work, and
+   the original can be put back.
+2. **Run USB in software from your sketch.** Calling [SerialSoftUSB](../../libraries/CH32RVSoftUsbDevice/README.md)'s
+   `begin()` is enough.
 
-While a sketch that does not run USB is running (such as the blink in
-[UIAPduinoProMicroBasic](../../libraries/CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBasic/README.md)), the
-RESET steps are needed even with softreboot.
+Choose `ch32rv-hid://<USB location>` as the port. ch32rv asks the running sketch, the sketch goes to the bootloader, and the
+upload follows. The Serial Monitor works on the same port.
 
-## How USB looks while the application runs
+While the board holds a sketch that does not run USB, such as a plain blink, the RESET steps are needed even with softreboot.
 
-This board has a fixed pull-up on USB D-. When an application that does not use a USB stack releases D-, the host sees a
-device that does not answer descriptor requests. The dedicated variant's `initVariant()` drives PD4 low as an output to
-make it look disconnected.
+## USB while the sketch runs
 
-USB libraries set up PD3 / PD4 themselves when they start. If a sketch defines its own `initVariant()`, that sketch is also
-responsible for PD4's initial state.
+The board ties D- to 3.3 V, so when a sketch without USB lets go of D-, the PC sees an "unrecognized USB device". This board's
+definition drives PD4 low at start, which looks like nothing plugged in. The USB libraries set PD3 / PD4 up again when they
+begin. A sketch with its own `initVariant()` has to decide PD4's first state there too.
 
-## When the bootloader cannot be re-entered
+## Uploading and repairing with a debug probe
 
-The bootloader checks the record of an external reset (`RCC_RSTSCKR.PINRSTF`) and the boot condition. Once the application
-has cleared the reset flags, a software reset alone cannot keep the bootloader in. Use the RESET pin and then do the boot
-entry.
+When USB uploads no longer work, connect a WCH-LinkE or another probe:
 
-On a fixture with an OEP probe wired to SWIO/RESET, the helper in `oep_client.v1.uiapduino` can be used.
+| Probe | Board |
+|---|---|
+| SWIO | 11 (PD1) |
+| GND | GND |
+| NRST (if it has one) | 17 (PD7) |
 
-```python
-from oep_client.v1 import link, riscv, core, uiapduino
+Signals are 3.3 V. Choose the probe as the port and upload as usual. The bootloader has an area of its own (the BOOT area), so
+uploading a sketch does not erase it.
 
-host = link.open_host("<probe-port>")
-host.open()
-wire = riscv.Wire(host, "oep.wire.swio")
-gpio = core.find(host, "oep.fixture.gpio")
+- **A broken bootloader** is put back by uploading UIAPduinoProMicroBootloader through the probe, or with Tools > Burn Bootloader.
+  When it merely does not show up on USB, check the cable and the steps above before deciding it is broken.
+- **A sketch that uses PD1 as an ordinary pin** keeps probes out until a reset
+  ([After releasing the debug pads](troubleshooting.md#after-the-debug-pads-were-released-the-probe-cannot-connect)). The UIAP
+  core's `pinV32_DisconnectDebug(PD_1)` works on this board too.
+- **Unplug USB while uploading through a probe.** A long write can fail part way while USB's D- is low.
 
-uiapduino.enter_bootloader(host, wire, gpio, <reset-gpio>)
-```
+## When the bootloader stays
 
-SWIO is the UIAPduino's PD1, RESET is PD7, and the logic level is 3.3 V. Share GND, and make sure no other probe holds the
-same SWIO.
+| | Factory | softreboot |
+|---|---|---|
+| Reset by the RESET pin | Yes | Yes |
+| The sketch asked for it | — | Yes |
+| Power-on, a watchdog, `CH32RV.restart()` | — | — |
 
-## Recovery principles
+The mark of a RESET-pin reset stays in the chip until power is cut or a sketch clears it. That is why every reset after entering by RESET goes back to
+the bootloader. A sketch that calls `CH32RV.getResetReason()` clears the mark.
 
-- Do not overwrite the bootloader area just because HID is not visible
-- First isolate the cable, USB enumeration, RESET and the SWIO response
-- Treat user-flash recovery and bootloader recovery as separate operations
-- Removing read protection may erase the user flash, so do not do it without a backup
-- A failure capture contains the firmware contents, so check it before sharing
-
-If an HID transfer fails part way, you can enter the bootloader again and run the same command again. Each page is compared
-first, and pages that already match are not rewritten.
-
-```sh
-ch32rv --capture hid-failure.ndjson \
-  boot hid flash MySketch.ino.elf --usb-id 1209:b803
-```
-
-The dedicated variant also provides `pinV32_DisconnectDebug(PD_1)`, compatible with the original UIAP core. This call
-disables SWIO until reset, so only applications that use PD1 as a GPIO call it explicitly.
+The images compared, and how they are built: [bootloaders/uiapduino](../../bootloaders/uiapduino/README.md).

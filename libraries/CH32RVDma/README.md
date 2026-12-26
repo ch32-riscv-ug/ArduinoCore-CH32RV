@@ -69,8 +69,3 @@ dma.startCircular(ring, &CH32RV_REG16(other + 0x24), 64, 2);   // a halfword eac
 | Example | What it does |
 |---|---|
 | [DmaCopy](examples/DmaCopy/README.md) | The CPU keeps counting during a copy, told of its end by the callback; a fill checked too |
-
-Tests: selfapi's `test_dma` (a shifted byte copy, a word copy, a fill, a background copy with its callback, a fill
-longer than 65535 units) and `test_dma_request` (a timer's update requests: `startOnce()`, then `startCircular()` for
-50 ms with the halves counted and every step of the ring the update's period; a burst writing CH1CVR..CH3CVR on
-each update).

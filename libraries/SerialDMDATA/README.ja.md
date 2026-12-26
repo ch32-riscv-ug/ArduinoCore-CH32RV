@@ -2,15 +2,9 @@
 
 [English](README.md)
 
-debug moduleのdataレジスタ経由の双方向ターミナルです。
-**UARTもpinも配線も要りません。**
-
-使うレジスタは[SerialSDI](../SerialSDI/README.ja.md)と同じ
-(debug moduleの`data0`/`data1`、hartのアドレス空間に見えているもの)ですが、
-**中身の解釈の取り決めが違い**、そちらにはhost→targetの向きがあります。
-`data0`の最下位byteがstatus wordで、bit 7が「targetが置いた」、
-bit 6が「targetが待ちを諦めた」、下位bitが長さです。
-1往復で**送り7 byte・受け3 byte**。**coreは一度もhaltしません。**
+プローブのデバッグの線だけで、PCと文字をやり取りします。**UARTも、空いている端子も、追加の配線も要りません。**
+[ch32fun](https://github.com/cnlohr/ch32fun)のminichlinkと同じ約束事なので、minichlinkでも読めます。minichlinkを使わないなら、
+抜けや重複の分かる[SerialDMSeq](../SerialDMSeq/README.ja.md)の方が向いています。選び方は[デバッグ出力](../../docs/guide/debug-output.ja.md)にあります。
 
 ```cpp
 #include <SerialDMDATA.h>
@@ -24,18 +18,16 @@ void setup() {
 `SerialDMDATA` は `arduino::CH32RVSerialDMDATA` 型のオブジェクトで、ライブラリが 1 つだけ用意します（自分では作りません。参照を渡すときの型に使えます）。
 `HardwareSerial` を継いだ `Stream` なので、`Serial` と同じく `available()`・`peek()`・`read()`・`write()`・`print()` / `printf()`・`flush()`・`end()` が使えます。`availableForWrite()` は送りの待ち行列の空き（host が居ない間は 0）、`if (SerialDMDATA)` は `begin()` が郵便受けを取ったか（host が聞いているかは `alive()`）、`setDebugOutput(true)` はここをログの出力にします（arduino-esp32 と同じ）。
 
-## host側での受け取り方
+## 読み方
+
+Arduino IDEのシリアルモニターで、そのまま読めます。ポートは`wchlink://...`（WCH-Link）か`oep://...`（OEPのプローブ）を選びます。
+コマンドでは次のようにします。
 
 ```
 ch32rv monitor --source dmdata
 ```
 
-IDEではprobeのportを選び、monitorの`source`を`dmdata`にします。
-[ch32fun](https://github.com/cnlohr/ch32fun)のminichlinkでも読めますが、このcoreには
-同梱していません。使う場合は同repositoryからbuildして`minichlink -T`を実行します。
-
-プロトコルは公開されているframingから実装したもので、ch32funのコードは使っていません。
-OSごとの手順は[デバッグ出力](../../docs/guide/debug-output.ja.md)にまとめてあります。
+minichlinkで読むときは、ch32funのrepositoryからbuildして`minichlink -T`を実行します（このcoreには同梱していません）。
 
 ## SerialSDIとは同じsketchで使えません
 
@@ -47,6 +39,12 @@ OSごとの手順は[デバッグ出力](../../docs/guide/debug-output.ja.md)に
 | `SerialSDI` | ch32rv monitor --source sdi、wlink、WCH-LinkUtility | 送信のみ | なし |
 | **`SerialDMDATA`** | **ch32rv monitor --source dmdata、minichlink** | **双方向** | **なし** |
 
+
+## 仕組み
+
+使うレジスタは[SerialSDI](../SerialSDI/README.ja.md)と同じ、デバッグモジュールの`data0`と`data1`です。`data0`の最下位byteが
+状態で、bit 7が「スケッチが置いた」、bit 6が「スケッチが待ちを諦めた」、下位bitが長さです。1往復で送り7 byte・受け3 byteです。
+スケッチは読まれている間も止まりません。公開されている約束事から実装したもので、ch32funのコードは使っていません。
 
 ## 受信とhostの番
 
@@ -76,7 +74,7 @@ ch32rv_set_stdout(nullptr);         // 捨てる
 - **`begin()`の直後と、target自身が止まっていた後**(休止、halt)は、hostが答えるか
   `CH32RV_DMDATA_GRACE_MS`(1秒)まで、居るとも居ないとも決めません。その間の書込みは積み、
   待たず、時間切れで捨てます。probeはリセットから数ms後に答え始め、OEPのprobeはstopモードの休止の
-  後150〜200 msかかりました。これが無いと最初の行が欠けていました。その間`alive()`はfalseです。
+  後に150〜200 msかかります。最初の行を欠かさないための決まりです。その間`alive()`はfalseです。
 - **hostが居る間にバッファがあふれたら、空くまで待ちます。** `Serial`が線の速さで待つのと同じです。
   待っている途中でhostが消えたら、消えたと分かった時点で待ちをやめ、残りを捨てます。居るか分からない間は
   待たず、残りを捨てます。

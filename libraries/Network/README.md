@@ -10,8 +10,8 @@ Before `begin()`, `ETH` takes `setMacAddress(mac)` (by default a locally adminis
 
 ## Targets and status
 
-- Ethernet (`ETH`) is for the series with a MAC: CH32V208, V203RB, V307/V317, V407/V467, H415-H417.
-- The built-in 10 Mbit/s PHY of CH32V307 and CH32V208 works directly; a CH32V407 reaches 45 Mbit/s and TLS 1.3 at 200 MHz. On CH32V208 choose CPU Clock `60MHz`; it has no room for TLS.
+- Ethernet (`ETH`) is for the chips with a MAC and a PHY: CH32V208 (not CBU6), V203RB, V307/V317, V407/V467, H417.
+- The built-in 10 Mbit/s PHY of CH32V307 and CH32V208 works directly; a CH32V407 reaches 45 Mbit/s and TLS 1.3 at 200 MHz. On CH32V208 and V203RB choose a CPU Clock marked "Ethernet", 60 or 120 MHz (USB does not work there, and there is no room for TLS).
 - USB NCM (`NetworkUsbNcm`, `beginNetwork()` of `CH32RVUsbDeviceNet` ...) works on every series with a USB device. The series without a MAC (X035, L103, V205, X315 ...) get a small profile (`NETWORK_LWIP_TINY`: TCP MSS 536, 4 pbufs, 1.6 KB of transmit heap, 3 TCP connections) that fits a 64 KB / 20 KB part (the UsbNcmNetwork example: about 58 KB of flash, 14.6 KB of RAM).
 - Examples: [EthernetStatus](examples/EthernetStatus/README.md), [EthernetDhcp](examples/EthernetDhcp/README.md) (DHCP and a fixed address), [TcpEchoServer](examples/TcpEchoServer/README.md), [UdpEcho](examples/UdpEcho/README.md), [HttpGet](examples/HttpGet/README.md), [MdnsWebServer](examples/MdnsWebServer/README.md), [NetworkTime](examples/NetworkTime/README.md), [UsbNcmNetwork](examples/UsbNcmNetwork/README.md) over USB NCM, and [UsbHostNetwork](examples/UsbHostNetwork/README.md) as the USB host of an NCM / ECM device.
 
@@ -101,7 +101,7 @@ Over TLS, connect by host name: the certificate is checked against it.
 
 ## Size (CH32V208)
 
-For a sketch using DHCP, a TCP server and client, UDP and DNS, the network adds about 44 KB of flash (lwIP about 37 KB, this library about 6 KB) and about 22 KB of static RAM (lwIP's 10 KB transmit heap, 9 KB receive pool ...), plus 2.9 KB per open connection. The V407 and H41x get larger windows and pools (about 60 KB static; 12 TCP connections instead of 6), and so do the V307/V317 with 128 KB of RAM or more in the Flash / RAM Split menu, but with 20 KB of transmit heap to leave an HTTPS handshake its heap (TcpEchoServer: 37 KB of static RAM at 64 KB, 65 KB at 128 KB). The configuration is `src/lwipopts.h`.
+For a sketch using DHCP, a TCP server and client, UDP and DNS, the network adds about 44 KB of flash (lwIP about 37 KB, this library about 6 KB) and about 33 KB of static RAM (lwIP's 10 KB transmit heap, 9 KB receive pool, 9 KB of buffers for the MAC ...), plus 2.9 KB per open connection. The V407 and H41x get larger windows and pools (about 60 KB static; 12 TCP connections instead of 6), and so do the V307/V317 with 128 KB of RAM or more in the Flash / RAM Split menu, but with 20 KB of transmit heap to leave an HTTPS handshake its heap (TcpEchoServer: 37 KB of static RAM at 64 KB, 65 KB at 128 KB). The configuration is `src/lwipopts.h`.
 
 ## Calling lwIP directly
 

@@ -128,7 +128,7 @@ have no such menu: their image starts at 0x08000000 and has all of the flash.
 - An image over 304 KB stops at link time. The limit the IDE shows is the 304 KB too.
 - `CH32RV_FLASH_STORE` is placed at the end of that range. `Update`, USB DFU and UF2 also stage the new image inside that
   range before swapping it in. The IAP in front is not touched.
-- What each slot holds on the board: [support status](../reference/support-status.md).
+- What each slot holds on the board: [Support and limits by series](../reference/support-status.md).
 
 ## Heap and stack
 

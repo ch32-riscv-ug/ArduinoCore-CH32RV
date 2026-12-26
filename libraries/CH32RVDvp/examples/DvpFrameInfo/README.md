@@ -17,7 +17,7 @@ Frames from a camera sensor on the DVP: 160 x 60 pixels of RGB565 on 8 data line
 | D0-D7 | the DVP's D0-D7 pads |
 | GND | GND |
 
-The pads are the first of each signal in the variant's `CH32RV_DVP_PADS` that no signal before it took; to use others, call `dvp.setPins()` before `begin()`. On V307 / V317 / V407 / V467 D0 / D1 are PA9 / PA10, where `Serial` is: move `Serial` with the USART1 pin menu, or name other pads.
+The pads are the first of each signal in the variant's `CH32RV_DVP_PADS` that no signal before it took; to use others, call `dvp.setPins()` before `begin()`. On V307 / V317 / V407 / V467 D0 / D1 are PA9 / PA10, where `Serial` is: move `Serial` with the USART1 menu, or name other pads.
 
 ## What happens
 

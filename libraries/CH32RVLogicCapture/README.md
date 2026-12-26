@@ -50,9 +50,8 @@ modes.
   during one is dropped, so one channel stops at 12.5 MS/s (F_CPU / 8).
 - With the USB streaming at the same time, samples are lost below that too
   when the buffer shares a 128 KB SRAM bank with the USB's transfers (151 ppm
-  at 9.09 MS/s with the buffer in one bank). `begin()` clamps to F_CPU / 11
-  for now; the buffer placement and a two-channel 20 MS/s mode are being
-  worked out (measurements: docs/dev/h417-capture.ja.md, in Japanese).
+  at 9.09 MS/s with the buffer in one bank). `begin()` clamps to F_CPU / 11.
+  To capture faster without a break, use the UHSIF data lines (below).
 
 **Burst**
 - The interval is the DMA's speed, not a timer's. When the CPU or another DMA

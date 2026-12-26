@@ -14,7 +14,6 @@ GROUP = {
     "usb": "USB",
     "comm": "Communication and external buses",
     "debug": "Debug output",
-    "rtos": "RTOS",
 }
 
 NAME = {
@@ -279,18 +278,14 @@ NOTE = {
         "used for TLS (mbedTLS) and TCP randomness (`ch32rv_rng_read`). Series without the circuit get a software value "
         "mixing the UID and time (not for cryptography). `random()` stays Arduino's reproducible pseudo-random "
         "generator (`randomSeed(ch32rv_random())`)",
-    "BLE": "V208 only. Not built, by the user's decision",
+    "BLE": "On V208 only. Not supported: it needs a radio stack",
     "SDI print (debug出力)": "Transmit only",
     "DMDATA mailbox (debug出力)": "Both ways. Cannot be used together with SerialSDI",
     "DMSEQ console (debug出力)": "Both ways. Uses sequence numbers and CRC-8",
     "V5F (2つ目のコア)/HSEM/IPC":
         "H417. The sketch runs on the V5F and can use the V3F as a second core (examples DualCoreV3F and "
         "DualCoreMessages). The V3F can use interrupts and peripherals the V5F does not use (Serial1 and so on). Public "
-        "HSEM and IPC APIs. A heap for the V3F, and stopping the V3F from outside, are not yet",
-    "FreeRTOS": "The core is bare metal (ADR-0006). RTOS ports are not added for now (reviewed individually when a request or need appears)",
-    "RT-Thread": "The core is bare metal (ADR-0006). RTOS ports are not added for now (reviewed individually when a request or need appears)",
-    "HarmonyOS": "The core is bare metal (ADR-0006). RTOS ports are not added for now (reviewed individually when a request or need appears)",
-    "TencentOS": "The core is bare metal (ADR-0006). RTOS ports are not added for now (reviewed individually when a request or need appears)",
+        "HSEM and IPC APIs. Stopping the V3F from outside is not yet",
     "TIM 入力捕捉":
         "`CH32RVPulseCapture`: period and high time in PWM input mode (no interrupts; `read()` gives the latest period). "
         "Pins on a timer's CH1/CH2 (any route). `CH32RVInputCapture`: per-edge times (64-bit) into a queue (8) or a "
@@ -356,7 +351,7 @@ NOTE = {
         "Used for timer wake-up from sleep (inside PWR on V003, V00x and M030; a separate block on X035). Those running "
         "on LSI (V00x, M030) measure its rate at the first sleep after start. M030's divider is fixed at 51000, steps of "
         "about 150 ms",
-    "LVDS": "V205. Its use is unconfirmed (asked of ch32-device-data)",
+    "LVDS": "V205",
     "オプションバイト":
         "USER's bits (the reset pin, the watchdog, where it starts and so on; written, then a reset) and DATA0/DATA1. "
         "Read and write protection are not yet",
@@ -367,49 +362,46 @@ INTRO = [
     "",
     "[日本語](peripheral-support.ja.md)",
     "",
-    "**Generated**: `tools/generate/peripheral_matrix.py` builds it from the listing of the EVT's `EXAM/` directories. "
-    "Do not edit it by hand.",
+    "For each peripheral of the chips: whether this core can use it, and with which functions or library. To start from "
+    "the libraries, see [Bundled libraries](libraries.md); for each series' limits, see "
+    "[Support and limits by series](support-status.md).",
+    "",
+    "A column groups similar series. Differences within a group (V303 has no High Speed USB, X305 has no SPI1 and so "
+    "on) are in the notes.",
+    "",
+    "| Mark | Meaning |", "|---|---|",
+    "| ● | Usable |",
+    "| ◐ | Partly usable (see the notes) |",
+    "| ○ | On the chip, not usable with this core yet |",
+    "| − | On the chip, not supported (Bluetooth LE only) |",
+    "| blank | Not on the chip, or WCH does not document its use |",
+    "",
+    "The Status column sums up all the series.",
+    "",
+    "| Status | Meaning |", "|---|---|",
+    "| Implemented | Usable |",
+    "| Partial | Usable as far as the notes say |",
+    "| Not implemented | Not usable yet |",
+    "| Excluded | Not supported |",
+    "",
+]
+
+OUTRO = [
+    "## How this table is made",
+    "",
+    "`tools/generate/peripheral_matrix.py` makes this table. Do not edit it by hand: change `STATUS` and `CELLS` in "
+    "`peripheral_matrix.py` (English in `peripheral_matrix_en.py`) and run it again.",
     "",
     "```",
     "uv run --no-project python tools/generate/peripheral_matrix.py \\",
     "    --evt-root ~/dev_wch --tables ~/dev_wch/ch32-device-data --out docs/reference/peripheral-support.ja.md",
     "```",
     "",
-    "Columns are per family (the EVT's unit), and a cell says **whether this core can be used on that family**. Whether "
-    "the silicon has it is judged from either **an EVT example for that peripheral** (including subfolders of examples, "
-    "such as `RCC/MCO` and `TIM/Encoder`) or **a register block** in `ch32-device-data`'s `index/register_blocks.csv` "
-    "(the EVT is **reference only** and is not taken into this repository). Differences between series within a family "
-    "(V303 has no USBHS, X305 has no SPI1 and so on) are in the notes.",
-    "",
-    "The status and each cell are this core's implementation state, maintained not by generation but in "
-    "`peripheral_matrix.py`'s `STATUS` and `CELLS` (English in `peripheral_matrix_en.py`). For what was checked on "
-    "hardware, see [Implementation and test coverage](../dev/test-coverage.md).",
-    "",
-    "| Mark | Meaning |", "|---|---|",
-    "| ● | Usable |",
-    "| ◐ | Partly usable (see the notes) |",
-    "| ○ | In the silicon but not implemented |",
-    "| − | Decided not to build (the user's decision; only BLE today) |",
-    "| blank | No EVT example and no register block |",
-    "",
-    "**A blank does not necessarily mean \"not in the silicon\".** The EVT may simply have no example. Before "
-    "implementing, confirm with the reference manual or `ch32-device-data`.",
-    "",
-    "| Status | Meaning |", "|---|---|",
-    "| Implemented | A public API and implementation exist |",
-    "| Partial | Implemented only as far as the notes say |",
-    "| Not implemented | The silicon has the feature but the core has no public API/implementation |",
-    "| Excluded | Decided not to build (the user's decision; only BLE today). Everything else is to be built. The list "
-    "and order of unimplemented features is [Unimplemented features](unimplemented.md) |",
-    "",
-]
-
-OUTRO = [
-    "## Using this table",
-    "",
-    "- The status describes the implementation in this repository.",
-    "- A peripheral with a blank series column is either not in that family's silicon or has no EVT example. When "
-    "implementing, confirm on the `ch32-device-data` side too.",
+    "A chip has a peripheral when WCH's EVT has an example of it (the EVT is only read, never copied) or when "
+    "`ch32-device-data`'s `index/register_blocks.csv` has its register block. A blank can still be on the chip, so "
+    "check the manuals before implementing. What is not implemented is listed in "
+    "[Unimplemented features](../dev/unimplemented.md), and what the tests cover in "
+    "[Implementation and test coverage](../dev/test-coverage.md).",
     "",
 ]
 

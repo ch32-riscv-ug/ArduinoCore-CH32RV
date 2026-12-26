@@ -201,7 +201,7 @@ USB データを通した結果は、PD の交渉・電圧や bootloader HID の
 | probe protocol / TCP 内部 | 外部実装 | trace/tcp_link に混在 | このコアは DUT E2E のみ保持。内部検証は ch32rv/probe 側へ分離 |
 
 Ethernet（Network の NetworkEthernet、現行: eth）と SD（SD の SPI と SD_MMC の SDIO、現行: sd::test_sd_spi・test_sd_sdio）は公開 API があり、試験もあります。
-silicon にあってコアに無いものは未実装で、作る対象です（coverage.toml では予定の項目。一覧は [未実装の機能](../reference/unimplemented.ja.md)）。
+silicon にあってコアに無いものは未実装で、作る対象です（coverage.toml では予定の項目。一覧は [未実装の機能](unimplemented.ja.md)）。
 分母は silicon の機能です（BLE を除く）。
 
 ## 契約 matrix の作り方

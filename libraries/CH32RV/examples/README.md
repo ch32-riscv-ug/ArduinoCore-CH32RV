@@ -90,6 +90,7 @@ Blink needs the actual board LED assigned to `LED_BUILTIN`. Use a product-board 
 | [WatchdogRecovery](06.System/WatchdogRecovery/README.md) | Start the watchdog on command and observe a reset after feeding stops. |
 | [WindowWatchdog](06.System/WindowWatchdog/README.md) | Start the window watchdog on command and see it reset on a late and on an early feed. |
 | [RtcAlarm](06.System/RtcAlarm/README.md) | Keep the date in the RTC, ring an alarm, sleep until it, and count boots in a backup register. |
+| [SleepLogger](06.System/SleepLogger/README.md) | Measure and print the supply voltage every 10 seconds and sleep in between with `lightSleep()` (the shape of a battery-powered sensor). |
 | [FlashSettings](06.System/FlashSettings/README.md) | Save settings in one page of the internal flash and read them back after a reset (advanced; an external SD card or EEPROM is recommended). |
 | [FlashSettingsTwoBanks](06.System/FlashSettingsTwoBanks/README.md) | Save to two pages in turn so a power cut while saving keeps the previous settings (advanced). |
 

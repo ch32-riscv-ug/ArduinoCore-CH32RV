@@ -14,13 +14,15 @@ Kinds:
   mark       an English page links to a Japanese-only page without " (Japanese)" right after the link
   pathtext   a link to a page whose text is a file name (`[usb.ja.md](usb.ja.md)`): the text is the page's name in words
   folder     a link to a folder that has a README: link the README in the page's language
-Links to the web, to anchors in the same page and into work/ are not checked.
+  anchor     a link to a heading (`page.md#heading`, `#heading`) that the page does not have, by GitHub's rule
+Links to the web and into work/ are not checked.
 """
 import argparse
 import os
 import pathlib
 import re
 import sys
+import urllib.parse
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 SKIP_DIRS = {".git", ".tools", ".claude", "work", "node_modules", ".venv", "vendor", "__pycache__"}
@@ -45,19 +47,48 @@ def counterpart(p):
     return other if other.exists() else None
 
 
+FENCE = re.compile(r"^(?: {0,3}|[ \t]+)```.*?^[ \t]*```", re.S | re.M)
+ANCHORS = {}
+
+
+def slug(heading):
+    """GitHub's anchor of a heading: markup off, lower case, all but letters, digits, `_`, `-` and spaces off,
+    spaces to `-`."""
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", heading)      # a link is its text
+    text = re.sub(r"<[^>]+>", "", text) if "`" not in text else text
+    text = re.sub(r"(?<![\w])\*+|\*+(?![\w])", "", text)
+    return re.sub(r"[^\w\- ]", "", text.strip().lower()).replace(" ", "-")
+
+
+def anchors(page):
+    """Every anchor of a page: its headings (a repeated one gets -1, -2) and its HTML ids."""
+    if page not in ANCHORS:
+        text = FENCE.sub("", page.read_text(encoding="utf-8"))
+        found, seen = set(re.findall(r"<a (?:name|id)=\"([^\"]+)\"", text)), {}
+        for m in re.finditer(r"^ {0,3}#{1,6}[ \t]+(.*?)[ \t]*#*[ \t]*$", text, re.M):
+            s = slug(m.group(1))
+            n = seen.get(s, 0)
+            seen[s] = n + 1
+            found.add(f"{s}-{n}" if n else s)
+        ANCHORS[page] = found
+    return ANCHORS[page]
+
+
 def check(page):
     text = page.read_text(encoding="utf-8")
-    # Code spans and fenced blocks hold examples, not links.
-    text = re.sub(r"```.*?```", "", text, flags=re.S)
+    # Code spans and fenced blocks hold examples, not links (the line numbers stay).
+    text = FENCE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     text = re.sub(r"`[^`\n]*`", "", text)
     out = []
     targets = set()
     for m in LINK.finditer(text):
         href = m.group(1)
-        if re.match(r"^[a-z][a-z0-9+.-]*:", href) or href.startswith("#"):
+        if re.match(r"^[a-z][a-z0-9+.-]*:", href):
             continue
-        path = href.split("#", 1)[0]
+        path, _, anchor = href.partition("#")
         if not path:
+            if urllib.parse.unquote(anchor) not in anchors(page):
+                out.append(("anchor", text.count("\n", 0, m.start()) + 1, href))
             continue
         target = (page.parent / path).resolve()
         if "work" in target.relative_to(REPO).parts if target.is_relative_to(REPO) else False:
@@ -69,6 +100,8 @@ def check(page):
             out.append(("broken", line, href))
             continue
         targets.add(target)
+        if anchor and target.suffix == ".md" and urllib.parse.unquote(anchor) not in anchors(target):
+            out.append(("anchor", line, href))
         own = counterpart(page)
         if target.suffix == ".md" and target != page and (own is None or target != own.resolve()):
             if is_ja(page) and not is_ja(target) and counterpart(target):
@@ -258,7 +291,7 @@ def main():
             counts[kind] = counts.get(kind, 0) + 1
             if not args.summary:
                 print(f"{page.relative_to(REPO)}:{line}: {kind}: {what}")
-    for kind in ("broken", "language", "pair", "pairform", "mark", "pathtext", "folder"):
+    for kind in ("broken", "language", "pair", "pairform", "mark", "pathtext", "folder", "anchor"):
         print(f"{kind}: {counts.get(kind, 0)}")
     return 1 if counts else 0
 

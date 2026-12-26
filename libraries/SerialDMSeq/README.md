@@ -2,15 +2,9 @@
 
 [日本語](README.ja.md)
 
-A two-way terminal over the debug module's data registers, **with no UART, no
-pin and no wiring** - and one where **no byte is lost or doubled** on the way.
-
-Same two registers as [SerialDMDATA](../SerialDMDATA/README.md) and
-[SerialSDI](../SerialSDI/README.md) - the debug module's `data0`/`data1`,
-mapped into the hart's address space - in the **dmseq** framing: a sequence
-number each way, a SYN bit for a restarted target, and a CRC-8 on every word.
-Up to **six bytes out** and **two bytes in** per frame. **The core is never
-halted.**
+Exchanges text with the PC over the probe's debug wires alone, with **no UART, no spare pin and no extra wiring**, and **no byte is lost or
+doubled** on the way. It suits a sketch that would use `Serial` but has no pins left for a UART. How to choose:
+[Debug output](../../docs/guide/debug-output.md).
 
 ```cpp
 #include <SerialDMSeq.h>
@@ -24,27 +18,16 @@ void setup() {
 `SerialDMSeq` is the one object of type `arduino::CH32RVSerialDMSeq`, which the library provides (do not make another; the type is for passing a reference).
 It is a `Stream` (a `HardwareSerial`), so `available()`, `peek()`, `read()`, `write()`, `print()` / `printf()`, `flush()` and `end()` work as on `Serial`. `availableForWrite()` is the room in the send queue (0 while no host); `if (SerialDMSeq)` says whether `begin()` claimed the mailbox (whether a host listens is `alive()`); `setDebugOutput(true)` makes this the log port, as on arduino-esp32.
 
-## Why not SerialDMDATA
+## Reading it
 
-SerialDMDATA speaks minichlink's framing, which has no sequence numbers. When
-the probe's answer to a frame silently fails to land - it happens over flying
-wires - the probe reads the same frame again and the bytes arrive twice; and a
-probe that rewrites its answer to cover for that cannot tell a re-read from the
-sketch printing the same thing twice, so it drops characters instead. dmseq tells
-the two apart, and the CRC throws away anything corrupted, including the words
-an attach or a flash leaves in `data0`.
-
-The framing is specified in oep-spec `docs/target-console-dmseq.ja.md`
-(`target.console` framing 2).
-
-## Reading it on the host
+The Arduino IDE's Serial Monitor reads and writes it as it is. Choose `wchlink://...` (a WCH-Link) or `oep://...` (an OEP probe) as the port.
+As a command:
 
 ```
 ch32rv monitor --source dmseq
 ```
 
-or an OEP probe's `target.console` with framing 2. **Not minichlink**: it speaks
-SerialDMDATA's framing.
+ch32fun's minichlink cannot read it. To read with minichlink, use [SerialDMDATA](../SerialDMDATA/README.md).
 
 ## It cannot share a sketch with SerialSDI or SerialDMDATA
 
@@ -56,6 +39,18 @@ others as noise.
 | `SerialSDI` | ch32rv monitor --source sdi, wlink, WCH-LinkUtility | send only | none |
 | `SerialDMDATA` | minichlink, `ch32rv --source dmdata` | two-way | none |
 | **`SerialDMSeq`** | **`ch32rv --source dmseq`, OEP** | **two-way** | **sequence + CRC** |
+
+## How it works
+
+It uses the same registers as [SerialSDI](../SerialSDI/README.md) and [SerialDMDATA](../SerialDMDATA/README.md), the debug module's `data0`
+and `data1`. Each direction has a sequence number, a mark tells of a restarted sketch, and every word carries a CRC-8. A frame carries up to 6 bytes
+out and 2 bytes in. The sketch is not halted while it is read.
+
+SerialDMDATA's convention has no sequence number: when the probe's answer fails to land, the probe reads the same frame again and the text arrives
+twice. dmseq tells such a second read from a sketch that printed the same thing twice, and throws corrupted words away by their CRC. That also
+stops what an upload or a connection leaves in the registers.
+
+The framing is specified in oep-spec `docs/target-console-dmseq.ja.md` (`target.console` framing 2).
 
 ## Receiving and the host's turn
 
@@ -78,8 +73,8 @@ the host sends it again - nothing is lost.
   halt), a host is not known either way until it answers or
   `CH32RV_DMSEQ_GRACE_MS` (1 s) passes: writes are queued, never waited
   for, and dropped once it runs out. A probe answers some ms after a reset, and
-  an OEP probe took 150-200 ms after a stop-mode sleep; without this the first
-  lines were lost. `alive()` is false meanwhile.
+  an OEP probe takes 150-200 ms after a stop-mode sleep; this keeps the first
+  lines. `alive()` is false meanwhile.
 - **While a host is present, a full queue waits** for room at the host's pace,
   as `Serial` waits for the wire - a host taking a frame every 2 ms drains 64
   bytes in about 20 ms. If the host goes away meanwhile, the wait ends when it

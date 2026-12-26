@@ -68,7 +68,3 @@ dma.startCircular(ring, &CH32RV_REG16(other + 0x24), 64, 2);   // 要求ごと�
 | 例 | 内容 |
 |---|---|
 | [DmaCopy](examples/DmaCopy/README.ja.md) | 写しの間に CPU が数え続け、終わりをコールバックで知る。塗りつぶしも確かめる |
-
-試験: selfapi の `test_dma`（ずれたバイトの写し、語の写し、塗りつぶし、裏の写しとコールバック、65535 を超える分割）と
-`test_dma_request`（タイマーの更新の要求で `startOnce()`、続けて `startCircular()` を 50 ms。半分の数と、輪の刻みが
-どれも更新の周期であること。更新ごとに CH1CVR〜CH3CVR を書くバースト）。

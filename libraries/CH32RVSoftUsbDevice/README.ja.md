@@ -4,7 +4,7 @@
 
 USB の線を GPIO につないだ CH32V003 と CH32V00x（V002 / V004 / V005 / V006 / V007、M007）で、USB の低速デバイスを
 ソフトウェアで動かします。載せられるのは、シリアルの口（`SerialSoftUSB`）と、HID のクラス（キーボード・マウス・ゲームパッド・メディアキー・システム制御・自分の報告の記述子）です。
-どれもドライバーの要らない HID です。シリアルは [HID シリアル](../../docs/guide/hid-serial.ja.md) で話し、PC 側は同梱の ch32rv の
+どれもドライバーの要らない HID です。シリアルは [HID シリアル](../../docs/reference/hid-serial.ja.md) で話し、PC 側は同梱の ch32rv の
 `monitor --source hid` が読みます。
 
 ```cpp
@@ -103,7 +103,7 @@ IDE の `ch32rv-hid://` の口への書き込みは、ch32rv が頼んでから�
 
 | スケッチ | 頼み方 | V003 での費用 |
 |---|---|---|
-| SerialSoftUSB を動かしている | フレームの CMD `B`（[HID Serial](../../docs/guide/hid-serial.ja.md)）。常に入っている | flash 228 バイト |
+| SerialSoftUSB を動かしている | フレームの CMD `B`（[HID Serial](../../docs/reference/hid-serial.ja.md)）。常に入っている | flash 228 バイト |
 | `CH32RVSoftUsbDeviceDfuRuntime` を宣言している | DFU ランタイムのインターフェースへの DFU_DETACH | flash 936 バイト、RAM 20 バイト |
 
 再起動は、頼みの状態の段に host の ACK が来てからです（その ACK が落ちたときは、host の次の要求で）。どちらも無い
@@ -272,5 +272,5 @@ host が送っているときの echo のスタックの深さは約 310 B で�
 
 ## 約束事（フレーム）
 
-host とのやり取りは [HID シリアル](../../docs/guide/hid-serial.ja.md)（64 バイトの Feature 報告のフレーム、usage page 0xFF32・
+host とのやり取りは [HID シリアル](../../docs/reference/hid-serial.ja.md)（64 バイトの Feature 報告のフレーム、usage page 0xFF32・
 usage 0x52）です。デバイスの実装に依らない約束事なので、別の文書にしています。

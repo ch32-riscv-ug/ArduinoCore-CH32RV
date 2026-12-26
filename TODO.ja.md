@@ -1,7 +1,7 @@
 # TODO
 
 まだしていないことだけを書きます。終わったものは消し、決まったことは ADR・各文書・CHANGELOG へ移します。
-機能の一覧は [未実装の機能](docs/reference/unimplemented.ja.md)、コアの範囲は [プロジェクトの対象](docs/dev/project-scope.ja.md)。
+機能の一覧は [未実装の機能](docs/dev/unimplemented.ja.md)、コアの範囲は [プロジェクトの対象](docs/dev/project-scope.ja.md)。
 
 作業の進め方とリリース前の確認は [開発ワークフロー](docs/dev/development-workflow.ja.md)。
 
@@ -239,7 +239,7 @@
 
 ## 系列ごとの残り
 
-[ペリフェラル対応表](docs/reference/peripheral-support.ja.md) の ○ / ◐ の中身と、[未実装の機能](docs/reference/unimplemented.ja.md) も見る。
+[ペリフェラル対応表](docs/reference/peripheral-support.ja.md) の ○ / ◐ の中身と、[未実装の機能](docs/dev/unimplemented.ja.md) も見る。
 
 - [ ] X305 / X315 の Wire（プルアップの配線が要る）と、既定以外の route。
 - [ ] X315・M030 で I2C が実際に通信できるか（FREQ を 60 / 48 で頭打ちにしている。ベンチに線が無い）。

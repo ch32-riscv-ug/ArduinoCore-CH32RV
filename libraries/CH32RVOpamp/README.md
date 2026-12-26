@@ -38,9 +38,3 @@ void setup() {
 The pads and their selection values come from each family's reference manual (device-data's opa_cmp_selects.csv, measured where the manuals disagree;
 V20x / V30x take device-data's numbering). Pads a small package lacks are not in its variant's CH32RV_OPA_PADS.
 M030's op-amps (the motor stage's current sense) are not covered.
-
-## Test
-
-selfapi::test_opamp: on the first +, - and output pads that are not among the board's pads to keep off, + and -
-driven as GPIOs and the open-loop output read with analogRead; where there is a PGA, its lowest gain the same way.
-Seen on V006, V203, V205, V407, X035 and H417 (not V003, whose test board keeps every + pad off, nor L103).

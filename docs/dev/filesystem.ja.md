@@ -41,7 +41,7 @@ FS ライブラリ（`libraries/FS`）が FatFs だけを使う理由と、候�
 | HTTP の設定サーバー(設定の JSON、Web の静的ファイル) | 内蔵 Flash、SPI の NOR Flash | 要らない | 電源断への強さ、摩耗の分散、小さいファイルの多さ |
 | センサーノードのログ | SD カード | 要る(PC で読む) | 追記の速さ、電源断で失う範囲 |
 | USB MSC デバイスで見せる SD をスケッチからも読む | SD カード | 要る | FAT。PC が触っている間の排他 |
-| USB MSC ホスト(`mscMount()`、USB メモリ) | USB メモリ | 要る | FAT32、exFAT |
+| USB MSC ホスト(`CH32RVUsbHostMscFS`、USB メモリ) | USB メモリ | 要る | FAT32、exFAT |
 | UF2 での更新 | — | — | FS は要らない(仮想の FAT を見せるだけ) |
 
 ### 必須と「できるか見るだけ」

@@ -14,7 +14,7 @@ move to an RTOS on ESP32 or Raspberry Pi Pico, the same ideas carry over as they
 3. **Your functions run in fixed places.** Library callbacks run after `loop()` returns (and where the sketch calls
    `deliverEvents()`).
 
-The wiring and API usage of each example can be found from the [example sketch guide](examples.md).
+The wiring and API usage of each example can be found from the [guide to the examples](examples.md).
 
 The reasons for these decisions are in [ADR-0016](../adr/0016-execution-model.md).
 
@@ -265,7 +265,7 @@ RAM bottom [ global variables ][ heap → … free … ][ stack reservation (Sta
 - **Watching:** the same menu resets the chip when the stack reaches the bottom (64 bytes) of the reservation. At the next
   startup `CH32RV.getResetReason()` is `CH32RVResetReason::Panic` (`getResetReasonName()` is `"panic"`), the equivalent of
   ESP32's `ESP_RST_PANIC`. The cost is 76–84 bytes of flash, 4 bytes of RAM, and a 64-byte comparison every 1 ms. The
-  default is Off (because sketches that exceeded the reservation but ran on top of free heap would start resetting). On
+  default is Off (some sketches go a little past the reservation and still run, as long as the heap has room). On
   chips with a PMP (memory protection), those 64 bytes are made a forbidden region in hardware at startup, and the chip
   resets on the very instruction that reaches them (even inside interrupt handling, without waiting for the 1 ms). X035,
   L103, V307, V407 and H417 are such chips. V20x, V205 and V00x have no PMP and use only the 1 ms comparison.

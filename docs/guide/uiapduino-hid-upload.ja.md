@@ -1,101 +1,93 @@
-# UIAPduino Pro Micro CH32V003 V1.4 の HID 書き込み
+# UIAPduino Pro Micro CH32V003 V1.4 の書き込み
 
 [English](uiapduino-hid-upload.md)
 
-対象 board の FQBN は `ch32-riscv-ug:ch32rv:UIAPDUINO_V003_V14`、bootloader の USB ID は
-`1209:b803` です。
+UIAPduino は、USB ケーブルだけで書き込めます。基板の CH32V003 には USB の周辺機能が無く、出荷時に入っているブートローダーが
+ソフトウェアで USB を話します。ブートローダーが動いている間だけ書き込めるので、最初はブートローダーへの入り方を覚えます。
+[ブートローダーを入れ替える](#reset-を押さずに書く)と、その操作なしで書けるようになります。
 
-## 通常の書き込み
+## IDE から書く
 
-1. RESET を押したまま USB へ接続し、**接続したらすぐ RESET を離す**
-2. `1209:b803` が現れたら、Arduino IDE で UIAPduino board とその port を選ぶ
-3. Upload を実行する
+1. ツール > ボード で「UIAPduino Pro Micro CH32V003 V1.4」を選びます。
+2. ツール > ポート で `ch32rv-bootloader://WAIT_FOR_BOOT` を選び、「書き込み」を押します。
+3. 出力に待っている旨が出たら、基板の **RESET を押したまま USB をつなぎ、つないだらすぐ離します**。
+4. ブートローダーが見つかると、そのまま書き込みます。終わるとスケッチが動き始めます。
 
-RESET を押し続けると bootloader に入らず、application が起動します。`1209:b803` が現れないときは、
-USB を抜いて 1 からやり直します。USB に接続したまま RESET を押しても bootloader には入りません。
+Linux では、最初に一度だけ [udev のルール](getting-started.ja.md#linux-の権限)を入れます。
 
-理由:
+うまく入れないとき:
 
-- bootloader は、RESET ピンによる reset の履歴（`RCC_RSTSCKR.PINRSTF`）があるときだけ留まります。
-  電源投入だけではこの flag が立たないので、接続時に RESET を押します。
-- RESET を離して bootloader が起動した後、短い時間内に host から USB の通信が来ないと application へ移ります。
-  source の設定では約 525 ms です（`BOOTLOADER_TIMEOUT_PWR = 7`）。
-- この board は D- を 3.3 V へ固定で pull-up しているので、host は接続した瞬間から列挙を始めます。
-  RESET を押している間は応答できないので、押し続けると host が列挙をあきらめ、bootloader の待ち時間内に通信が来ません。
+- **RESET を押し続けると入れません。** 押している間は PC に答えられず、PC が接続をあきらめます。つないだら 1 秒以内に離します。
+- **USB をつないだまま RESET を押しても、入れないことがあります。** USB を抜いて、3 からやり直します。
+- **離した後、約 0.5 秒 PC から通信が来ないと、スケッチが始まります。** ハブを通していて遅いときは、PC の口に直接つなぎます。
 
-CLI から直接書く場合:
+書き込みが途中で失敗したら、もう一度ブートローダーに入って同じ書き込みをします。中身が同じページは飛ばすので、続きから書けます。
+
+## コマンドラインから書く
+
+arduino-cli では、ポートに同じ名前を渡します。
+
+```sh
+arduino-cli upload -b ch32-riscv-ug:ch32rv:UIAPDUINO_V003_V14 -p ch32rv-bootloader://WAIT_FOR_BOOT MySketch
+```
+
+すでにブートローダーに入っている基板へは、`ch32rv` で直接書けます。
 
 ```sh
 ch32rv boot hid flash MySketch.ino.elf --usb-id 1209:b803
 ```
 
-IDE も Arduino build が生成した `.elf` を渡します（`.bin` も書けます）。石の flash を超える image と、ELF のときは石の RAM より
-大きくリンクされた image は、書く前に拒否されます。書き込み後は read-back verify を行います。成功後は application が起動するため、HID device が USB から
-消えるのが正常です。
+## RESET を押さずに書く
 
-## RESET なしで書く（自動の書き込み）
+次の 2 つがそろうと、IDE の「書き込み」を押すだけで書けます。
 
-出荷時の bootloader は RESET pin による reset の後にしか留まらないので、そのままでは毎回上の手順が要ります。IDE の Upload だけで
-書くには、次の 2 つがそろう必要があります。
-
-1. **bootloader をこのコアのもの（softreboot）に更新する。** 例の
+1. **ブートローダーを、このコアの softreboot に入れ替えます。** 例
    [UIAPduinoProMicroBootloader](../../libraries/CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.ja.md)
-   を 1 回書き込みます（このときは上の通常の手順）。debug probe があれば、ツール > ブートローダを
-   書き込むでも入ります（[bootloaders/uiapduino](../../bootloaders/uiapduino/README.ja.md)）。書き込みの約束事（`1209:b803`、
-   HID の報告）は出荷時と同じで、RESET の手順もそのまま使えます。
-2. **動いている sketch が SerialSoftUSB を動かしているか、DFU runtime を宣言している
-   （[CH32RVSoftUsbDevice](../../libraries/CH32RVSoftUsbDevice/README.ja.md)）。** IDE の port に出る `ch32rv-hid://<USB の位置>` を選んで Upload を
-   押すと、ch32rv が sketch に頼み（DFU runtime があれば DFU_DETACH、無ければ SerialSoftUSB の CMD `B`）、sketch が bootloader へ software reset し、bootloader が
-   それを見て留まり、そのまま書きます。
+   を 1 回書き込むだけです（このときは上の手順で入れます）。書き込みの方法は出荷時のものと同じで、RESET の手順も
+   そのまま使えます。元のブートローダーに戻すこともできます。
+2. **スケッチでソフトウェアの USB を動かします。** [SerialSoftUSB](../../libraries/CH32RVSoftUsbDevice/README.ja.md) を
+   `begin()` していれば十分です。
 
-USB を動かさない sketch（[UIAPduinoProMicroBasic](../../libraries/CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBasic/README.ja.md) の点滅
-など）が動いている間は、softreboot でも RESET の手順が要ります。
+ポートには `ch32rv-hid://<USB の位置>` を選びます。ch32rv が動いているスケッチに頼み、スケッチがブートローダーへ移って、
+そのまま書き込みます。同じ口でシリアルモニターも使えます。
 
-## Application 実行中の USB 表示
+点滅だけのスケッチのように USB を動かさないスケッチが入っている間は、入れ替えた後でも RESET の手順が要ります。
 
-この board は USB D- に固定 pull-up を持ちます。USB stack を使わない application が D- を解放すると、host には
-descriptor に応答しない device として見えます。専用 variant の `initVariant()` は PD4 を output low にして切断状態を
-作ります。
+## スケッチが動いている間の USB
 
-USB library は開始時に PD3 / PD4 を自分で設定します。sketch が独自の `initVariant()` を定義した場合は、その sketch が
-PD4 の初期状態にも責任を持ちます。
+基板の D- は 3.3 V に固定でつながっているので、USB を使わないスケッチが D- を放すと、PC には「認識できない USB デバイス」に
+見えます。このボードの定義は、起動時に PD4 を Low にして、つながっていないように見せます。USB のライブラリは、始めるときに
+PD3 / PD4 を自分で設定し直します。スケッチに自分の `initVariant()` を書いたときは、PD4 の初めの状態もそこで決めてください。
 
-## Bootloader に戻れない場合
+## デバッグプローブで書く・直す
 
-bootloader は外部 reset の履歴 (`RCC_RSTSCKR.PINRSTF`) と boot 条件を確認します。application が reset flags を消した後は、
-software reset だけで bootloader に留まれません。RESET pin を使ってから boot entry を行います。
+USB で書けなくなっても、WCH-LinkE などのプローブを次の端子につなげば書けます。
 
-OEP probe と SWIO/RESET を配線した fixture では、`oep_client.v1.uiapduino` の helper を使えます。
+| プローブ | 基板 |
+|---|---|
+| SWIO | 11（PD1） |
+| GND | GND |
+| NRST（あれば） | 17（PD7） |
 
-```python
-from oep_client.v1 import link, riscv, core, uiapduino
+信号は 3.3 V です。ポートにプローブを選び、いつものように書き込みます。ブートローダーは別の領域（BOOT 領域）にあるので、
+スケッチを書いても消えません。
 
-host = link.open_host("<probe-port>")
-host.open()
-wire = riscv.Wire(host, "oep.wire.swio")
-gpio = core.find(host, "oep.fixture.gpio")
+- **ブートローダーが壊れたとき**は、プローブで UIAPduinoProMicroBootloader を書き込むか、ツール > ブートローダを書き込む で入れ直します。
+  USB に出てこないだけのときは、壊れたと決めずに、先にケーブルと上の入り方を確かめます。
+- **スケッチが PD1 を普通の端子として使っているとき**は、リセットするまでプローブからつながりません
+  （[デバッグの端子を手放した後](troubleshooting.ja.md#デバッグの端子を手放した後プローブでつながらない)）。UIAP のコアの
+  `pinV32_DisconnectDebug(PD_1)` は、このボードでも使えます。
+- **プローブで書くときは USB を抜いておくと確実です。** 長い書き込みが、USB の D- が Low の間に途中で失敗することがあります。
 
-uiapduino.enter_bootloader(host, wire, gpio, <reset-gpio>)
-```
+## ブートローダーが留まる条件
 
-SWIO は UIAPduino の PD1、RESET は PD7、logic level は 3.3 V です。GND を共通にし、別 probe が同じ SWIO を保持して
-いないことを確認します。
+| | 出荷時 | softreboot |
+|---|---|---|
+| RESET の端子でリセットした | ○ | ○ |
+| スケッチが頼んだ | — | ○ |
+| 電源を入れた、ウォッチドッグ、`CH32RV.restart()` | — | — |
 
-## 復旧時の原則
+RESET でリセットした印は石に残り、電源を切るかスケッチが消すまで有効です。RESET で入った後、リセットするたびにブートローダーに
+戻るのはこのためです。スケッチが `CH32RV.getResetReason()` を呼ぶと印が消えます。
 
-- HID が見えないだけで bootloader 領域を上書きしない
-- まず cable、USB enumeration、RESET、SWIO 応答を切り分ける
-- user flash の復旧と bootloader の復旧を別操作として扱う
-- read protection の解除は user flash を消去し得るため、backup なしで実行しない
-- failure capture には firmware 内容が含まれるため、共有前に内容を確認する
-
-HID transfer が途中で失敗した場合は、bootloader へ入り直して同じ command を再実行できます。page ごとの事前照合により、
-一致している page は再書き込みされません。
-
-```sh
-ch32rv --capture hid-failure.ndjson \
-  boot hid flash MySketch.ino.elf --usb-id 1209:b803
-```
-
-純正 UIAP core 互換の `pinV32_DisconnectDebug(PD_1)` も専用 variant が提供します。この呼び出しは reset まで SWIO を
-無効化するため、PD1 を GPIO として使う application だけが明示的に呼びます。
+像の比べ方と作り方は [bootloaders/uiapduino](../../bootloaders/uiapduino/README.ja.md) にあります。

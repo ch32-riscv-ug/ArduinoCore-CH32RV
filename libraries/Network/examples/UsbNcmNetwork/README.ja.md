@@ -7,7 +7,7 @@
 
 ## 必要なものと配線
 
-- Ethernet の MAC と USB デバイスのある石（V307、V407、H417 など。Network ライブラリの対象の系列）と、PC への USB の線。
+- USB デバイスのある石で、flash が 64 KB、RAM が 20 KB 以上のもの（X035、L103、V307、H417 など。Ethernet の回路は要りません）と、PC への USB の線。
 - 115200 bps・8N1 の UART モニタを `RX` / `TX` に。
 - PC の側: Linux と macOS は NCM の口として認識します。Windows 10 以降も NCM の標準のドライバーで動きます。
 

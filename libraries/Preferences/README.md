@@ -84,10 +84,6 @@ The area lies at the end of the flash with the sketch's `CH32RV_FLASH_STORE` are
 
 A sketch that reads and stores one number with it takes about 1.7 KB more flash (2.3 KB on H417) and 28 bytes more RAM than the same sketch without. A put takes one page (64 to 256 bytes) on the stack.
 
-## Status
-
-Builds on every series. Case `preferences` of the hardware tests checks the types, random puts, the area's place and a reset on the chip; tests/unit/test_preferences.py cuts the power at every step of a write, on the host.
-
 ## Examples
 
 - [BootCounter](examples/BootCounter/README.md): counts the starts. The smallest use.

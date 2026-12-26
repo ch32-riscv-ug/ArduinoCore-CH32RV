@@ -24,7 +24,7 @@ ArduinoCore-CH32RV は、WCH の CH32 RISC-V マイコンを Arduino IDE と ard
 ## 範囲の判断待ち（未実装）
 
 機能は基本すべて作ります。次のものは、範囲そのものの判断が要るので未実装のまま置いています
-（[未実装の一覧](../reference/unimplemented.ja.md)の優先 3）。BLE（無線 stack を要る機能）だけは、ユーザーが作らないと決めています。
+（[未実装の一覧](unimplemented.ja.md)の優先 3）。BLE（無線 stack を要る機能）だけは、ユーザーが作らないと決めています。
 
 - Arm 系の CH32F
 - 無線 stack を必要とする CH32V208W、CH58x、CH59x 等の無線 SoC 機能（BLE は作らない）

@@ -27,7 +27,7 @@ CH32H417 の 2 つのコアがやり取りします。V5F が V3F に数を送�
 
 ## 改造するとき
 
-1 つのペリフェラルは 1 つのコアだけが使います（`Serial` は V5F、`Serial1` は V3F）。V3F ではヒープ（`String`・`new`）を使いません。割り込みの中では `ipcSend()` の待ち時間を 0 にし、`hsemTake()` は使わず `hsemTryTake()` にします。CPU Core = V3F でビルドすると V5F が眠ったままなので、`ipcSend()` は false になり、答えは来ません。約束の全体は [CH32RV の README](../../../../README.ja.md) の「H41x の 2 つのコア」にあります。
+1 つのペリフェラルは 1 つのコアだけが使います（`Serial` は V5F、`Serial1` は V3F）。`String` や `new` は両方のコアで使えます。割り込みの中では `ipcSend()` の待ち時間を 0 にし、`hsemTake()` は使わず `hsemTryTake()` にします。CPU Core = V3F でビルドすると V5F が眠ったままなので、`ipcSend()` は false になり、答えは来ません。約束の全体は [CH32RV の README](../../../../README.ja.md) の「H41x の 2 つのコア」にあります。
 
 ## 関連文書
 

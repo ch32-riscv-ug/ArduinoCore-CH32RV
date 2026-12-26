@@ -2,25 +2,20 @@
 
 [日本語](flash-size.ja.md)
 
-On small CH32 parts, one feature of the standard library can be larger than the sketch itself. Rather than avoiding APIs
-by guesswork, find the cause from the ELF and the linker map. For rough figures on how much each menu setting and coding
-style saves, see [Making sketches smaller](small-sketch.md).
+How to find, from the build's output, why a sketch became large. What each setting and way of writing saves is in [Making sketches smaller](small-sketch.md). Try those settings first, and come here when that is not enough.
 
 ## What tends to get large
 
-- `Serial.print(double)` pulls in software floating-point arithmetic
-- printf's `%f` and `scanf("%f")` pull in the conversion code enabled in the Floating Point menu (`float`)
-  ([printf and floating point](printf-float.md))
-- Using both `printf` and `Serial.print` leaves two separate formatting implementations
-- With `String` and dynamic allocation, RAM / heap limits can become the problem before flash does
-- C++'s `<iostream>` and `<sstream>` add about 80 KB once they are used (about 110 KB on CH32H41x's V5F), so they do not
-  fit a part with 64 KB of flash or less. Including them alone adds nothing. `std::cout` goes where `printf()` goes
-  (standard output: `Serial` and so on)
+- **Computing decimals in double.** The arithmetic takes up to about 3.7 KB ([printf and floating point](printf-float.md)).
+- **Using both `printf()` and `Serial.print()`.** Two sets of formatting code come in. Keep to one.
+- **C++'s `<iostream>` and `<sstream>`.** They add about 80 KB once used (about 110 KB on H41x's V5F), and do not fit a chip with 64 KB of flash or less.
+- **Communication functions you do not use.** Declaring a library's object and calling `begin()` brings in all of that function.
 
-The default (`float_printf`) computes in float and prints printf's `%f`. `Serial.print(float)` and printf's `%f` use the
-same fixed-point code. Soft-float subtraction is done with addition, so using both costs only one addition.
+With `String`, RAM usually runs out before flash does.
 
-## Building with the artifacts kept
+`F()` and `PROGMEM` do no harm, but change nothing: on CH32, strings are in flash from the start and use no RAM.
+
+## 1. Keep the build's output
 
 ```sh
 arduino-cli compile \
@@ -29,65 +24,59 @@ arduino-cli compile \
   <sketch>
 ```
 
-`platform.txt` writes the ELF, map, hex and bin to `--build-path`.
+This leaves `<sketch>.ino.elf` and `<sketch>.ino.map` in `/tmp/ch32rv-build`.
 
-Overview of all sections:
+`llvm-size` and `llvm-nm` below are in the toolchain the board manager installed (on Linux, `~/.arduino15/packages/ch32-riscv-ug/tools/ch32rv-toolchain/<version>/bin/`).
+
+## 2. See what is large
+
+The totals:
 
 ```sh
 llvm-size -A /tmp/ch32rv-build/<sketch>.ino.elf
 ```
 
-Largest symbols first:
+`.text` is functions, `.rodata` strings and tables, `.data` and `.bss` variables (RAM).
+
+The largest functions and variables first:
 
 ```sh
-llvm-nm --size-sort -S -r --radix=d \
-  /tmp/ch32rv-build/<sketch>.ino.elf | head -30
+llvm-nm --size-sort -S -r --radix=d /tmp/ch32rv-build/<sketch>.ino.elf | head -30
 ```
 
-The tools are in `bin/` of the ch32rv-toolchain the Boards Manager installed, or in `.tools/`.
+A name you do not know is usually one of these.
 
-## Reading the map file
+| Name | What it is |
+|---|---|
+| `__adddf3`, `__muldf3`, `__divdf3` | double addition, multiplication, division |
+| `__addsf3`, `__mulsf3`, `__divsf3` | float addition, multiplication, division (chips without an FPU) |
+| `__udivdi3`, `__divdi3` | 64-bit division |
+| `ch32rv_vformat` and others starting with `ch32rv_` | the core (this one is the formatting of `printf()`) |
+| `malloc`, `free` | `String`, `new`, and memory taken by libraries |
 
-The linker is lld. The map is a table with one item per line, and the columns are `VMA LMA Size Align Out In Symbol`.
-A section line (such as `.text.<function name>`) shows the address it was placed at, its size (hex) and which object it
-came from.
+## 3. See why it came in
 
-```text
-     718      718      42e     2         .../libclang_rt.builtins.a(adddf3.c.obj):(.text.__adddf3)
-     718      718      42e     1                 __adddf3
-```
-
-In this example (CH32V003, Floating Point set to Double, `Serial.println` of `analogRead(A1) * 0.25 + 1.5`), the double
-addition `__adddf3` (0x42e = 1,070 B) comes from compiler-rt's software floating-point routines.
-
-lld's `--why-extract` writes out which reference pulled in each library member.
+Let the linker write down what called for each part.
 
 ```sh
-arduino-cli compile ... --build-property "compiler.c.elf.extra_flags=-Wl,--why-extract=/tmp/why.txt" <sketch>
+arduino-cli compile --fqbn … --build-path /tmp/ch32rv-build \
+  --build-property "compiler.c.elf.extra_flags=-Wl,--why-extract=/tmp/why.txt" <sketch>
 ```
 
 ```text
 reference                       extracted                                         symbol
 .../<sketch>.ino.elf.lto.o      .../libclang_rt.builtins.a(adddf3.c.obj)          __adddf3
-.../libclang_rt.builtins.a(muldf3.c.obj)  .../libclang_rt.builtins.a(muldi3.c.obj)  __muldi3
 ```
 
-The first line shows that the sketch after LTO (`.lto.o`) called the double addition. As in the second line, one library
-member can bring in another.
+This line says the sketch (`.lto.o`) used double addition. Look for a variable declared `double`, or a constant with an `L`, among the decimals.
 
-Sections removed by `--gc-sections` do not appear in the map. Cutting source that is not in the map does not make the final
-binary smaller.
+The map file is a table of addresses, sizes (hexadecimal) and where each piece came from. What was dropped as unused is not in it, so removing something that is not in the map makes nothing smaller.
 
-## What to cut first
+## 4. Make it smaller
 
-1. If you do not need floating-point output, keep and print values as fixed-point integers
-2. Settle on either `printf` or `Serial.print`
-3. On parts with little RAM, also check the heap use of `String` and temporary buffers
-4. Split sketches / libraries by API, so the boundaries let the linker remove unused code
+1. Keep all decimals in float. If you only print them, hold them as integers and print the point yourself.
+2. Keep to `printf()` or to `Serial.print()`.
+3. Remove declarations of libraries you do not use.
+4. Try the menu settings in [Making sketches smaller](small-sketch.md).
 
-`-Os`, `-ffunction-sections`, `-fdata-sections` and `--gc-sections` are the default. Adding them makes no difference.
-
-`F()` and `PROGMEM` are AVR-compatibility macros. On CH32, string literals are in flash `.rodata` from the start, and adding
-these does not move them to another address space.
-
-For why this runtime was chosen, see [ADR-0004](../adr/0004-runtime-and-cxx.md).
+There is no need to add `-Os`, `--gc-sections` or the like. The default settings already give a smaller result.

@@ -2,56 +2,84 @@
 
 [English](README.md)
 
-文書は読む人と目的で 4 つに分かれます。上から順に読めば、使い始めから中の作りまでたどれます。
+使う人向けの文書は [1](#1-使い始める)〜[3](#3-引いて使う)、コアを直す人向けの文書は [4](#4-開発者向け) と [5](#5-判断の記録) です。
+同梱ライブラリの関数と例は、それぞれのライブラリの README にあります（[同梱ライブラリ](reference/libraries.ja.md) から行けます）。
 
 | 置き場所 | 読む人 | 中身 |
 |---|---|---|
-| [guide/](#1-使い始め) | スケッチを書く人 | 使い方。読む順に並べてある |
-| [reference/](#3-一覧) | スケッチを書く人 | 引いて使う一覧（系列・ペリフェラル・注意点・API） |
-| [dev/](#4-開発者向け) | コアを直す人 | 作り、規則、手順、測った値 |
-| [adr/](#5-判断の記録) | コアを直す人 | 今の設計を決めた理由 |
+| guide/ | スケッチを書く人 | 使い方 |
+| reference/ | スケッチを書く人 | 引いて使う一覧（ライブラリ・系列・周辺・注意点・API） |
+| dev/ | コアを直す人 | 作り、規則、手順、測った値 |
+| adr/ | コアを直す人 | 今の設計を決めた理由 |
 
-同梱ライブラリの API と例は、それぞれの `libraries/<name>/README.ja.md` にあります。
+## 1. 使い始める
 
-## 0. 入れる
+初めての人は、上から順に読んでください。
 
-Board Manager での入れ方、Linux の権限、最初の書き込みは、リポジトリの [README](../README.ja.md) にあります。
+| 文書 | 内容 |
+|---|---|
+| [はじめかた](guide/getting-started.ja.md) | 用意するもの、インストール、配線、LED の点滅、`Serial` の出力まで |
+| [端子と周辺の基本](guide/pins-and-peripherals.ja.md) | 端子の名前、デジタルとアナログ、PWM、`Serial`・I2C・SPI の端子 |
+| [スケッチの組み立て方](guide/sketch-guide.ja.md) | 割り込みは合図だけ、待たない書き方、割り込み禁止、callback と `deliverEvents()` |
+| [例の案内](guide/examples.ja.md) | 目的別の例と、試す順番 |
+| [困ったとき](guide/troubleshooting.ja.md) | 書き込めない、動かない、出力が見えないときに確かめること |
 
-## 1. 使い始め
+必要になったら読むもの:
 
-| 順 | 文書 | 内容 |
-|---|---|---|
-| 1 | [サンプルスケッチ案内](guide/examples.ja.md) | 全同梱サンプルの案内。準備、目的別の入口、各例の API・操作と注意点 |
-| 2 | [スケッチの組み立て方](guide/sketch-guide.ja.md) | 割り込みは合図だけ、待たない書き方、割り込み禁止、callback と `deliverEvents()`。Blink の次に読む |
-| 3 | [書き込み経路](guide/upload-routes.ja.md) | 書き込みの経路、デバッグ線、書き込みモードへの入り方 |
-| 4 | [困ったとき](guide/troubleshooting.ja.md) | 読み出し保護、BOOT と WAIT_FOR_BOOT、Linux の権限、デバッグの端子を手放した後、UIAPduino |
+| 文書 | 内容 |
+|---|---|
+| [石の選び方](guide/choosing-a-chip.ja.md) | 作るものから系列を選ぶ。クロック・flash・RAM・電源の一覧、型番の読み方 |
+| [ほかの環境から移るとき](guide/moving-from-other-cores.ja.md) | AVR、ESP32、ほかの CH32 のコア、WCH の EVT との違い |
+| [ボードメニュー](guide/board-menus.ja.md) | ツール メニューの項目の意味と選び方 |
+| [書き込み経路](guide/upload-routes.ja.md) | プローブ、USB、ブートローダーでの書き込みと、デバッグ線の端子 |
 
 ## 2. 機能ごとの使い方
 
+**つなぐ・残す**
+
 | 文書 | 内容 |
 |---|---|
-| [USB の使い方（デバイス・ホスト・PD）](guide/usb.ja.md) | USB Device・Host・PD、サンプルの入口、配線・操作と USB 書き込み |
-| [HID シリアル（約束事）](guide/hid-serial.ja.md) | HID の Feature 報告でバイトをやり取りする約束事（SerialSoftUSB が話す） |
-| [デバッグ出力](guide/debug-output.ja.md) | UART、SDI、DMDATA、DMSEQ の使い分け |
-| [ログ出力（log_e 〜 log_v）](guide/logging.ja.md) | `log_e` 〜 `log_v` と Core Debug Level、出力先 |
-| [GDB デバッガ](guide/debugger.ja.md) | `arduino-cli debug` と IDE 2 のデバッガ（同梱の ch32rv が GDB サーバー） |
-| [メモリと容量](guide/memory.ja.md) | 石が持つ flash と RAM（実機で測る）、リンクした量、使っている量（ヒープ・スタック） |
+| [USB の使い方（デバイス・ホスト・PD）](guide/usb.ja.md) | USB の機器になる、USB の機器をつなぐ、USB PD で電圧を頼む |
+| [ネットワークの使い方](guide/networking.ja.md) | Ethernet と USB のネットワーク、Web サーバー、HTTPS、ネットワークからの更新 |
+| [データを残す](guide/storage.ja.md) | Preferences、SD カード、内蔵フラッシュの使い分け |
+| [フラッシュへの保存](guide/flash-store.ja.md) | 内蔵フラッシュを型で確保して読み書きする（上級者向け） |
+| [休止と時刻](guide/low-power-and-time.ja.md) | 電池で動かす、決まった時刻に起きる、時計を合わせる |
+| [CH32H41x の 2 つのコアを使う](guide/dual-core.ja.md) | `setup1()` / `loop1()`、データの受け渡し、守ること |
+
+**調べる**
+
+| 文書 | 内容 |
+|---|---|
+| [デバッグ出力](guide/debug-output.ja.md) | UART の線なしで文字を見る方法と、使い分け |
+| [ログ出力（log_e 〜 log_v）](guide/logging.ja.md) | コアとライブラリが出すログと、自分のログ |
+| [GDB デバッガ](guide/debugger.ja.md) | IDE 2 と arduino-cli で、止めて変数を見る |
+
+**大きさ**
+
+| 文書 | 内容 |
+|---|---|
 | [スケッチを小さくする](guide/small-sketch.ja.md) | メニュー・出力の経路・書き方の効き目（測った値） |
-| [Flash 使用量の調べ方](guide/flash-size.ja.md) | flash を何が使っているかの調べ方と減らし方 |
-| [printf と浮動小数](guide/printf-float.ja.md) | printf の系統、Floating Point と parseFloat のメニューの費用、C との違い、時刻の関数 |
-| [フラッシュへの保存](guide/flash-store.ja.md) | 内蔵のフラッシュへの保存（上級者向け）。制約、API、使い分けと費用 |
-| [UIAPduino Pro Micro CH32V003 V1.4 の HID 書き込み](guide/uiapduino-hid-upload.ja.md) | UIAPduino の HID 書き込みと復旧 |
-| [USB のブートローダー](../bootloaders/README.ja.md) | ソフトウェアの USB の板の HID ブートローダー: 像の違い、ボタンなしの書き込み、入れ方 |
+| [Flash 使用量の調べ方](guide/flash-size.ja.md) | flash を何が使っているかを調べる |
+| [メモリと容量](guide/memory.ja.md) | 石が持つ量、リンクした量、ヒープとスタックの残り |
+| [printf と浮動小数](guide/printf-float.ja.md) | 小数の出し方と Floating Point のメニューの選び方、使える書式、C との違い |
 
-## 3. 一覧
+**USB だけで書くボード**
 
 | 文書 | 内容 |
 |---|---|
-| [系列ごとの実装範囲](reference/support-status.ja.md) | 系列ごとのビルド・書き込み・実機確認の範囲 |
-| [ペリフェラル対応表(family別)](reference/peripheral-support.ja.md) | ペリフェラルごとの実装範囲と制約 |
-| [系列ごとの注意点](reference/chip-caveats.ja.md) | エラッタには無いが、知らないとつまずく振る舞いと、コアの対応 |
+| [UIAPduino Pro Micro CH32V003 V1.4 の書き込み](guide/uiapduino-hid-upload.ja.md) | 書き込みの手順、RESET を押さずに書く方法、直し方 |
+| [USB のブートローダー](../bootloaders/README.ja.md) | WeAct の CH32V003 / V006 CoreBoard などに入れるブートローダー |
+
+## 3. 引いて使う
+
+| 文書 | 内容 |
+|---|---|
+| [同梱ライブラリ](reference/libraries.ja.md) | ライブラリの一覧。できることと対応する系列 |
+| [系列ごとの対応と制約](reference/support-status.ja.md) | 系列ごとに気をつけること、flash と RAM の量、製品ボード、まだ無い機能 |
+| [ペリフェラル対応表(family別)](reference/peripheral-support.ja.md) | 石の周辺ごとの対応と、使う関数 |
+| [系列ごとの注意点](reference/chip-caveats.ja.md) | 知らないとつまずく石の振る舞い。レジスタを自分で触る人向け |
+| [HID シリアル（約束事）](reference/hid-serial.ja.md) | `SerialSoftUSB` と PC のプログラムがやり取りする形。PC 側の道具を作る人向け |
 | [公開する API](reference/public-api.ja.md) | 版をまたいで保つもの（API、ヘッダー、マクロ）と、内部のもの |
-| [未実装の機能](reference/unimplemented.ja.md) | まだ無い機能の一覧と優先 |
 
 ## 4. 開発者向け
 
@@ -62,6 +90,7 @@ Board Manager での入れ方、Linux の権限、最初の書き込みは、リ
 | 文書 | 正本とする内容 |
 |---|---|
 | [プロジェクトの対象](dev/project-scope.ja.md) | 対象と非対象 |
+| [未実装の機能](dev/unimplemented.ja.md) | まだ無い機能の全部の一覧と優先 |
 | [アーキテクチャ](dev/architecture.ja.md) | コンポーネントの境界と依存の向き |
 | [Board、series、part、sketch の責務](dev/board-layer-rules.ja.md) | series、part、製品 board、sketch がそれぞれ定義してよいもの |
 | [Device data の利用](dev/device-data.ja.md) | `ch32-device-data` の固定と生成物の更新 |
@@ -105,6 +134,9 @@ Board Manager での入れ方、Linux の権限、最初の書き込みは、リ
 |---|---|
 | [開発ワークフロー](dev/development-workflow.ja.md) | 実機の要らない検査と、変更の流れ |
 | [OEP を含む開発ワークフロー](dev/oep-workflow.ja.md) | IDE の port、discovery、probe、monitor、pytest の分担 |
+| [printf と浮動小数の実装](dev/printf-float-internals.ja.md) | 部品ごとの大きさ、既定の選び方の理由、系列ごとの測定 |
+| [USB の仕組み](dev/usb-internals.ja.md) | コントローラのドライバとクロック、H41x と SuperSpeed の癖、ファームウェア更新の置き方と検査、サスペンドの信号 |
+| [書き込み経路の仕組み](dev/upload-internals.ja.md) | 経路ごとの実装、ELF と `.bin` が持つ「何向けのビルドか」、USB から書き込みモードに入る仕組み |
 | [examples のビルド規則](dev/examples-build-rules.ja.md) | 同梱 examples の profile の生成 |
 | [文書のリンクの規則](dev/link-rules.ja.md) | 文書のリンクの書き方と検査 |
 | [テスト計画](../tests/TEST_PLAN.ja.md) | テストの保証対象、設備、環境の分離、責務の分担 |

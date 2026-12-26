@@ -34,7 +34,7 @@ still public when it is listed here (`CH32RV_PIN_BIT()`, `CH32RV_HCLK_HZ`, `CH32
 
 | Kind | Names |
 |---|---|
-| Version and board | `ARDUINO_ARCH_CH32RV`, `ARDUINO_<board>`, `CH32RV_SERIES_<series>`, `CH32RV_PART_<part>`, `CH32RV_FLASH_SIZE` / `CH32RV_RAM_SIZE` (the bytes of flash and RAM the sketch can use on the chosen part; ANY is the series' smallest part, V30x follows the RAM split menu), `CH32RV_VERSION`, `CH32RV_VERSION_VAL()` |
+| Version and board | `ARDUINO_ARCH_CH32RV`, `ARDUINO_<board>`, `CH32RV_SERIES_<series>`, `CH32RV_PART_<part>`, `CH32RV_FLASH_SIZE` / `CH32RV_RAM_SIZE` (the bytes of flash and RAM the sketch can use on the chosen part; ANY is the series' smallest part, V30x follows the Flash / RAM Split menu), `CH32RV_VERSION`, `CH32RV_VERSION_VAL()` |
 | Set by menus | `CH32RV_RAMSPLIT_RAM_KB` (the RAM KB of Flash / RAM Split), `F_CPU` (the clock of the core that runs the sketch), `CH32RV_HCLK_HZ` (the HCLK the peripherals and timers count; on a CH32H41x's V5F the V3F figure of the CPU Clock item (100 MHz against F_CPU 400 MHz by default), elsewhere the same as F_CPU), `CH32RV_RUN_V5F` (1 when a CH32H41x's CPU Core is the V5F) |
 | Feature tests | `CH32RV_HAS_UNIQUE_ID`, `CH32RV_HAS_VIO18`, `CH32RV_HAS_CRC_HARDWARE`, `CH32RV_RNG_BASE`, `CH32RV_USBPD_BASE` (on a series that cannot sleep, `CH32RV.lightSleep()` returns `CH32RVSleepResult::Unsupported`; not a macro) |
 | Sizes and times the user chooses | Those each README describes (`CH32RV_WIRE_BUFFER_SIZE`, `CH32RV_WIRE_TIMEOUT_US`, `CH32RV_DMSEQ_RX_BUFFER_SIZE`, `CH32RV_DMDATA_RX_BUFFER_SIZE` and others). Define them before the sketch (`build_opt.h`, ADR-0007) |

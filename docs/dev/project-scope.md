@@ -25,7 +25,7 @@ users can learn how to split resources and processing on a small microcontroller
 ## Awaiting a decision on scope (not implemented)
 
 Features are, as a rule, all built. The following stay unimplemented because their scope itself needs a decision
-(priority 3 in [unimplemented features](../reference/unimplemented.md)). Only BLE (features that need a
+(priority 3 in [unimplemented features](unimplemented.md)). Only BLE (features that need a
 radio stack) has been decided against by the user.
 
 - The Arm-based CH32F

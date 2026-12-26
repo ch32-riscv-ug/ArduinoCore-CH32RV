@@ -123,7 +123,7 @@ WeAct Logic Analyzer V2 のボードは、flash の先頭に WeAct の IAP を�
 
 - 304 KB を超える像はリンクで止まります。IDE が示す上限も 304 KB になります。
 - `CH32RV_FLASH_STORE` はその範囲の終わりに置かれます。`Update`・USB の DFU・UF2 も、その範囲の中に一時置きして入れ替えます。前にある IAP には触りません。
-- 各スロットに入っているもの: [サポート状況](../reference/support-status.ja.md)。
+- 各スロットに入っているもの: [系列ごとの対応と制約](../reference/support-status.ja.md)。
 
 ## ヒープとスタック
 

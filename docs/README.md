@@ -2,57 +2,85 @@
 
 [日本語](README.ja.md)
 
-The documents are split four ways by who reads them and why. Read from the top and you go from first steps to how the
-core is built.
+Documents for people using the core are in [1](#1-getting-started) to [3](#3-looking-things-up); those for people working on the
+core are in [4](#4-for-developers) and [5](#5-decision-records). Each bundled library's functions and examples are in its own README
+([Bundled libraries](reference/libraries.md) links to them).
 
 | Folder | Reader | Contents |
 |---|---|---|
-| [guide/](#1-getting-started) | People writing sketches | How to use the core, in reading order |
-| [reference/](#3-reference) | People writing sketches | Tables to look things up in (series, peripherals, caveats, API) |
-| [dev/](#4-for-developers) | People working on the core | How it is built, rules, procedures, measured values |
-| [adr/](#5-decision-records) | People working on the core | Why the current design was chosen |
-
-Each bundled library's API and examples are in its own `libraries/<name>/README.md`.
-
-## 0. Installing
-
-Installing with the Board Manager, Linux permissions and the first upload are in the repository's [README](../README.md).
+| guide/ | People writing sketches | How to use the core |
+| reference/ | People writing sketches | Tables to look things up in (libraries, series, peripherals, caveats, API) |
+| dev/ | People working on the core | How it is built, rules, procedures, measured values |
+| adr/ | People working on the core | Why the current design was chosen |
 
 ## 1. Getting started
 
-| Step | Document | Contents |
-|---|---|---|
-| 1 | [Example sketch guide](guide/examples.md) | A guide to all bundled examples: preparation, entry points by goal, each example's APIs, operation and cautions |
-| 2 | [How to structure a sketch](guide/sketch-guide.md) | Interrupts only signal, code that does not wait, disabling interrupts, callbacks and `deliverEvents()`. Read it after Blink |
-| 3 | [Upload routes](guide/upload-routes.md) | Upload routes, debug lines, how to enter write mode |
-| 4 | [Troubleshooting](guide/troubleshooting.md) | Read protection, BOOT and WAIT_FOR_BOOT, Linux permissions, after the debug pins are given up, UIAPduino |
+New here? Read these from the top.
+
+| Document | Contents |
+|---|---|
+| [Getting started](guide/getting-started.md) | What you need, installing, wiring, a blinking LED, `Serial`'s output |
+| [Pins and peripherals](guide/pins-and-peripherals.md) | Pin names, digital and analog, PWM, the pins of `Serial`, I2C and SPI |
+| [How to structure a sketch](guide/sketch-guide.md) | Interrupts only signal, code that does not wait, disabling interrupts, callbacks and `deliverEvents()` |
+| [Guide to the examples](guide/examples.md) | Examples by purpose, and the order to try them in |
+| [Troubleshooting](guide/troubleshooting.md) | What to check when a sketch does not upload, does not run or prints nothing |
+
+When you need them:
+
+| Document | Contents |
+|---|---|
+| [Choosing a chip](guide/choosing-a-chip.md) | From what you build to a series; clocks, flash, RAM and supply voltage; how to read a part number |
+| [Moving from another environment](guide/moving-from-other-cores.md) | What differs from AVR, ESP32, other CH32 cores and WCH's EVT |
+| [Board menus](guide/board-menus.md) | What the entries of the Tools menu mean and how to choose |
+| [Upload routes](guide/upload-routes.md) | Uploading by probe, USB and bootloader, and the pins of the debug lines |
 
 ## 2. Using each feature
 
-| Document | Contents |
-|---|---|
-| [Using USB (device, host, PD)](guide/usb.md) | USB device, host and PD, entry points to the examples, wiring, operation and writing over USB |
-| [HID Serial (the convention)](guide/hid-serial.md) | The convention for exchanging bytes in HID Feature reports (spoken by SerialSoftUSB) |
-| [Debug output](guide/debug-output.md) | Choosing between UART, SDI, DMDATA and DMSEQ |
-| [Logging (log_e to log_v)](guide/logging.md) | `log_e` to `log_v`, Core Debug Level and the output destination |
-| [GDB debugger](guide/debugger.md) | `arduino-cli debug` and the IDE 2 debugger (the bundled ch32rv is the GDB server) |
-| [Memory and capacity](guide/memory.md) | The flash and RAM the chip has (measured on hardware), what was linked, what is in use (heap, stack) |
-| [Making sketches smaller](guide/small-sketch.md) | The effect of menus, output routes and coding style (measured values) |
-| [Finding what uses flash](guide/flash-size.md) | Finding what uses flash, and reducing it |
-| [printf and floating point](guide/printf-float.md) | The printf family, the cost of the Floating Point and parseFloat menus, differences from C, time functions |
-| [Saving to flash](guide/flash-store.md) | Saving to the internal flash (for advanced users): constraints, API, choosing and cost |
-| [HID upload for the UIAPduino Pro Micro CH32V003 V1.4](guide/uiapduino-hid-upload.md) | UIAPduino HID upload and recovery |
-| [USB bootloaders](../bootloaders/README.md) | HID bootloaders for software-USB boards: image differences, writing without buttons, installing |
-
-## 3. Reference
+**Connecting and keeping**
 
 | Document | Contents |
 |---|---|
-| [What each series supports](reference/support-status.md) | Build, upload and hardware-checked coverage per series |
-| [Peripheral support table (by family)](reference/peripheral-support.md) | What each peripheral supports, and its limits |
-| [Series caveats](reference/chip-caveats.md) | Behaviour that is not in the errata but trips you up, and what the core does |
+| [Using USB (device, host, PD)](guide/usb.md) | Being a USB device, connecting USB devices, asking for a voltage with USB PD |
+| [Using the network](guide/networking.md) | Ethernet and networking over USB, a web server, HTTPS, updating over the network |
+| [Keeping data](guide/storage.md) | Choosing between Preferences, an SD card and the built-in flash |
+| [Saving to flash](guide/flash-store.md) | Reserving built-in flash by type, reading and writing it (advanced) |
+| [Sleep and time](guide/low-power-and-time.md) | Running from a battery, waking at a set time, setting the clock |
+| [Using both cores of CH32H41x](guide/dual-core.md) | `setup1()` / `loop1()`, passing data, the rules |
+
+**Looking inside**
+
+| Document | Contents |
+|---|---|
+| [Debug output](guide/debug-output.md) | Ways to see text without UART wires, and which to choose |
+| [Logging (log_e to log_v)](guide/logging.md) | The core's and the libraries' log, and your own |
+| [GDB debugger](guide/debugger.md) | Stopping and looking at variables with IDE 2 and arduino-cli |
+
+**Size**
+
+| Document | Contents |
+|---|---|
+| [Making sketches smaller](guide/small-sketch.md) | What menus, output routes and coding style save (measured values) |
+| [Finding what uses flash](guide/flash-size.md) | Finding what uses the flash |
+| [Memory and capacity](guide/memory.md) | What the chip has, what was linked, what is left of heap and stack |
+| [printf and floating point](guide/printf-float.md) | Printing decimals and choosing the Floating Point menu item, the formats that work, differences from C |
+
+**Boards that upload over USB alone**
+
+| Document | Contents |
+|---|---|
+| [Uploading to the UIAPduino Pro Micro CH32V003 V1.4](guide/uiapduino-hid-upload.md) | The upload steps, uploading without pressing RESET, repairing |
+| [USB bootloaders](../bootloaders/README.md) | The bootloaders for WeAct's CH32V003 / V006 CoreBoards and the like |
+
+## 3. Looking things up
+
+| Document | Contents |
+|---|---|
+| [Bundled libraries](reference/libraries.md) | All libraries: what they do and on which series |
+| [Support and limits by series](reference/support-status.md) | What to watch out for on each series, flash and RAM, product boards, what is not there yet |
+| [Peripheral support table (by family)](reference/peripheral-support.md) | What works for each peripheral, and the functions to use |
+| [Series caveats](reference/chip-caveats.md) | Chip behaviour that trips you up, for people who write to registers |
+| [HID Serial (the convention)](reference/hid-serial.md) | How `SerialSoftUSB` and a program on the PC exchange bytes, for people writing a tool on the PC |
 | [Public API](reference/public-api.md) | What is kept across versions (APIs, headers, macros) and what is internal |
-| [Unimplemented features](reference/unimplemented.md) | Features not there yet, with priorities |
 
 ## 4. For developers
 
@@ -63,6 +91,7 @@ Read these from the top when working on the core.
 | Document | What it is the reference for |
 |---|---|
 | [Project scope](dev/project-scope.md) | What is and is not in scope |
+| [Unimplemented features](dev/unimplemented.md) | Every feature not there yet, with priorities |
 | [Architecture](dev/architecture.md) | Component boundaries and the direction of dependencies |
 | [Responsibilities of board, series, part and sketch](dev/board-layer-rules.md) | What each of series, part, product board and sketch may define |
 | [Using device data](dev/device-data.md) | Pinning `ch32-device-data` and updating the generated files |
@@ -80,7 +109,7 @@ Read these from the top when working on the core.
 | [IP stack design](dev/network-stack.md) | Network and NetworkClientSecure: scope, structure, measured values |
 | [How Remote Update works](dev/remote-update.md) | The update loader, the flash layout, installing and rolling back |
 | [File system](dev/filesystem.md) | What the FS library needs, and why it uses FatFs |
-| [Aligning the API with EspUsbDevice v3](dev/usb-espusbdevice-v3.md) | Where CH32RVUsbDevice's API differs from EspUsbDevice's, and why |
+| [Matching the API with EspUsbDevice v3](dev/usb-espusbdevice-v3.md) | Where CH32RVUsbDevice's API differs from EspUsbDevice's, and why |
 
 **CH32H417**
 
@@ -106,6 +135,9 @@ Read these from the top when working on the core.
 |---|---|
 | [Development workflow](dev/development-workflow.md) | Checks that need no hardware, and the flow of a change |
 | [Development workflow with OEP](dev/oep-workflow.md) | Division of work between the IDE port, discovery, the probe, the monitor and pytest |
+| [How printf and floating point are built](dev/printf-float-internals.md) | The size of each part, why the defaults are what they are, measurements per series |
+| [How USB works inside](dev/usb-internals.md) | The controller drivers and clocks, the habits of H41x and SuperSpeed, where a firmware update goes and how it is checked, suspend signals |
+| [How the upload routes work](dev/upload-internals.md) | Each route's implementation, what the ELF and `.bin` say about their target, entering write mode over USB |
 | [Build rules for examples](dev/examples-build-rules.md) | Generating the bundled examples' profiles |
 | [Link rules for documents](dev/link-rules.md) | How to write links in documents, and the checks |
 | [Test plan](../tests/TEST_PLAN.md) | What the tests guarantee, equipment, environment separation, division of responsibility |

@@ -146,7 +146,6 @@ GROUPS = [
     ("usb", "USB"),
     ("comm", "通信・外部バス"),
     ("debug", "デバッグ出力"),
-    ("rtos", "RTOS"),
 ]
 
 # EVT family directory -> the series this platform builds from it. The EVT
@@ -172,7 +171,7 @@ EVT_FAMILY = [
 #
 #   実装済     公開APIと実装がある
 #   一部実装   備考に記載した範囲だけ実装がある
-#   未実装     siliconに機能はあるがcoreの公開API/実装がない(作る。docs/reference/unimplemented.ja.md)
+#   未実装     siliconに機能はあるがcoreの公開API/実装がない(作る。docs/dev/unimplemented.ja.md)
 #   除外       作らないと決めたもの(ユーザーの判断。今はBLEだけ)
 # Everything is to be built: only the user excludes a feature, never "not provided".
 # The notes say what works and its limits now. What was checked on the bench, and when, is not written here (the user,
@@ -297,17 +296,13 @@ STATUS = {
         "`ch32rv_random()`・`ch32rv_fill_random()`(arduino-esp32の`esp_random()`・`esp_fill_random()`)。TLS(mbedTLS)"
         "とTCPの乱数にも使う(`ch32rv_rng_read`)。回路の無い系列ではUIDと時刻を混ぜたソフトの値(暗号には使えない)。`random()`はArduinoのとおり再現できる疑似乱数のまま(`randomSeed(ch32rv_random()"
         ")`)"),
-    "BLE": ("除外", "-", "V208のみ。ユーザーの判断で作らない"),
+    "BLE": ("除外", "-", "V208だけにある。無線のスタックが要るため対応しない"),
     "SDI print (debug出力)": ("実装済", "SerialSDI(library)", "送信のみ"),
     "DMDATA mailbox (debug出力)": ("実装済", "SerialDMDATA(library)", "双方向。SerialSDIと同時使用不可"),
     "DMSEQ console (debug出力)": ("実装済", "SerialDMSeq(library)", "双方向。通し番号とCRC-8を使用"),
     "V5F (2つ目のコア)/HSEM/IPC": ("実装済", "CPU Core menu, setup1()/loop1(), CH32RV.startV3F(), CH32RV.hsem*()/ipc*()",
         "H417。スケッチはV5Fで動き、V3Fを2つ目のコアとして使える(例DualCoreV3F・DualCoreMessages)。V3Fは割り込みとV5Fの使わない周辺(Serial1など)を使える。"
-        "HSEM・IPCの公開API。V3Fのヒープ、V3Fを外から止める仕組みは未"),
-    "FreeRTOS": ("未実装", "-", "coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す)"),
-    "RT-Thread": ("未実装", "-", "coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す)"),
-    "HarmonyOS": ("未実装", "-", "coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す)"),
-    "TencentOS": ("未実装", "-", "coreはbare metal(ADR-0006)。RTOSのportは今は足さない(要望や必要が出たら個別に見直す)"),
+        "HSEM・IPCの公開API。V3Fを外から止める仕組みは未"),
     "TIM 入力捕捉": ("実装済", "CH32RVTimerInput(library)",
         "`CH32RVPulseCapture`: PWM入力モードで周期とHighの時間(割込みなし、`read()`で最新の1周期)。端子はtimerのCH1/CH2(どの経路でも)"
         "。`CH32RVInputCapture`: エッジごとの時刻(64ビット)をキュー(8個)かcallbackで、どのチャネル・経路でも(CHANGEはペアのチャネルと2つで立ち上がりと立ち下がりを別々に捕捉)"
@@ -349,7 +344,7 @@ STATUS = {
     "RAM実行": ("実装済", "CH32RV_RAMFUNC", "関数に付けるとRAMに置く(.highcode、起動時に.dataと一緒に写す)。その大きさ分のRAMを使う。H41xは全部RAMで動き、V5Fでは付けた関数をITCMの先頭に置き、入りきらないとリンクのエラー(付けていないコードはITCMを保証しない)"),
     "AWU (自動起床)": ("実装済", "CH32RV.enableTimerWakeup",
         "休止からのタイマー起床に使う(V003・V00x・M030はPWRの中、X035は別のブロック)。LSIで動くもの(V00x・M030)は起動後最初の休止で速さを測る。M030は分周が51000固定で約150 ms単位"),
-    "LVDS": ("未実装", "-", "V205。用途は未確認(ch32-device-dataに問い合わせ中)"),
+    "LVDS": ("未実装", "-", "V205"),
     "オプションバイト": ("一部実装", "`ch32rv_option_user_set` / `ch32rv_option_data_set`",
         "USERのビット(リセット端子、ウォッチドッグ、起動先など。書いてリセット)とDATA0/DATA1。読み出し保護・書き込み保護は未"),
 }
@@ -540,39 +535,24 @@ def render(present: dict) -> str:
     order = row_order()
 
     out = ["# ペリフェラル対応表(family別)", "", "[English](peripheral-support.md)", "",
-           "**生成物**: `tools/generate/peripheral_matrix.py`が"
-           "EVTの`EXAM/`ディレクトリ一覧から作ります。手で編集しないでください。",
-           "",
-           "```",
-           "uv run --no-project python tools/generate/peripheral_matrix.py \\",
-           "    --evt-root ~/dev_wch --tables ~/dev_wch/ch32-device-data --out docs/reference/peripheral-support.ja.md",
-           "```", "",
-           "列はfamily(EVTの単位)ごとで、セルは**このcoreがそのfamilyで使えるか**です。"
-           "siliconにあるかどうかは、EVTに**そのペリフェラルの例があるか**(例の中の"
-           "サブフォルダ、たとえば`RCC/MCO`や`TIM/Encoder`も含む)と、"
-           "`ch32-device-data`の`index/register_blocks.csv`に**レジスタのブロックがあるか**の"
-           "どちらかで判断しています(EVTは**参照のみ**で、このrepositoryには取り込みません)。",
-           "family内のseriesで違うところ(V303にUSBHSが無い、X305にSPI1が無いなど)は備考に書きます。",
-           "",
-           "「状態」と各セルはこのcoreの実装状況で、生成ではなく"
-           "`peripheral_matrix.py`の`STATUS`と`CELLS`で維持管理しています。"
-           "実機で確かめた範囲は[実装・テストカバレッジ](../dev/test-coverage.ja.md)を見てください。",
+           "石の周辺ごとに、このコアで使えるか、どの関数やライブラリで使うかを引く表です。"
+           "ライブラリから引くときは[同梱ライブラリ](libraries.ja.md)、系列ごとの制約は"
+           "[系列ごとの対応と制約](support-status.ja.md)を見てください。", "",
+           "列は、似た系列をまとめたものです。系列の中で違うところ"
+           "(V303にHigh SpeedのUSBが無い、X305にSPI1が無いなど)は備考に書きます。",
            "",
            "| 記号 | 意味 |", "|---|---|",
            "| ● | 使える |",
            "| ◐ | 一部だけ使える(備考に記載) |",
-           "| ○ | siliconにあるが未実装 |",
-           "| − | 作らないと決めたもの(ユーザーの判断。今はBLEだけ) |",
-           "| 空欄 | EVTに例が無く、レジスタのブロックも無い |", "",
-           "**空欄は「siliconに無い」とは限りません**。EVTに例が置かれていないだけの"
-           "こともあります。実装する前に"
-           "reference manualか`ch32-device-data`で裏を取ってください。", "",
+           "| ○ | 石にはあるが、このコアではまだ使えない |",
+           "| − | 石にはあるが、対応しない(Bluetooth LEだけ) |",
+           "| 空欄 | その石に無いか、WCHの資料に使い方が無い |", "",
+           "「状態」の欄は、全部の系列をまとめた見方です。", "",
            "| 状態 | 意味 |", "|---|---|",
-           "| 実装済 | 公開APIと実装がある |",
-           "| 一部実装 | 備考に記載した範囲だけ実装がある |",
-           "| 未実装 | siliconに機能はあるがcoreの公開API/実装がない |",
-           "| 除外 | 作らないと決めたもの(ユーザーの判断。今はBLEだけ)。ほかはすべて作る。"
-           "未実装の一覧と順番は[未実装の機能](unimplemented.ja.md) |", ""]
+           "| 実装済 | 使える |",
+           "| 一部実装 | 備考に書いた範囲だけ使える |",
+           "| 未実装 | まだ使えない |",
+           "| 除外 | 対応しない |", ""]
 
     for group, title in GROUPS:
         names = order.get(group, [])
@@ -590,11 +570,18 @@ def render(present: dict) -> str:
                        " | ".join(cells) + f" | {note} |")
         out.append("")
 
-    out += ["## この表の使いかた", "",
-            "- 状態は repository 内の実装範囲を表します。",
-            "- series列が空欄のペリフェラルは、そのfamilyの silicon に無いか"
-            "EVTに例が無いかのどちらかです。実装するときは"
-            "`ch32-device-data`側でも裏を取ってください。", ""]
+    out += ["## この表の作り方", "",
+            "この表は`tools/generate/peripheral_matrix.py`が作ります。手で編集せず、状態と備考は"
+            "`peripheral_matrix.py`の`STATUS`と`CELLS`(英語は`peripheral_matrix_en.py`)を直して作り直します。", "",
+            "```",
+            "uv run --no-project python tools/generate/peripheral_matrix.py \\",
+            "    --evt-root ~/dev_wch --tables ~/dev_wch/ch32-device-data --out docs/reference/peripheral-support.ja.md",
+            "```", "",
+            "石にあるかどうかは、WCHのEVTにその周辺の例があるか(EVTは参照するだけで、取り込みません)、"
+            "`ch32-device-data`の`index/register_blocks.csv`にレジスタのブロックがあるかで判断しています。"
+            "空欄でも石にあることがあるので、実装する前に資料で確かめます。"
+            "未実装の一覧は[未実装の機能](../dev/unimplemented.ja.md)、実機の試験の範囲は"
+            "[実装・テストカバレッジ](../dev/test-coverage.ja.md)にあります。", ""]
     return "\n".join(out)
 
 

@@ -244,8 +244,8 @@ parts with Flash / RAM Split; 992K in total on V407 / V467 but KEU6, the datashe
 ```cpp
 #include <ch32rv_flash.h>
 struct Log { uint8_t bytes[64 * 1024]; };
-CH32RV_FLASH_FAR_STORE(Log, log);   // 64 KB at the start of the area outside zero-wait
-const uint32_t a = CH32RV_FLASH_ADDR(&log) + off;   // used the same way as CH32RV_FLASH_STORE
+CH32RV_FLASH_FAR_STORE(Log, history);   // 64 KB at the start of the area outside zero-wait
+const uint32_t a = CH32RV_FLASH_ADDR(&history) + off;   // used the same way as CH32RV_FLASH_STORE
 ch32rv_flash_write_unit(a, &unit);
 ```
 

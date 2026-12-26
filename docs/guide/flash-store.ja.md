@@ -201,8 +201,8 @@ CH32V203・CH32V30x・CH32V407 / V467・CH32X305 / X315 のフラッシュは、
 ```cpp
 #include <ch32rv_flash.h>
 struct Log { uint8_t bytes[64 * 1024]; };
-CH32RV_FLASH_FAR_STORE(Log, log);   // zero-wait の外の先頭に 64 KB
-const uint32_t a = CH32RV_FLASH_ADDR(&log) + off;   // 書き方は CH32RV_FLASH_STORE と同じ
+CH32RV_FLASH_FAR_STORE(Log, history);   // zero-wait の外の先頭に 64 KB
+const uint32_t a = CH32RV_FLASH_ADDR(&history) + off;   // 書き方は CH32RV_FLASH_STORE と同じ
 ch32rv_flash_write_unit(a, &unit);
 ```
 

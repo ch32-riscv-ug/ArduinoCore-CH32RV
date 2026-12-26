@@ -2,6 +2,28 @@
 
 [日本語](architecture.ja.md)
 
+## Repository layout
+
+The repository's root is the Arduino platform folder itself.
+
+| Place | Contents |
+|---|---|
+| `platform.txt` | How to build, upload, monitor and debug |
+| `boards.txt` | Boards and menus. Generated: not edited by hand |
+| `cores/arduino/` | The core, and a pinned copy of ArduinoCore-API (`api/`) |
+| `variants/` | Pin definitions and linker scripts per series. Generated |
+| `libraries/` | The bundled libraries and examples |
+| `bootloaders/` | HID bootloader images ([USB bootloaders](../../bootloaders/README.md)) |
+| `debug/` | The debugger's configuration and SVD files |
+| `tools/generate/` | Generation from `ch32-device-data`, and of the examples' profiles |
+| `tools/index/` | Generation of what Board Manager distributes |
+| `tools/vendor/`, `vendor/` | Versions, hashes and licences of third-party source, and their check |
+| `tools/docs/` | The documents' link check |
+| `docs/` | How to use it, reference tables, documents for developers, design decisions ([the list](../README.md)) |
+| `tests/` | Checks that need no hardware, and the hardware tests of the bench ([tests](../../tests/README.md)) |
+
+`PLATFORM_ENTRIES` in `tools/index/gen_index.py` decides what goes into the distributed archive: only what it names.
+
 ## Direction of dependencies
 
 ```text
@@ -55,11 +77,13 @@ Details are in [responsibilities of board, series, part and sketch](board-layer-
 
 A library is bundled when it is one of these:
 
-- An API that is the de facto standard in Arduino (`Wire`, `SPI`, `Servo`)
-- One that exposes a core-specific feature (`CH32RV`, the debug serial classes, `CH32RVUsbDevice`, `CH32RVUsbPd`)
+- An API that is the de facto standard in Arduino (`Wire`, `SPI`, `Servo`, `SoftwareSerial`, `Arduino_CAN` and the like)
+- An API in arduino-esp32's shape that sits on the core's own features (`Network`, `WebServer`, `HTTPClient`, `FS`, `SD`, `Preferences`, `Update`, `ArduinoOTA`, `Ticker`, `I2S` and the like)
+- One that exposes a CH32 peripheral (`CH32RV`, the debug-line serials, `CH32RVUsbDevice`, `CH32RVUsbHost`, `CH32RVUsbPd`, `CH32RVTimerOutput` and the like)
 - One that cannot be moved out because it shares the arbitration of a hardware resource with the core
 
-General device drivers are not bundled. Examples go under the libraries so the Arduino IDE shows them, and the core
+General device drivers (sensors, displays) and higher protocols such as MQTT are not bundled. The full list is in
+[Bundled libraries](../reference/libraries.md). Examples go under the libraries so the Arduino IDE shows them, and the core
 API's examples are in `libraries/CH32RV/`.
 
 ## Tools and generated data

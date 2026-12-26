@@ -2,16 +2,10 @@
 
 [日本語](README.ja.md)
 
-A two-way terminal over the debug module's data registers, **with no UART, no
-pin and no wiring**.
-
-Same two registers as [SerialSDI](../SerialSDI/README.md) - the debug module's
-`data0`/`data1`, mapped into the hart's address space - but a different
-agreement about what the bytes in them mean, and that agreement has a
-host-to-target direction. The low byte of `data0` is a status word: bit 7 says
-the target has left something there, bit 6 that it gave up waiting, and the low
-bits carry the length. Up to **seven bytes out** and **three bytes in** per
-handshake. **The core is never halted.**
+Exchanges text with the PC over the probe's debug wires alone, with **no UART, no spare pin and no extra wiring**. It speaks the
+convention of [ch32fun](https://github.com/cnlohr/ch32fun)'s minichlink, so minichlink can read it too. Without minichlink,
+[SerialDMSeq](../SerialDMSeq/README.md), which can tell lost and doubled bytes, suits better. How to choose:
+[Debug output](../../docs/guide/debug-output.md).
 
 ```cpp
 #include <SerialDMDATA.h>
@@ -25,20 +19,15 @@ void setup() {
 `SerialDMDATA` is the one object of type `arduino::CH32RVSerialDMDATA`, which the library provides (do not make another; the type is for passing a reference).
 It is a `Stream` (a `HardwareSerial`), so `available()`, `peek()`, `read()`, `write()`, `print()` / `printf()`, `flush()` and `end()` work as on `Serial`. `availableForWrite()` is the room in the send queue (0 while no host); `if (SerialDMDATA)` says whether `begin()` claimed the mailbox (whether a host listens is `alive()`); `setDebugOutput(true)` makes this the log port, as on arduino-esp32.
 
-## Reading it on the host
+## Reading it
+
+The Arduino IDE's Serial Monitor reads it as it is. Choose `wchlink://...` (a WCH-Link) or `oep://...` (an OEP probe) as the port. As a command:
 
 ```
 ch32rv monitor --source dmdata
 ```
 
-In the IDE, select the probe port and set the monitor `source` to `dmdata`.
-[ch32fun](https://github.com/cnlohr/ch32fun)'s minichlink can also read this
-framing. It is not bundled; build it from that repository and run
-`minichlink -T` if you use it.
-
-The protocol is implemented here from its documented framing; no ch32fun code
-is used. Per-OS instructions are in
-[debug output](../../docs/guide/debug-output.md).
+To read it with minichlink, build it from ch32fun's repository and run `minichlink -T` (this core does not bundle it).
 
 ## It cannot share a sketch with SerialSDI
 
@@ -50,6 +39,12 @@ other as noise. Pick by the tool you have:
 | `SerialSDI` | ch32rv monitor --source sdi, wlink, WCH-LinkUtility | send only | none |
 | **`SerialDMDATA`** | **ch32rv monitor --source dmdata, minichlink** | **two-way** | **none** |
 
+
+## How it works
+
+It uses the same registers as [SerialSDI](../SerialSDI/README.md), the debug module's `data0` and `data1`. The low byte of `data0` is the
+state: bit 7 says the sketch has put something there, bit 6 that it gave up waiting, and the low bits carry the length. A round trip carries
+up to 7 bytes out and 3 bytes in. The sketch is not halted while it is read. It is written from the published convention and uses none of ch32fun's code.
 
 ## Receiving and the host's turn
 
@@ -83,8 +78,8 @@ Only **stdio** follows. The name `Serial` is fixed at compile time, so
   halt), a host is not known either way until it answers or
   `CH32RV_DMDATA_GRACE_MS` (1 s) passes: writes are queued, never waited
   for, and dropped once it runs out. A probe answers some ms after a reset, and
-  an OEP probe took 150-200 ms after a stop-mode sleep; without this the first
-  lines were lost. `alive()` is false meanwhile.
+  an OEP probe takes 150-200 ms after a stop-mode sleep; this keeps the first
+  lines. `alive()` is false meanwhile.
 - **While a host is present, a full queue waits** for room at the host's pace,
   as `Serial` waits for the wire. If the host goes away meanwhile, the wait ends
   when it is found gone and the rest is dropped. While a host is not known yet,

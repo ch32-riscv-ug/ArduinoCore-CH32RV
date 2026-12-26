@@ -29,10 +29,6 @@ void setup() {
 - Differences from the original: pins are `int`, not `int8_t` (PC0 and on are 128 and up on this core); `SoftPWMBegin()` returns a bool.
 - Where the hardware PWM (`analogWrite()`) reaches the pin, it is exact and costs no CPU.
 
-## Test
-
-signals::test_soft_pwm: 25 % and 75 % on two lines, 60 Hz and the duty judged by WireSkein.
-
 ## Examples
 
 - [SoftPWMFade](examples/SoftPWMFade/README.md): An LED on any pin fading up and down.

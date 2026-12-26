@@ -2,7 +2,9 @@
 
 [English](hid-serial.md)
 
-HID の Feature 報告を使って、ドライバーなしでバイトの列をやり取りする約束事です。host から見えるのは 1 つの HID の
+HID の Feature 報告を使って、ドライバーなしでバイトの列をやり取りする約束事です。PC 側の道具を作る人向けで、スケッチから
+使うだけなら [CH32RVSoftUsbDevice](../../libraries/CH32RVSoftUsbDevice/README.ja.md) を読めば足ります。
+host から見えるのは 1 つの HID の
 報告だけで、デバイスの中がソフトウェアの USB か USB のハードウェアかは関係ありません。今これを話すのは
 [SerialSoftUSB](../../libraries/CH32RVSoftUsbDevice/README.ja.md)（CH32V003 / V00x の GPIO で動かす低速の USB）です。
 

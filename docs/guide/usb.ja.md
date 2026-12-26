@@ -2,441 +2,318 @@
 
 [English](usb.md)
 
-このコアの USB は、次の3つのライブラリで構成します。デバイスもホストもこのコア自身のスタックで、TinyUSB は使いません（[ADR-0012](../adr/0012-usb-stack.ja.md)）。
+石の USB で、ボードを PC の周辺機器にする、ボードに USB の機器をつなぐ、USB-C の充電器から電圧をもらう、の 3 つができます。
+それぞれ別のライブラリです。
 
-| ライブラリ | 役割 | スケッチから |
-|---|---|---|
-| [CH32RVUsbDevice](../../libraries/CH32RVUsbDevice/README.ja.md) | チップの USB をデバイスとして使う（CDC・HID・MIDI・ベンダー・MSC・CCID・ネットワーク・オーディオ・ビデオ・DFU ランタイム・DFU のダウンロード・UF2 のドライブ） | `#include <CH32RVUsbDevice.h>` |
-| [CH32RVUsbPd](../../libraries/CH32RVUsbPd/README.ja.md) | USB-C の PD 充電器に電圧を頼む（シンク）、PD で電圧を出す（ソース） | `#include <CH32RVUsbPd.h>` |
-| [CH32RVUsbHost](../../libraries/CH32RVUsbHost/README.ja.md) | チップの USB をホストとして使う（HID・CDC シリアル・MIDI・MSC・ベンダー・CCID） | `#include <CH32RVUsbHost.h>` |
+| したいこと | ライブラリ | 最初の例 | 例の一覧と準備 |
+|---|---|---|---|
+| ボードを PC の USB 機器にする（シリアル、キーボード、マウス、MIDI、USB メモリ、ネットワーク、オーディオ、カメラなど） | [CH32RVUsbDevice](../../libraries/CH32RVUsbDevice/README.ja.md) | [SerialUSBEcho](../../libraries/CH32RVUsbDevice/examples/SerialUSBEcho/README.ja.md) | [デバイスの例](../../libraries/CH32RVUsbDevice/examples/README.ja.md) |
+| ボードに USB の機器をつなぐ（キーボード、USB シリアル、USB メモリ、MIDI、カードリーダーなど） | [CH32RVUsbHost](../../libraries/CH32RVUsbHost/README.ja.md) | [DeviceInfo](../../libraries/CH32RVUsbHost/examples/DeviceInfo/README.ja.md) | [ホストの例](../../libraries/CH32RVUsbHost/examples/README.ja.md) |
+| USB-C の充電器に電圧を頼む、電圧を出す | [CH32RVUsbPd](../../libraries/CH32RVUsbPd/README.ja.md) | [ListProfiles](../../libraries/CH32RVUsbPd/examples/ListProfiles/README.ja.md) | [PD の例](../../libraries/CH32RVUsbPd/examples/README.ja.md) |
 
-ホストは [CH32RVUsbHost](../../libraries/CH32RVUsbHost/README.ja.md)（`#include <CH32RVUsbHost.h>`）です（[ホスト](#ホストch32rvusbhost)）。
-ESP32 の EspUsbDevice v3 と API をどう合わせたかは、[EspUsbDevice v3 との API の合わせ方](../dev/usb-espusbdevice-v3.ja.md) にあります。
+`Serial` は UART の端子のシリアルで、USB ではありません。USB のシリアルは `SerialUSB` です。
 
-## サンプルから始める
+USB を持たない V00x / M007 では、GPIO だけで低速の USB 機器（シリアルと HID）になれます。[CH32RVSoftUsbDevice](../../libraries/CH32RVSoftUsbDevice/README.ja.md) を使います（実験的なライブラリです）。
 
-各サンプルフォルダに日本語と英語の README があり、必要な機器、配線、操作、期待するログ、設定値と制約を記載しています。
-共通の配線とビルド方法を確認してから、個別の例へ進んでください。
+## 最初のスケッチ
 
-| 目的 | 最初の例 | 全サンプルと接続手順 |
-|---|---|---|
-| ボードを PC の USB Device にする | [SerialUSBEcho](../../libraries/CH32RVUsbDevice/examples/SerialUSBEcho/README.ja.md) | [Device 共通ガイドとサンプル一覧](../../libraries/CH32RVUsbDevice/examples/README.ja.md) |
-| ボードへ USB 周辺機器を接続する | [DeviceInfo](../../libraries/CH32RVUsbHost/examples/DeviceInfo/README.ja.md) | [Host 共通ガイドとサンプル一覧](../../libraries/CH32RVUsbHost/examples/README.ja.md) |
-| PD 充電器/電源を扱う | [ListProfiles](../../libraries/CH32RVUsbPd/examples/ListProfiles/README.ja.md) | [PD 共通ガイドとサンプル一覧](../../libraries/CH32RVUsbPd/examples/README.ja.md) |
+PC につなぐと、USB のシリアルポートが 1 つ現れ、送った文字をそのまま返します。
 
-`Serial` はハードウェア UART、`SerialUSB` / Device の `UsbSerial` は USB CDC、Host の `CH32RVUsbHostCdcSerial` は
-接続した USB シリアル機器への窓口です。ログを見る端子と、テストする USB データ端子を区別します。
-Device では WeAct X035F8U6、Host では X035C8T6 を実機基準にしており、同じ X035 でも Host の有無が異なります。
+```cpp
+#include <CH32RVUsbDevice.h>
+
+void setup() {
+  SerialUSB.begin();
+}
+
+void loop() {
+  while (SerialUSB.available()) {
+    SerialUSB.write(SerialUSB.read());
+  }
+}
+```
+
+- 最初の 1 回は、プローブか石のブートローダーで書き込みます。書き込んだ後は、USB のポートを選んで「書き込み」を押せる系列があります（[書き込み](#書き込み)）。
+- ポートが現れないときは、[begin() が失敗したとき](#begin-が失敗したとき)と、つないだコネクターが選んだ口のものかを確かめます。充電だけのケーブルでは現れません。
+
+キーボードなどほかの機能は、使うクラスを宣言するだけで足せます。
+
+```cpp
+#include <CH32RVUsbDevice.h>
+
+CH32RVUsbDeviceHidKeyboard keyboard(USBDevice);
+
+void setup() {
+  SerialUSB.begin();          // シリアルとキーボードの複合デバイスになる
+}
+
+void loop() {
+  if (SerialUSB.available()) {
+    SerialUSB.read();
+    keyboard.write("Hello\n");
+  }
+}
+```
 
 ## 対応状況
 
-### コントローラとドライバの一覧（デバイス側）
+### 系列ごとの口
 
-USB のコントローラを持つ系列と、それぞれの IP の種類、ドライバです。
-- 系列ごとのコントローラは、device-data の features.csv によります。
-- IP の種類は、EVT の構造体の配置で分けています。
+「値」は `config.controller` に書くものです。太字が、何も書かないとき（`Auto`）の口です。
 
-| IP | 系列 | ドライバ |
-|---|---|---|
-| USBFS（X035 型） | X035 / X033 | `CH32RVUsbDcdUsbfsX03x.cpp` |
-| USBFS（USBOTG_FS 型） | H417 / H416 / H415 | `CH32RVUsbDcdUsbfsOtg.cpp` |
-| 〃 | V203 / V208（PB6 / PB7） | 〃 |
-| 〃 | V303 / V305 / V307 / V317、V205、L103 / M103、M030 | 〃 |
-| USB（旧 IP） | V103 | `CH32RVUsbDcdUsbV103.cpp` |
-| USBD（fsdev 型、CAN と共用） | V203 / V208 | `CH32RVUsbDcdUsbd.cpp`（`Usbd` を指定） |
-| USBHS 第 1 世代 | V305 / V307 / V317 | `CH32RVUsbDcdUsbhs1.cpp`（`HighSpeed`、HSE が要る） |
-| USBHS 第 2 世代 | H417 / H416 / H415、V205、X305 / X315、V407 / V467（2 基、2 基目は `HighSpeed2`） | `CH32RVUsbDcdUsbhs2.cpp`（HS には HSE が要る） |
-| USBSS | H417 / H416 | `CH32RVUsbDcdUsbss.cpp` |
-| 〃 | X315（デバイスのみ） | 〃（`SuperSpeed`） |
+| 系列 | 口（値） | D+ / D− | 速さ | ホスト |
+|---|---|---|---|---|
+| V103 | **`FullSpeed`** | PA12 / PA11 | Full | ○ |
+| V203、V208 | **`FullSpeed`** | PB7 / PB6 | Full | ○ |
+| 〃 | `Usbd` | PA12 / PA11 | Full | − |
+| V203F6P6、G6U6、F8U6 | **`Usbd`** | PA12 / PA11 | Full | − |
+| V303 | **`FullSpeed`** | PA12 / PA11 | Full | ○ |
+| V305、V307、V317 | **`FullSpeed`** | PA12 / PA11 | Full | ○ |
+| 〃 | `HighSpeed` | PB7 / PB6 | High | ○ |
+| V205 | **`FullSpeed`** | PA12 / PA11 | Full | ○ |
+| 〃 | `HighSpeed` | PB6 / PB7 | High | ○ |
+| V407、V467 | **`HighSpeed`** | PA12 / PA11 | High | ○ |
+| 〃 | `HighSpeed2` | PB7 / PB6 | High | ○ |
+| X033、X035 | **`FullSpeed`** | PC17 / PC16 | Full | X035 の R8T6、C8T6、G8U6、G8R6 だけ ○ |
+| X305、X315 | **`HighSpeed`** | PD7 / PD6 | High | ○ |
+| X315 | `SuperSpeed` | 専用の端子 | Super | − |
+| L103、M103 | **`FullSpeed`** | PA12 / PA11 | Full | ○ |
+| M030 | **`FullSpeed`** | PB0 / PB1 | Full | ○ |
+| H415 | **`FullSpeed`** | PA12 / PA11 | Full | ○ |
+| H416、H417 | **`SuperSpeed`** | 専用の端子 | Super | ○ |
+| 〃 | `FullSpeed` | PA12 / PA11 | Full | ○ |
+| H415、H416、H417 | `HighSpeed` | PB8 / PB9 | High | ○ |
 
-`Auto` は系列の既定 controller を選びます。必ずしも最速の controller ではありません。
-端子・クロック・他機能との兼用を確認して選択します。選択規則の実装は
-[CH32RVUsbDevicePort.h](../../libraries/CH32RVUsbDevice/src/internal/CH32RVUsbDevicePort.h) にあります。
+- Full は 12 Mbps、High は 480 Mbps、Super は 5 Gbps です。High の口は、Full の相手ともつながります。Super の口は、USB 3 の相手だけです。
+- **`Auto` は系列ごとに決まった口で、つないだコネクターを見て選ぶものではありません。** 基板のコネクターがほかの口につながっているときは、`config.controller` に書きます。
+- V203F8P6 には `Usbd` の口がありません。
+- 小さい型番では、端子が出ていない口があります。その型番の端子は [PinCapabilities](../../libraries/CH32RV/examples/02.GPIO/PinCapabilities/README.ja.md) かデータシートで確かめます。
+- V002〜V007 と M007 には USB がありません。
 
-V003 / V002 / V004 / V005 / V006 / V007 / M007 には USB のコントローラがありません。
+```cpp
+CH32RVUsbDeviceConfig config;
+config.controller = CH32RVUsbController::HighSpeed;
+config.product = "My device";
+if (!USBDevice.begin(config)) {
+  Serial.println(USBDevice.lastErrorName());
+}
+SerialUSB.begin();
+```
 
-48 MHz の作り方は系列ごとに違います（`CH32RVUsbDcdUsbfsOtg.cpp` の冒頭）。
-- **V20x / V30x:** システムクロックの PLL（96 MHz）を、USBPRE で 2 分周します。
-- **L103 / M103:** 方式は V20x / V30x と同じです。CPU Clock が 48 / 72 / 96 MHz（既定は 96 MHz）のときだけ作れます（8 MHz では `begin()` が失敗します）。
-- **V205:** USBHS PLL を使います。HSE がなければ HSI を基準にします。
-- **M030:** 固定倍率の PLL を立ち上げて使います。
-- **H41x:** USBHS PLL を 10 分周します。
+### 水晶とクロック
 
-| 系列 | デバイス | PD |
-|---|---|---|
-| CH32X035 | 動く（USBFS） | シンクとソース |
-| CH32X033 | 動く（USBFS） | なし（CC の端子が無い） |
-| CH32H417 / H416 / H415 | USBFS（PA11 / PA12）、USBHS、H417 / H416 は USBSS（SuperSpeed） | シンクとソース（PB3 / PB4） |
-| CH32L103 / M103、V205、X305 / X315 | 上のコントローラの表のとおり | シンクとソース |
-| CH32M030 | USBFS | シンクとソース（USBPD0、PA0 / PA1） |
-| ほかの系列 | 上のコントローラの表のとおり | なし |
-
-ディスクリプタとクラスは Full / High / SuperSpeed のどれでも組めるようにしてあります。
-
-H417 / H416 は USBSS（`CH32RVUsbDcdUsbss.cpp`）で、SuperSpeed のホストにだけつながります。
-- **USB 2.0 に切り替える経路はありません。** USB 2.0 の線（USBHS、PB8 / PB9）は SWCLK / SWDIO と兼用で、
-  デバッグ機能は止められません（TinyUSB PR #3779 の実測）。WCH-Link をつないだまま USB 2.0 を使えないためです。
-- USBHS は USBSS とは別のドライバです（上の一覧）。
-- **USBFS（PA11 / PA12）は `CH32RVUsbDcdUsbfsOtg.cpp`。** V20x / V30x の USBFS と同じレジスタ配置。
-  `config.controller = CH32RVUsbController::FullSpeed` で選びます。48 MHz は USBHS PLL（HSE から）÷10。
-- **書き込みは DFU で行えます（プローブ不要）。** H41x はプログラムを RAM で動かすので、動いているスケッチが
-  自分の flash を書き換えられます。DFU_DETACH で DFU モード（DFU のインターフェースだけ）として出直し、
-  `dfu-util -d 1209:0001 -D <sketch>.bin` の DNLOAD を flash の先頭から書いて、最後にリセットします。
-  FS と SS のどちらでも同じです。
-- **工場出荷のブートローダー（ROM の ISP）は、ソフトウェアからは入れません。**
-  - 入る条件は、電源投入時に DP（PA12）が high で DM（PA11）が low のときです（評価ボードの説明書 §5）。
-  - option byte の USER の bit6 / bit7（USBFSDLEN / USARTDLEN）が 0 だと、ISP は開きません。
-  - BOOT_MODE を立ててリセットすると BOOT 域を通りますが、そこからはそのままスケッチが 0x08000000 から起動します
-    （起動処理はこの経路でも動くようにしてあります）。
-  - `enterBootloader()` は普通のリセットです。
-- **USB 2.0 の線（USBHS）と SWD は同じピン（PB8 / PB9）です。**
-  - 評価ボードでは、USB3.0-A の D+ / D− とデバッグ用ヘッダー（P3）に直結されています。
-  - デバッグのピンを別のピンへ移す設定はありません。
-  - AFIO_PCFR1 の SW_CFG = 100b で SDI を止められますが、止めても SWD が使えなくなるだけです。
-  - USB3.0-A を PC に挿していると、ホストが D+ / D− を見て SWD を乱すため、プローブで書けません。そのため、
-    書き込みは DFU で行い、プローブは USB を外した状態での復旧用と考えます（NRST を配線すれば
-    `ch32rv --connect-under-reset` が使えます）。
-- **USBSS の PLL は HSE を基準にします。** 25 MHz の水晶を前提にしており、HSE が立たなければ
-  `begin()` が失敗します。
-- **SuperSpeed の速さ（CH32H417、Linux の xHCI に直結）:** 32 KB の `transfer()` を完了のたびに出し直すと、
-  バルク IN 246 MB/s、OUT 233 MB/s で、データはすべて一致しました。バルクのエンドポイントは bMaxBurst 3
-  （4 パケット）で記述します。0 だと IN 205 MB/s、OUT 138 MB/s でした。同じ測り方で、FS は IN 1.0 MB/s、
-  OUT 0.7 MB/s です。Vendor クラスの `write()` は 1 バイトずつ FIFO に入れるので、ここまでは出ません。
-  `writeDirect()`（16 KB のバッファ 2 つを完了の通知から交互に）で IN 194〜206 MB/s、`onRxData()` に
-  32 KB の受信バッファ（`configure()`）を与えて OUT 52 MB/s でした（受け取った側の `memcpy` が律速）。
-- **SuperSpeed の転送は長くできます。** `transfer()` は `maxTransfer()` バイトまで受け付けます。ほかの USB の
-  ブロックでは 65535、USBSS では転送の全体で、16 パケットの chain を割り込みの中で次々につなぐので、借用した
-  `writeDirect()` も 1 本で出ます。CH32H417 で 192 KB 以上の転送ではバルク IN が 406〜415 MB/s でした（16 KB は
-  156〜176 MB/s、64 KB はおおむね 361〜384 MB/s）。
-- **等時のエンドポイントは、1 間隔に複数の burst（companion の Mult 1〜2）を出せます。** クラスの記述子の関数で、
-  端点の記述子の前に `w.superSpeedBurst(maxBurst, mult, bytesPerInterval)` を呼ぶと、その端点の companion が
-  bMaxBurst・Mult・wBytesPerInterval を名乗ります（SS 以外では何もしません）。1 回の `transfer()` が 1 間隔で、
-  最大 (maxBurst + 1) × (mult + 1) = 48 パケット（48 KB）。USBSS に Mult の設定は無く、ドライバは 1 間隔を
-  1 つの chain で出し入れし、最後のパケットに LPF を付けます（EVT の SS カメラも bMaxBurst 15・Mult 2）。
-  バッファは 4 バイト境界に置いてください（ずれていると 1 パケットずつになり、間隔がそろいません）。
-- **等時のパケットは、線で壊れても送り直されません（USB の決まり）。** SuperSpeed の IN で 1 つ壊れると、ホストは
-  その間隔を失敗にし（Linux では -71 / EPROTO）、残りのパケットは次の間隔に入って短く届きます。その次の間隔から
-  元に戻ります。間隔の先頭に続き番号を入れておくと、受け取る側で抜けが分かります。抜けてはいけないデータは
-  バルクで送ってください（壊れた分はコントローラーが送り直します）。
-- **SuperSpeed では、ドライバは共有 SRAM からだけ送ります（CH32H417 / H416、デバイスとホストの両方）。** 相手が
-  壊れたパケットの再送を求めると、コントローラーは自分でメモリをもう一度読みます。このとき V5F の DTCM やフラッシュ
-  からだと、ずれた所のデータを正しい CRC で送ることがあり、どちらの側にもエラーは出ません（ハードの不具合）。
-  そのため、ほかの場所にあるバルク・割り込み・コントロールのデータは、共有 SRAM のバッファにコピーしてから送ります。
-  CPU Core = V5F では静的変数もローカル変数も DTCM に載るので、速く送りたいバッファには `CH32RV_DMA_MEM` を付けるか、
-  `malloc()` で取ってください。コピーなしで出ます。スケッチがコントローラーを直接動かすときも同じです。
-- **USBSS にはシステムクロックの速さが要ります。** HSI の 25 MHz のまま動かしていたときは、DMA が
-  リンクに追いつかず、EP0 IN の 96 バイト目以降で 32 バイトの塊が重複していました。既定の
-  400 MHz（V3F と HCLK は 100 MHz）では、512 バイトまで正しく返ります。
-- **手順の出どころ:** EVT の USBSS デモと、TinyUSB PR #3779 の実測による注意点に沿っています。
-  ファイル冒頭にまとめてあります。
-
-`begin()` が失敗する理由（`lastError()`）:
-
-| 値 | 意味 |
+| 口 | 要るもの |
 |---|---|
-| `Unsupported` | この系列ではまだ USB デバイスが使えない |
-| `PortUnavailable` | `config.controller` に、この部品に無いコントローラを指定した、または必要な HSE を使えない |
-| `TooManyInstances` | 同じクラスがクラスごとの上限（CDC・MIDI は4、ベンダーとビデオは2、ほかは1）より多い |
-| `NotStarted` / `NotReady` | `begin()` の前、またはホストが構成していないときに HID のレポートを送ろうとした |
-| `OutOfEndpoints` | エンドポイントが足りない（X035 は 7 本） |
-| `DescriptorTooLarge` | クラスの記述子が組めない（HID のレポート記述子が解析できない、など） |
-| `InvalidArgument` | 設定の値が正しくない（`deviceInterfaceGuid` の形） |
-| `ReportIdConflict` | 1 つの HID インターフェースに同じレポート ID のクラスが 2 つある（`CH32RVUsbDeviceHidCustom` の記述子がほかのクラスの ID を宣言した） |
+| Full（H41x 以外）、`Usbd` | 水晶は無くても動きます。X035 / X033 以外で通信が不安定なら、[Clock Source](board-menus.ja.md#clock-sourceclocksrc) を `crystal` にします |
+| `HighSpeed`（X305 / X315 のデバイス） | 水晶は無くても動きます |
+| `HighSpeed`（ほかの系列と、X305 / X315 のホスト） | 水晶が要ります。V305 / V307 / V317 で 8 MHz 以外の水晶のときは、`config.hseHz` に周波数を書きます |
+| `SuperSpeed` | 水晶が要ります（H416 / H417 は 25 MHz、X315 は 20 MHz） |
+| H41x の全部の口 | 25 MHz の水晶が要ります |
 
-### 4. 同じクラスを2つ以上
+CPU Clock のメニューの項目名に「no USB」とある周波数では、USB は動きません。V208 と V203RB では、USB と Ethernet を同時に使える周波数がありません（[CPU Clock](board-menus.ja.md#cpu-clockclock)）。
 
-同じクラスは、クラスごとの上限まで宣言するだけで持てます（CDC・MIDI は4、ベンダーとビデオは2、ほかは1）。
-ビルド時の設定は要りません。宣言しなかったクラスはリンクされず、宣言した分だけ RAM を使います。
+### ほかの機能との兼用
 
-バッファの大きさは、パケットの大きさ（コントローラと速度で決まる）から決めます。CDC とベンダー（`CH32RVUsbBulkStreamConfig`）、CCID
-（`CH32RVUsbCcidConfig`）は `configure()` でスケッチの配列に差し替えられます。オーディオとビデオのパケットの上限は、コントローラのドライバが知らせる値
-（`device.maxPacketSize()`）です。ビデオをバルクで送るかアイソクロナスで送るかは `configure()`（`CH32RVUsbVideoConfig::transport`）で選びます。
+- **H41x の `HighSpeed` は、デバッグの端子（PB8 / PB9）と同じです。** `begin()` の後は、次のリセットまでプローブがつながりません。
+- **V203 / V208 の `Usbd` は、CAN とメモリを分け合います。** どちらか一方だけを使います。
+- 同じ口を、デバイスとホストの両方には使えません。後から始めた方の `begin()` が false で終わります。
 
-ビルド時の上限はありません。クラスの数、HID クラスの数、構成記述子・HID の合成レポート記述子・BOS・
-Microsoft OS 2.0 の大きさは、どれも RAM に組み立てて置かず、ホストが読むときに EP0 のパケットごとに作るので、
-決まった上限がありません（エンドポイントの数はコントローラで決まります）。識別と名前の既定値も define では
-変えません（`CH32RVUsbDeviceConfig`、`setName()`、`vendorID()` などで実行時に変えます）。残っている define は、既定の
-DFU ランタイムをビルドから外す `CH32RV_USB_NO_DEFAULT_DFU` だけです。
+### PD のある系列
 
-例: [SerialMulti](../../libraries/CH32RVUsbDevice/examples/SerialMulti/README.ja.md)（CDC を2つ）
+| 系列 | CC1 / CC2 |
+|---|---|
+| X035 | PC14 / PC15 |
+| L103、M103 | PB6 / PB7 |
+| V205 | PA0 / PA1（ロット番号の 5 桁目が 0 の石には PD がありません） |
+| X305、X315 | PD4 / PD5 |
+| M030 | PA0 / PA1 |
+| H415、H416、H417 | PB3 / PB4 |
+
+X033 には CC の端子が無いので、PD は使えません。
 
 ### コントローラと速度
 
-`config.controller` で使用する物理 controller を選びます。controller と対応系列は上の一覧を参照してください。
+1 回に送れる量は、口と速さで決まります。
 
-| 値 | 意味 |
-|---|---|
-| `Auto` | 系列の既定 controller。接続したケーブルやコネクタの自動検出ではない |
-| `FullSpeed` | USBFS / 旧 USB のポート |
-| `HighSpeed` / `HighSpeed2` | USBHS のポート。2基目の有無や HSE 条件は型番による |
-| `SuperSpeed` | USBSS のポート。対応する配線・ホストが必要 |
-| `Usbd` | V20x の USBD。USBFS と物理端子や共有資源が異なる |
-
-選んだ controller に対応するコネクタへ接続します。`HighSpeed` や `SuperSpeed` を指定しても、
-別 controller の端子がその速度へ切り替わるわけではありません。
-USB のクロックは系列のドライバが設定するため、必要な発振器とボード設定も確認します。
-
-送れる量はコントローラで決まります。
-
-| コントローラ | 系列 | パケット | 目安 |
+| 口 | バルク | 等時（オーディオ、カメラ） | エンドポイントの番号 |
 |---|---|---|---|
-| USBFS | X035 / X033、V103 | 64 B（アイソクロナスも 1 ms に 64 B） | オーディオは 16 bit で 32 kHz モノラル / 16 kHz ステレオまで。ビデオはバルクで小さい画像 |
-| USBFS（EP3 IN だけ 1023 B） | V20x、V30x | アイソクロナスの IN は EP3 なら 1 ms に 1023 B まで。ほかのエンドポイントと OUT は 64 B（エンドポイントは宣言順に割り当て） | — |
-| USBD（fsdev） | V20x | 64 B。パケット用のメモリ 512 B を CAN1 と共有 | — |
-| USBHS | V305 / V307 / V317 | バルク 512 B、アイソクロナス 1024 B（125 µs ごと） | 48 kHz ステレオのオーディオ、大きめのビデオ |
+| Full | 64 バイト | 64 バイト / 1 ms | 1〜7 |
+| `Usbd` | 64 バイト | 64 バイト / 1 ms（全部で 512 バイトのメモリを分ける） | 1〜7 |
+| `HighSpeed` | 512 バイト | 1024 バイト / 125 µs | 1〜7（V305 / V307 / V317 は 1〜15） |
+| `SuperSpeed` | 1024 バイト | 48 KB / 125 µs まで | 1〜7 |
 
-## WebUSB と Windows（MS OS 2.0）
+- Full のオーディオは、16 ビットで 32 kHz モノラルか 16 kHz ステレオまでです。48 kHz ステレオには `HighSpeed` の口を使います。
+- 今の口の大きさは `USBDevice.maxPacketSize()` で読めます。
 
-ベンダー（バルク）のインターフェースか DFU ランタイムがあると、デバイスは BOS ディスクリプタ（bcdUSB 2.10）を持ち、
-次の2つを載せます。並べ方・ベンダーコード・既定の GUID は EspUsbDevice と同じなので、どちら向けに書いたホストの
-プログラムも、そのまま相手を見つけられます。
+### begin() が失敗したとき
 
-- **Microsoft OS 2.0 ディスクリプタ**: Windows がベンダーと DFU のインターフェースに WinUSB をドライバのインストール
-  なしで当てます。ベンダーには `DeviceInterfaceGUIDs`（ホストのアプリが探す GUID）も付けます。DFU ランタイムには
-  それ専用の GUID（`CH32RV_USB_DFU_RUNTIME_GUID`）を付け、ch32rv はそれでインターフェースを開いて DFU_DETACH を送ります。
-  - `config.deviceInterfaceGuid`: 製品ごとに自分の GUID を付けます（`{8-4-4-4-12}` の形。違うと `begin()` が
-    `InvalidArgument`）。既定は EspUsbDevice と同じ GUID です。
-  - `config.msOs20Layout`: `AUTO`（インターフェースが2つ以上ならサブセット形式、1つなら平らな形式）、`FLAT`、`SUBSETS`。
-  - `config.msOs20CcgpDevice`: 1機能でも複合デバイスとして扱わせる。`config.msOs20VendorRevision`: 0 なら内容から
-    自動で決まり、内容が変わると Windows が読み直します。
-- **WebUSB**: `config.webusbEnabled = true` と `config.webusbUrl` で、Chrome などがデバイスを開けるようになり、つないだ
-  ときにそのページを案内します。
+`begin()` が false なら、`USBDevice.lastErrorName()` が理由を返します。
 
-Windows 11 のふるまい:
+| 値 | 意味と対処 |
+|---|---|
+| `Unsupported` | この系列には USB のデバイスが無い |
+| `PortUnavailable` | 指定した口がこの型番に無い、または必要な水晶が動いていない |
+| `TooManyInstances` | 同じクラスの宣言が上限より多い（[クラスを組み合わせる](#クラスを組み合わせる)） |
+| `OutOfEndpoints` | エンドポイントが足りない。クラスを減らす |
+| `ReportIdConflict` | HID のクラスの間でレポート ID が重なっている |
+| `DescriptorTooLarge` | クラスの記述子が組めない（HID のレポート記述子が正しくない、など） |
+| `InvalidArgument` | 設定の値が正しくない（`deviceInterfaceGuid` の形など） |
+| `NotStarted`、`NotReady` | `begin()` の前か、PC が認識を終える前に、送ろうとした |
 
-- 同じ VID:PID・シリアルのまま構成を変えても（1 機能と複合の切り替え、末尾に機能を足す、`MI_nn` の機能を入れ替える）、
-  Windows は同じインスタンスのまま、ディスクリプタのとおりにドライバを当て直します。当て直さないのは、一度インストールに
-  失敗して `ConfigFlags` に焼き付いたインスタンスだけです。
-- `DeviceInterfaceGUIDs` は「無ければ書く、ベンダーのリビジョンが変われば更新する、消さない」です。残った値は列挙されず、
-  害はありません。害が出るのは、GUID を変えてリビジョンを変えないときだけです（`msOs20VendorRevision` を 0 のままに
-  すれば、内容から自動で変わります）。
+`begin()` が true でも、PC が認識を終えたとは限りません。それは `USBDevice.ready()`、シリアルのポートを PC のソフトが開いたことは `SerialUSB.connected()` で分かります。
+
+## クラスを組み合わせる
+
+使うクラスを `begin()` の前に宣言すると、1 本のケーブルで全部が見えます。例: [CompositeHidCdcMsc](../../libraries/CH32RVUsbDevice/examples/CompositeHidCdcMsc/README.ja.md)、[SerialMulti](../../libraries/CH32RVUsbDevice/examples/SerialMulti/README.ja.md)。
+
+- 同じクラスは、CDC（シリアル）と MIDI が 4 つ、ベンダーとビデオが 2 つ、MSC（ディスク）が 8 つ、ほかは 1 つまでです。ビルド時の設定は要りません。
+- キーボードやマウスなどの HID は、いくつ宣言しても 1 つのエンドポイントを分け合います。
+- 宣言しなかったクラスは、flash も RAM も使いません。
+- バッファの大きさは、各クラスの `configure()` で変えられます。
+
+エンドポイントの使い方は、CDC が 2 つ、HID が全部で 1 つ、MIDI・ベンダー・MSC が 1 つずつです。
 
 ## スタックの動かし方
 
-USB の処理は、`loop()` の後・`delay()` の中・`SerialUSB` などの各関数の中で、コントローラにイベントがあるときだけ
-行います（`ch32rv_usb_task()`）。
+USB の処理は、`loop()` が戻った後、`delay()` の中、`SerialUSB` などの関数の中で進みます。割り込みやタスクの設定は要りません。
 
-- `loop()` を長く止める（`delay()` を使わずに待つ）と、その間はホストへの応答が止まります。ホストからは、切断ではなく
-  「止まったデバイス」に見えます。
-- クラスの通知のコールバック（`onOutputReport`、`onLineState` など）は、この処理の中では呼ばれません。スケッチが `loop()`
-  で `deliverEvents()` を呼んだときに届きます（[スケッチの組み立て方](sketch-guide.ja.md)、例:
-  [SerialEvents](../../libraries/CH32RVUsbDevice/examples/SerialEvents/README.ja.md)）。ホストが答えを待つ provider（MSC の
-  `onRead()` / `onWrite()`、CCID の `onApdu()` など）だけは、この処理の中から呼ばれます。
-- 何もしていないときの負荷（X035、`loop()` の1秒あたりの回数）: USB なし 42.8 万回、USB あり 20.7 万回です。毎回処理する
-  作りだと 7.8 万回まで落ちるので、イベントがあるときだけ処理しています。
+- **`loop()` を長く止めないでください。** `delay()` を使わずに待ち続けると、PC への応答も止まります。長い計算の途中では `USBDevice.task()` を呼びます。
+- **通知のコールバック（`onRx()`、`onLineState()`、`onOutputReport()` など）は、`deliverEvents()` を呼んだ所で動きます。** `loop()` の中で呼びます。
+
+```cpp
+void loop() {
+  deliverEvents();
+}
+```
+
+- PC が答えを待つコールバック（MSC の `onRead()` / `onWrite()`、カードリーダーの `onApdu()` など）だけは、USB の処理の中から呼ばれます。中で長く待つと、その間 USB が止まります。
+
+書き方の全体は [スケッチの組み立て方](sketch-guide.ja.md)、例は [SerialEvents](../../libraries/CH32RVUsbDevice/examples/SerialEvents/README.ja.md) です。
 
 ## 書き込み
 
-USB から更新へ移る入口には、CDC の1200 bps touchと DFU_DETACH があります。
-入口と実際の書き込み方式は区別します。X035/X033 の工場 ISP、H41x の自己書き換え用 DFU mode、
-それ以外の系列の扱いは以下と上の対応表を確認してください。
+USB のスケッチが動いていれば、次からは USB のケーブルだけで書ける系列があります。Arduino IDE では、USB のポートを選んで「書き込み」を押すだけです。
 
-| 入口 | スケッチ側 | ホスト側 | 費用 |
-|---|---|---|---|
-| 1200bps タッチ | CDC ポート（`SerialUSB` など）がある。`setBootTouchEnabled(false)` で無効 | ポートを 1200 baud で開いて閉じる | CDC に含まれる |
-| DFU_DETACH | 既定で付く（`config.dfuRuntime = false` で外す） | DFU_DETACH を送る | 約 0.5 KB の Flash（CDC 構成に足して +532 B）、RAM +20 B |
+| 系列 | USB だけの書き込み |
+|---|---|
+| X033、X035、X305、X315 | できます。スケッチが石のブートローダーに入り、書き込みます |
+| H41x | できます。スケッチが自分の flash を書き換えます |
+| ほかの系列 | ボタン（BOOT0）を使って石のブートローダーに入れるか、プローブで書きます |
 
-```sh
-# アプリのデバイスを指定すると、DFU_DETACH かタッチかを ch32rv が選んでブートローダーに入れ、書き込む
-ch32rv --non-interactive isp flash sketch.ino.elf --entry auto --device /dev/ttyACM0
-```
+- この入口（DFU ランタイム）は、USB のデバイスを始めたスケッチに自動で付きます。CDC のポートを 1200 baud で開いて閉じる方法でも入れます。
+- **USB を使わないスケッチを書いた後は、USB からは入れません。** ボタンかプローブで書き直します。
+- 入口を付けたくないときは `config.dfuRuntime = false`、1200 baud の方は `SerialUSB.setBootTouchEnabled(false)` です。コードも外すには、スケッチの `build_opt.h` に `-DCH32RV_USB_NO_DEFAULT_DFU` と書きます。
+- DFU ランタイムの名前（`CH32RV`）は、書き込みツールがこのコアのスケッチを見つける目印です。変えると、IDE の一覧に出なくなります。
 
-**DFU ランタイムは既定で付きます。** 更新へ移行できるかと実際の更新方式は系列の実装に依存します。
-外すときは `config.dfuRuntime = false` です（インターフェースが無くなります）。実行時の設定なのでコードは残ります。
-ビルドからも外すには、スケッチの `build_opt.h` に `-DCH32RV_USB_NO_DEFAULT_DFU` と書きます。
-
-**ch32rv の discovery**: DFU ランタイムのインターフェース名が "CH32RV"（`CH32RV_USB_DFU_RUNTIME_NAME`）のデバイスは、
-ch32rv の discovery が書き込み先のポート（`ch32rv-app://<USB シリアル>`、表示は「<製品名> <USB シリアル> (<シリアルポート>)」。モニタは同じデバイスの
-CDC）として出します。
-VID:PID ではこのコアのスケッチだと判定できないので、この名前を目印にしています。名前を変えると DFU_DETACH 自体は
-動きますが、このポートには出なくなります。工場出荷のブートローダーにいる間は `ch32rv-isp://<USB の位置>` が出ます。
-Arduino IDE ではこのポートを選んで「書き込み」を押すだけで、USB だけで書き込めます（`isp flash --entry auto`）。
-モニタは同じデバイスの CDC を開きます（CDC が無ければ開けない旨を表示）。
-
-**工場 ISP と DFU mode は別です。** X035/X033 は DFU_DETACH から工場 ISP へ移り、
-実際の書き込みは WCH の ISP プロトコルを使います。この経路で `dfu-util -D` は使いません。
-H41x の自己書き換えに対応した構成では、DFU_DETACH 後に DFU mode として再列挙し、
-`dfu-util -D` のバイナリを flash の先頭から書き込みます。使用する画像・対象・経路は上の H41x の説明も確認します。
-
-- 実測（X035）: DETACH またはタッチから、ブートローダーが現れるまで 0.2〜1 秒です。DETACH → `isp flash` → 新しい
-  スケッチの起動、タッチ → `isp flash` → 起動の両方を、デバッグ線なしで通しました。
-- **USB を使わないスケッチを書き込んだ後は、USB からは入れません。** WeAct X035 の板なら DOWNLOAD キー（PC17 = D+ を
-  High）を押しながら USB をつなぐか、デバッグプローブで入れます（[書き込み経路](upload-routes.ja.md)）。
-- Windows: DFU のインターフェースには MS OS 2.0 ディスクリプタで WinUSB の互換 ID を付けているので、ドライバの
-  インストールなしで dfu-util から開けます。
-- Linux: DETACH を送るプログラムには、そのデバイス（VID:PID）を開く権限が要ります（udev のルール）。
-- ch32rv の `--entry` は `auto`（DFU ランタイムがあれば DETACH、CDC ならタッチ、どちらも無ければ案内を出して
-  待つ）、`dfu-detach`、`touch1200`、`probe` です。Arduino IDE の書き込みは `auto` を使います。
-- DETACH への応答は、ホスト側でよく STALL（Pipe error）になります。ch32rv は警告だけ出して、ブートローダーの
-  出現を待ちます。
-
-起動時に USB を自動で始める仕組み（スケッチが USB を使わなくても書き込める形）は、今は入れていません。
-`setup()` より前に始めても認識される時間は変わらず（0.3〜0.5 秒）、USB を使わないスケッチにも費用がかかる
-（Flash 約 11 KB、RAM 約 2.5 KB）ためです。必要になったら、ボードメニューで足せる形にしてあります。
+手順は [書き込み経路](upload-routes.ja.md#usb-だけで書く) にあります。
 
 ## ファームウェア更新（DFU のダウンロード・UF2 のドライブ）
 
-動いているスケッチが USB で新しいイメージを受け取り、自分を置き換えます。
-工場 ISP（上の「書き込み」）と違い、スケッチは USB の身元を保ったまま受け取り、壊れたイメージなら何も変えずに動き続けます。
+自分の製品のスケッチに、USB で新しい版を受け取って入れ替わる機能を付けられます。受け取る間も今のスケッチは動き続け、
+届いたものを確かめてから、再起動のときに入れ替わります。
 
-| クラス | ホスト側 | エンドポイント | 例 |
-|---|---|---|---|
-| `CH32RVUsbDeviceDfu`（DFU 1.1、DFU mode） | `dfu-util -a Firmware -D <sketch>.ino.bin`、`ch32rv boot dfu flash` | なし（EP0 だけ） | [FirmwareDFU](../../libraries/CH32RVUsbDevice/examples/FirmwareDFU/README.ja.md) |
-| `CH32RVUsbDeviceMscFirmwareDisk`（MSC） | ファイルマネージャで `.uf2`（または `.bin`）をドライブへコピー | バルク 1 組 | [FirmwareMSC](../../libraries/CH32RVUsbDevice/examples/FirmwareMSC/README.ja.md) |
-| [Update](../../libraries/Update/README.ja.md) ライブラリ（arduino-esp32 の `Update`） | 何でも（UART、CDC、ベンダーなど、スケッチが運ぶ） | — | [SerialUpdate](../../libraries/Update/examples/SerialUpdate/README.ja.md) |
+| 方法 | PC での操作 | 例 |
+|---|---|---|
+| `CH32RVUsbDeviceDfu` | `dfu-util -a Firmware -D sketch.ino.bin` | [FirmwareDFU](../../libraries/CH32RVUsbDevice/examples/FirmwareDFU/README.ja.md) |
+| `CH32RVUsbDeviceMscFirmwareDisk` | 現れたドライブに `.uf2` か `.bin` をコピーする | [FirmwareMSC](../../libraries/CH32RVUsbDevice/examples/FirmwareMSC/README.ja.md) |
+| [Update](../../libraries/Update/README.ja.md) ライブラリ | スケッチが好きな方法（シリアル、ネットワークなど）で運ぶ | [SerialUpdate](../../libraries/Update/examples/SerialUpdate/README.ja.md) |
 
-どれも同じコアの部品（`internal/ch32rv_update.h`、`ch32rv_flash.h` の staging と `ch32rv_flash_install()`）で書きます。
-使わないスケッチには何もリンクされません。
+- **スケッチの大きさは flash の半分までにします。** 新しい版は、今のスケッチの後ろの空きに置くためです。受け取れる大きさは `Update.capacity()` で分かります。`CH32RV_FLASH_STORE` で取った [保存の領域](storage.ja.md) は、更新で消えません。
+- **確かめること:** 途中で欠けていないこと、このコアのスケッチの形をしていること。UF2 では系列も確かめます。
+- **確かめないこと:** 型番が合っているか、誰が作ったか（署名はありません）。別の石向けのファイルを入れると、起動しなくなります。配るファイルの名前に型番を入れてください。
+- **入れ替えの間（64 KB で約 1 秒）に電源が切れると、スケッチは壊れます。** そのときは、プローブか石のブートローダーで書き直します。V20x、V30x、V4x7、H41x では、[Remote Update](board-menus.ja.md#remote-updateupdate) を On にすると、途中で切れても続きから入れ替わり、前のスケッチに戻すこともできます。
+- 進み具合や失敗は `onProgress()`、`onComplete()`、`onError()` で分かります。再起動の時機を自分で決めるには `restartWhenComplete(false)` です。
 
-ツール → Remote Update が On のビルドでは、どれもローダーを通って入れ替わり、前のスケッチへの巻き戻しが使えます。渡すファイルは On でビルドした `.bin` / `.uf2` です（[Update の Remote Update](../../libraries/Update/README.ja.md#remote-updateローダーつきの更新)）。
-
-費用（X035、`USBDevice.begin()` だけのスケッチとの差）: `CH32RVUsbDeviceDfu` は Flash +3.6 KB、
-RAM +1.0 KB（うちコピーの処理 600 B は RAM で動くので両方に数える）と、最初のダウンロードでヒープから
-`transferBytes`（既定 1 KB）。`CH32RVUsbDeviceMscFirmwareDisk` は MSC の RAM ディスクとの差で Flash +5.1 KB、
-RAM +1.0 KB と `storage`。
-
-### イメージの置き場所と入れ替え
-
-**スケッチの後ろの flash に置いて、再起動のときに先頭へコピーします。** 理由:
-
-- このコアの系列は、リセットで code flash の 0 番地（または system flash の工場ブートローダー）から起動します。
-  ESP32 の OTA のような「次に起動する区画」を切り替える仕組みも、このコアの二段目のローダーもありません。
-  ローダーを置くと、すべてのスケッチの先頭が数 KB 増え、書き込み経路（ISP・プローブ・DFU）の位置もずれます。
-- 工場ブートローダーは system flash にあり、この入れ替えでは触りません（壊れない）。ただし入口が BOOT0 の端子や
-  BOOT_MODE で、受け取るのは WCH の ISP プロトコルなので、動いているスケッチから「受け取ったイメージを書かせる」
-  ことには使えません。
-- 受け取る間は今のスケッチを一切変えません。flash の後ろ（staging）に書き、全部を確かめてから、最後の一歩として
-  コピーします。壊れたイメージ・途中で切れた転送・取り消しは、今のスケッチのまま終わります。
-
-staging は「スケッチの末尾を消去単位に切り上げた所」から「`CH32RV_FLASH_STORE` の領域の手前」までです
-（`ch32rv_flash_staging_offset()` / `ch32rv_flash_staging_size()`、`Update.capacity()`）。保存領域は更新で消えません。
-受け取れるイメージの大きさは、ほぼ「flash − 今のスケッチ」です。更新を受けるスケッチは flash の半分以下にします
-（例: V203 の ANY は 32 KB なので、USB のスケッチではほとんど入りません。品番を選んで 64 KB にします）。
-コピーは先頭から順に進み、上書きする staging の部分はコピー済みなので、staging と同じ大きさまでのイメージが入ります。
-
-**確かめること**（`internal/ch32rv_update.h`）:
-
-1. 書いたページを読み返して一致すること（書けなければ `UPDATE_ERROR_WRITE`）。
-2. イメージの先頭がこのコアのリセットの入口（ベクタ表の 0 番の `j`、16 ビットの `c.j`、H41x の V5F のイメージの
-   `csrci`）で、跳び先がイメージの中にあること（`UPDATE_ERROR_MAGIC_BYTE`）。テキスト、ELF、`.hex`、生の UF2 を
-   イメージとして送ったものはここで断ります。最初のページで一度、終わりに実際の長さでもう一度確かめます。
-3. 順に書く場合（DFU、`Update.write()`、`.bin` のドライブ）: 長さが揃い、staging の CRC-32 が受け取ったバイト列の
-   CRC-32 と一致すること（`UPDATE_ERROR_VERIFY`）。
-4. UF2: ブロックの family ID がこの系列のものであること、ブロック番号が全部そろったこと。
-   同じブロックが 2 回来ても数えるのは 1 回で、書き込み済みのページを違う内容で上書きするものは断ります。
-
-確かめないこと: イメージが**この品番**向けか（UF2 の family ID は系列の単位で、DFU には何もありません）、誰が作ったか
-（署名）。更新の経路に届く人は誰でもイメージを入れられます。
-
-**コピー**（`ch32rv_flash_install()`）は RAM（`.highcode`、約 0.5 KB。使うスケッチだけ）から、割り込みを止めて行い、
-単位ごとに消去・書き込み・読み返しをして、合わなければ 3 回までやり直し、独立ウォッチドッグを給餌しながら進み、
-最後にリセットします。かかる時間は系列の消去・書き込みの速さで、64 KB でおよそ 1 秒です。**この間に電源が切れると、
-スケッチは書きかけになります。** 工場ブートローダー（BOOT0 / BOOT_MODE）とデバッグ線は code flash の外なので、
-そこから書き直せます。窓付きウォッチドッグ（WWDG）を動かしているスケッチは、コピーの間に給餌されずにリセットします。
-それ以外の再起動（電源、ウォッチドッグ、NRST）は、受け取ったイメージを忘れて今のスケッチで起動します。
-
-**試すときは起動待ちを付けます。** 書きかけのイメージが、プローブの接続できない状態（端子の付け替え、眠る）で
-止まることがあるので、ベンチで流すイメージには `CH32RV_BOOT_HOLD_MS` を付けます
-（[起動待ち](upload-routes.ja.md#接続できなくなるイメージを試すとき起動待ち)。試験の usb-peer-firmware は自分で付けます）。
-
-### DFU のダウンロード（`CH32RVUsbDeviceDfu`）
-
-EspUsbDeviceDfu の Download mode にあたります。DFU mode（プロトコル 2）のインターフェースを最初から出すので、
-DETACH なしでダウンロードできます。CAN_DNLOAD と WILL_DETACH で、manifestation tolerant ではありません。
-ブロックはデータ段で書き、その後の GETSTATUS で結果を返します。空の DNLOAD の後の GETSTATUS で検査し、
-dfuMANIFEST を返し終えたら（約 20 ms 後）バスから離れてコピーし、新しいイメージで起動します。
-
-- 既定の DFU ランタイム（ch32rv の書き込み口の目印）は隣に残ります。dfu-util は DFU のインターフェースが 2 つあると
-  どちらか決められないので、名前で選びます: `dfu-util -d 1209:0001 -a Firmware -D sketch.ino.bin`。
-  `config.dfuRuntime = false` なら `-a` は要りません。`ch32rv boot dfu flash` は DFU mode の方を自分で選びます。
-- 失敗は STALL ではなく DFU の状態で返します（EspUsbDevice と同じ番号）。イメージでない最初のブロック・書けない
-  ページは errWRITE（3）、staging を超えるものは errADDRESS（8）、終わりの検査に通らないものは errVERIFY（7）。
-  どれも今のスケッチのまま dfuERROR になり、CLRSTATUS で dfuIDLE に戻ります。途中の ABORT とバスリセットは取り消しです。
-- `configure()`: `transferBytes`（wTransferSize、既定 1024、64〜4096）、`transferBuffer`（無ければ最初のダウンロードで
-  ヒープから取る）、`downloadPollMs`、`manifestPollMs`。`onProgress()`、`onError()`、`onComplete()`（false で断る）、
-  `restartWhenComplete(false)`（再起動をスケッチに任せる。`Update.restart()` か `CH32RV.restart()` で入れ替わる）。
-- H41x の DFU_DETACH からの DFU mode（上の H41x の節）は、これとは別の経路で、flash の先頭へ直接書きます
-  （staging も検査もありません）。
-
-### UF2 のドライブ（`CH32RVUsbDeviceMscFirmwareDisk`）
-
-EspUsbDeviceMscFirmwareDisk と同じ形です。小さな FAT12 のボリュームを見せ、そのデータ領域の後半は staging の flash
-そのものです。`storage`（RAM）にはブートセクタ、FAT、ルートディレクトリと、ホストが置くファイル（`System Volume
-Information`、`.fseventsd` など）のための場所だけを置きます。8 KB が目安で、4 KB が最小です。
-ドライブの大きさは staging の 2 倍（UF2 のファイルはイメージの 2 倍）ですが、FAT も `storage` に置くので、
-staging の大きい系列で `storage` が小さいと、FAT で表せる範囲までに縮みます（H417 の 920 KB の staging は 4 KB で
-679 KB: UF2 はイメージ 339 KB まで、`.bin` は 679 KB まで。8 KB なら 2 倍の 1840 KB）。
-
-- `.uf2`: 順不同で受けます。ブロックのアドレスは `0x08000000` 起点（または 0 起点）で、イメージは flash の先頭からの
-  ものに限ります。family ID が違うブロックは最初の 1 つで断ります。全ブロックがそろったら検査して、約 0.5 秒後
-  （ホストの最後のコマンドに答えてから）再起動します。
-- `.bin`: 先頭がリセットの入口なら受け、順に書かれることを求めます（戻る書き込み・飛ばす書き込みは更新ごと失敗）。
-  終わりは、ディレクトリエントリの長さに届いたときか、ドライブを取り出したときです。
-- どちらでもないもの（誤ってコピーしたファイル、ホストのメタデータ）は無視します。
-- 失敗は `onError()` に `CH32RV_UPDATE_*`（UF2 の family 違いは `CH32RV_UPDATE_UF2_FAMILY` = 30、ブロックの配置が
-  先頭からのイメージにならないものは 31、`.bin` の順序違いは 32）で知らせ、`lastError()` にも残ります。
+### DFU の使い方
 
 ```sh
-# UF2 を作る（microsoft/uf2 の uf2conv.py）。family は下の表、またはスケッチの uf2FamilyId()
+dfu-util -d 1209:0001 -a Firmware -D sketch.ino.bin
+```
+
+`-a Firmware` は、書き込みの入口（DFU ランタイム）と区別するためのものです。`config.dfuRuntime = false` のスケッチでは要りません。
+
+### UF2 のドライブの使い方
+
+```sh
 python3 uf2conv.py -c -b 0x08000000 -f 0x699B62EC sketch.ino.bin -o sketch.uf2
 ```
 
-### UF2 の family ID
+`uf2conv.py` は [microsoft/uf2](https://github.com/microsoft/uf2) のものです。`-f` には、下の表の系列の値を書きます（スケッチの `uf2FamilyId()` でも読めます）。
 
-[microsoft/uf2 の一覧](https://github.com/microsoft/uf2/blob/master/utils/uf2families.json)に
-WCH のものは 2 つだけです。載っている系列はその ID を使い、無い系列はこのコアで決めました（一覧の ID と重ならない値。`ch32rv_flash.h` の `CH32RV_UF2_FAMILY_ID`）。
+- `.bin` もそのままコピーできます。ほかのファイルは無視します。
+- `storage` に渡す RAM は 8 KB が目安で、最小は 4 KB です。flash の大きい系列で小さくすると、受け取れるファイルも小さくなります。
 
-| 系列 | family ID | 出どころ |
-|---|---|---|
-| V203 / V208 / V205 / V303 / V305 / V307 / V317 | `0x699B62EC` | 一覧（"WCH CH32V2xx and CH32V3xx"） |
-| V407 / V467 | `0x7B8C32A7` | 一覧（"WCH CH32V407 and CH32V467"） |
-| V103 | `0x5C1A4E6B` | このコア |
-| L103 / M103 | `0x2E97D0C3` | このコア |
-| X035 / X033 | `0x8F3B26A1` | このコア |
-| X305 / X315 | `0x46D8E15F` | このコア |
-| M030 | `0xB2709C34` | このコア |
-| H415 / H416 / H417 | `0xD5E3A87A` | このコア |
-| V002〜V007 / M007（USB なし。`Update` で UART などから） | `0x1F64C9E2` | このコア |
-
-一覧の `0x699B62EC` は V203 から V317 までをまとめているので、V203 のイメージを V307 のドライブに入れることは
-family ID では防げません（リセットの入口の確認は通ります。品番を確かめるのはスケッチの責任です）。
-
-## サスペンド・レジューム・リモートウェイクアップ
-
-ホストがバスを止める（サスペンド）と `onBusEvent()` に `Suspended`、戻すと `Resumed` が来ます（`USBDevice.suspended()`）。
-デバイスからホストを起こすには、`config.remoteWakeupSupported = true` で構成ディスクリプタに宣言し、ホストが
-SET_FEATURE(DEVICE_REMOTE_WAKEUP) で許可したとき（`remoteWakeupEnabled()`）に、サスペンド中に `remoteWakeup()` を呼びます。
-
-| コントローラ | レジュームの信号 |
+| 系列 | UF2 の family ID |
 |---|---|
-| USBD（V20x） | CNTR.RESUME |
-| USBFS（X035 / X033） | プルアップを D+ から D- へ 8 ms 移す（EVT の USBFS_Send_Resume） |
-| USBFS（V20x / V30x / L103 / V205 / H41x の OTG_FS の配置）、V103 の USB | UDEV_CTRL の LOW_SPEED を 8 ms 反転する（K 状態。EVT の USBFS_Send_Resume。V103 は同じレジスタで、EVT に例が無い） |
-| 第 1 世代 USBHS（V30x） | SUSPEND レジスタの DEV_REMOTE_WAKEUP |
-| 第 2 世代 USBHS | WAKE_CTRL |
-| USBSS | U3 からの復帰（LINK_TX_UX_EXIT） |
+| V203、V208、V205、V303、V305、V307、V317 | `0x699B62EC` |
+| V407、V467 | `0x7B8C32A7` |
+| V103 | `0x5C1A4E6B` |
+| L103、M103 | `0x2E97D0C3` |
+| X033、X035 | `0x8F3B26A1` |
+| X305、X315 | `0x46D8E15F` |
+| M030 | `0xB2709C34` |
+| H415、H416、H417 | `0xD5E3A87A` |
 
-ホストの側（CH32RVUsbHost の `suspend()` / `resume()` / `onRemoteWakeup()`）は、コントローラごとに次の信号を使います。
+V203 から V317 までは同じ値なので、その中での取り違えは防げません。
 
-| コントローラ | サスペンド | レジュームの信号 | 相手のウェイクアップの受け取り |
-|---|---|---|---|
-| USBFS（3 つの配置） | SOF を止める | BASE_CTRL の SYS_CTRL を 11 にして K を 20 ms、01 で SE0（EOP） | サスペンドの割り込みで、D+ / D- が K のとき |
-| 第 1 世代 USBHS（V30x） | SOF を止め TX_BUS_SUSPEND | TX_BUS_RESUME（ハードが K を 30 ms） | サスペンドの割り込みで、SUSPEND の LINESTATE が K のとき |
-| 第 2 世代 USBHS | PORT_CTRL の SET_PORT_SUSP | CLR_PORT_SUSP | PORT_CHG の SUSP で、PORT_ST の SUSP が落ちたとき |
-| USBSS | LGO_U3（H416 / H417 のリンクは U3 に入らず、`suspend()` は `Timeout` で失敗） | LINK_TX_UX_EXIT | U3 から U0 へ |
+## WebUSB と Windows
 
-USBFS は、SOF の再開だけでは RP2040 が起きず、低速の bit や GPIO では K が出ません（V205）。
+ベンダー（バルク）のクラスを使うデバイスは、Windows でドライバーを入れずに WinUSB で開けます。自分のアプリから見つけるための設定です。
 
-試験は、バスの手順そのもの（suspend・resume・リモートウェイクアップ）なので、PC ではなくピアを相手にします
-（実転送の試験だけを PC 相手にします）。ホストの側は usb-peer-host-power（DUT がホスト、Pico / P4 /
-CH32RV がデバイス）。デバイスの側は usb-peer-power（DUT はリモートウェイクアップを宣言する tests/sketch_support/usb_contracts）。
-サスペンドをかけられるピアは CH32RVUsbHost だけで、それも USB 2.0 の口に限ります（SuperSpeed の口は止められません）。
+| 設定 | 中身 |
+|---|---|
+| `config.deviceInterfaceGuid` | Windows のアプリがデバイスを探す GUID。製品ごとに自分の値（`{8-4-4-4-12}` の形）にする |
+| `config.webusbEnabled`、`config.webusbUrl` | Chrome などのブラウザーから開けるようにする。つないだときに案内するページの URL |
+| `config.vid`、`config.pid` | 配る製品では、自分の USB の ID にする |
+
+例: [USBVendor](../../libraries/CH32RVUsbDevice/examples/USBVendor/README.ja.md)
+
+## サスペンドと PC を起こすこと
+
+PC がスリープすると、`onBusEvent()` に `Suspended` が来ます。戻ると `Resumed` です。今の状態は `USBDevice.suspended()` です。
+
+デバイスから PC を起こすには:
+
+1. `config.remoteWakeupSupported = true` にして `begin()` する。
+2. PC が許可していれば（`remoteWakeupEnabled()`）、サスペンド中に `USBDevice.remoteWakeup()` を呼ぶ。
+
+## ホスト（CH32RVUsbHost）
+
+ボードに USB の機器をつなぎます。
+
+```cpp
+#include <CH32RVUsbHost.h>
+
+CH32RVUsbHost usb;
+CH32RVUsbHostCdcSerial port(usb);       // USB シリアルを Stream として使う
+
+void setup() {
+  Serial.begin(115200);
+  usb.onKeyboard([](const CH32RVUsbHostKeyboardEvent &e) {
+    if (e.pressed && e.ascii) Serial.print((char)e.ascii);
+  });
+  port.begin(115200);
+  if (!usb.begin()) {
+    Serial.println(usb.lastErrorName());
+  }
+}
+
+void loop() {
+  deliverEvents();                      // onKeyboard() はここで動く
+  while (port.available()) Serial.write(port.read());
+}
+```
+
+- **機器の電源（VBUS の 5 V）は、基板から出します。** 石に入り切りの機能はありません。USB-C のコネクターでは、ホスト側の抵抗（CC の Rp）も要ります。
+- 使える口は [系列ごとの口](#系列ごとの口) の表で「ホスト」が ○ のものです。既定でない口は `CH32RVUsbHostConfig` の `port` で選びます。
+- ハブは 1 段まで使えます。V305 / V307 / V317 の `HighSpeed` では、High のハブの先の遅い機器（キーボードなど）は使えません。
+- X035 の F8U6、F7P6、D8U6 と X033、V203 の F6P6、G6U6、F8U6 にはホストの機能が無く、`begin()` が `Unsupported` になります。
+
+使える機器の一覧と制約は [CH32RVUsbHost の README](../../libraries/CH32RVUsbHost/README.ja.md) にあります。
 
 ## PD（CH32RVUsbPd）
 
-USB-C の PD 充電器から、固定電圧や PPS の電圧を受け取ります（シンク、`USBPD`）。板を PD の電源にすることも
-できます（ソース、`USBPDSource`。例: [PowerSource](../../libraries/CH32RVUsbPd/examples/PowerSource/README.ja.md)）。電源の切り替えは
-スケッチのコールバックで行い、実際にその電圧が出ているかはライブラリの範囲外です。シンクとソースは同時には動きません。
+USB-C の PD 充電器から、固定の電圧や PPS の電圧をもらいます（シンク、`USBPD`）。ボードを PD の電源にすることもできます（ソース、`USBPDSource`）。
 
 ```cpp
 #include <CH32RVUsbPd.h>
@@ -448,121 +325,56 @@ void setup() {
   const uint32_t start = millis();
   while (!USBPD.ready()) {
     if (millis() - start >= 5000) {
-      return;                       // 未接続・PD 非対応もある
+      return;                       // 充電器がつながっていない、または PD に対応していない
     }
   }
-  USBPD.request(9000);               // 9 V。実アプリでは戻り値も確認
+  USBPD.request(9000);               // 9 V を頼む。実際のスケッチでは戻り値も確かめる
 }
-void loop() { }                     // begin() が PPS の契約を保つ
+
+void loop() { }                     // 契約はコアが保つ
 ```
 
-この要求で VBUS 自体が 9 V に上がります。5 V までの基板では壊れるので、VBUS と 5V 端子につながる部品と負荷の定格を回路図で
-確認してください（Seeed Studio XIAO CH32X035 は使えない基板で、そのボードを選ぶとビルドエラーになります）。
-最初の接続は [PD サンプルの準備](../../libraries/CH32RVUsbPd/examples/README.ja.md)に従ってください。
+**この要求で、VBUS そのものの電圧が上がります。** 5 V までの基板では、部品が壊れます。使う前に、VBUS と 5V の端子につながる部品が耐えるかを回路図で確かめてください。Seeed Studio XIAO CH32X035 は耐えない基板で、そのボードを選ぶとビルドのエラーになります。
 
-- 例: [ListProfiles](../../libraries/CH32RVUsbPd/examples/ListProfiles/README.ja.md)（充電器が出せる電圧の一覧）、
-  [CycleVoltages](../../libraries/CH32RVUsbPd/examples/CycleVoltages/README.ja.md)（ボタンで固定電圧を切り替える）
-- 詳しくは [CH32RVUsbPd の README](../../libraries/CH32RVUsbPd/README.ja.md)。
-- PD とデバイスは同じ USB-C で同時に使えます（CC は PC14 / PC15、データは PC16 / PC17）。ただし、データ
-  通信のできる PD 電源（PD に対応した PC のポートなど）でなければ、両方が同時に役立つ場面はありません。
-- ソースにする板は CC の Rd を外します（WeAct の板なら R4 / R5）。
+- PD と USB のデバイスは、同じ USB-C のコネクターで同時に使えます。
+- ソースにするボードでは、CC の Rd（5.1 kΩ）を外します。シンクとソースは同時には動きません。
+- 例: [ListProfiles](../../libraries/CH32RVUsbPd/examples/ListProfiles/README.ja.md)（充電器が出せる電圧の一覧）、[CycleVoltages](../../libraries/CH32RVUsbPd/examples/CycleVoltages/README.ja.md)（ボタンで切り替える）、[PowerSource](../../libraries/CH32RVUsbPd/examples/PowerSource/README.ja.md)（電源になる）
 
-## 費用（X035、空のスケッチ Flash 744 B / RAM 4 B との差）
+## 大きさの目安
 
-| スケッチ | Flash | RAM |
+X035 で、空のスケッチに足される量です。書き込みの入口（DFU ランタイム）を含みます。
+
+| 使うもの | flash | RAM |
 |---|---|---|
-| `#include <CH32RVUsbDevice.h>` だけ | 0 | 0 |
-| DFU ランタイムだけ（`USBDevice.begin()`） | +10.8 KB | +1.8 KB |
-| `SerialUSB` のエコー（既定の DFU ランタイム込み） | +13.1 KB | +2.4 KB |
-| キーボード1つ（US 配列、DFU 込み） | +16.0 KB | +2.1 KB |
-| ベンダー（バルク）の往復（DFU 込み、BOS / MS OS 2.0 も込み） | +12.5 KB | +2.4 KB |
-| MSC + 8 KB の RAM ディスク（DFU 込み。RAM はディスクの 8 KB を含む） | +14.4 KB | +10.5 KB |
-| CCID（DFU 込み） | +13.4 KB | +2.6 KB |
-| ネットワーク（NCM、DFU 込み） | +13.4 KB | +5.9 KB |
-| オーディオ（16 kHz モノラルのマイク、DFU 込み） | +18.4 KB | +2.8 KB |
-| ビデオ（UVC、生成した絵、DFU 込み） | +14.4 KB | +2.1 KB |
+| `SerialUSB` | 13.1 KB | 2.4 KB |
+| キーボード 1 つ | 16.0 KB | 2.1 KB |
+| ベンダー（バルク） | 12.5 KB | 2.4 KB |
+| MSC と 8 KB の RAM ディスク | 14.4 KB | 10.5 KB（ディスクを含む） |
+| カードリーダー（CCID） | 13.4 KB | 2.6 KB |
+| ネットワーク（NCM、生のフレーム） | 13.4 KB | 5.9 KB |
+| オーディオ（16 kHz モノラルのマイク） | 18.4 KB | 2.8 KB |
+| カメラ（生成した絵） | 14.4 KB | 2.1 KB |
 
-記述子（構成、HID の合成レポート、BOS、MS OS 2.0）は RAM に置かず、ホストが読むときに作ります。RAM に置くより
-Flash は約 1 KB 多く、RAM は約 0.9 KB 少なくなります（RAM の少ない X035 に合わせた選択です）。
-どのクラスを使っても1回だけかかるのは、コア（EP0・標準要求・記述子の組み立て、約 3 KB）、X035 のドライバ
-（約 2.7 KB）、DFU ランタイムが連れてくる BOS / MS OS 2.0（約 1.8 KB）です。系列が届かない速度（X035 では
-High / SuperSpeed）のための処理は、ビルドの時点で落ちます。キーボードのレイアウトは1種あたり約 1 KB です。
+- 2 つ目からのクラスは、共通の部分（約 10 KB）を分け合うので、ずっと小さく済みます。
+- 型番を選ばない V203（flash 32 KB）では残りが少なくなります。[Part Number](board-menus.ja.md#part-numberpart) で型番を選ぶと、その石の大きさまで使えます。
 
-## ホスト（CH32RVUsbHost）
+## 速く送る
 
-チップの USB ポートをホストにして、キーボード・マウス・USB シリアル・MIDI・USB メモリ・ベンダーのバルク・
-スマートカードリーダーをつなぎます。API は EspUsbHost（同じ作者の ESP32 用）のものを `CH32RVUsbHost` と読み替えた形です。
+`write()` は 1 バイトずつバッファに入れるので、High と Super では速さが出ません。
 
-```cpp
-#include <CH32RVUsbHost.h>
+- **`writeDirect()`** は、スケッチのバッファをそのまま送ります。`onDirectTxComplete()` が来るまで、バッファの中身を変えないでください。バッファを 2 つ用意して交互に出すと、途切れません。
+- **Super では、まとめて長く送るほど速くなります。** H417 のバルク IN は、1 回 16 KB で約 160 MB/s、192 KB 以上で約 400 MB/s です。
+- **H416 / H417 では、速く送るバッファに `CH32RV_DMA_MEM` を付けるか、`malloc()` で取ります。** ほかの場所のバッファは、いったん別の場所に写してから送ります。
+- **等時の転送（オーディオ、カメラ）は、線の上で壊れても送り直しません。** 欠けると困るデータはバルクで送ります。
 
-CH32RVUsbHost usb;
-CH32RVUsbHostCdcSerial port(usb);       // USB シリアルを Stream として
+## 困ったとき
 
-void setup() {
-  Serial.begin(115200);
-  usb.onKeyboard([](const CH32RVUsbHostKeyboardEvent &e) { if (e.pressed && e.ascii) Serial.print((char)e.ascii); });
-  port.begin(115200);
-  if (!usb.begin()) {
-    Serial.println(usb.lastErrorName());
-  }
-}
-void loop() {
-  deliverEvents();                      // onKeyboard() はここで動く
-  while (port.available()) Serial.write(port.read());
-}
-```
-
-| 系列 | ポート |
+| 症状 | 見る所 |
 |---|---|
-| CH32X035 R8T6 / C8T6 / G8U6 / G8R6 | USBFS（PC16 / PC17） |
-| CH32X035 F8U6 / F7P6 / D8U6、X033 | シリコンにホストが無い（データシートの型番表）。`begin()` が `Unsupported` |
-| CH32V203 / V208 | USBFS（PB6 / PB7） |
-| CH32V103 | USB（旧 IP、PA11 / PA12） |
-| CH32V303 / V305 / V307 / V317 | USBFS（PA11 / PA12）。V305 / V307 / V317 は第 1 世代の USBHS（`CH32RV_USB_HOST_PORT_HIGH_SPEED`、PB6 / PB7、HSE が要る） |
-| CH32V407 / V467 | USBHS1（既定）、USBHS2（`CH32RV_USB_HOST_PORT_HIGH_SPEED_2`） |
-| CH32X305 / X315 | USBHS（既定） |
-| CH32V205、H41x | USBFS（既定）、USBHS（`CH32RV_USB_HOST_PORT_HIGH_SPEED`） |
-| CH32H416 / H417 | 上に加えて USBSS（`CH32RV_USB_HOST_PORT_SUPER_SPEED`、SuperSpeed だけ、`CH32RVUsbHcdUsbss.cpp`） |
+| PC が何も認識しない | `begin()` の戻り値、つないだコネクターの口、CPU Clock の項目、充電だけのケーブルでないか |
+| 認識したり消えたりする、エラーになる | Clock Source を `crystal` にする。水晶の無い基板では CPU Clock を既定に戻す |
+| Linux でポートやデバイスが開けない | [Linux の権限](getting-started.ja.md#linux-の権限) |
+| `loop()` の途中で PC から切れる | 長い処理の中で `delay()` か `USBDevice.task()` を呼ぶ |
+| USB から書けなくなった | USB を使わないスケッチを書いた後や、読み出し保護をかけた石では、USB から入れない。[書き込み経路](upload-routes.ja.md) |
 
-- ポートは `CH32RVUsbHostConfig.port` で選びます（EspUsbHost の `EspUsbHostConfig.port` と同じ形）。第 2 世代の USBHS の
-  ホスト（`CH32RVUsbHcdUsbhs2.cpp`）は HS の機器を HS で、HS のハブの先の FS・LS の機器を split トランザクションで扱います
-  （[ライブラリの README](../../libraries/CH32RVUsbHost/README.ja.md#ポートと速さ)）。第 1 世代の USBHS のホスト
-  （`CH32RVUsbHcdUsbhs1.cpp`）には split がありません。リンクされるのは、スケッチが選んだポートのドライバだけです。
-- VBUS は基板が供給します（チップには入り切りの機能がありません）。
-- ホストとデバイスは同じコントローラを使うので、同時にはどちらか一方です（もう一方が動いていれば `Busy`）。
-- ホストのスタックとコントローラのドライバ（`CH32RVUsbHcdUsbfs.cpp`、`CH32RVUsbHcdUsbhs2.cpp`、`internal/CH32RVUsbHcd.h` の表）はこのコアのものです。
-  開いているエンドポイントごとに転送を持ち、NAK は次のフレームで再試行します。列挙はルートポートとハブのポートを
-  ノンブロッキングの状態機械で進めます。
-- 列挙は、ポートをリセットして 3 回まで試します。ルートポートでは、3 回とも答えなかった装置も、つながっている間は
-  2 秒ごとに試し直します。起動の途中の装置や、デバッガが止めている装置は、後で答えるからです。また、その装置が
-  すばやく再起動すると、切断として見えないことがあります（実機: 書き込み中の RP2040 が、再起動の後もそのまま
-  残った）。ハブの先では、ハブのポートの変化で試し直します。
-- 詳しくは [CH32RVUsbHost の README](../../libraries/CH32RVUsbHost/README.ja.md)。対向試験は
-  [tests/peer/usb](../../tests/peer/usb/README.ja.md)（ESP32-S3・RP2040・ESP32-P4 がピア）。
-
-## 構成ごとの制約
-
-| 構成 | 制約 |
-|---|---|
-| L103 / M103 の USB | CPU Clock が 48 / 72 / 96 MHz（既定は 96 MHz）のときだけ動きます |
-| V208 の USB と Ethernet の同時 | 使えません（両方を満たすクロックがありません。README のメニューの表） |
-| PD | M030 の 2 つ目のブロック（USBPD1、PA2 / PA3）は使えません |
-| H417 の USBHS | SWD と端子を共有するので、ホストの `begin()` の後はデバッガがつながりません。V5F は使いません |
-| 工場出荷 ISP への入口（`enterBootloader()`、DFU_DETACH・1200bps タッチ） | X035 / X033 と X305 / X315 は FLASH_STATR.BOOT_MODE の手順で入ります（X305 / X315 のブートローダーがどのポートで待つかは分かっていません）。H41x は入れません（上の H41x の項）。V20x / V30x / V103 / L103 / V205 / M030 / V4x7 は BOOT_MODE が無いので普通のリセットです（ブートローダーには BOOT0 の端子でしか入れません） |
-
-## 既知の問題
-
-- 次の点に注意してください。
-  - USB の 48 MHz を HSI（±1.6〜2.5 %）から作っています。USB の Full Speed が求めるのは ±0.25 % です。X035 は
-    HSI で動いていますが、ほかの系列で通信が不安定なら Clock Source メニューで HSE を選んでください。
-  - V103 の USBFS で、エンドポイント 4〜7 の自動トグルが効くか（資料は EP1〜3 とも読める）。
-  - デバッガがクロックを書き換えたあと、コアが `SystemInit()` をやり直すと USB の分周（USBPRE）が消えます。
-- DFU_DETACH への応答が、ホスト側でよく STALL（libusb の Pipe error）として返ります。デバイスは毎回
-  ブートローダーに入るので、ホスト側は応答のエラーを無視して、ブートローダーの出現を待ってください。
-- provider のコールバック（MSC の `onRead()` など）の中で長い `delay()` を呼ぶと、その間の USB 処理は止まります
-  （入れ子にはしません）。通知のコールバックは `deliverEvents()` から呼ばれるので、中の `delay()` でも USB は進みます。
-- **読み出し保護をかけた X035 には、USB から書き込めません**（ch32rv 側の実測、BTVER 2.60）。DFU_DETACH やタッチで
-  BOOT_MODE は立ちますが、ブートローダーが Flash を読めずに止まり、ISP が現れません。また、電源投入後にデバッガが
-  一度でも接続すると、アプリも止まります。解除できるのは、デバッグ線からの `ch32rv recover --method unprotect`
-  （Flash の全消去）だけです。
+ほかの問題は [困ったとき](troubleshooting.ja.md) にあります。

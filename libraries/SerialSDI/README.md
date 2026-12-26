@@ -2,19 +2,10 @@
 
 [日本語](README.ja.md)
 
-Serial output through the debug module, with **no UART, no pin and no wiring**.
-
-The two words `data0`/`data1` are the RISC-V debug module's abstract data
-registers, mapped into the hart's address space - the address is what
-`hartinfo.dataaddr` reports, so it is a fact the hardware states rather than a
-magic number. A host (the bundled ch32rv, or the WCH-LinkE itself) reads them
-over the debug wires. **The core is never halted.**
-
-**The address differs per family**: `0xE00000F4` on the V2 families
-(V003/V00x), `0xE0000340` on most V3 families (V205/V407/X315/M030) and
-`0xE0000380` on the V4 families and V103. The board passes it as
-`CH32RV_DM_DATA0_ADDR`, so **there is nothing for a sketch to configure**
-(the source is `ch32-device-data`'s `evidence/debug_data.csv`).
+Sends text from the sketch to the PC over the probe's debug wires alone, with **no UART, no spare pin and no extra wiring**. It is
+smaller than `Serial` and the other two ([SerialDMSeq](../SerialDMSeq/README.md), [SerialDMDATA](../SerialDMDATA/README.md)), which
+suits a sketch that only logs. When it needs input from the PC too, use SerialDMSeq. How to choose:
+[Debug output](../../docs/guide/debug-output.md).
 
 ```cpp
 #include <SerialSDI.h>
@@ -31,7 +22,7 @@ It is a `Stream` (a `HardwareSerial`) that only sends (`available()`, `peek()`, 
 ## Reading it
 
 **The Arduino IDE's serial monitor reads it as it is.** The monitor's default source, Auto, reads
-SerialSDI's output together with `Serial` (the UART), from the bundled ch32rv 0.35.0 on. Pick the
+SerialSDI's output together with `Serial` (the UART). Pick the
 `wchlink://...` port (a WCH-Link) or the `oep://...` port (an OEP probe). ch32rv reads the mailbox
 directly over the debug wires, so **nothing on the probe is changed**.
 
@@ -95,6 +86,12 @@ ch32rv_set_stdout(nullptr);         // discard
 This moves **stdio only**. The name `Serial` is bound at compile time and does
 not follow, so `Serial.println()` still goes where it always did.
 
+## How it works
+
+The sketch puts text into two registers of the debug module (`data0` and `data1`), and the PC side (the bundled ch32rv, or the WCH-LinkE
+itself) reads them over the debug wires. The sketch is not halted while it is read. The registers' address differs per family; the board
+definition states it, so there is nothing to configure.
+
 ## Things worth knowing
 
 - **It never waits for a host that is not there.** The vendor's implementation
@@ -111,8 +108,8 @@ not follow, so `Serial.println()` still goes where it always did.
   halt), a host is not known either way until it answers or
   `CH32RV_SDI_GRACE_MS` (1 s) passes with a frame waiting: writes are queued, never waited
   for, and dropped once it runs out. A probe answers some ms after a reset, and
-  an OEP probe took 150-200 ms after a stop-mode sleep; without this the first
-  lines were lost. `alive()` is false meanwhile.
+  an OEP probe takes 150-200 ms after a stop-mode sleep; this keeps the first
+  lines. `alive()` is false meanwhile.
 - **While a probe takes frames, a full queue waits** for room at its pace, as
   `Serial` waits for the wire; if it goes away meanwhile, the rest is dropped.
   While a host is not known yet, a full queue does not wait: the rest is

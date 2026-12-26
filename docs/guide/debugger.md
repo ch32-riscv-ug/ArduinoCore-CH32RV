@@ -2,59 +2,28 @@
 
 [日本語](debugger.ja.md)
 
-With `arduino-cli debug` and the Arduino IDE 2 debugger you can set breakpoints, step, get backtraces, and read and write
-variables. GDB is in ch32rv-toolchain and the GDB server is in the bundled ch32rv, so **you do not need to install OpenOCD
-or anything else**. It works with both a WCH-Link and an OEP probe.
+`arduino-cli debug` and the Arduino IDE 2 debugger give you breakpoints, stepping, backtraces, and reading and writing variables.
+Both WCH-Link and OEP probes work. **There is nothing else to install.**
 
-## How it works
+## Build for debugging
 
-arduino-cli and IDE 2 (cortex-debug) can only start OpenOCD as the GDB server. When the bundled ch32rv is started with
-OpenOCD's arguments, it answers GDB the same way OpenOCD does.
+The normal build is optimized hard for size: you cannot put a breakpoint on `loop()`, and variables cannot be seen. Build again like this to debug.
 
-| Started by | How it connects to GDB |
-|---|---|
-| `arduino-cli debug` | Standard input/output (`-c "gdb_port pipe"`) |
-| IDE 2 (cortex-debug) | TCP (`-c "gdb_port N"`; when it starts listening it prints `Info : Listening on port N for gdb connections`) |
+- **IDE 2:** tick Sketch → Optimize for Debugging, then upload
+- **arduino-cli:** `compile --optimize-for-debug`
 
-- **Chip:** the part selected in the board menu is passed (the series if Part Number is ANY).
-- **Probe:** the port selected with `arduino-cli debug -p <port>` is passed. IDE 2 passes no port, so if exactly one
-  WCH-Link or OEP probe is connected in total, that one is used. With two or more, it prints the candidates
-  (`wchlink://…` / `oep://…`) and fails (exit 14). In that case unplug the probes you do not use, or choose one with
-  `arduino-cli debug -p`.
-- **Connecting does not change the flash.** Writing with `load` writes and verifies the same way as an upload.
-- The monitor commands `reset halt`, `halt`, `reset`, `resume` and `gdb_sync` are accepted (IDE 2's start and reset
-  buttons use them).
-- For other debuggers that start it in the same OpenOCD form as arduino-cli (such as VS Code's cppdbg), the
-  `-c init -c "reset halt"` at the end of the start arguments resets the chip and stops it at the reset vector before GDB
-  connects (so you can follow from `setup()`). `monitor shutdown` when debugging ends quits ch32rv (no Windows-side
-  ch32rv.exe started from WSL is left behind either). IDE 2 and arduino-cli use neither.
-- On CH32H41x the two cores share the debug registers, so while ch32rv reads or writes one core it stops the other and
-  resumes it afterwards.
-- The settings are in the debug section of platform.txt. `debug/ch32rv.cfg` is an explanatory file that ch32rv does not
-  read.
+The sketch becomes 1.4 to 2.5 times as large. This takes precedence over the Optimize menu. If it no longer fits the flash, use fewer libraries and try only the part with the problem.
 
-## Register view (SVD)
+## In IDE 2
 
-The **Peripherals** pane of the IDE 2 debug view lists the registers of GPIO, USART, TIM, RCC and so on, with names and
-bit fields. You can change values as well as read them. It has no effect in arduino-cli's command-line GDB.
+1. Connect only the probe you debug with.
+2. Choose WCH-Link in Tools → Programmer, also for an OEP probe.
+3. Upload with Optimize for Debugging ticked.
+4. Sketch → Start Debugging (the play button with a bug). Click to the left of a line number to set a breakpoint.
 
-- The source is the register tables of ch32-device-data (checked against the EVT headers and the reference manuals). The
-  vendor's SVD files are not used. `tools/generate/svd.py` creates `debug/svd/<family>.svd` per family, and the board's
-  `build.svd` selects the family to use (CH32V203 and V208 use CH32V20x, X033 uses CH32X035, and so on).
-- **There is one per family**, so peripherals the selected part lacks (such as Ethernet on V203) are listed too. Reading a
-  peripheral that does not exist returns 0 or meaningless values.
-- Not included: the names EVT gives to single bits inside a field (`MODE0_0`, `CKD_1`; look at the wider field `MODE0`,
-  `CKD`) and the names of enumerated values. Other views of the same address (unions, such as PIOC's 8 / 32-bit views) are
-  listed with `alternateRegister`.
+The **Peripherals** pane shows the registers of GPIO, USART, TIM, RCC and so on by name, and lets you change them. There is one list per chip family, so it also shows some that your part does not have.
 
-## Optimizing for debugging
-
-With the default Optimize (`-Oz` and LTO), `loop()` is inlined into `main()`, so you cannot put a breakpoint on it, and
-variables are optimized away. Build sketches you debug with **Sketch → Optimize for Debugging** in IDE 2
-(`compile --optimize-for-debug` in arduino-cli). This gives `-Og` without LTO and takes precedence over the Optimize menu.
-The size grows to 1.4–2.5 times that with LTO.
-
-## Using arduino-cli
+## With arduino-cli
 
 ```sh
 arduino-cli compile --optimize-for-debug --fqbn ch32-riscv-ug:ch32rv:CH32V203:part=CH32V203C8T6 ./MySketch
@@ -62,7 +31,7 @@ arduino-cli debug --fqbn ch32-riscv-ug:ch32rv:CH32V203:part=CH32V203C8T6 \
   -P wch-link -p wchlink://<serial> ./MySketch
 ```
 
-When the GDB prompt appears, use it like this, for example.
+At the GDB prompt, for example:
 
 ```text
 (gdb) monitor reset halt
@@ -71,41 +40,37 @@ When the GDB prompt appears, use it like this, for example.
 (gdb) continue
 ```
 
-After debugging ends, the board keeps the image you last wrote with `load`.
+Connecting alone does not change the flash. A sketch written with `load` stays after debugging.
 
-## Using IDE 2
+## Good to know
 
-Select WCH-Link under Tools → Programmer and choose Sketch → Start Debugging. Keep only one probe connected for debugging.
-
-## Notes
-
-- **While debugging, other connections to the same probe are refused** (on a WCH-Link too). A second debug session, an
-  upload or an information read stops at once with the following error (exit 13). End debugging before uploading.
-
-  ```
-  a gdb session (ch32rv pid N) is debugging the target on this probe; nothing else may attach while it runs
-  ```
-
-  When the GDB of an earlier session is left behind, the same error names its pid, so end that process.
-- **Monitor:** the monitor can be opened before or during a debug session. On a WCH-Link, Auto reads only the UART while
-  you debug, and the mailbox outputs (SerialDMSeq, SerialSDI, SerialDMDATA) from a few seconds after you end it (a line
-  `link-in-use: ...` says so meanwhile). To read a mailbox output while debugging, choose `dmseq` or the like as the
-  Monitor Source.
-- SysTick keeps counting while the target is stopped, so after `continue`, `millis()` has advanced by the time it was
-  stopped. If it is stopped for 2^32 ticks or more (about 30 seconds at 144 MHz, about 89 seconds at 48 MHz), the wrapped
-  part does not reach `millis()` (it counts in 32 bits).
-- On cores without hardware breakpoints (such as V203), breakpoints are placed by rewriting the flash page. Each one takes
-  about 2 seconds and uses up flash write cycles.
-- To use another GDB server (such as WCH's OpenOCD), override `debug.server.openocd.*` in platform.local.txt.
+- **You cannot upload through the same probe while debugging.** End the session first.
+- **The Serial Monitor** can be opened before or during debugging. On `wchlink://` it reads the UART only while you debug, and the output of `SerialDMSeq` and the like appears when the session ends. To read it during the session, choose `dmseq` or another in [Monitor Source](debug-output.md#choosing-one-source).
+- **`millis()` goes on while the chip is stopped.** After a long stop (about 30 seconds at 144 MHz, 89 at 48 MHz), part of the time is not counted.
+- **Chips without hardware breakpoints, such as V203,** rewrite flash for every breakpoint set. Each takes about 2 seconds and uses up flash cycles (10,000 on most series). Leave breakpoints in place rather than setting and clearing them.
+- Going into deep sleep (`deepSleep()` and the like) ends the connection.
 
 ## Common errors
 
 | Symptom | What to check |
 |---|---|
-| `Debugging not supported for board` | Whether the right platform / FQBN is used |
-| `Function "loop" not defined`, variables show `<optimized out>` | Whether the sketch was built optimized for debugging |
-| Exit code 14 and a list of candidate probes | Two or more probes are connected. Keep one, or choose with `-p` |
-| An error about the toolchain path | Whether ch32rv-toolchain's `bin/` (with `riscv32-unknown-elf-gdb`) is installed |
-| Exit code 13 and `a gdb session ... is debugging the target` | A debug session is running on the same probe. End it before uploading |
-| The WCH-Link cannot be opened, or you are kept waiting | Whether another process, such as a monitor, has the same Link open |
-| It does not run correctly after a breakpoint | Whether you ran `load` after starting the session |
+| `Debugging not supported for board` | Whether a CH32 board is chosen |
+| `Function "loop" not defined`, variables `<optimized out>` | Whether it was built with Optimize for Debugging |
+| Exit code 14 and a list of probes | Two or more probes are connected. Leave one, or choose with `-p` in arduino-cli |
+| Exit code 13 and `a gdb session (ch32rv pid N) is debugging the target` | An earlier session is running on the probe. End it, or the process with that pid if it was left behind |
+| WCH-Link cannot be opened | Whether another tool, such as WCH-LinkUtility, has it open |
+| It stops at a breakpoint, but on the wrong line | Whether the present sketch was uploaded (`load`) |
+
+## From other tools
+
+The GDB server is the bundled ch32rv. Started with OpenOCD's arguments it answers GDB as OpenOCD does, so tools made for OpenOCD can use it as they are.
+
+| Started by | How GDB connects |
+|---|---|
+| `arduino-cli debug`, VS Code's cppdbg and the like | standard input and output (`-c "gdb_port pipe"`) |
+| IDE 2 (cortex-debug) | TCP (`-c "gdb_port N"`) |
+
+- With `-c init -c "reset halt"` at the end of the arguments, the chip is reset and stopped before GDB connects, so you can follow it from before `setup()`.
+- The `monitor` commands are `reset halt`, `halt`, `reset`, `resume`, `gdb_sync` and `shutdown`.
+- To use another GDB server (WCH's OpenOCD, for example), override `debug.server.openocd.*` in platform.local.txt.
+- On H41x the two cores share the debug registers. While one is read or written, the other is stopped.

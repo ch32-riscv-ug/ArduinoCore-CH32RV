@@ -90,9 +90,8 @@ CDC, and troubleshooting. Every example has English and Japanese instructions.
 - **The network's IP layer** (`ipConfig()`, `dhcpServer()`, `dhcpClient()`,
   `dhcpAdvertiseGateway()`, `dhcpDns()`, `defaultRoute()`, `beginNetwork()`,
   `networkUp()`, `localIP()`) comes from the Network library: a sketch using it
-  has `#include <Network.h>` too. That library is for the series with an Ethernet
-  MAC (V208, V307/V317, V407/V467, H41x), not the X035. Without
-  `beginNetwork()` the function exchanges raw Ethernet frames. Each controller's
+  has `#include <Network.h>` too. It fits chips with 64 KB of flash and 20 KB of RAM
+  or more. Without `beginNetwork()` the function exchanges raw Ethernet frames. Each controller's
   support is in the [USB support table](../../docs/guide/usb.md#support).
 - **Firmware update**: `CH32RVUsbDeviceDfu` (DFU download) and `CH32RVUsbDeviceMscFirmwareDisk` (a drive for a UF2 or
   `.bin`). The image is staged in the flash after the sketch, checked, and copied over the sketch at the restart

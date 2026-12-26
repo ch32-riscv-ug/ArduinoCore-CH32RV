@@ -118,6 +118,12 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) CH32RVLogicCapture: `readBlock()` が、2^32 サンプル（1 MS/s で 71 分、12 MS/s で 6 分）を過ぎると塊を返さなくなっていたのを直した。
 - (EN) CH32RVUsbHost on CH32X035: isochronous IN packets (microphone, camera) are no longer acknowledged. The bit that keeps the ACK back is bit 2 of the host's receive control, as the manual says; the driver had the EVT header's bit 0, which does nothing.
 - (JA) CH32RVUsbHost（CH32X035）: 等時の IN（マイク、カメラ）のパケットに ACK を返さないようにした。ACK を止めるビットは、マニュアルのとおり受信の制御の bit 2 だった。ドライバは EVT のヘッダーの bit 0 を使っていて、効いていなかった。
+- (EN) Documentation for users, new or written again: getting started, board menus, pins and peripherals, choosing a chip, moving from another core, networking, storage, sleep and time, dual core, USB, uploading, debug output, the debugger, printf and floating point, flash size, the UIAPduino, a guide to the examples, and a troubleshooting page that starts from the symptom. New lists of the bundled libraries and of each series' limits. How things work inside moved to `docs/dev`. Everything is in English and Japanese; `docs/README.md` is the way in.
+- (JA) 利用者向けの文書を新しく書いた、または書き直した: はじめかた、ボードメニュー、端子と周辺の基本、石の選び方、ほかの環境から移るとき、ネットワーク、保存、休止と時刻、2 つのコア、USB、書き込み、デバッグ出力、デバッガ、printf と浮動小数、フラッシュの使用量、UIAPduino、例の案内、症状から引ける「困ったとき」。同梱ライブラリの一覧と、系列ごとの制約の一覧も足した。内部の仕組みの説明は `docs/dev` に移した。どれも日本語と英語があり、入口は `docs/README.ja.md`。
+- (EN) New example CH32RV / 06.System / SleepLogger: the shape of a battery-powered sensor. It measures the supply every 10 seconds, prints it, and sleeps in between.
+- (JA) 新しい例 CH32RV / 06.System / SleepLogger: 電池で動くセンサーの基本の形。10 秒ごとに電源電圧を測って表示し、間は眠る。
+- (EN) The CH32RVUsbHost examples and Network's UsbHostNetwork have `sketch.yaml` profiles for CH32V407 / V467, X305 / X315 and H41x too. They were left out although the library supports them.
+- (JA) CH32RVUsbHost の例と Network の UsbHostNetwork の `sketch.yaml` に、CH32V407 / V467・X305 / X315・H41x の profile も入れた。ライブラリは対応しているのに、入っていなかった。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.

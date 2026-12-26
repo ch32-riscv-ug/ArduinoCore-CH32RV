@@ -2,6 +2,28 @@
 
 [English](architecture.md)
 
+## リポジトリの構成
+
+リポジトリのルートが、そのまま Arduino の platform のフォルダーです。
+
+| 場所 | 中身 |
+|---|---|
+| `platform.txt` | ビルド、書き込み、モニター、デバッグの手順 |
+| `boards.txt` | ボードとメニュー。生成物なので手で変えない |
+| `cores/arduino/` | コア本体と、ArduinoCore-API の固定コピー（`api/`） |
+| `variants/` | 系列ごとの端子の定義と linker script。生成物 |
+| `libraries/` | 同梱ライブラリと例 |
+| `bootloaders/` | HID のブートローダーの像（[USB のブートローダー](../../bootloaders/README.ja.md)） |
+| `debug/` | デバッガの設定と SVD |
+| `tools/generate/` | `ch32-device-data` からの生成と、例の profile の生成 |
+| `tools/index/` | Board Manager の配布物の生成 |
+| `tools/vendor/`、`vendor/` | 第三者ソースの版・hash・license の記録と、その照合 |
+| `tools/docs/` | 文書のリンクの検査 |
+| `docs/` | 使い方、対応表、開発者向けの文書、設計判断（[文書の一覧](../README.ja.md)） |
+| `tests/` | 実機の要らない検査と、ベンチの実機の試験（[試験](../../tests/README.ja.md)） |
+
+配布物に入るものは `tools/index/gen_index.py` の `PLATFORM_ENTRIES` で決まります（書いたものだけが入る）。
+
 ## 依存方向
 
 ```text
@@ -53,11 +75,13 @@ Part Number メニューが型番ごとの memory layout を選びます。製�
 
 同梱するのは次のいずれかです。
 
-- Arduino で事実上標準の API (`Wire`, `SPI`, `Servo`)
-- コア固有機能を公開するもの (`CH32RV`, debug serial classes, `CH32RVUsbDevice`, `CH32RVUsbPd`)
+- Arduino で事実上標準の API（`Wire`、`SPI`、`Servo`、`SoftwareSerial`、`Arduino_CAN` など）
+- arduino-esp32 と同じ形の API で、コアの機能の上に載るもの（`Network`、`WebServer`、`HTTPClient`、`FS`、`SD`、`Preferences`、`Update`、`ArduinoOTA`、`Ticker`、`I2S` など）
+- CH32 固有の周辺を公開するもの（`CH32RV`、デバッグの線のシリアル、`CH32RVUsbDevice`、`CH32RVUsbHost`、`CH32RVUsbPd`、`CH32RVTimerOutput` など）
 - hardware resource の調停をコアと共有するため外部化できないもの
 
-一般的なデバイスドライバは同梱しません。examples は Arduino IDE に表示するためライブラリ配下へ置き、
+一般的なデバイスドライバ（センサー、ディスプレイなど）と、MQTT のような上位のプロトコルは同梱しません。全部の一覧は
+[同梱ライブラリ](../reference/libraries.ja.md) にあります。examples は Arduino IDE に表示するためライブラリ配下へ置き、
 core API の examples は `libraries/CH32RV/` に置きます。
 
 ## tool と生成データ

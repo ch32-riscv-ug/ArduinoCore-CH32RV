@@ -2,8 +2,8 @@
 
 [日本語](chip-caveats.ja.md)
 
-Behaviour that trips you up if you do not know about it. Most items are not in the official errata, and all of them
-actually happened on the bench. Errata items are listed too when they affect how the chip is used (the errata ids are those
+Behaviour that trips you up if you do not know about it. Most items are not in the official errata.
+Errata items are listed too when they affect how the chip is used (the errata ids are those
 in ch32-device-data's `curated/errata.csv`).
 
 Each item has three parts.

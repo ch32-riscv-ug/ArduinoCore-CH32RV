@@ -2,7 +2,9 @@
 
 [日本語](hid-serial.ja.md)
 
-A convention for passing a stream of bytes over HID feature reports, with no driver. The host sees one HID report and
+A convention for passing a stream of bytes over HID feature reports, with no driver. It is for people writing a tool on the
+PC; to use it from a sketch, [CH32RVSoftUsbDevice](../../libraries/CH32RVSoftUsbDevice/README.md) is all you need.
+ The host sees one HID report and
 nothing else: whether the device runs USB in software or has a USB peripheral does not matter to it. What speaks it
 today is [SerialSoftUSB](../../libraries/CH32RVSoftUsbDevice/README.md) (low-speed USB on the GPIOs of CH32V003 / V00x).
 

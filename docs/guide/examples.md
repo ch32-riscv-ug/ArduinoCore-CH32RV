@@ -1,90 +1,147 @@
-# Example sketch guide
+# Guide to the examples
 
 [日本語](examples.ja.md)
 
-Start with a small example, confirm wiring and I/O, then combine functions. Every sketch has a neighboring `../README.ja.md` (Japanese) and README describing hardware, operation, expected results, API use and adaptation notes.
+Open the examples from File → Examples in the IDE. This page lists which one to start with for each purpose.
+Every example's folder has a README with what you need, the wiring, what to do, what you should see, and what to mind when changing it.
 
-## Choose by purpose
+## Running one
 
-| Purpose | Library and guide | Start here |
-|---|---|---|
-| Basic I/O | [CH32RV](../../libraries/CH32RV/examples/README.md) | PinCapabilities → Blink / SerialEcho → Timing |
-| Hardware I2C | [Wire](../../libraries/Wire/examples/I2CScanner/README.md) | I2CScanner → I2CRegisterRead / I2CSlaveRegister → I2CTimeoutRecovery, I2COledSH1106 / I2COledSH1106U8g2 / I2COledSH1106TinyGFX (an OLED) |
-| Software I2C | [SoftWire](../../libraries/Wire/examples/SoftI2CScanner/README.md) | SoftI2CScanner |
-| Hardware SPI | [SPI](../../libraries/SPI/examples/SPILoopback/README.md) | SPILoopback → SpiFlashId, SpiAsyncDisplay / SpiDisplayTinyGFX (an ST7789 display) |
-| Ethernet, TCP / UDP, HTTP, mDNS, NTP | [Network](../../libraries/Network/README.md) | EthernetStatus → EthernetDhcp → TcpEchoServer / UdpEcho → HttpGet → MdnsWebServer / NetworkTime |
-| HTTPS (TLS, certificate checked) | [NetworkClientSecure](../../libraries/NetworkClientSecure/examples/HttpsGet/README.md) | HttpGet → HttpsGet |
-| HTTP client and web server (ESP32's API) | [HTTPClient](../../libraries/HTTPClient/README.md), [WebServer](../../libraries/WebServer/README.md) | BasicHttpClient, HelloServer |
-| Updating the sketch over HTTP, a DNS server (ESP32's API) | [HTTPUpdate](../../libraries/HTTPUpdate/README.md), [DNSServer](../../libraries/DNSServer/README.md) | BasicHttpUpdate, CaptivePortal |
-| Uploading from the IDE over the network (ESP32's API) | [ArduinoOTA](../../libraries/ArduinoOTA/README.md) | BasicOTA |
-| Files on FAT (RAM disk, shared with a PC over USB) | [FS](../../libraries/FS/README.md) | RamDisk → MSCFileSystem (CH32RVUsbDevice) |
-| SD cards (SPI, SDIO) | [SD](../../libraries/SD/README.md), [SD_MMC](../../libraries/SD_MMC/README.md) | CardInfo |
-| SPI slave | [CH32RVSPISlave](../../libraries/CH32RVSPISlave/README.md) | SPISlaveSelfTest |
-| Software SPI | [SoftSPI](../../libraries/SPI/examples/SoftSPILoopback/README.md) | SoftSPILoopback |
-| Software UART | [SoftwareSerial](../../libraries/SoftwareSerial/README.md) | SoftwareSerialExample |
-| Servo control | [Servo](../../libraries/Servo/examples/Sweep/README.md) | Sweep |
-| ISR data transfer | [CH32RVSyncKit](../../libraries/CH32RVSyncKit/examples/README.md) | QueueFromInterrupt / DeadlinePeriod |
-| Combining work | [CH32RVTaskKit](../../libraries/CH32RVTaskKit/examples/README.md) | BasicWork → ButtonBlinkConsole |
-| A USB device connected to a PC | [CH32RVUsbDevice](../../libraries/CH32RVUsbDevice/examples/README.md) | SerialUSBEcho → class examples |
-| USB peripherals connected to the board | [CH32RVUsbHost](../../libraries/CH32RVUsbHost/examples/README.md) | DeviceInfo → class examples |
-| Type-C power negotiation | [CH32RVUsbPd](../../libraries/CH32RVUsbPd/examples/README.md) | ListProfiles / CycleVoltages / WeActCH32X035OledTouch (OLED and touch) |
-| Continuous ADC capture, on a timer or a pin's edge | [CH32RVAdcStream](../../libraries/CH32RVAdcStream/README.md) | AdcStreamStats → AdcTriggered → AdcFourTogether (X305 / X315) |
-| High-speed ADC | [CH32RVHsAdc](../../libraries/CH32RVHsAdc/README.md) | HsAdcRead → HsAdcStream |
-| Timer inputs (period, pulse width, encoders, edge times) | [CH32RVTimerInput](../../libraries/CH32RVTimerInput/README.md) | PulseMeasure / RotaryEncoder / EdgeTimes |
-| Timer outputs (complementary PWM, dead time, break, one pulse, output compare) | [CH32RVTimerOutput](../../libraries/CH32RVTimerOutput/README.md) | HalfBridge / OnePulse |
-| I2S audio in / out | [I2S](../../libraries/I2S/README.md) | SineWave |
-| Low-power timer (timing and waking in a sleep, counting pulses) | [CH32RVLowPowerTimer](../../libraries/CH32RVLowPowerTimer/README.md) | LowPowerTick |
-| QSPI flash | [CH32RVQspi](../../libraries/CH32RVQspi/README.md) | QspiFlashInfo |
-| RGB LCD panel | [CH32RVLtdc](../../libraries/CH32RVLtdc/README.md) | LtdcColorBars (H417) |
-| PDM microphone, sigma-delta modulator | [CH32RVDfsdm](../../libraries/CH32RVDfsdm/README.md) | PdmLevel (H41x) |
-| Camera sensor (DVP) | [CH32RVDvp](../../libraries/CH32RVDvp/README.md) | DvpFrameInfo (V307 / V317, V4x7, H41x) |
-| Periodic and one-shot calls | [Ticker](../../libraries/Ticker/README.md) | Blinker |
-| Named values kept in the internal flash | [Preferences](../../libraries/Preferences/README.md) | BootCounter → SavedSettings |
-| GPIO capture | [CH32RVLogicCapture](../../libraries/CH32RVLogicCapture/README.md) | LogicPulseDecode (every family) / LogicBurst → LogicStream (H41x) / LogicUhsif (H41x, the UHSIF at 200 MS/s) |
-| GPIO pattern output | [CH32RVLogicOutput](../../libraries/CH32RVLogicOutput/README.md) | LogicOutputCounter (every family: a counter by DMA, each half refilled) |
-| UHSIF state machine | [CH32RVUhsif](../../libraries/CH32RVUhsif/README.md) | UhsifStates, UhsifTrigger (H41x) |
-| Debug text output | [SerialSDI](../../libraries/SerialSDI/README.md) | HelloSDI / PrintfToSDI |
-| Bidirectional debug terminal | [SerialDMDATA](../../libraries/SerialDMDATA/README.md) | HelloDMDATA |
-| Bidirectional debug terminal | [SerialDMSeq](../../libraries/SerialDMSeq/README.md) | HelloDMSeq |
-| USB done in software (serial, keyboard, mouse, gamepad; experimental) | [CH32RVSoftUsbDevice](../../libraries/CH32RVSoftUsbDevice/README.md) | SoftUsbEcho (V003, V00x, M007; as it is on the UIAPduino, setPins for D+ / D- elsewhere), SoftUsbOledMonitor (lines and a bar graph on an SH1106 OLED; TinyGFX), SoftUsbKeyboard (a pin to GND types a line; Caps Lock on the LED) |
+1. Read its README, and check the parts it works on, the supply and the pins.
+2. Choose the board and Part Number, and set the pin constants at the top of the sketch to your board.
+3. Upload it and look at the [Serial Monitor](debug-output.md).
+4. Compare with the result the README describes, then change one thing at a time.
 
-Distinguish USB roles first: Device connects as a peripheral to a PC or another host; Host controls connected peripherals; PD negotiates power. A USB-UART adapter for diagnostics is separate from the MCU's own USB data connection.
+On a board that is new to you, this order works well.
 
-## Further UART and system examples
+1. [PinCapabilities](../../libraries/CH32RV/examples/02.GPIO/PinCapabilities/README.md): prints which pins the chip has and what each can do
+2. [Blink](../../libraries/CH32RV/examples/01.Basics/Blink/README.md) and [SerialEcho](../../libraries/CH32RV/examples/04.Serial/SerialEcho/README.md): an LED and the serial port
+3. [Timing](../../libraries/CH32RV/examples/01.Basics/Timing/README.md): doing several things at once without stopping in `delay()`
+4. The example you came for
 
-After `SerialEcho`, try the fixed-buffer [line receiver](../../libraries/CH32RV/examples/04.Serial/SerialLineReceiver/README.md) and [binary packet receiver](../../libraries/CH32RV/examples/04.Serial/SerialPacketReceiver/README.md) to process input incrementally.
-[SerialReceiveEvent](../../libraries/CH32RV/examples/04.Serial/SerialReceiveEvent/README.md) takes a message at once when the line goes quiet; [SerialFlowControl](../../libraries/CH32RV/examples/04.Serial/SerialFlowControl/README.md) (RTS / CTS), [SerialRS485](../../libraries/CH32RV/examples/04.Serial/SerialRS485/README.md) (a transceiver's driver enable) and [SerialHalfDuplex](../../libraries/CH32RV/examples/04.Serial/SerialHalfDuplex/README.md) (one wire) show the UART's other modes; [SerialDmaBuffers](../../libraries/CH32RV/examples/04.Serial/SerialDmaBuffers/README.md) takes a 1 Mbaud stream into larger buffers moved by DMA.
-[SystemInfo](../../libraries/CH32RV/examples/06.System/SystemInfo/README.md), [ResetReason](../../libraries/CH32RV/examples/06.System/ResetReason/README.md) and [WatchdogRecovery](../../libraries/CH32RV/examples/06.System/WatchdogRecovery/README.md) introduce system APIs using only UART; [WindowWatchdog](../../libraries/CH32RV/examples/06.System/WindowWatchdog/README.md) (the window watchdog) and [RtcAlarm](../../libraries/CH32RV/examples/06.System/RtcAlarm/README.md) (the RTC's calendar and alarm, sleeping until it, backup registers) go further.
-To keep named values in the internal flash, see [BootCounter](../../libraries/Preferences/examples/BootCounter/README.md) and [SavedSettings](../../libraries/Preferences/examples/SavedSettings/README.md) of [Preferences](../../libraries/Preferences/README.md) (ESP32's API).
-[FlashSettings](../../libraries/CH32RV/examples/06.System/FlashSettings/README.md) and [FlashSettingsTwoBanks](../../libraries/CH32RV/examples/06.System/FlashSettingsTwoBanks/README.md) keep a struct as it is; they are for advanced use - read [storing in flash](flash-store.md) for the limits and costs first.
-After `Fade`, use [PwmFrequency](../../libraries/CH32RV/examples/03.Analog/PwmFrequency/README.md) to distinguish frequency from duty.
+## Basic input and output
 
-## From physical input to USB HID
-
-Start with [ButtonDebounce](../../libraries/CH32RV/examples/01.Basics/ButtonDebounce/README.md), then use
-[ButtonKeyboard](../../libraries/CH32RVUsbDevice/examples/ButtonKeyboard/README.md) or [ButtonMouse](../../libraries/CH32RVUsbDevice/examples/ButtonMouse/README.md) to turn stable switch state into host input.
-After [AnalogInputToPwm](../../libraries/CH32RV/examples/01.Basics/AnalogInputToPwm/README.md) introduces numeric scaling,
-[AnalogGamepad](../../libraries/CH32RVUsbDevice/examples/AnalogGamepad/README.md) adds two-axis center calibration and a dead zone.
-
-## Run an example
-
-1. Read the `.ino` and its README. Check the exact part, power, input voltage and pins.
-2. Choose the board and Part Number, then adapt pin constants to the PCB.
-3. Upload using an appropriate [upload route](upload-routes.md).
-4. Open the monitor or class application and compare the steps with the expected results.
-5. Change one thing at a time. Check failure returns, disconnects and absent-input behavior too.
-
-In Arduino IDE, open File → Examples → library name. For CLI builds, replace the board selection and sketch path in the common guide's command. Profiles describe build conditions, not verified hardware operation; see [example build rules](../dev/examples-build-rules.md).
-
-## Before combining examples
-
-| Check | Why |
+| What you want | Example |
 |---|---|
-| Pins, power and external circuits | Shared pads, voltage domains and motor supply conditions cannot be solved in software alone |
-| Units | Distinguish ms/µs, Hz, mV/mA, samples and bytes |
-| Return values | Distinguish `bool` success, actual processed length and `-1` for no received byte |
-| Object and buffer lifetime | Keep functions, callback targets, DMA and direct-transfer buffers alive and unchanged while used |
-| Execution context | Distinguish ISR, `loop()`, notification callbacks and response providers |
-| Waiting and retries | Demonstration `delay()` calls and verbose output can hold up other input or transfer work |
+| Read a button reliably | [ButtonDebounce](../../libraries/CH32RV/examples/01.Basics/ButtonDebounce/README.md) |
+| Take a pin's change in an interrupt, measure a pulse | [PinInterrupt](../../libraries/CH32RV/examples/02.GPIO/PinInterrupt/README.md), [PulseIn](../../libraries/CH32RV/examples/02.GPIO/PulseIn/README.md) |
+| Read a voltage, change the resolution | [AnalogRead](../../libraries/CH32RV/examples/03.Analog/AnalogRead/README.md), [AnalogResolution](../../libraries/CH32RV/examples/03.Analog/AnalogResolution/README.md) |
+| Read the supply voltage or the chip's temperature | [InternalAnalogRead](../../libraries/CH32RV/examples/03.Analog/InternalAnalogRead/README.md) |
+| Change brightness or speed (PWM), change its frequency | [Fade](../../libraries/CH32RV/examples/01.Basics/Fade/README.md), [PwmFrequency](../../libraries/CH32RV/examples/03.Analog/PwmFrequency/README.md) |
+| Play a sound | [ToneMelody](../../libraries/CH32RV/examples/01.Basics/ToneMelody/README.md) |
+| Colour LEDs such as the WS2812 | [RgbLed](../../libraries/CH32RV/examples/02.GPIO/RgbLed/README.md) |
+| Read a touch | [TouchRead](../../libraries/CH32RV/examples/02.GPIO/TouchRead/README.md) |
+| Move a servo | [Sweep](../../libraries/Servo/examples/Sweep/README.md) |
 
-The [sketch composition guide](sketch-guide.md) explains elapsed-time checks, ISR handoff, `deliverEvents()` and short work functions. For supported series and implementation limits, use the library README, [USB support table](usb.md#support) and [peripheral guide](../reference/peripheral-support.md), rather than duplicating them in every example.
+## Serial, I2C, SPI, CAN
+
+| What you want | Example |
+|---|---|
+| Receive a line at a time, or data of a fixed form | [SerialLineReceiver](../../libraries/CH32RV/examples/04.Serial/SerialLineReceiver/README.md), [SerialPacketReceiver](../../libraries/CH32RV/examples/04.Serial/SerialPacketReceiver/README.md) |
+| Receive when the line goes quiet | [SerialReceiveEvent](../../libraries/CH32RV/examples/04.Serial/SerialReceiveEvent/README.md) |
+| RS-485, one wire, RTS / CTS | [SerialRS485](../../libraries/CH32RV/examples/04.Serial/SerialRS485/README.md), [SerialHalfDuplex](../../libraries/CH32RV/examples/04.Serial/SerialHalfDuplex/README.md), [SerialFlowControl](../../libraries/CH32RV/examples/04.Serial/SerialFlowControl/README.md) |
+| Receive fast data without losing any (DMA) | [SerialDmaBuffers](../../libraries/CH32RV/examples/04.Serial/SerialDmaBuffers/README.md) |
+| More UARTs | [SoftwareSerialExample](../../libraries/SoftwareSerial/examples/SoftwareSerialExample/README.md) |
+| Find and read I2C devices | [I2CScanner](../../libraries/Wire/examples/I2CScanner/README.md), [I2CRegisterRead](../../libraries/Wire/examples/I2CRegisterRead/README.md). On any pins: [SoftI2CScanner](../../libraries/Wire/examples/SoftI2CScanner/README.md) |
+| Recover a stuck I2C bus | [I2CTimeoutRecovery](../../libraries/Wire/examples/I2CTimeoutRecovery/README.md) |
+| Be an I2C target | [I2CSlaveRegister](../../libraries/Wire/examples/I2CSlaveRegister/README.md) |
+| Try SPI, read a flash's ID | [SPILoopback](../../libraries/SPI/examples/SPILoopback/README.md), [SpiFlashId](../../libraries/SPI/examples/SpiFlashId/README.md) |
+| Two SPI devices on one set of wires | [SpiSharedBus](../../libraries/SPI/examples/SpiSharedBus/README.md) |
+| Be an SPI peripheral | [SPISlaveSelfTest](../../libraries/CH32RVSPISlave/examples/SPISlaveSelfTest/README.md) |
+| CAN | [CANLoopback](../../libraries/Arduino_CAN/examples/CANLoopback/README.md) |
+
+## Displays
+
+| Display | Example |
+|---|---|
+| An SH1106 OLED (I2C) | [I2COledSH1106](../../libraries/Wire/examples/I2COledSH1106/README.md) (no library), [I2COledSH1106TinyGFX](../../libraries/Wire/examples/I2COledSH1106TinyGFX/README.md), [I2COledSH1106U8g2](../../libraries/Wire/examples/I2COledSH1106U8g2/README.md) |
+| An ST7789 LCD (SPI) | [SpiDisplayTinyGFX](../../libraries/SPI/examples/SpiDisplayTinyGFX/README.md); [SpiAsyncDisplay](../../libraries/SPI/examples/SpiAsyncDisplay/README.md) calculates while DMA sends |
+| An RGB LCD panel | [LtdcColorBars](../../libraries/CH32RVLtdc/examples/LtdcColorBars/README.md) |
+
+## Keeping values and files
+
+| What you want | Example |
+|---|---|
+| Keep settings in the chip | [BootCounter](../../libraries/Preferences/examples/BootCounter/README.md) → [SavedSettings](../../libraries/Preferences/examples/SavedSettings/README.md) |
+| Keep a struct as it is (advanced) | [FlashSettings](../../libraries/CH32RV/examples/06.System/FlashSettings/README.md). Read [Saving to flash](flash-store.md) first |
+| An I2C EEPROM | [I2CEeprom](../../libraries/Wire/examples/I2CEeprom/README.md) |
+| An SD card | [CardInfo](../../libraries/SD/examples/CardInfo/README.md) (SPI), [CardInfo](../../libraries/SD_MMC/examples/CardInfo/README.md) (SDIO) |
+| Exchange files with a PC | [MSCFileSystem](../../libraries/CH32RVUsbDevice/examples/MSCFileSystem/README.md) |
+
+The [storage guide](storage.md) explains which one to choose.
+
+## Time, low power, watching for faults
+
+| What you want | Example |
+|---|---|
+| Measure and keep at intervals while asleep in between | [SleepLogger](../../libraries/CH32RV/examples/06.System/SleepLogger/README.md) |
+| A clock and an alarm | [RtcAlarm](../../libraries/CH32RV/examples/06.System/RtcAlarm/README.md) |
+| Call a function at intervals | [Blinker](../../libraries/Ticker/examples/Blinker/README.md), [TimerAlarm](../../libraries/CH32RV/examples/05.Timer/TimerAlarm/README.md) |
+| Restart after a hang | [WatchdogRecovery](../../libraries/CH32RV/examples/06.System/WatchdogRecovery/README.md) |
+| Find out why the chip restarted | [ResetReason](../../libraries/CH32RV/examples/06.System/ResetReason/README.md) |
+| Notice the supply dropping | [LowVoltageDetect](../../libraries/CH32RV/examples/06.System/LowVoltageDetect/README.md) |
+
+## USB
+
+| What you want | Example |
+|---|---|
+| Be a USB serial port | [SerialUSBEcho](../../libraries/CH32RVUsbDevice/examples/SerialUSBEcho/README.md) |
+| Type or move the mouse with buttons | [ButtonKeyboard](../../libraries/CH32RVUsbDevice/examples/ButtonKeyboard/README.md), [ButtonMouse](../../libraries/CH32RVUsbDevice/examples/ButtonMouse/README.md), [AnalogGamepad](../../libraries/CH32RVUsbDevice/examples/AnalogGamepad/README.md) |
+| Other USB devices (MIDI, drive, audio, camera) | [All USB device examples](../../libraries/CH32RVUsbDevice/examples/README.md) |
+| Connect USB devices to the board | [DeviceInfo](../../libraries/CH32RVUsbHost/examples/DeviceInfo/README.md) → [all USB host examples](../../libraries/CH32RVUsbHost/examples/README.md) |
+| Take a voltage from a USB-C charger | [ListProfiles](../../libraries/CH32RVUsbPd/examples/ListProfiles/README.md) → [CycleVoltages](../../libraries/CH32RVUsbPd/examples/CycleVoltages/README.md) |
+| Be a USB device on a chip without USB (experimental) | [SoftUsbEcho](../../libraries/CH32RVSoftUsbDevice/examples/SoftUsbEcho/README.md), [SoftUsbKeyboard](../../libraries/CH32RVSoftUsbDevice/examples/SoftUsbKeyboard/README.md) |
+
+The keyboard and mouse examples really type and click on the PC they are connected to. Read their READMEs first.
+Which pins of which chip carry USB is in [Using USB](usb.md#ports-by-series).
+
+## Network
+
+| What you want | Example |
+|---|---|
+| See whether Ethernet comes up | [EthernetStatus](../../libraries/Network/examples/EthernetStatus/README.md) → [EthernetDhcp](../../libraries/Network/examples/EthernetDhcp/README.md) |
+| Talk to a PC over one USB cable | [UsbNcmNetwork](../../libraries/Network/examples/UsbNcmNetwork/README.md) |
+| TCP and UDP | [TcpEchoServer](../../libraries/Network/examples/TcpEchoServer/README.md), [UdpEcho](../../libraries/Network/examples/UdpEcho/README.md) |
+| Serve web pages | [HelloServer](../../libraries/WebServer/examples/HelloServer/README.md); [MdnsWebServer](../../libraries/Network/examples/MdnsWebServer/README.md) opens by name |
+| Fetch from the web | [BasicHttpClient](../../libraries/HTTPClient/examples/BasicHttpClient/README.md), [HttpsGet](../../libraries/NetworkClientSecure/examples/HttpsGet/README.md) (HTTPS) |
+| Set the clock | [NetworkTime](../../libraries/Network/examples/NetworkTime/README.md) |
+| Upload from a distance | [BasicOTA](../../libraries/ArduinoOTA/examples/BasicOTA/README.md), [BasicHttpUpdate](../../libraries/HTTPUpdate/examples/BasicHttpUpdate/README.md) |
+
+[Using the network](networking.md) explains how to start.
+
+## Timers, motors, measuring signals
+
+| What you want | Example |
+|---|---|
+| Read a period, a pulse width, an encoder | [PulseMeasure](../../libraries/CH32RVTimerInput/examples/PulseMeasure/README.md), [RotaryEncoder](../../libraries/CH32RVTimerInput/examples/RotaryEncoder/README.md), [EdgeTimes](../../libraries/CH32RVTimerInput/examples/EdgeTimes/README.md) |
+| A complementary pair of PWMs with dead time | [HalfBridge](../../libraries/CH32RVTimerOutput/examples/HalfBridge/README.md) |
+| A single pulse | [OnePulse](../../libraries/CH32RVTimerOutput/examples/OnePulse/README.md) |
+| Sample the ADC without a break | [AdcStreamStats](../../libraries/CH32RVAdcStream/examples/AdcStreamStats/README.md) → [AdcTriggered](../../libraries/CH32RVAdcStream/examples/AdcTriggered/README.md) |
+| The high-speed ADC (H41x) | [HsAdcRead](../../libraries/CH32RVHsAdc/examples/HsAdcRead/README.md) → [HsAdcStream](../../libraries/CH32RVHsAdc/examples/HsAdcStream/README.md) |
+| Capture or drive waveforms on pins | [LogicPulseDecode](../../libraries/CH32RVLogicCapture/examples/LogicPulseDecode/README.md), [LogicOutputCounter](../../libraries/CH32RVLogicOutput/examples/LogicOutputCounter/README.md) |
+| Output a waveform's voltage (DAC) | [DacWaves](../../libraries/CH32RVDac/examples/DacWaves/README.md) |
+| Output sound (I2S) | [SineWave](../../libraries/I2S/examples/SineWave/README.md) |
+
+## Structure, and what the chips offer
+
+| What you want | Example |
+|---|---|
+| Pass data from an interrupt to `loop()` | [QueueFromInterrupt](../../libraries/CH32RVSyncKit/examples/QueueFromInterrupt/README.md) |
+| Write several jobs separately | [BasicWork](../../libraries/CH32RVTaskKit/examples/BasicWork/README.md) → [ButtonBlinkConsole](../../libraries/CH32RVTaskKit/examples/ButtonBlinkConsole/README.md) |
+| Use both cores (H417) | [DualCoreV3F](../../libraries/CH32RV/examples/07.Chips/CH32H417/DualCoreV3F/README.md), [DualCoreMessages](../../libraries/CH32RV/examples/07.Chips/CH32H417/DualCoreMessages/README.md) |
+| Use the small I/O processor (X03x, V205, H41x) | [PiocWs2812](../../libraries/CH32RVPioc/examples/PiocWs2812/README.md), [the other PIOC examples](../../libraries/CH32RVPioc/README.md) |
+| Leave copying memory to DMA | [DmaCopy](../../libraries/CH32RVDma/examples/DmaCopy/README.md) |
+| Encryption (H41x) | [EcdcAes](../../libraries/CH32RVEcdc/examples/EcdcAes/README.md) |
+| A camera, a PDM microphone | [DvpFrameInfo](../../libraries/CH32RVDvp/examples/DvpFrameInfo/README.md), [PdmLevel](../../libraries/CH32RVDfsdm/examples/PdmLevel/README.md) |
+
+Anything not listed here can be found from [Bundled libraries](../reference/libraries.md).
+
+## Before combining
+
+When you join two examples, check these.
+
+- **Do they use the same pins?** Interrupts on pins with the same number (`PA3` and `PB3`) clash too.
+- **Does one stop in `delay()`?** While one waits, the other stands still. [How to structure a sketch](sketch-guide.md) shows how to write without stopping.
+- **Do you look at the return values?** Communication functions report failure there.
+- **Does anything change a buffer while it is being sent?** With DMA and direct transfers, leave it alone until you are told it is done.
+- **Is there enough RAM?** See [Memory and capacity](memory.md).

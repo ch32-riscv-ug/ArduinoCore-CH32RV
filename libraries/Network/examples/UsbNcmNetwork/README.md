@@ -7,8 +7,8 @@ The board as a USB network adapter (CDC-NCM). The PC gets an address from the bo
 
 ## What you need and the wiring
 
-- A part with an Ethernet MAC and a USB device port (V307, V407, H417 and the like: the series the Network library is
-  for), and a USB cable to the PC.
+- A part with a USB device port, 64 KB of flash and 20 KB of RAM or more (X035, L103, V307, H417 and the like; no
+  Ethernet hardware is needed), and a USB cable to the PC.
 - A UART monitor at 115200 bps, 8N1, on `RX` / `TX`.
 - On the PC: Linux and macOS take it as an NCM adapter; Windows 10 and later work with their own NCM driver.
 

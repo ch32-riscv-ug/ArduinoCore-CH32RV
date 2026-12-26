@@ -879,7 +879,7 @@ test = "spi::test_sai_slave"
 scope = "series"
 any_of = ["SAI"]
 
-# Peripherals found by the series' blocks. One not implemented yet (docs/reference/unimplemented.ja.md) has no test and
+# Peripherals found by the series' blocks. One not implemented yet (docs/dev/unimplemented.ja.md) has no test and
 # every series that has it missing. Their clocks name the series; OPA / CMP / PMP have none of their own, so they list them.
 
 [[item]]

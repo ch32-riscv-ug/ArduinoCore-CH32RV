@@ -84,10 +84,6 @@ void loop() {}
 
 数を 1 つ読んで保存するスケッチで、無いときとの差はフラッシュが約 1.7 KB（H417 は約 2.3 KB）、RAM が 28 バイトです。put の間は、スタックに 1 ページ（64〜256 バイト）を使います。
 
-## 状態
-
-全系列でビルドできます。実機の試験の case `preferences` が、型、ランダムな put、領域の位置、リセットを石の上で確かめます。tests/unit/test_preferences.py が、書き込みのどの段階で電源が切れても値が残ることを PC の上で確かめます。
-
 ## 例
 
 - [BootCounter](examples/BootCounter/README.ja.md): 起動した回数を残す。いちばん小さい使い方。
