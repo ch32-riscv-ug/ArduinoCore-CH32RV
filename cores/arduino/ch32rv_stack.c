@@ -118,8 +118,10 @@ __attribute__((naked, used, visibility("default"))) void ch32rv_stack_fault(void
 }
 /* Through a weak name: ch32rv_fault_probe.c brings its own, which steps over
  * the accesses it arms and passes every other exception on to the one above.
- * (HardFault_Handler itself stays strong: crt0's default is weak too.) */
-void ch32rv_fault_entry(void) __attribute__((naked, weak, alias("ch32rv_stack_fault")));
+ * (HardFault_Handler itself stays strong: crt0's default is weak too.)
+ * `used` and default visibility: HardFault_Handler names it in its assembly
+ * only, which LTO does not see (as ch32rv_stack_overflow below). */
+void ch32rv_fault_entry(void) __attribute__((naked, weak, used, visibility("default"), alias("ch32rv_stack_fault")));
 __attribute__((naked)) void HardFault_Handler(void)
 {
     __asm__ volatile("j ch32rv_fault_entry\n");

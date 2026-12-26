@@ -124,6 +124,16 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) 新しい例 CH32RV / 06.System / SleepLogger: 電池で動くセンサーの基本の形。10 秒ごとに電源電圧を測って表示し、間は眠る。
 - (EN) The CH32RVUsbHost examples and Network's UsbHostNetwork have `sketch.yaml` profiles for CH32V407 / V467, X305 / X315 and H41x too. They were left out although the library supports them.
 - (JA) CH32RVUsbHost の例と Network の UsbHostNetwork の `sketch.yaml` に、CH32V407 / V467・X305 / X315・H41x の profile も入れた。ライブラリは対応しているのに、入っていなかった。
+- (EN) Stack Check = "Reset on overflow" links again. Most sketches failed with `undefined hidden symbol: ch32rv_fault_entry` (0.37.0 too).
+- (JA) ツール → Stack Check の「Reset on overflow」で、ビルドが通るようにした。多くのスケッチが `undefined hidden symbol: ch32rv_fault_entry` で止まっていた（0.37.0 でも同じ）。
+- (EN) CH32V203F8U6: its USB device is the USBD port, as on F6P6 and G6U6; the core used USBFS, which this part does not have. CH32RVUsbHost's `begin()` reports `Unsupported` on these three, which have no host.
+- (JA) CH32V203F8U6: USB デバイスを、F6P6・G6U6 と同じ USBD の口で動かすようにした。この型番に無い USBFS を使っていた。USB ホストの無いこの 3 つの型番では、CH32RVUsbHost の `begin()` が `Unsupported` を返す。
+- (EN) New examples CH32RVComparator / ComparatorEdges (compare two voltages, count the crossings by interrupt), CH32RVOpamp / OpampGain (amplify a small voltage with the built-in gain and read it), CH32RVAdcStream / AdcWatchdog (have the ADC watch whether a voltage leaves a range) and CH32RV / 06.System / RunFromRam (a function's speed from flash and from RAM). All run without wiring as they are.
+- (JA) 新しい例 CH32RVComparator / ComparatorEdges（2 つの電圧を比べ、入れ替わりを割り込みで数える）、CH32RVOpamp / OpampGain（小さな電圧を内蔵の倍率で大きくして読む）、CH32RVAdcStream / AdcWatchdog（電圧が範囲から出ていないかを ADC に見張らせる）、CH32RV / 06.System / RunFromRam（関数をフラッシュと RAM で動かして速さを比べる）。どれも、そのままなら配線なしで動く。
+- (EN) Tools > CPU Clock of X033 / X035 (24, 12 and 8 MHz), the XIAO CH32X035 and L103 / M103 (96, 72 and 48 MHz) says "USB" where it said "USB untested": the USB device and host work at those clocks.
+- (JA) X033 / X035（24・12・8 MHz）、XIAO CH32X035、L103 / M103（96・72・48 MHz）のツール → CPU Clock の項目名の「USB untested」を「USB」にした。これらのクロックで USB のデバイスとホストが動く。
+- (EN) ch32rv 0.70.0: the serial monitor opened while another program holds the OEP probe waits until it is free, and says so, instead of ending after 10 seconds.
+- (JA) ch32rv 0.70.0: ほかのプログラムが OEP のプローブを使っている間にシリアルモニターを開くと、10 秒で終わらずに、空くまで待つようにした（待っていることを表示する）。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.

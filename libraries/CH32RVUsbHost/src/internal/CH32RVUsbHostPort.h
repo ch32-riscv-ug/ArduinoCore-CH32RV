@@ -10,15 +10,15 @@
  *                                  part has none (Unsupported)
  *
  * The ports per series:
- *   X035 / X033, V20x, L103 / M103, M030   DEFAULT = FULL_SPEED: USBFS
+ *   X035 / X033, V20x, L103 / M103, M030   DEFAULT = FULL_SPEED: USBFS (not on CH32V203F6P6 / G6U6 / F8U6,
+ *                                          which have only USBD, a device controller)
  *   V103                                   DEFAULT = FULL_SPEED: its USB (the older USBFS IP)
  *   V303                                   DEFAULT = FULL_SPEED: USBFS
  *   V305 / V307 / V317                     DEFAULT = FULL_SPEED: USBFS; HIGH_SPEED: the first-generation USBHS
  *                                          (PB6 / PB7, needs HSE)
  *   V205, H41x                             DEFAULT = FULL_SPEED: USBFS; HIGH_SPEED: USBHS (H41x: PB8 / PB9,
  *                                          the SWD pins - only when asked)
- *   H417 / H416                            also SUPER_SPEED: USBSS, SuperSpeed only (not yet tested on
- *                                          hardware)
+ *   H417 / H416                            also SUPER_SPEED: USBSS, SuperSpeed only
  *   X305 / X315                            DEFAULT = HIGH_SPEED: USBHS
  *   V407 / V467                            DEFAULT = HIGH_SPEED: USBHS1; HIGH_SPEED_2: USBHS2 */
 #pragma once
@@ -46,7 +46,8 @@ extern const CH32RVUsbHcd ch32rv_usb_hcd_usbss;      /* H417 / H416: USBSS, Supe
 
 static inline __attribute__((always_inline)) const CH32RVUsbHcd *ch32rv_usb_host_port_hcd(uint8_t port)
 {
-#if !CH32RV_USB_HOST_STACK
+#if !CH32RV_USB_HOST_STACK || defined(CH32RV_PART_CH32V203F6P6) || defined(CH32RV_PART_CH32V203G6U6) || \
+    defined(CH32RV_PART_CH32V203F8U6)
     (void)port;
     return nullptr;
 #elif defined(CH32RV_SERIES_CH32X305) || defined(CH32RV_SERIES_CH32X315) || defined(CH32RV_SERIES_CH32V407) || \

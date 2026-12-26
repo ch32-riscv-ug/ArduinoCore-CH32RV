@@ -27,8 +27,8 @@
  *     stack, USB PD), sleep, restart, the watchdogs, the RTC and the flash
  *     (CH32RV.*), and anything that times itself by counting instructions at
  *     F_CPU (rgbLedWrite() / neopixelWrite(): F_CPU is the V5F's 400 MHz).
- *   - The heap: malloc, new and String are the V5F's (picolibc's malloc has
- *     no lock); the V3F uses static or stack memory.
+ *   - The heap: malloc, new and String work on both cores (one at a time,
+ *     under a lock: ch32rv_heap_lock.c), not in an interrupt handler.
  *   - Data between the two: volatile variables, the A extension's atomics
  *     (the shared SRAM has no cache on either side), the HSEM and the IPC
  *     (ch32rv_multicore.h).

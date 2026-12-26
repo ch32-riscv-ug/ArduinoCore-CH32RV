@@ -59,7 +59,7 @@ static const CH32RVUsbDcd *port_dcd(CH32RVUsbController controller)
  * H417's bootloader is understood, enterBootloader() is a plain reset. */
 
 /* ======================================================= the USBOTG_FS layout
- * V20x (PB6 / PB7), V30x, V205, L103 / M103, M030 (PA11 / PA12):
+ * V20x (PB6 / PB7), V30x, V205, L103 / M103 (PA11 / PA12), M030 (PB0 / PB1):
  * CH32RVUsbDcdUsbfsOtg.cpp. Their other controllers (V20x USBD, V30x and V205
  * USBHS) come with their drivers. */
 #elif defined(CH32RV_SERIES_CH32V203) || defined(CH32RV_SERIES_CH32V208) || defined(CH32RV_SERIES_CH32V303) || \
@@ -67,12 +67,12 @@ static const CH32RVUsbDcd *port_dcd(CH32RVUsbController controller)
     defined(CH32RV_SERIES_CH32V205) || defined(CH32RV_SERIES_CH32L103) || defined(CH32RV_SERIES_CH32M103) || \
     defined(CH32RV_SERIES_CH32M030)
 
-/* CH32V203F6P6 / G6U6 bring out only USBD, F8P6 / F8U6 only USBFS
- * (TinyUSB-era port table, 3ab1761). */
-#if defined(CH32RV_PART_CH32V203F6P6) || defined(CH32RV_PART_CH32V203G6U6)
+/* CH32V203F6P6 / G6U6 / F8U6 have only USBD, F8P6 only USBFS (the datasheet's
+ * product table, USBD / USBHD rows). */
+#if defined(CH32RV_PART_CH32V203F6P6) || defined(CH32RV_PART_CH32V203G6U6) || defined(CH32RV_PART_CH32V203F8U6)
 #define PORT_NO_USBFS 1
 #endif
-#if defined(CH32RV_PART_CH32V203F8P6) || defined(CH32RV_PART_CH32V203F8U6)
+#if defined(CH32RV_PART_CH32V203F8P6)
 #define PORT_NO_USBD 1
 #endif
 

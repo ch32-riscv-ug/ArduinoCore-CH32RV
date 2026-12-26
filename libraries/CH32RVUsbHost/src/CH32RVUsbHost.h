@@ -51,12 +51,12 @@
  *
  * Runs on CH32X035 R8T6 / C8T6 / G8U6 / G8R6 (USBFS, PC16/PC17; the F8U6,
  * F7P6, D8U6 and the X033 have no host in silicon), CH32V203/V208 (USBFS,
- * PB6/PB7), CH32V103 (its older USB IP, PA11/PA12), and CH32V303/V305/V307/V317, V205, L103/M103, M030 and H41x
- * (USBFS, PA11/PA12), on the first-generation USBHS of V305/V307/V317 as HIGH_SPEED (PB6/PB7, needs HSE),
+ * PB6/PB7; not the V203 F6P6, G6U6 and F8U6, which have only USBD), CH32V103 (its older USB IP, PA11/PA12),
+ * M030 (USBFS, PB0/PB1), and CH32V303/V305/V307/V317, V205, L103/M103 and H41x (USBFS, PA11/PA12), on the first-generation USBHS of V305/V307/V317 as HIGH_SPEED (PB6/PB7, needs HSE),
  * and on the second-generation USBHS at high speed (CH32V407/V467: USBHS1 by default,
  * USBHS2 as HIGH_SPEED_2; X305/X315 by default; V205 and H41x as HIGH_SPEED - CH32RVUsbHostConfig::port;
  * full- and low-speed devices behind a high-speed hub by split transactions there),
- * and on the USBSS of H417/H416 at SuperSpeed (SUPER_SPEED; implemented, not yet tested on hardware);
+ * and on the USBSS of H417/H416 at SuperSpeed (SUPER_SPEED);
  * begin() reports Unsupported elsewhere. The board supplies VBUS to the device - the chip cannot switch it.
  */
 #pragma once
