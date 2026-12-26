@@ -62,6 +62,15 @@
   - `ch32rv monitor --source hid --port ch32rv-hid://…` が「no HID device」で開けない。
     出たら /sys/class/hidraw の対応と ch32rv の出力を [ch32rv] へ。
 
+## 休止
+
+- [ ] `deepSleep()` の間も RAM の一部を残す機能（公開 API なので、形を決めてから入れる）。
+  - 試したこと: スタンバイの前に PWR_CTLR の bit 16 / 17 を立てると、`.noinit` に置いた 8 KB が全部残る（V203C8T6・V205・V407・L103。立てないと全部消える）。
+    ベンチの V307VCT6（チップ ID 30700528）はビットを受け付けず、残らない。読み戻せば石ごとに分かる。
+  - 費用（データシートの代表値、LSI などは止めた状態）: L103 で 0.37 → 2.82 µA（20 KB）、V30x で 1 → 2.5 µA（32 KB）。停止モード（`lightSleep()`）は系列により 10〜430 µA。
+  - 案: 変数に付ける `CH32RV_NOINIT` と、`CH32RV.keepRamInDeepSleep(true)`（石がビットを受け付けなければ false）。
+    スタンバイで RAM が消えない系列（V003 など、H41x、X305 / X315）は、`.noinit` に置くだけで今も残る。V103 はビットが無い。
+
 ## フラッシュと容量
 
 - [ ] ANY のボードの flash の大きさ（調査だけ。どうするかは未定）。
@@ -220,21 +229,11 @@
   - `PeripheralRoutes`（`setPins()` / `setRoute()` で選べる経路と不正な組み合わせ。配線が要る）。
 - [ ] 応用の候補:
   - ETH↔UART 中継、audio 録音、カメラ（DVP）の表示。
-- [ ] API と組にする例の候補（EVT・ESP にあって例が無いもの。ドライバや API の採否を先に決める）:
-  - ADC のハードの連携: タイマのトリガ、injected、analog watchdog、dual。
-  - DAC のタイマ同期・DMA。
-  - タイマの同期と相補 PWM・break。
-  - UART の RTS / CTS・RS-485・half-duplex。
-  - SPI の hardware NSS・half-duplex・CRC。
-  - I2C の 10 bit・PEC。
-  - I3C、CAN / CAN FD の 2 台。
-  - I2S / SAI / DFSDM の録音・再生。
-  - SD のファイル操作、Host MSC と Device MSC の所有権の切り替え。
-  - 更新とブートローダーの連携（SD_Update・FirmwareMSC）。
-  - 外部メモリ（QSPI の memory map・FMC・PSRAM）、LTDC・GPHA の表示。
-  - CRC・乱数・hash、PVD・WWDG・ECC。
-  - MCO・RAM 実行・cache・IPC / HSEM、UHSIF・SerDes・SWPMI。
-  - 比べるときは、`ESP:` は esp32 のライブラリの examples、`EVT(系列):` は `~/dev_wch/CH32系列/EVT/EXAM/` を見る。
+- [ ] API はあるが、例がまだ無いもの（配線か部品が要る。自分の端子だけで動く形にできるものから）:
+  - ADC の注入グループ（`CH32RVAdcInjected`）、SPI の CRC（`setCRC()`）と half-duplex、Wire の 10 bit・PEC、クロックの出力（MCO）。
+  - QSPI の memory map（`memoryMap()`）、SD のファイル操作だけの短い例、CAN の 2 台。
+  - SD からの更新（SD_Update。`Update` は SerialUpdate と HttpUpdate がある）。
+- [ ] ドライバが先に要るもの: I3C、CAN FD、FMC・PSRAM、SerDes、SWPMI、FAT のカードの USB との所有権の切り替え。
 - ESP32 の Wi-Fi / BLE / ESP-NOW / Matter などと、EVT の OS 移植・CoreMark・製品デモは、例をそろえるためだけには足さない。
 
 ## 系列ごとの残り

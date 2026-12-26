@@ -25,7 +25,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 |---|---|---|---|---|---|
 | Choosing the HSE frequency (crystals other than the EVT's assumption) | Every series with HSE | 2 | One-off→auto | A board with a crystal of another frequency. Self | — |
 | Changing the clock while running | Every series | Decided: not built (SYS-05) | — | Self (selfcheck of millis, Serial and PWM before and after the change) | — |
-| Standby RAM retention and the low-voltage form | V20x, V205, V30x, V407, L103 | 2 | One-off→auto | Probe (wake) + ammeter | EVT PWR/Standby_RAM_Mode, Standby_RAM_LV_Mode, Standby_RAM_Application |
+| Standby RAM retention and the low-voltage form (a prototype of the retention works on V203, V205, V407 and L103; the API's form is to be decided; the bench's V307 does not take the bits) | V20x, V205, V30x, V407, L103 | 2 | Auto (retention), one-off (current) | Self (wake by the timer); an ammeter for the low-voltage form | EVT PWR/Standby_RAM_Mode, Standby_RAM_LV_Mode, Standby_RAM_Application |
 | Stop mode 3 (LPDS=1, FLASH_LP) | L103/M103, V205 | 2 | One-off→auto | Ammeter, probe | — |
 | External VDD12 supply and low-power Stop | H417, X315 | 2 | One-off | A board with an external 1.2 V supply (manual) | EVT PWR/VDD12_ExternPower, VDD12_ExternPowerInStopLP |
 | Over-voltage protection (OVP) settings | M030 | 2 | One-off | Variable supply (close to a destructive test; a dedicated chip) | EVT CH32M030 PWR/PWR_OVP |
