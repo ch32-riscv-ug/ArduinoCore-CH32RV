@@ -12,7 +12,7 @@ is found by nobody but the user who picks it. Here a board's builds each take th
 one fails, its values are tried one at a time against the defaults, and the ones that fail are named; when none
 does, the combination is.
 
-A sketch that is too large for the part (the libc printf items on a 16 KB part) is tried again as a small one.
+A sketch that is too large for the part (the libc printf items on a 16 KB part) is tried again as a smaller one, twice.
 The toolchain, ch32rv and the sketchbook are build_examples.py's. Exit status 1 when any build fails.
 """
 import argparse
@@ -80,6 +80,15 @@ void loop() {
   log_i("loop");
 }
 """
+# Where even that is over 16 KB (-O3 with the debug log).
+TINY = NO_SERIAL + """void setup() {
+  Serial.begin(115200);
+}
+void loop() {
+  Serial.println(millis());
+}
+"""
+SMALLER = {"large": "small", "small": "tiny"}
 
 
 def menus() -> dict:
@@ -122,7 +131,7 @@ def main() -> int:
     work.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, ARDUINO_DIRECTORIES_USER=str(platform(work)),
                ARDUINO_DIRECTORIES_DATA=str(work / "data"), ARDUINO_DIRECTORIES_DOWNLOADS=str(work / "downloads"))
-    for name, text in (("large", LARGE), ("small", SMALL)):
+    for name, text in (("large", LARGE), ("small", SMALL), ("tiny", TINY)):
         (work / name).mkdir(exist_ok=True)
         (work / name / f"{name}.ino").write_text(text, encoding="utf-8")
 
@@ -137,8 +146,8 @@ def main() -> int:
         if proc.returncode == 0:
             return None
         lines = (proc.stdout + proc.stderr).splitlines()
-        if sketch == "large" and any(TOO_LARGE.search(l) for l in lines):
-            return build(board, options, "small")
+        if sketch in SMALLER and any(TOO_LARGE.search(l) for l in lines):
+            return build(board, options, SMALLER[sketch])
         return next((l for l in lines if "error" in l.lower()), lines[-1] if lines else "no output")
 
     failed, built, started = [], 0, time.monotonic()
