@@ -43,15 +43,15 @@ static String nextToken(String &rest)
 
 // en: `0x04` and `4` alike, as captures and datasheets mix both.
 // ja: `0x04` も `4` も受ける（取り込みとデータシートで両方が混じる）。
-static bool parseNumber(const String &text, long &value)
+static bool parseNumber(const String &text, long &value, int base = 10)
 {
-  if (text.length() == 0) {
-    return false;
+  const char *s = text.c_str();
+  if (s[0] == '0' && (s[1] | 0x20) == 'x') {
+    base = 16;
   }
   char *end = nullptr;
-  const bool hex = text.startsWith("0x") || text.startsWith("0X");
-  value = strtol(text.c_str() + (hex ? 2 : 0), &end, hex ? 16 : 10);
-  return end && *end == '\0';
+  value = strtol(s, &end, base);
+  return end != s && *end == '\0';
 }
 
 static size_t parseHexBytes(String rest, uint8_t *buffer, size_t capacity)
@@ -63,8 +63,7 @@ static size_t parseHexBytes(String rest, uint8_t *buffer, size_t capacity)
       break;
     }
     long value = 0;
-    const String withPrefix = (token.startsWith("0x") || token.startsWith("0X")) ? token : "0x" + token;
-    if (!parseNumber(withPrefix, value) || value < 0 || value > 0xff) {
+    if (!parseNumber(token, value, 16) || value < 0 || value > 0xff) {
       Serial.printf("ERROR not a byte: %s\n", token.c_str());
       return 0;
     }
@@ -75,14 +74,14 @@ static size_t parseHexBytes(String rest, uint8_t *buffer, size_t capacity)
 
 static void printHelp()
 {
-  Serial.println("commands:");
-  Serial.println("  help | state");
-  Serial.println("  text <string>                    keystrokes to the host's focused window");
-  Serial.println("  key <usage> [modifiers]          tap a key (HID usage, 0x04 = a)");
-  Serial.println("  hold <usage> [modifiers] | release");
-  Serial.println("  mouse <dx> <dy> [buttons] [wheel] | click <1|2|4>");
-  Serial.println("  report <id> <hex...>             a raw report on HID instance 0");
-  Serial.println("  vendor <hex...> | vendortext <string>");
+  Serial.print("commands:\n"
+               "  help | state\n"
+               "  text <string>                    keystrokes to the host's focused window\n"
+               "  key <usage> [modifiers]          tap a key (HID usage, 0x04 = a)\n"
+               "  hold <usage> [modifiers] | release\n"
+               "  mouse <dx> <dy> [buttons] [wheel] | click <1|2|4>\n"
+               "  report <id> <hex...>             a raw report on HID instance 0\n"
+               "  vendor <hex...> | vendortext <string>\n");
 }
 
 static void printState()
