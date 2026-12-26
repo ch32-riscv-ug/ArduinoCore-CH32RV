@@ -40,7 +40,7 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
   してつなぐ）。端子は、`setPins(dp, dm, dpu)`、板の定義（variant の `PIN_USB_DP` / `PIN_USB_DM` / `PIN_USB_DPU`。UIAPduino は
   PD3 / PD4）、ライブラリの既定の順に決まります。既定は rv003usb の配線（D+ PD3、D- PD4、D- のプルアップを PD5 から）で、
   [rv003usb のブートローダー](../../bootloaders/rv003usb/README.ja.md) と同じです。build_opt.h の `CH32RV_SOFTUSB_DEFAULT_DP` /
-  `_DM` / `_DPU` で変えられます。PD3 などが無い package では、`setPins()` を先に呼びます。
+  `_DM` / `_DPU` で変えられます。PD3 などが無いパッケージでは、`setPins()` を先に呼びます。
 - 板の例: UIAPduino（V003、PD3 / PD4、D- のプルアップは固定）と WeAct CH32V006F8U6 CoreBoard（V006、既定の端子。
   [WeActCH32V006F8U6Basic](../CH32RV/examples/08.Boards/WeActCH32V006F8U6/WeActCH32V006F8U6Basic/README.ja.md)）。M007・V002・V004・V005・V007 は
   V006 と同じ受信・送信の処理です。
@@ -59,15 +59,15 @@ void loop()  { while (SerialSoftUSB.available()) SerialSoftUSB.write(SerialSoftU
 | `setPins(dp, dm, dpu = -1)` | D+・D-（同じポートの 0..7）と、D- のプルアップを端子から取るならその端子。`begin()` の前。違えば false |
 | `begin(vid = 0x1209, pid = 0x0001)` | USB をつなぐ（`SoftUsbDevice.begin(vid, pid)`。D+・D- を 300 ms Low に押さえてから放す）。対応しない系列・クロック、端子が無ければ false |
 | `end()` | USB を切る（D+・D- を Low に押さえる） |
-| `connected()` | host が `CH32RV_SOFTUSB_PRESENT_MS`（既定 100 ms）以内に問い合わせた |
-| `flush()` | host が居る間、送りに積んだ分が取られるまで待つ |
+| `connected()` | ホストが `CH32RV_SOFTUSB_PRESENT_MS`（既定 100 ms）以内に問い合わせた |
+| `flush()` | ホストが居る間、送りに積んだ分が取られるまで待つ |
 | `read(buffer, size)` | 届いている分を最大 size バイト、待たずにまとめて読む（arduino-esp32 の HardwareSerial と同じ）。読んだ数 |
 
 1 バイトずつより、`read(buffer, size)` と `write(buffer, size)` でまとめて扱うほうが速く済みます（V003 で 59 バイトの折り返しが
-約 112 µs。1 バイトずつは約 3.6 µs / バイト）。host の SET から次の GET までは約 190 µs なので、その間に読み書きを済ませると、
+約 112 µs。1 バイトずつは約 3.6 µs / バイト）。ホストの SET から次の GET までは約 190 µs なので、その間に読み書きを済ませると、
 次のフレームにそのまま載ります。
 
-host が居ない間の `write()` は待たずに捨て、次のデータのフレームに D（捨てた印）を立てます。居る間に送りの置き場が
+ホストが居ない間の `write()` は待たずに捨て、次のデータのフレームに D（捨てた印）を立てます。居る間に送りの置き場が
 あふれたら、空くまで待ちます（SerialDMSeq と同じ）。
 
 ## デバイスの名前と ID
@@ -95,7 +95,7 @@ SoftUsbDevice.begin(config);   // SerialSoftUSB を載せていても、こち�
 
 ## ブートローダーへの移行
 
-動いているスケッチは、host に頼まれるとブートローダーへ移ります。D- を約 10 ms Low にしてから、0x20000780 に 0xB007B007 を
+動いているスケッチは、ホストに頼まれるとブートローダーへ移ります。D- を約 10 ms Low にしてから、0x20000780 に 0xB007B007 を
 置いて BOOT 領域へ再起動します（アプリの頼みで留まるブートローダー:
 [UIAPduino の softreboot](../../bootloaders/uiapduino/README.ja.md)、[rv003usb のもの](../../bootloaders/rv003usb/README.ja.md)）。
 IDE の `ch32rv-hid://` の口への書き込みは、ch32rv が頼んでから、同じ位置に出たブートローダーへ書きます（ブートローダーごとの
@@ -106,7 +106,7 @@ IDE の `ch32rv-hid://` の口への書き込みは、ch32rv が頼んでから�
 | SerialSoftUSB を動かしている | フレームの CMD `B`（[HID Serial](../../docs/reference/hid-serial.ja.md)）。常に入っている | flash 228 バイト |
 | `CH32RVSoftUsbDeviceDfuRuntime` を宣言している | DFU ランタイムのインターフェースへの DFU_DETACH | flash 936 バイト、RAM 20 バイト |
 
-再起動は、頼みの状態の段に host の ACK が来てからです（その ACK が落ちたときは、host の次の要求で）。どちらも無い
+再起動は、頼みの状態の段にホストの ACK が来てからです（その ACK が落ちたときは、ホストの次の要求で）。どちらも無い
 スケッチ（キーボードだけなど）は、手で入れたブートローダー（板の BOOT / RESET）かデバッグプローブで書き込みます。
 
 ```cpp
@@ -154,7 +154,7 @@ void loop()
 | `CH32RVSoftUsbDeviceHidSystemControl` | `press`・`release`・`click`・`sendUsage`・`usage()` | 電源断・スタンバイ・起こす（`CH32RV_USB_DEVICE_SYSTEM_CONTROL_*`、1 バイト） |
 | `CH32RVSoftUsbDeviceHidCustom` | コンストラクタに報告の記述子、`sendReport(data, length, reportId = 0)` | 自分の記述子。報告 ID を含めて 8 バイトまで |
 
-共通: `protocol()`（1 は report、0 は boot。BIOS が選ぶ）、`ready()`（前の報告を host が取った）、`begin()`（何もしない。デバイスが
+共通: `protocol()`（1 は report、0 は boot。BIOS が選ぶ）、`ready()`（前の報告をホストが取った）、`begin()`（何もしない。デバイスが
 始める）。
 
 - 機能はそれぞれ自分のインターフェースと割り込み IN のエンドポイントを持ち、報告に ID を付けません（CH32RVUsbDevice の
@@ -164,11 +164,11 @@ void loop()
 - 1 つの報告は 8 バイトまで（低速の 1 パケット）です。なのでゲームパッドのボタンは 12 個です（CH32RVUsbDevice は 32 個）。
   CH32RVUsbDevice の NKRO（29 バイト）は入らないので、ありません。ベンダーのデータの口（`HidVendor`）は `SerialSoftUSB` が
   その役です。
-- host が報告を取りに来るのは 8〜10 ms ごとです。送る関数は、前の報告が取られるまで `timeoutMs`（既定 100 ms）まで待ちます。
+- ホストが報告を取りに来るのは 8〜10 ms ごとです。送る関数は、前の報告が取られるまで `timeoutMs`（既定 100 ms）まで待ちます。
   取られないまま時間が来たか、まだ設定されていない（`SoftUsbDevice.configured()` が false）と false を返します。
 - `write()`・`tapKey()`・`pressKey()` の文字からキーへの変換は、キーボードの配列の表（1 つ約 1 KB の flash、名指しした配列だけ
   リンク）を使います。既定は US です。
-- `ledState()` は host が最後に送った LED（Num・Caps・Scroll・Compose・Kana）です。
+- `ledState()` はホストが最後に送った LED（Num・Caps・Scroll・Compose・Kana）です。
 
 ## 自前の関数を書く
 
@@ -239,7 +239,7 @@ UIAPduino（V003）での値（echo。スタック 512 B は別）:
 
 4 / 4 でも動きますが、減る RAM は 8 B で速さは半分以下になるので、既定は 8 / 8 にしています。
 
-host が送っているときの echo のスタックの深さは約 310 B です。
+ホストが送っているときの echo のスタックの深さは約 310 B です。
 
 ## 仕組み
 
@@ -253,11 +253,11 @@ host が送っているときの echo のスタックの深さは約 310 B で�
   4 語に詰めます（1 チャンク約 900 サイクル）。RV32EC には乗算の命令も無く、受け皿の番地の ×20 や ×5 がコンパイラーに
   `__mulsi3` の呼び出しへ戻されていたので、最適化の壁を挟んだシフトにしました。
 - 送信: 受け皿は SYNC から CRC までの 12 バイトで、NRZI と詰め物は送りながら作ります（rv003usb と同じ）。1 セルの仕事は 0 も 1 も
-  7 命令で、6 つ目の 1 の後はビットの列に 0 を 1 つ差し込み、次のセルで普通の 0 として出します。返事は、host のパケットの
+  7 命令で、6 つ目の 1 の後はビットの列に 0 を 1 つ差し込み、次のセルで普通の 0 として出します。返事は、ホストのパケットの
   EOP を見た時刻から 118 サイクル後に送り始め、セルを SysTick で 32 サイクルごとに出します。各セルは、待ちを抜けた行き過ぎ
   （0〜7 サイクル）の分だけ NOP を減らして、毎回同じサイクルに書きます。セルが数サイクル揺れると、ハブの TT がパケットを取りこぼします。
   EOP の SE0 と J も同じ書き方です。DATA を返した後は、割り込みを抜けずに
-  host の ACK を受けます。
+  ホストの ACK を受けます。
 - 割り込みの出口で、このベクタの保留を消します。処理の間に通り過ぎたエッジ（パケット自身の・EOP の・自分の返事の）で
   保留が残り、消さないとパケットのたびに空の割り込みが約 460 サイクル走って、作業の時間を削ります。消した後に新しいエッジが
   あれば保留に戻します。
@@ -272,5 +272,5 @@ host が送っているときの echo のスタックの深さは約 310 B で�
 
 ## 約束事（フレーム）
 
-host とのやり取りは [HID シリアル](../../docs/reference/hid-serial.ja.md)（64 バイトの Feature 報告のフレーム、usage page 0xFF32・
+ホストとのやり取りは [HID シリアル](../../docs/reference/hid-serial.ja.md)（64 バイトの Feature 報告のフレーム、usage page 0xFF32・
 usage 0x52）です。デバイスの実装に依らない約束事なので、別の文書にしています。

@@ -197,7 +197,7 @@ More symptoms are in [troubleshooting](troubleshooting.md).
 |---|---|
 | Pin names, PWM, analog input, I2C, SPI | [Pins and peripherals](pins-and-peripherals.md) |
 | Sketches that do not lean on `delay()` | [How to structure a sketch](sketch-guide.md) |
-| An example close to what you are making | [Example sketch guide](examples.md) |
+| An example close to what you are making | [Guide to the examples](examples.md) |
 | Another chip | [Choosing a chip](choosing-a-chip.md) |
 | To move from another Arduino | [Moving from another environment](moving-from-other-cores.md) |
 | What a menu does | [Board menus](board-menus.md) |

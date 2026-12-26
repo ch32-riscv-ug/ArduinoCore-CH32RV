@@ -17,8 +17,8 @@ GROUP = {
 }
 
 NAME = {
-    "EXTI (外部割込み)": "EXTI (external interrupts)",
-    "PFIC (割込みコントローラ)": "PFIC (interrupt controller)",
+    "EXTI (外部割り込み)": "EXTI (external interrupts)",
+    "PFIC (割り込みコントローラ)": "PFIC (interrupt controller)",
     "RCC (クロック)": "RCC (clock)",
     "PWR (低消費電力)": "PWR (low power)",
     "FLASH (自己書き換え)": "FLASH (self-programming)",
@@ -63,12 +63,12 @@ API = {
 }
 
 NOTE = {
-    "EXTI (外部割込み)":
+    "EXTI (外部割り込み)":
         "GPIO lines: 24 on X033/X035 and X305/X315, 16 elsewhere. Lines other than GPIO, such as PVD, the RTC alarm and "
         "the USB/ETH/LPTIM/CMP wake-ups, use `CH32RV.attachExtiLine(CH32RV_EXTI_<name>, cb, edge)`, "
         "`triggerExtiLine()` (SWIEVR) and `enableExtiLineWakeup()` (wake from sleep). The RTC alarm line is shared with "
         "setAlarm(), and the AWU line belongs to sleep and is not exposed. Event mode (EVENR) is not supported",
-    "PFIC (割込みコントローラ)":
+    "PFIC (割り込みコントローラ)":
         "Priorities with `ch32rv_irq_set_priority()` in `ch32rv_priority.h` (PFIC's IPRIOR, the same byte as WCH's "
         "`NVIC_SetPriority()`). 4 interrupt levels on V30x and M030, 8 on H41x's V5F, 2 elsewhere. The core writes no "
         "priorities and leaves its own interrupts at 0 (most urgent). The core's interrupts preempt lowered ones (the "

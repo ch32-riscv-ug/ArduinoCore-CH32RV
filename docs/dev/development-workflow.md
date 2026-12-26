@@ -32,7 +32,8 @@ tools/index/bump_version.py updates platform.txt and the pins of the bundled exa
 tools/generate/sync_example_profiles.py keeps the example profiles in sync. The sketch.yaml of retired test sketches is
 not touched by version updates or the generation check.
 
-A user-visible change is written in CHANGELOG.md's `## Unreleased` at commit time, as a pair `- (EN) ...` and
+A user-visible change is written in CHANGELOG.md's `## Unreleased` at commit time, under the heading it belongs to
+(`### New / 新機能` and so on; add it when it is missing), as a pair `- (EN) ...` and
 `- (JA) ...`. The release workflow moves them to `## X.Y.Z` with tools/index/prepare_release.py and uses that section as
 the body of the GitHub Release. A release is started by running the Release action by hand and choosing patch / minor /
 major in the `bump` drop-down (raised from the latest `vX.Y.Z` tag). For a particular version, put X.Y.Z in `version`

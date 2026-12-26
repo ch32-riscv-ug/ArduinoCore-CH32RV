@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-PIOC で `pulseIn()` をします。`pulse_in.S` が IO0 の信号の 1 周期（High とそれに続く Low）を数えるので、メインのコアの割込み
+PIOC で `pulseIn()` をします。`pulse_in.S` が IO0 の信号の 1 周期（High とそれに続く Low）を数えるので、メインのコアの割り込み
 （USB、`millis()`）に測定が揺らされません。0.5 秒ごとに High・Low の長さと周波数を `Serial` に出します。
 
 ## 必要なものと配線

@@ -40,6 +40,6 @@ void loop()  { app.runOnce(); }       // 仕事が動くのはここだけ
 
 `WorkStats` / `RoundStats` の時間には、途中で動いた割り込みの分も入ります（CPU 時間ではありません）。最大値は見えた値で、保証ではありません。`emptyRounds` は何も動かなかった巡回の数で、CPU が空いていた時間ではありません（`loop()` のほかの処理が動いているかもしれない）。
 
-## サンプル
+## 例
 
-[CH32RVTaskKit サンプルの使い方](examples/README.ja.md)。割り込み・待たない書き方・callback と合わせた全体の流れは [スケッチの組み立て方](../../docs/guide/sketch-guide.ja.md) にあります。
+[CH32RVTaskKit サンプルの使い方](examples/README.ja.md)。割り込み・待たない書き方・コールバックと合わせた全体の流れは [スケッチの組み立て方](../../docs/guide/sketch-guide.ja.md) にあります。

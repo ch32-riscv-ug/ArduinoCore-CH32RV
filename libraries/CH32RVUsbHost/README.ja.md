@@ -21,7 +21,7 @@ void setup() {
     Serial.println(usb.lastErrorName());
   }
 }
-void loop() { deliverEvents(); }   // callback はここで動く。スタックは loop() の後と delay() の中で動く
+void loop() { deliverEvents(); }   // コールバックはここで動く。スタックは loop() の後と delay() の中で動く
 ```
 
 ## 対応
@@ -88,7 +88,7 @@ HS のハブの先の FS・LS の機器は扱いません（そのエンドポ�
 スケッチの側で、定数のポートなら他のドライバは入りません）。
 
 H416 / H417 の `SUPER_SPEED` は、USBSS を SuperSpeed（USB 3、5 Gbps）のホストとして動かします。SuperSpeed だけを扱います。同じコネクターの USB 2.0 の機器や USB 3 のハブの USB 2.0 側は
-USBHS（`HIGH_SPEED`）の担当で、別のホストです（両方を同時に動かすことは、まだできません）。`speed` は
+USBHS（`HIGH_SPEED`）の担当で、別のホストです（両方を同時に動かすことはできません）。`speed` は
 `CH32RV_USB_HOST_SPEED_SUPER`（3）になり、1024 バイトのパケットのエンドポイントには、USBSS のドライバがヒープから
 受け皿を取ります（`CH32RV_USB_HOST_MAX_PACKET` は FS の 64 のまま）。スタックの SuperSpeed の部分（BOS・SET_SEL などの列挙、
 ルート文字列、SS のハブ、512 バイトの EP0 のための 1024 バイトの記述子の窓）も、`SUPER_SPEED` を選んだときだけリンクされます。
@@ -132,21 +132,21 @@ FS のポートだけのスケッチは、ほかの FS の系列と同じ大き�
 - コールバックは `CH32RVCallback` です。関数か、ポインター 2 つまでを取り込むラムダ（`[this]` など）を受け、ヒープを使いません（`std::function` ではありません）。`on*()` は 1 つの出来事に 1 つです。EspUsbHost 2.6 の `add*Listener()` / `removeListener()` を、キーボード・マウス・コンシューマーキー・システムコントロール・ゲームパッド・MIDI・接続と切断に用意しています（`addKeyboardStateListener()` はキーボードの状態の出来事が無いため無し）。1 つの出来事に 4 つまで、足さなければ費用 0 です。
 - タスクの設定はありません。スタックは `loop()` の後と `delay()` の中で動き、待つ API はその間スタックを回します。
   コールバックはスケッチが呼ぶ `deliverEvents()` から呼ばれ（`delay()` や割り込みの中ではありません）、待つ API を
-  呼んでもかまいません。それまでレポート・受信データ・パケットはスタックの buffer で待ち（満杯なら機器側で待たせます）、
+  呼んでもかまいません。それまでレポート・受信データ・パケットはスタックのバッファで待ち（満杯なら機器側で待たせます）、
   接続と切断は 4 件まで溜まります。
 - オーディオは PCM のストリームの入出力、フィードバックの端点、Feature Unit のミュートと音量までです。
-- ビデオは 1 台のカメラのフレームを受けるまでです（カメラの制御（明るさなど）と静止画はまだ）。
+- ビデオは 1 台のカメラのフレームを受けるまでです（カメラの制御（明るさなど）と静止画はありません）。
 - USB ネットワークは、開けるのは 1 台で、NCM のブロックは 1 つに 1 フレームで送ります。IP のつなぎ込み
   （`networkAttachNetif()`）は Network ライブラリの対象の系列（Ethernet の MAC のある石）だけです。
 - MSC のファイルシステムは `CH32RVUsbHostMscFS`（`EspUsbHostMscFS` と同じ形、下の「MSC」）です。ESP32 の VFS は無いので、ホストの `mscMount()` はありません。
-- ベンダーのバルクと CCID は、同時に開けるのはそれぞれ1つです。
+- ベンダーのバルクと CCID は、同時に開けるのはそれぞれ 1 つです。
 - USB シリアルの受信の大きさは EspUsbHost と同じ `setRxBufferSize(size)`（ヒープから、`begin()` の前か `end()` の後、66〜65535 バイト）と `rxBufferSize()` で変えます。ヒープを使わないときは `CH32RVUsbHostCdcSerial::setBuffer()` でスケッチの配列に差し替えます（下の「容量の設定と失敗の確認」）。
-- エラーは `esp_err_t` ではなく `CH32RVUsbHostError` です。ESP32 の task / PHY / channel 設定を持ち込みません。
+- エラーは `esp_err_t` ではなく `CH32RVUsbHostError` です。ESP32 の task / PHY / チャネル設定を持ち込みません。
 
 API の語彙は共有しますが、現行 EspUsbHost のすべての機能との互換を意味しません。
 このリポジトリの [公開ヘッダ](src/CH32RVUsbHost.h) が利用できる API の正本です。
 
-## ライフサイクルと callback
+## ライフサイクルとコールバック
 
 | API | 意味 |
 |---|---|
@@ -154,15 +154,15 @@ API の語彙は共有しますが、現行 EspUsbHost のすべての機能と�
 | `ready()` | Host が開始している。周辺機器の列挙完了を意味しない |
 | `task()` | Host の処理を明示的に進める。長い計算ループで使用 |
 | `onDeviceConnected()` / `onDeviceDisconnected()` | 機器の接続/切断を通知（`deliverEvents()` までに入りきらなかった数は `droppedDeviceEvents()`） |
-| `deviceCount()` / `getDevices()` / `getDevice()` | 接続機器と address を取得 |
+| `deviceCount()` / `getDevices()` / `getDevice()` | 接続機器とアドレスを取得 |
 
 `on*()` はそれぞれ 1 枠です。再登録すると置き換わります。ラムダはポインター 2 つ（`[this]` など）まで取り込めます。
 それ以外の状態は静的変数等へ保持します。イベント中の `data` / `rawData` や文字列へのポインタを後で使う場合は、
-自前の buffer へコピーしてください。
+自前のバッファへコピーしてください。
 
 `CH32RV_USB_HOST_ANY_ADDRESS` と `CH32RV_USB_HOST_ANY_PORT` は最初の該当機器/ポートを選ぶ指定です。
-USB address は抜き挿しで変わり得ます。複数機器を扱うときは接続 callback の address で選び、切断時に状態を破棄します。
-CDC の port は同一デバイス内の0始まりの番号です。
+USB address は抜き挿しで変わり得ます。複数機器を扱うときは接続コールバックのアドレスで選び、切断時に状態を破棄します。
+CDC のポートは同一デバイス内の 0 始まりの番号です。
 
 ### 1 つの出来事を複数で受ける: `add*Listener()`
 
@@ -206,13 +206,13 @@ SuperSpeed の口はリンクが U3 に入らないので、そこの機器は�
 | `getStringDescriptor(address, index, out, capacity)` | 文字列を取得。非 ASCII は `?` に変換 |
 | `vendorControlTransfer(requestType, request, value, index, ...)` | request type と recipient を含めて EP0 転送 |
 | `vendorControlIn()` / `vendorControlOut()` | vendor device request の簡易形 |
-| `getHubInfo()` / `getHubPortStatus()` / `setHubPortPower()` | hub の情報、port status/change、port power |
+| `getHubInfo()` / `getHubPortStatus()` / `setHubPortPower()` | hub の情報、ポート status/change、ポート power |
 
 独自の interface request では descriptor の interface 番号を `wIndex` に入れ、正しい recipient と方向を指定します。
-USB address、interface 番号、endpoint address、CDC port番号は別の値です。`0x81` のような endpoint address は
-向きを含みます。PC側アプリや別実装の例の固定値をそのまま流用せず、実際の descriptor を確認します。
+USB address、interface 番号、endpoint address、CDC ポート番号は別の値です。`0x81` のような endpoint address は
+向きを含みます。PC 側アプリや別実装の例の固定値をそのまま流用せず、実際の descriptor を確認します。
 
-hub の power API は hub の port power request であり、ボード自身の VBUS スイッチを制御する API ではありません。
+hub の power API は hub のポート power request であり、ボード自身の VBUS スイッチを制御する API ではありません。
 hub に個別電源制御の実装がない場合もあります。
 
 ## クラス別 API
@@ -226,7 +226,7 @@ hub に個別電源制御の実装がない場合もあります。
 | `keyboardUsesBitmapReport()` | キーボードが NKRO のビットマップで報告するか |
 | `onMouse()` / `onGamepad()` | descriptor を解析した入力。ゲームパッドは `fields` / `fieldCount`（`CH32RVUsbHostHIDFieldValue`: `usagePage`・`usage`・`value`・`logicalMin` / `logicalMax`・`bitOffset` / `bitSize`・`flags`、EspUsbHost と同じ）で、その報告の入力フィールドを値付きで渡す |
 | `onConsumerControl()` / `onSystemControl()` | メディア・システム usage |
-| `onHIDInput()` / `onHIDVendorInput()` / `onHIDReportDescriptor()` | 生入力、vendor入力、report descriptor |
+| `onHIDInput()` / `onHIDVendorInput()` / `onHIDReportDescriptor()` | 生入力、vendor 入力、report descriptor |
 | `sendHIDReport()` / `getHIDReport()` | interface・type・report ID を指定する report 転送 |
 | `sendHIDVendorOutput()` / `sendHIDVendorFeature()` | vendor report の送信 |
 | `sendSetProtocol()` | boot/report protocol の切替 |
@@ -240,7 +240,7 @@ hub に個別電源制御の実装がない場合もあります。
 `write()`、`flush()` を使え、`setBaudRate()` / `setConfig()` / `setDtr()` / `setRts()` / `setControlLines(dtr, rts)`（2 本を 1 回の要求で）で設定します。
 接続前の `begin()` は設定を保持し、機器が現れたときに適用します。複数ポートは `setAddress()` / `setPort()` で選びます。
 
-callback 形式なら `onSerialData()` / `sendSerial()`、状態は `serialReady()` / `serialPortCount()` /
+コールバック形式なら `onSerialData()` / `sendSerial()`、状態は `serialReady()` / `serialPortCount()` /
 `getSerialPortInfo()` で確認します。USB の baud 設定は対向 UART の line coding で、FS バスの速度とは別です。
 大量転送では `write()` の戻り値を確認して再送位置を進めます。
 
@@ -250,18 +250,18 @@ callback 形式なら `onSerialData()` / `sendSerial()`、状態は `serialReady
 ### MIDI
 
 `onMidiMessage()` で cable、status、data1/data2 を受けます。`midiSendNoteOn/Off()`、`midiSendControlChange()`、
-program/pressure/pitch bend/SysEx の helper を使えます。channel は0始まりです。詳細な引数は
+program/pressure/pitch bend/SysEx の helper を使えます。チャネルは 0 始まりです。詳細な引数は
 [公開ヘッダ](src/CH32RVUsbHost.h)と [MIDI サンプル](examples/MIDI/README.ja.md)を参照してください。
 
 ### MSC
 
 `mscWaitReady()` → `mscInquiry()` / `mscCapacity()` → `mscReadBlocks()` / `mscWriteBlocks()` の順で扱います。
-必要な byte 数は block count × block size です。媒体が512-byte sectorとは限らないので容量情報を確認します。
+必要なバイト数は block count × block size です。媒体が 512-byte sector とは限らないので容量情報を確認します。
 `mscRequestSense()` で SCSI の状態、`mscSelectLun()` で対象 LUN を選べます。
 媒体の入っていないリーダーは、TEST UNIT READY を数回試したあと容量無しでマウントされます。`mscWaitReady()` で長く待てます。
 `mscEject()` は LoEj 付きの START STOP UNIT を送ります（ファームウェア更新のドライブは、これを書き込みの終わりと受け取ります）。
 `mscSynchronizeCache()` は SYNCHRONIZE CACHE(10) を送ります。
-EspUsbHost の 64 bit の形 `mscCapacity64()` / `mscReadBlocks64()` / `mscWriteBlocks64()` は、2^32 ブロック以上の媒体も扱えます（READ CAPACITY(16) と READ / WRITE(16) は、ブロック 2^32 - 1 を超えるときだけ使い、それより下はどのドライブにもある (10) のコマンド）。`mscLastSense()` は、最後に取った sense をドライブに聞き直さずに返します。
+EspUsbHost の 64 ビットの形 `mscCapacity64()` / `mscReadBlocks64()` / `mscWriteBlocks64()` は、2^32 ブロック以上の媒体も扱えます（READ CAPACITY(16) と READ / WRITE(16) は、ブロック 2^32 - 1 を超えるときだけ使い、それより下はどのドライブにもある (10) のコマンド）。`mscLastSense()` は、最後に取った sense をドライブに聞き直さずに返します。
 
 ファイルとして読み書きするには、`CH32RVUsbHostMscFS`（`#include <CH32RVUsbHostMscFS.h>`、FS ライブラリの `FatFS`）を使います。
 EspUsbHost の `EspUsbHostMscFS` と同じ形です:
@@ -299,15 +299,15 @@ void loop() {
 ### Vendor bulk と CCID
 
 `vendorOpen()` で class `0xff` の interface を開き、`vendorWrite()`、`vendorRead()` / `onVendorData()` で通信します（`vendorReady()` で開いているか、`vendorAvailable()` で受けて待っている量、`vendorClose()` で閉じる）。
-`getVendorInterface()` で実際の endpoint を確認できます。bulk の byte列にアプリケーションのメッセージ境界はありません。
+`getVendorInterface()` で実際の endpoint を確認できます。bulk のバイト列にアプリケーションのメッセージ境界はありません。
 
 `Timeout` で終わった `vendorWrite()` は、データの先頭を送り終えていることがあります。デバイスはその分を受け取っていて、次の `vendorWrite()` はその続きに並びます。
 `Stalled` のあとは endpoint が停止していて、`vendorControlTransfer(0x02, 1, 0, usb.vendorOutEndpoint())`（CLEAR_FEATURE、ENDPOINT_HALT）で解除するまで、書き込みは断られ続けます。
 デバイスが IN の endpoint を停止したときも、`usb.vendorInEndpoint()` で同じ要求を送るまで、データは届きません。
 
 CCID は `ccidOpen()`、`ccidPowerOn()`、`ccidApdu()`、`ccidEscape()`、カード状態通知を用意します。
-`ccidApdu()` の response は SW1/SW2 を除いた payload、status word は別の出力です。ただし受信 buffer の capacity は
-SW の2 bytesも収まるよう確保します。通信成功と `SW=9000` の命令成功を分けて扱います。
+`ccidApdu()` の response は SW1/SW2 を除いた payload、status word は別の出力です。ただし受信バッファの capacity は
+SW の 2 バイトも収まるよう確保します。通信成功と `SW=9000` の命令成功を分けて扱います。
 EspUsbHost の `ccidSlotCount()`、`ccidMessage()`（ほかの呼び出しが包まない PC_to_RDR のメッセージ。SetParameters・GetParameters・IccClock など。RDR_to_PC のヘッダーとデータが返る）、`ccidAbort()`（クラス要求の ABORT のあと、同じ bSeq の PC_to_RDR_Abort）もあります。ATR からカードの規格を読む `ccidGetCardInfo()` / `ccidIdentifyCard()` はありません。
 
 ### USB オーディオ（UAC1 / UAC2）
@@ -426,9 +426,9 @@ HID インタフェースごとに覚えるレポート ID は 8 です。製造
 | `NotSupported` | 必要な機能がない、または interface が未 open |
 | `Timeout` / `Stalled` / `TransferFailed` | 時間切れ / 相手の拒否 / 転送失敗 |
 | `InvalidArgument` / `InvalidResponse` | 引数 / 応答が不正 |
-| `NoMemory` | buffer / 管理表の容量不足 |
+| `NoMemory` | バッファ / 管理表の容量不足 |
 
-## サンプル
+## 例
 
 配線・実行・出力・制約は[サンプル一覧](examples/README.ja.md)から個別の README を開いてください。
 
@@ -438,7 +438,7 @@ HID インタフェースごとに覚えるレポート ID は 8 です。製造
 | [Keyboard](examples/Keyboard/README.ja.md) / [Mouse](examples/Mouse/README.ja.md) | HID 入力と LED |
 | [USBSerial](examples/USBSerial/README.ja.md) | UART と USB シリアルの中継 |
 | [MIDI](examples/MIDI/README.ja.md) | MIDI 入力と周期 Note |
-| [MSCBlockDump](examples/MSCBlockDump/README.ja.md) | 媒体の容量と LBA 0の読み出し |
+| [MSCBlockDump](examples/MSCBlockDump/README.ja.md) | 媒体の容量と LBA 0 の読み出し |
 | [VendorBulk](examples/VendorBulk/README.ja.md) | 既知の bulk protocol の送受信 |
 | [CcidReader](examples/CcidReader/README.ja.md) | ATR と APDU status word |
 

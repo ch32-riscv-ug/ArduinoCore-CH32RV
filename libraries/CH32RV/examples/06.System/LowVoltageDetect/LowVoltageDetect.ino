@@ -8,7 +8,7 @@
 static volatile uint32_t lowCount;
 
 // en: Runs in the PVD's interrupt: only count, and print in loop().
-// ja: PVDの割込みの中で呼ばれる。数えるだけにし、表示はloop()でする。
+// ja: PVDの割り込みの中で呼ばれる。数えるだけにし、表示はloop()でする。
 static void onLow()
 {
     lowCount++;
@@ -26,7 +26,7 @@ void setup()
     }
     Serial.println();
     // en: The lowest threshold at or above 3000 mV (the highest if none is): 0 where the chip has no PVD interrupt.
-    // ja: 3000 mV以上で最も低い閾値（無ければ最も高いもの）。PVDの割込みが無いチップでは0。
+    // ja: 3000 mV以上で最も低い閾値（無ければ最も高いもの）。PVDの割り込みが無いチップでは0。
     const uint32_t mv = CH32RV.setLowVoltageDetect(3000, onLow);
     if (mv == 0) {
         Serial.println("No PVD interrupt on this chip");
@@ -52,7 +52,7 @@ void loop()
     }
 #ifdef CH32RV_EXTI_PVD
     // en: The line's interrupt from software, as a fall below the threshold would raise it.
-    // ja: 線の割込みをソフトウェアから。閾値を下回ったときと同じ道で呼ばれる。
+    // ja: 線の割り込みをソフトウェアから。閾値を下回ったときと同じ道で呼ばれる。
     if (Serial.available() && Serial.read() == 't') {
         CH32RV.triggerExtiLine(CH32RV_EXTI_PVD);
     }

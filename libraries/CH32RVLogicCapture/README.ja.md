@@ -30,7 +30,7 @@ if (const uint16_t *half = logic.readBuffer()) { ... }   // loop() から
 uint32_t rate = logic.captureBurst(buf, 32768);   // 1 回だけ、速く
 ```
 
-各サンプルは、そのポートの入力レジスタの値です(bit n が Pxn)。端子のモードに関係なく読めます。
+各サンプルは、そのポートの入力レジスタの値です(ビット n が Pxn)。端子のモードに関係なく読めます。
 
 ## 2 つの方式(CH32H417、HCLK 100 MHz)
 
@@ -71,7 +71,7 @@ if (const uint16_t *half = logic.readBuffer()) { ... }
 | DATA9〜12 | PC6〜PC9 |
 | DATA13〜15 | PA13〜PA15 |
 
-- 各サンプルの bit n は DATAn です。端子のモードに関係なく読めます。
+- 各サンプルのビット n は DATAn です。端子のモードに関係なく読めます。
 - 速さは SYSCLK（400 MHz）÷ n か、USBHS の PLL（480 MHz）÷ n です。`begin()` は近い値を選びます（`sampleRate()` で分かります）。`maxUhsifRate()` は 200 MS/s です。
   - USBHS の PLL は水晶から作るので、時間は正確です。SYSCLK は内蔵の発振器から作るので、1% ほどずれることがあります（同じ PWM を両方で取ると、周期の比が 1% 違いました）。
 - サンプルは抜けません。前半と後半を 2 つのスレッドが交互に書くので、片方が次へ移る間も、もう片方が書いています。
@@ -114,7 +114,7 @@ if (!sending) {
 - 入力の電圧は、そのポートの電源の電圧までです。PE7〜PE15 などは VIO18 の端子です(CH32RVHsAdc の README の
   「入力の範囲」を参照)。
 
-## サンプルの詳しい使い方
+## 例の詳しい使い方
 
 - [LogicBurst](examples/LogicBurst/README.ja.md)：配線・操作・API の使い方と改造時の注意。
 - [LogicStream](examples/LogicStream/README.ja.md)：配線・操作・API の使い方と改造時の注意。

@@ -44,7 +44,7 @@ void loop() {}
 - **On some series the CPU stops while it writes.** On V003, V00x, M030, V103, L103, X035 and V205 interrupts stop too, for a few milliseconds, and serial data that arrives then is lost.
 - **Decide the size of the area before you ship a product.** Changing it later can make the contents unreadable (see [Preferences](../../libraries/Preferences/README.md)).
 
-The endurance and the times of each series, and how to write the flash directly, are in [Keeping data in the flash](flash-store.md).
+The endurance and the times of each series, and how to write the flash directly, are in [Saving to flash](flash-store.md).
 
 There is no `EEPROM.h`: an API that rewrites one byte at a time does not suit a flash that is erased a unit at a time. Use Preferences or an external EEPROM.
 

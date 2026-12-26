@@ -31,7 +31,7 @@ version 更新は tools/index/bump_version.py で platform.txt と同梱 example
 example profile の同期は tools/generate/sync_example_profiles.py が担当します。
 退避したテストの sketch.yaml は version 更新や生成チェックの対象にしません。
 
-利用者に見える変更は、コミットのときに CHANGELOG.md の `## Unreleased` へ `- (EN) ...` と `- (JA) ...` の組で書きます。
+利用者に見える変更は、コミットのときに CHANGELOG.md の `## Unreleased` の合う見出し（`### New / 新機能` など。無ければ足す）の下へ `- (EN) ...` と `- (JA) ...` の組で書きます。
 リリースの workflow が tools/index/prepare_release.py でそれを `## X.Y.Z` に移し、その節を GitHub の Release の本文にします。
 リリースは Actions の Release を手動で動かし、`bump` のプルダウンで patch / minor / major を選びます（最新の `vX.Y.Z` のタグから上げる）。
 決まった版にしたいときは `version` に X.Y.Z を書きます（`bump` より優先）。`v<版>` のタグを push しても動きます。

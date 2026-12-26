@@ -20,7 +20,7 @@
 |---|---|
 | [はじめかた](guide/getting-started.ja.md) | 用意するもの、インストール、配線、LED の点滅、`Serial` の出力まで |
 | [端子と周辺の基本](guide/pins-and-peripherals.ja.md) | 端子の名前、デジタルとアナログ、PWM、`Serial`・I2C・SPI の端子 |
-| [スケッチの組み立て方](guide/sketch-guide.ja.md) | 割り込みは合図だけ、待たない書き方、割り込み禁止、callback と `deliverEvents()` |
+| [スケッチの組み立て方](guide/sketch-guide.ja.md) | 割り込みは合図だけ、待たない書き方、割り込み禁止、コールバックと `deliverEvents()` |
 | [例の案内](guide/examples.ja.md) | 目的別の例と、試す順番 |
 | [困ったとき](guide/troubleshooting.ja.md) | 書き込めない、動かない、出力が見えないときに確かめること |
 
@@ -76,7 +76,7 @@
 |---|---|
 | [同梱ライブラリ](reference/libraries.ja.md) | ライブラリの一覧。できることと対応する系列 |
 | [系列ごとの対応と制約](reference/support-status.ja.md) | 系列ごとに気をつけること、flash と RAM の量、製品ボード、まだ無い機能 |
-| [ペリフェラル対応表(family別)](reference/peripheral-support.ja.md) | 石の周辺ごとの対応と、使う関数 |
+| [ペリフェラル対応表(family 別)](reference/peripheral-support.ja.md) | 石の周辺ごとの対応と、使う関数 |
 | [系列ごとの注意点](reference/chip-caveats.ja.md) | 知らないとつまずく石の振る舞い。レジスタを自分で触る人向け |
 | [HID シリアル（約束事）](reference/hid-serial.ja.md) | `SerialSoftUSB` と PC のプログラムがやり取りする形。PC 側の道具を作る人向け |
 | [公開する API](reference/public-api.ja.md) | 版をまたいで保つもの（API、ヘッダー、マクロ）と、内部のもの |
@@ -92,7 +92,7 @@
 | [プロジェクトの対象](dev/project-scope.ja.md) | 対象と非対象 |
 | [未実装の機能](dev/unimplemented.ja.md) | まだ無い機能の全部の一覧と優先 |
 | [アーキテクチャ](dev/architecture.ja.md) | コンポーネントの境界と依存の向き |
-| [Board、series、part、sketch の責務](dev/board-layer-rules.ja.md) | series、part、製品 board、sketch がそれぞれ定義してよいもの |
+| [Board、系列、part、スケッチの責務](dev/board-layer-rules.ja.md) | 系列、part、製品ボード、スケッチがそれぞれ定義してよいもの |
 | [Device data の利用](dev/device-data.ja.md) | `ch32-device-data` の固定と生成物の更新 |
 | [Toolchain](dev/toolchain.ja.md) | compiler と C/C++ runtime の固定 |
 | [第三者ソースの取込方針](dev/vendor-policy.ja.md) | 第三者ソースの取り込み、lock、license |
@@ -133,7 +133,7 @@
 | 文書 | 正本とする内容 |
 |---|---|
 | [開発ワークフロー](dev/development-workflow.ja.md) | 実機の要らない検査と、変更の流れ |
-| [OEP を含む開発ワークフロー](dev/oep-workflow.ja.md) | IDE の port、discovery、probe、monitor、pytest の分担 |
+| [OEP を含む開発ワークフロー](dev/oep-workflow.ja.md) | IDE のポート、discovery、プローブ、monitor、pytest の分担 |
 | [printf と浮動小数の実装](dev/printf-float-internals.ja.md) | 部品ごとの大きさ、既定の選び方の理由、系列ごとの測定 |
 | [USB の仕組み](dev/usb-internals.ja.md) | コントローラのドライバとクロック、H41x と SuperSpeed の癖、ファームウェア更新の置き方と検査、サスペンドの信号 |
 | [書き込み経路の仕組み](dev/upload-internals.ja.md) | 経路ごとの実装、ELF と `.bin` が持つ「何向けのビルドか」、USB から書き込みモードに入る仕組み |

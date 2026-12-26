@@ -2,11 +2,11 @@
 
 [English](README.md)
 
-RAM を16×512 bytesの raw block device として公開します。SCSI やブロック転送の確認用です。
+RAM を 16×512 バイトの raw block device として公開します。SCSI やブロック転送の確認用です。
 
 ## 必要なものと配線
 
-USB Device 対応ボード、PC、UART モニタ。ディスクだけで8 KiBの RAM を使用します。
+USB Device 対応ボード、PC、UART モニタ。ディスクだけで 8 KiB の RAM を使用します。
 
 ## 操作と期待する結果
 
@@ -22,7 +22,7 @@ USB Device 対応ボード、PC、UART モニタ。ディスクだけで8 KiBの
 
 | API | この例での使い方 |
 |---|---|
-| `CH32RVUsbDeviceMscRamDisk disk(storage, blocks, size)` | スケッチ所有の RAM 配列を、ブロック数と1ブロックのバイト数で指定します。 |
+| `CH32RVUsbDeviceMscRamDisk disk(storage, blocks, size)` | スケッチ所有の RAM 配列を、ブロック数と 1 ブロックのバイト数で指定します。 |
 | `disk.attach(msc)` | MSC の読み書き先と容量を結び付けます。`false` のときは USB 起動へ進みません。 |
 | `msc.mediaPresent(true)` / `msc.isWritable(true)` | 媒体があることと書き込み可能であることをホストへ示します。 |
 | `msc.onStartStop(...)` | ホストの START STOP UNIT に応答します。戻り値は要求を受け入れるかどうかです。 |
@@ -32,7 +32,7 @@ USB Device 対応ボード、PC、UART モニタ。ディスクだけで8 KiBの
 
 独自媒体へ置き換える場合は `onRead()` / `onWrite()` または storage オブジェクトを使います。
 読み書き位置は `lba × blockSize + offset` で求め、要求の `size` 分を処理した長さを返します。
-これらと `onStartStop()` は USB が答えを待つ処理なので、通知 callback と違い、長い待ちや `delay()` を入れません。
+これらと `onStartStop()` は USB が答えを待つ処理なので、通知コールバックと違い、長い待ちや `delay()` を入れません。
 
 ## 関連資料
 

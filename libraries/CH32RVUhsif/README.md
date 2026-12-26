@@ -25,7 +25,7 @@ To capture like a logic analyzer, [CH32RVLogicCapture](../CH32RVLogicCapture/REA
   comparator: pattern and edge triggers, and a capture that
   keeps only the changes.
 
-Not yet: the slave modes (an external master clocking the bus - WCH's
+Not supported: the slave modes (an external master clocking the bus - WCH's
 FPGA-style and SoC-style slaves, which exist only as tables inside
 `libUHSIF.a`), driving the bus, an external clock, the control lines as
 outputs, a 24-bit bus. What the block does not have (serial in / out, CRC, any pin

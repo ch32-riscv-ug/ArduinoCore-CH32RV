@@ -179,7 +179,8 @@ CH32RV.idle();      // until the next interrupt
 
 - The CPU waits in WFI (the core's sleep; SLEEPDEEP cleared). The peripherals' clocks keep running, so reception, timers, DMA and USB carry on, and interrupts are served as they come and the CPU idles again: the meaning of STM32LowPower's / Arduino-LowPower's `LowPower.idle(ms)`.
 - SysTick wakes the CPU every millisecond too, so the time is as exact as `delay()`'s.
-- On V103 SysTick does not end a WFI, so it waits awake.
+- V003, V20x, X03x and V30x stop their DMA while the CPU sleeps. There the CPU waits awake while a DMA is at work and while USB, the network or USB PD is begun: everything goes on, but no power is saved, and `idle()` returns without waiting for an interrupt.
+- On V103 SysTick does not end a WFI, so it always waits awake.
 
 ### Waiting for a pin (`waitForPin()`)
 
@@ -190,10 +191,10 @@ if (CH32RV.waitForPin(PA1, FALLING, 5000)) {   // true at the edge, false after 
 }
 ```
 
-- No `attachInterrupt()`: the CPU waits in WFE on the pin's EXTI event and goes on within a microsecond of the edge. Clocks, timers, DMA, USB and their interrupts carry on, and `millis()` counts, as in `idle()`.
+- No `attachInterrupt()`: the CPU waits in WFE on the pin's EXTI event and goes on within a microsecond of the edge (after the USB or network work it may be in). Clocks, timers, DMA, USB and their interrupts carry on, and `millis()` counts, as in `idle()`.
 - `RISING`, `FALLING` or `CHANGE`; `HIGH` / `LOW` return at once when the pin already reads so, else wait for the edge to it. A timeout of 0 waits without limit.
 - False at once when the pin has no EXTI line or its line is in use: `attachInterrupt()` or `enablePinWakeup()` on a pin of the same number (PA1 and PB1 share line 1), or an ADC's EXTI trigger. `disableWakeup()` lets a wake pin's line go.
-- On V103 SysTick does not end a WFE, so it waits awake.
+- It waits awake on the same chips and in the same cases as `idle()`.
 
 ### The debug pads (`releaseDebugPins()`)
 
@@ -249,8 +250,7 @@ CH32RV.isLowVoltage();                                     // below it now
   `PVD`, `RTC_ALARM`, `USBD_WAKEUP` (V20x), `USBFS_WAKEUP`, `USBHS_WAKEUP`, `USBHS2_WAKEUP` (V4x7),
   `USBPD_WAKEUP`, `USBPD1_WAKEUP` (M030), `USBSS_WAKEUP`, `ETH_WAKEUP`, `OSC32K_WAKEUP` (V20x D8 / D8W),
   `LPTIM_WAKEUP`, `LPTIM2_WAKEUP` (H41x), `COMP_WAKEUP`, `LVDS_WAKEUP` (V205), `I3C_WAKEUP`, `SWPMI_WAKEUP`,
-  `USART_WAKEUP`. The table per series is `internal/ch32rv_exti_line.h`, from the reference manuals and the
-  EVT (ch32-device-data has no EXTI line table yet). The AWU's line is the sleeps' own and is not offered.
+  `USART_WAKEUP`. The table per series is `internal/ch32rv_exti_line.h`. The AWU's line is the sleeps' own and is not offered.
 - **The callback** runs in the line's interrupt on each edge; EXTI has no levels (`LOW` / `HIGH` are
   refused). The flag is cleared before it runs, so an edge meanwhile is not lost.
 - **The RTC alarm's line** is shared with `setAlarm()` and the sleeps: the callback sees `setAlarm()`'s
@@ -276,7 +276,7 @@ ch32rv_fill_random(buf, len);            // and esp_fill_random()
 analogReadMilliVolts(A1);                // arduino-esp32's: the pad's voltage in mV
 rgbLedWrite(PA1, r, g, b);               // arduino-esp32's: one WS2812 / SK6812 LED on any pad
 ch32rv_rgb_led_write(PA1, grb, n * 3);   // a chain of them in one frame
-ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // ch32rv_priority.h
+ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // needs #include <ch32rv_priority.h>
 ```
 
 - **CRC.** `CH32RV.crc32(data, len[, crc])` is the CRC block's CRC-32: polynomial 0x04C11DB7, from 0xFFFFFFFF,

@@ -11,7 +11,7 @@ CH32V003 と CH32V006 には USB の周辺機能がありません。ここに�
 | 板 | ボードの選び方 | 使う像 | 手で入るとき |
 |---|---|---|---|
 | UIAPduino Pro Micro CH32V003 V1.4 | UIAPduino Pro Micro CH32V003 V1.4 | `uiapduino-softreboot.bin`（出荷時は `uiapduino-factory-v1.41.bin` が入っている） | RESET を押したまま USB をつなぎ、すぐ離す |
-| WeAct CH32V006F8U6 CoreBoard | WeAct CH32V006F8U6 CoreBoard | `rv003usb-v006-led-pc4-7f78d7b5.bin` | KEY を押したまま USB をつなぐ（PD7 が GPIO のとき。下の option bytes） |
+| WeAct CH32V006F8U6 CoreBoard | WeAct CH32V006F8U6 CoreBoard | `rv003usb-v006-led-pc4-7f78d7b5.bin` | KEY を押したまま USB をつなぐ（PD7 が GPIO のとき。下の option バイト） |
 | WeAct CH32V003F4U6 CoreBoard | WeAct CH32V003F4U6 CoreBoard | `rv003usb-v003-7f78d7b5.bin` | USB をつないでから約 5 秒のうちに書き込む |
 | rv003usb の配線のほかの板 | その石の Generic | 石の `rv003usb-v003-…` / `rv003usb-v006-…` | 上の WeAct の板と同じ |
 
@@ -24,9 +24,9 @@ UIAPduino は D- のプルアップが固定で、UIAPduino の像はその配�
 |---|---|---|---|---|---|---|
 | `uiapduino/uiapduino-softreboot.bin` | V003 | UIAP の出荷時の V1.41 に、アプリの頼みで留まる判定を足したもの（このコアで作った） | 1209:b803 | RESET の端子でのリセット、アプリの頼み | ○ | すぐスケッチ |
 | `uiapduino/uiapduino-factory-v1.41.bin` | V003 | UIAPduino の出荷時のもの | 1209:b803 | RESET の端子でのリセットだけ | × | すぐスケッチ |
-| `uiapduino/uiapduino-uiap-anyreset-v1.41.bin` | V003 | UIAP の変更版（リセットの種類を見ない） | 1209:b803 | どのリセットの後も。host が USB を列挙している間はずっと | ○ | PC につないでいると、スケッチが動かない |
-| `rv003usb/rv003usb-v003-7f78d7b5.bin` | V003 | rv003usb のものそのまま | 1209:b003 | どのリセットの後も約 5 秒（host が書き込みを始めたら終わるまで） | ○ | 約 5 秒遅れてスケッチ |
-| `rv003usb/rv003usb-v006-7f78d7b5.bin` | V006 | rv003usb のものそのまま（ブートローダーの LED は PC0） | 1209:b003 | PD7 を Low にしたままのリセット、アプリの頼み（host が話しかけたら書き込むまで） | ○ | すぐスケッチ |
+| `uiapduino/uiapduino-uiap-anyreset-v1.41.bin` | V003 | UIAP の変更版（リセットの種類を見ない） | 1209:b803 | どのリセットの後も。ホストが USB を列挙している間はずっと | ○ | PC につないでいると、スケッチが動かない |
+| `rv003usb/rv003usb-v003-7f78d7b5.bin` | V003 | rv003usb のものそのまま | 1209:b003 | どのリセットの後も約 5 秒（ホストが書き込みを始めたら終わるまで） | ○ | 約 5 秒遅れてスケッチ |
+| `rv003usb/rv003usb-v006-7f78d7b5.bin` | V006 | rv003usb のものそのまま（ブートローダーの LED は PC0） | 1209:b003 | PD7 を Low にしたままのリセット、アプリの頼み（ホストが話しかけたら書き込むまで） | ○ | すぐスケッチ |
 | `rv003usb/rv003usb-v006-led-pc4-7f78d7b5.bin` | V006 | 上のものの、LED を PC4 にしたもの | 1209:b003 | 上と同じ | ○ | すぐスケッチ |
 
 **ボタンなしの書き込み**は、SerialSoftUSB を動かしているスケッチか、DFU ランタイムを宣言したスケッチ
@@ -40,7 +40,7 @@ UIAPduino は D- のプルアップが固定で、UIAPduino の像はその配�
 出荷時の UIAPduino の像は 3 で留まらないので、スケッチが起動し直すだけになり、ch32rv が RESET を案内します。どちらも持たない
 スケッチ（キーボードだけなど）が動いているときは、どの像でも手で入ります（上の「手で入るとき」）。
 
-## option bytes
+## option バイト
 
 - **START_MODE**（V003・V006）: 出荷時は BOOT 領域から起動（`start-mode=boot`）で、どの像もこれで使います。`start-mode=user` に
   すると、ブートローダーはアプリの頼みのときだけ動き、リセット・電源投入・ボタンでは動きません。板の `<板>Bootloader` の例
@@ -49,7 +49,7 @@ UIAPduino は D- のプルアップが固定で、UIAPduino の像はその配�
   ボタンなしの書き込みだけが使えます。ツール > Reset Pin を GPIO にしたスケッチ（この例でも、ほかのスケッチでも）を一度書くと
   PD7 が GPIO になり、その後は KEY で入れます。
 - **UIAPduino の PD7**（RST_MODE）: RESET ボタンです。UIAPduino の像はピンでのリセットの後だけ留まるので、ツール > Reset Pin を
-  GPIO にしたスケッチを書くと、RESET で入れなくなります。戻すには、Reset Pin を Reset pin (NRST) にしたスケッチを、ボタンなしの
+  GPIO にしたスケッチを書くと、RESET で入れなくなります。戻すには、Reset Pin を Reset 端子 (NRST) にしたスケッチを、ボタンなしの
   書き込み（ソフトウェアの USB を動かすスケッチと softreboot の像のとき）かデバッグプローブで書きます。
 
 ## 入れ方・入れ替え方
@@ -60,7 +60,7 @@ UIAPduino は D- のプルアップが固定で、UIAPduino の像はその配�
 | 同じ例をデバッグプローブで書く | 初めて入れる、BOOT 領域が壊れた | WCH-LinkE・OEP のプローブを SWIO（PD1）・GND・3.3 V につなぎ、ツール > 書き込み装置でプローブを選んで書き込む |
 | `ch32rv flash <像> --format bin --at <BOOT 領域>` | コマンドで書く | BOOT 領域は V003 が 0x1FFFF000（1920 B）、V006 が 0x1FFF0000（3328 B） |
 
-像は上の出荷時の option bytes のままで動きます。
+像は上の出荷時の option バイトのままで動きます。
 
 ## 各ディレクトリ
 

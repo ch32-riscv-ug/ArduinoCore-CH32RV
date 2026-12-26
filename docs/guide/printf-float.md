@@ -74,7 +74,7 @@ How `Serial.parseFloat()` makes a float from the digits it reads. The default `a
 
 ## Time functions
 
-`time()`, `localtime()`, `gmtime()`, `mktime()` and `strftime()` work as in standard C. Setting the clock is described in [Low power and time](low-power-and-time.md).
+`time()`, `localtime()`, `gmtime()`, `mktime()` and `strftime()` work as in standard C. Setting the clock is described in [Sleep and time](low-power-and-time.md).
 
 - After changing the time zone with `setenv("TZ", ...)`, call `tzset()`. `configTzTime()` does it for you.
 

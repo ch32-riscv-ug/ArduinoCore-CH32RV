@@ -111,7 +111,7 @@
 | SD カードやシリアルから更新する | [SdUpdate](../../libraries/Update/examples/SdUpdate/README.ja.md)、[SerialUpdate](../../libraries/Update/examples/SerialUpdate/README.ja.md) |
 | 離れた所から書き込む | [BasicOTA](../../libraries/ArduinoOTA/examples/BasicOTA/README.ja.md)、[BasicHttpUpdate](../../libraries/HTTPUpdate/examples/BasicHttpUpdate/README.ja.md) |
 
-始め方は [ネットワーク](networking.ja.md) にあります。
+始め方は [ネットワークの使い方](networking.ja.md) にあります。
 
 ## タイマー、モーター、信号の測定
 
@@ -152,4 +152,4 @@
 - **`delay()` で止まっていないか。** 片方が待っている間、もう片方も止まります。[スケッチの組み立て方](sketch-guide.ja.md) に、止めない書き方があります。
 - **戻り値を見ているか。** 通信の関数は、失敗したことを戻り値で知らせます。
 - **送っている間のバッファを書き換えていないか。** DMA や直接の転送では、終わったという知らせが来るまで残しておきます。
-- **RAM が足りるか。** [メモリ](memory.ja.md) を見てください。
+- **RAM が足りるか。** [メモリと容量](memory.ja.md) を見てください。

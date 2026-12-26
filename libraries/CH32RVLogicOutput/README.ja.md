@@ -11,7 +11,7 @@ DMA のチャネルを使います（同時にはどちらか 1 つ）。全系�
 
 CH32RVLogicOutput out;
 static uint32_t buf[64];
-out.begin(CH32RVLogicPort::C, 100000, 0x00FF);   // ポート、1 秒あたりのサンプル数、動かす端子（bit n = PCn）
+out.begin(CH32RVLogicPort::C, 100000, 0x00FF);   // ポート、1 秒あたりのサンプル数、動かす端子（ビット n = PCn）
 for (int i = 0; i < 64; i++) buf[i] = out.sample(i);
 out.play(buf, 64);                     // 1 回だけ。busy() / wait()
 out.startContinuous(buf, 64);          // ぐるぐる回す。出ていった半分を writeBuffer() で詰め直す
@@ -22,8 +22,8 @@ uint32_t rate = out.playBurst(buf, 64);   // 1 回だけ、DMA の最速で
 
 | 関数 | 内容 |
 |---|---|
-| `begin(port, sampleRate, pins)` / `end()` | `pins`（bit n = Pxn）をプッシュプルの出力にし、タイマーと DMA のチャネルを取る。速さは `maxRate()`（F_CPU ÷ 11）までで、タイマーが出せる値に丸める（`sampleRate()`）。ポートや端子が無い、タイマー・チャネル・その割り込みをほかが持っているときは false |
-| `sample(value)` | 値（bit n = Pxn）を出す語。`pins` の外のビットは無視する |
+| `begin(port, sampleRate, pins)` / `end()` | `pins`（ビット n = Pxn）をプッシュプルの出力にし、タイマーと DMA のチャネルを取る。速さは `maxRate()`（F_CPU ÷ 11）までで、タイマーが出せる値に丸める（`sampleRate()`）。ポートや端子が無い、タイマー・チャネル・その割り込みをほかが持っているときは false |
+| `sample(value)` | 値（ビット n = Pxn）を出す語。`pins` の外のビットは無視する |
 | `play(samples, count)` / `busy()` / `wait()` | 1 回だけ、タイマーの周期で出す（1〜65535 サンプル）。すぐ戻る。端子は最後のサンプルのまま |
 | `startContinuous(buffer, count)` / `writeBuffer()` | ぐるぐる回す（偶数、2〜65534）。`writeBuffer()` は出ていったばかりの半分（count / 2 語）を渡す。DMA が戻ってくる前に詰め直す。無ければ nullptr |
 | `underruns()` / `halvesSent()` | 詰める前にまた出た半分の数（古いサンプルがもう一度出た）、出た半分の数 |

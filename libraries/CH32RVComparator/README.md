@@ -42,7 +42,7 @@ void loop() {
 | H41x | 1 | PB0, PB2 / PB1, PC4, PA5 (DAC2) / PA6, PA8, PB12, PC5, PE6, PE12, PE15 | 10, 20, 30 mV |
 
 The pads and their selection values come from device-data's opa_cmp_selects.csv (the reference manuals, measured where they disagree).
-M030's comparators (the motor stage's) are not covered; V205's 4-bit DAC as - is not there yet.
+M030's comparators (the motor stage's) are not covered; V205's 4-bit DAC as - is not supported.
 
 ## Output into a timer
 

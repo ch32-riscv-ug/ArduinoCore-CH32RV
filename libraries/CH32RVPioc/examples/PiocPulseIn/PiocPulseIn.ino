@@ -1,5 +1,5 @@
 // en: pulseIn() by the PIOC: pulse_in.S counts one period of the signal on IO0, the main core's interrupts aside.
-// ja: PIOC で pulseIn(): pulse_in.S が IO0 の信号の 1 周期を数える。メインのコアの割込みに揺らされない。
+// ja: PIOC で pulseIn(): pulse_in.S が IO0 の信号の 1 周期を数える。メインのコアの割り込みに揺らされない。
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
 

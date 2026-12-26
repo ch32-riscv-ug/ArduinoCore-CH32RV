@@ -6,7 +6,7 @@ CDC シリアル、HID（キーボード・マウス・ゲームパッド・メ�
 ベンダー（バルク。WebUSB と MS OS 2.0 ディスクリプタ付き）、MSC（RAM ディスク・SD カード）、スマートカードリーダー（CCID）、
 USB ネットワーク（CDC-NCM）、オーディオ（UAC1 / UAC2）、カメラ（UVC）、DFU ランタイム（書き込みの入口）を、宣言するだけで組み合わせられる USB デバイスのライブラリです。
 API は [EspUsbDevice](https://github.com/tanakamasayuki/EspUsbDevice) と名前・操作をそろえています。
-移植時には下記の API 差分と、CH32 の pin・RAM・endpoint・帯域の制約を確認します。
+移植時には下記の API 差分と、CH32 の端子・RAM・endpoint・帯域の制約を確認します。
 v3（TinyUSB を使わない版）との合わせ方と、残した違いの理由は [EspUsbDevice v3 との API の合わせ方](../../docs/dev/usb-espusbdevice-v3.ja.md) にあります。
 土台はこのライブラリ自身のデバイススタックで、TinyUSB は使いません（[ADR-0012](../../docs/adr/0012-usb-stack.ja.md)）。
 使い方の全体は [USB の使い方（デバイス・ホスト・PD）](../../docs/guide/usb.ja.md) にあります。
@@ -55,18 +55,18 @@ void loop() {
 - **コールバックは `CH32RVCallback` です**（EspUsbDevice は `std::function`）。関数ポインタと、取り込みが
   ポインタ 2 つ分まで（`[this]`、ポインタと小さな値）のラムダを渡せます。ヒープは使いません。もっと大きい取り込みは
   コンパイルエラーになります。
-- **キーボードレイアウトは、使ったものだけがリンクされます。** 全部（19種）を持つと約 17 KB になるため、
+- **キーボードレイアウトは、使ったものだけがリンクされます。** 全部（19 種）を持つと約 17 KB になるため、
   レイアウトごとに別のオブジェクトにしています。
 - **CDC は `Stream` です。** `print()` などの Arduino の関数がそのまま使え、ホストが開いている間は書き込みが
   全部終わるまで待ちます。ただし、進まないまま `setTxTimeoutMs()`（既定 250 ms）が過ぎたら、残りを捨てます
   （EspUsbDevice も同じです。ただし向こうは、ホストが開いていなくても送ります）。1200bps タッチでブートローダーに入れます。
 - **スタックは `loop()` と `delay()` から動きます**（RTOS のタスクではありません）。`device.task()` で明示的にも
   動かせます。
-- **通知の callback は `deliverEvents()` から呼ばれます**（`onRx()`、`onLineState()`、`onBusEvent()`、`onFrame()`
-  など）。スケッチが `loop()` で呼び、`delay()` の中では呼ばれません。それまでデータはクラスの buffer かホスト側で
+- **通知のコールバックは `deliverEvents()` から呼ばれます**（`onRx()`、`onLineState()`、`onBusEvent()`、`onFrame()`
+  など）。スケッチが `loop()` で呼び、`delay()` の中では呼ばれません。それまでデータはクラスのバッファかホスト側で
   待ちます。ホストが答えを待つ provider（MSC の `onRead()` / `onWrite()`、`onApdu()`、`onControlRequest()`、
   `onFillPayload()`）はスタックの中から呼ばれます。
-- **同じクラスの数には上限があります**（CDC・MIDI は4、ベンダーとビデオは2、MSC は論理ユニットとして 8、HID はインタフェースが 4、ほかは1）。上限の中なら
+- **同じクラスの数には上限があります**（CDC・MIDI は 4、ベンダーとビデオは 2、MSC は論理ユニットとして 8、HID はインタフェースが 4、ほかは 1）。上限の中なら
   宣言するだけで使えます。CDC とベンダーのバッファは `configure(CH32RVUsbBulkStreamConfig)` で決めます
   （EspUsbDevice v3 と同じ項目名）。既定はクラスの中の配列で、スケッチの配列を渡せばそれを使います。ヒープからは取りません。
   受信の輪は、ホストが選んだ速さの 1 パケット（64 / 512 / 1024 バイト）以上にします。クラスの中の配列はそこまで広げ、
@@ -105,7 +105,7 @@ void loop() {
 
 | クラス | 内容 |
 |---|---|
-| `CH32RVUsbDevice` | デバイス本体。`begin(config)`、`end()`、`started()` / `ready()`、`remoteWakeupEnabled()` / `remoteWakeup()`（`config.remoteWakeupSupported` で宣言）、`task()`、`sendHidReport()`、`lastErrorName()`、`enterBootloader()`、`requestBootloader()`（USB の callback の中から。答えが出てから入る）、`maxCdcPorts()`、`functionCount()` / `function(i)`、`droppedBusEvents()` / `droppedControlRequests()`（`deliverEvents()` までに入りきらなかった通知の数） |
+| `CH32RVUsbDevice` | デバイス本体。`begin(config)`、`end()`、`started()` / `ready()`、`remoteWakeupEnabled()` / `remoteWakeup()`（`config.remoteWakeupSupported` で宣言）、`task()`、`sendHidReport()`、`lastErrorName()`、`enterBootloader()`、`requestBootloader()`（USB のコールバックの中から。答えが出てから入る）、`maxCdcPorts()`、`functionCount()` / `function(i)`、`droppedBusEvents()` / `droppedControlRequests()`（`deliverEvents()` までに入りきらなかった通知の数） |
 | `CH32RVUsbDeviceCdcSerial` | 仮想 COM ポート（`Stream`）。`connected()`、`lineCoding()`、`lineState()`、`onLineCoding()`、`onLineState()`、`onRx()`、1200bps タッチ（`setBootTouchEnabled(false)` で切る。`bootTouchEnabled()`）、`setDebugOutput(true)`（ログの出力に。arduino-esp32 と同じ）。`configure()`、`onRxData()`、`onTxComplete()`、`writeDirect()` / `readDirect()` などは Vendor と共通（`CH32RVUsbDeviceBulkStream`） |
 | `CH32RVUsbDeviceHidKeyboard` | キーボード。`write()`、`tapKey()`、`tapUsage()`、`pressUsage()`、`releaseAll()`、`setLayout()`、`ledState()`、`enableNkro()` |
 | `CH32RVUsbDeviceHidMouse` | マウス。`move()`、`wheel()`、`click()`、`press()` / `release()` |
@@ -126,11 +126,11 @@ void loop() {
 | `CH32RVUsbDeviceNet` | USB ネットワーク（CDC-NCM）。`onFrame()`、`sendFrame()`、`macAddress()`、`linkUp()`、`configure()`（NTB の大きさとバッファの数）、`stats()`、受信の流量制御の `receiveGate()` / `resumeReceive()`。IP 層は上記で、`networkInterface()` がその Network の `NetworkUsbNcm`（`beginNetwork()` などの前は nullptr） |
 | `CH32RVUsbAudioFunction` | オーディオ（UAC1 / UAC2）。`addPlaybackStream()` / `addCaptureStream()`、`addFormat()`（同じ形でレート違いを 8 つまで）、`read()` / `write()`、ミュート・音量、`pollEvent()`。再生のリングがあふれたときの扱いは `playbackOverflowPolicy`（既定は古い方を捨てる）。録音側の `availableForWrite()` はこのライブラリの追加 |
 | `CH32RVUsbDeviceVideo` | カメラ（UVC）。`setFormat()`、`setFrameSize()`、`sendFrame()`、`onCommit()`。`onFillPayload()` / `sendGeneratedFrame()`（フレームを持たずに作る）はこのライブラリの追加 |
-| `CH32RVUsbDeviceDfu` | DFU のダウンロード（EspUsbDeviceDfu の Download mode）。動いたまま `dfu-util -a Firmware -D` を受け、確かめて再起動で入れ替える。エンドポイントを使わない。`configure()`、`onProgress()` / `onComplete()` / `onError()`、`restartWhenComplete()`、`downloading()`、`state()` / `status()`（host が読む bState / bStatus） |
+| `CH32RVUsbDeviceDfu` | DFU のダウンロード（EspUsbDeviceDfu の Download mode）。動いたまま `dfu-util -a Firmware -D` を受け、確かめて再起動で入れ替える。エンドポイントを使わない。`configure()`、`onProgress()` / `onComplete()` / `onError()`、`restartWhenComplete()`、`downloading()`、`state()` / `status()`（ホストが読む bState / bStatus） |
 | `CH32RVUsbDeviceDfuRuntime` | DFU_DETACH による更新への入口。移行先は系列依存。**既定で付きます**（`config.dfuRuntime = false` で外す）。明示宣言は `onDetach()` で移行を判定するとき等に使用。インターフェース名 "CH32RV" は ch32rv の discovery の目印。`inDfuMode()` は DFU_DETACH の後の DFU mode の間 true |
 
-HID のクラスは、いくつ宣言しても1つの HID インターフェースにまとまります（EspUsbDevice と同じ）。1つだけなら
-そのまま（キーボードとマウスは BIOS でも使えるブートデバイス）、2つ以上ならレポート ID で区別します。
+HID のクラスは、いくつ宣言しても 1 つの HID インターフェースにまとまります（EspUsbDevice と同じ）。1 つだけなら
+そのまま（キーボードとマウスは BIOS でも使えるブートデバイス）、2 つ以上ならレポート ID で区別します。
 そこでの `CH32RVUsbDeviceHidCustom` は、記述子が宣言するレポート ID をそのまま使います（ほかのクラスと同じ ID なら
 `begin()` が `ReportIdConflict` で失敗）。ID の無い記述子には空いている ID が付き、`sendReport()` は `reportId` が 0 のときその ID で送ります。
 `begin()` の前に `enableOwnInterface()`（EspUsbDevice と同じ名前）を呼んだクラスは、自分だけの HID インターフェースに
@@ -252,17 +252,17 @@ static bool beacon_descriptor(const CH32RVUsbDeviceFunction &self, CH32RVUsbDesc
   `end()`・構成の解除。転送中のバッファは返る）、`usbConfigured(speed)`、`usbControl(stage, setup)`（クラス・ベンダーの要求。
   Setup で `device().controlIn()` / `controlOut()` / `controlStatus()` で答えて true、false でストール。長い答えは
   `controlInGenerated()` で送りながら作る。`controlActualBytes()` はデータの段の数）、`usbSetInterface()`、
-  `usbTransferred(address, length)`、`usbHaltCleared()`、`usbPoll()`。スケッチの callback は `deliverWith()` で渡した関数から
+  `usbTransferred(address, length)`、`usbHaltCleared()`、`usbPoll()`。スケッチのコールバックは `deliverWith()` で渡した関数から
   `deliverEvents()` の中で呼びます。
-- **転送**: `device().transfer(address, buffer, length)`（bit 7 が IN。バッファは `usbTransferred()` まで触らない。
+- **転送**: `device().transfer(address, buffer, length)`（ビット 7 が IN。バッファは `usbTransferred()` まで触らない。
   停止中の endpoint では、ホストが停止を解除するまで待つ）、`transferBusy()`、`abort()`、`stall()` / `stalled()`、`speed()`。
-- `interfaceNumber()`、`interfaceName()`（host に見せる名前）、`winusb()`、`instance()` で自分の位置を読めます。
+- `interfaceNumber()`、`interfaceName()`（ホストに見せる名前）、`winusb()`、`instance()` で自分の位置を読めます。
 
 ## 例
 
 | 例 | 内容 |
 |---|---|
-| Serial、SerialMulti | CDC。SerialMulti は CDC を2つ持つ |
+| Serial、SerialMulti | CDC。SerialMulti は CDC を 2 つ持つ |
 | Keyboard、KeyboardNKRO、Mouse、KeyboardMouse、MediaKeys、Gamepad | HID。**起動すると自動で入力を送ります**（EspUsbDevice の例と同じ） |
 | VendorHID、CustomHID | ベンダー HID / 自分のレポートディスクリプタ |
 | MIDI、MIDIController、MIDIInterface | MIDI。MIDIInterface は UART の MIDI と USB MIDI の変換 |
@@ -288,10 +288,10 @@ HID の複数機能は report ID で一つの interface を共有します（`en
 
 | 構成 | endpoint 番号の消費例 |
 |---|---|
-| キーボードのみ | HID に1 |
-| CDC のみ | 通知用1、データ IN/OUT用1の計2 |
-| CDC二つ | 計4 |
-| Keyboard + CDC + MSC | 1 + 2 + 1の計4 |
+| キーボードのみ | HID に 1 |
+| CDC のみ | 通知用 1、データ IN/OUT 用 1 の計 2 |
+| CDC 二つ | 計 4 |
+| Keyboard + CDC + MSC | 1 + 2 + 1 の計 4 |
 
 IN/OUT の endpoint 数、packet memory、ISO 能力は controller ごとに異なります。ESP32 の「IN endpoint が四つ」等の
 制約をそのまま使わず、[USB controller の対応表](../../docs/guide/usb.ja.md#コントローラと速度)を確認します。
@@ -306,24 +306,24 @@ IN/OUT の endpoint 数、packet memory、ISO 能力は controller ごとに異�
 |---|---|
 | CDC | 端末を DTR 有効で開く。baud は USB バス速度とは別 |
 | HID | 入力先アプリまたは raw report viewer。report ID と payload を区別 |
-| MIDI | MIDI モニタや音源。channel は0始まり |
-| MSC | raw blockなら [MSC](examples/MSC/README.ja.md)、ファイルなら [MSCFatRamDisk](examples/MSCFatRamDisk/README.ja.md)、スケッチもマウントするボリューム（FS ライブラリ）なら [MSCFileSystem](examples/MSCFileSystem/README.ja.md) |
-| Vendor bulk | libusb/WinUSB/WebUSB のアプリ。COM端末では開かない |
-| CCID | PC/SC の ATR/APDU。callback の応答に SW1/SW2 も含める |
+| MIDI | MIDI モニタや音源。チャネルは 0 始まり |
+| MSC | raw block なら [MSC](examples/MSC/README.ja.md)、ファイルなら [MSCFatRamDisk](examples/MSCFatRamDisk/README.ja.md)、スケッチもマウントするボリューム（FS ライブラリ）なら [MSCFileSystem](examples/MSCFileSystem/README.ja.md) |
+| Vendor bulk | libusb/WinUSB/WebUSB のアプリ。COM 端末では開かない |
+| CCID | PC/SC の ATR/APDU。コールバックの応答に SW1/SW2 も含める |
 | Audio | 再生/録音アプリ。PCM format の一致と FIFO の読み書き |
-| Video | 対応する解像度・YUY2と転送方式を選べる UVC アプリ |
-| NCM | NIC と静的IP。IP 処理はスケッチ側（生フレーム）か、Network ライブラリ（`beginNetwork()`） |
+| Video | 対応する解像度・YUY2 と転送方式を選べる UVC アプリ |
+| NCM | NIC と静的 IP。IP 処理はスケッチ側（生フレーム）か、Network ライブラリ（`beginNetwork()`） |
 
-callback の受信 buffer は後の処理まで所有し続けるものではありません。
-保持が必要ならコピーし、Device callback の長い待ちや再入に頼らないでください。
-`loop()` と `delay()` が USB 処理を進め、通知の callback は `deliverEvents()` で届きます。音声や映像で `write()` 等が返した長さを無視するとデータを失う場合があります。
+コールバックの受信バッファは後の処理まで所有し続けるものではありません。
+保持が必要ならコピーし、Device コールバックの長い待ちや再入に頼らないでください。
+`loop()` と `delay()` が USB 処理を進め、通知のコールバックは `deliverEvents()` で届きます。音声や映像で `write()` 等が返した長さを無視するとデータを失う場合があります。
 
 ### サンプル固有の制約
 
 - HID の自動入力例は接続後に文字・クリック・音量操作を送ります。テスト用の入力先を用意します。
-- [MIDIController](examples/MIDIController/README.ja.md) の変換式は12-bit入力、このコアの既定 ADC は10-bitです。全 CC 範囲を使う設定方法を個別 README に記載しています。
-- AudioSpeaker は受信数の表示のみ、AudioMicrophone は合成音、AudioHeadset は USB loopbackです。実 codec の駆動例ではありません。
-- VideoCamera は80×60のテストパターンを payload ごとに生成します。X035でISOを選ぶ場合は frame rateも調整します。
+- [MIDIController](examples/MIDIController/README.ja.md) の変換式は 12-bit 入力、このコアの既定 ADC は 10-bit です。全 CC 範囲を使う設定方法を個別 README に記載しています。
+- AudioSpeaker は受信数の表示のみ、AudioMicrophone は合成音、AudioHeadset は USB loopback です。実 codec の駆動例ではありません。
+- VideoCamera は 80×60 のテストパターンを payload ごとに生成します。X035 で ISO を選ぶ場合は frame rate も調整します。
 - UsbNetworkPing は小さな通常の ARP/ICMP の実験用で、DHCP/Web/汎用 IP parser はありません。
 
 ## 対応
@@ -333,6 +333,6 @@ controller の実装・型番ごとの例外・端子・クロックは
 
 ## 書き込み
 
-CDC の1200 bps touch、または DFU_DETACH を更新への入口に使います。
+CDC の 1200 bps touch、または DFU_DETACH を更新への入口に使います。
 移行先と書き込み方法は系列によって異なるため、[USB の書き込み手順](../../docs/guide/usb.ja.md#書き込み) を確認してください。
 `onDetach()` は移行の可否をその場で返す処理で、通知用の `deliverEvents()` を待ちません。false を返すと DFU_DETACH を STALL で断り、ホストには失敗として見えます。受け付けたあとは、`end()`、バスのリセット、SET_CONFIGURATION 0 のどれが来ても取り消さずに移行します（`end()` はそのまま戻りません）。要求の wValue と記述子の wDetachTimeOut（1000 ms）は使わず、機器が自分でバスを離れます（WILL_DETACH）。EspUsbDevice v3 と同じ約束です。

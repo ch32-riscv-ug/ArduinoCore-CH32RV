@@ -12,9 +12,9 @@ CH32X035F8U6 を選びます。
 
 ## 書き込み
 
-- **最初の 1 回:** port に `ch32rv-bootloader://WAIT_FOR_BOOT` を選んで「書き込み」を押し、待ちに入ってから、DOWNLOAD キーを
+- **最初の 1 回:** ポートに `ch32rv-bootloader://WAIT_FOR_BOOT` を選んで「書き込み」を押し、待ちに入ってから、DOWNLOAD キーを
   押したまま USB をつなぎます（factory USB ISP は、書き込みが来ないと約 10 秒でアプリに戻るため、書き込みを押した後に入れます）。
-- **2 回目から:** このスケッチが動いていれば、port の一覧に `ch32rv-app://...`（表示は「CH32X035F8U6 <USB シリアル> (COM6)」のような形）が
+- **2 回目から:** このスケッチが動いていれば、ポートの一覧に `ch32rv-app://...`（表示は「CH32X035F8U6 <USB シリアル> (COM6)」のような形）が
   出ます。それを選んで「書き込み」を押すだけで、DOWNLOAD キーなしで書けます。同じ USB のシリアルポート（`COMx`、
   `/dev/ttyACM...`）を選んでも同じように書けます。ch32rv が USB で書き込みの入口（DFU ランタイム、または 1200bps
   タッチ）に入るよう頼み、factory USB ISP へ入れてから書きます。
@@ -39,7 +39,7 @@ LED が、短く 2 回光ってから休む、を 1 秒ごとに繰り返しま�
 | ADC | A0 / PA0、A1 / PA1 | |
 | USB データ | D− PC16、D+ PC17 | `SerialUSB` が使う |
 | USB PD | CC1 PC14、CC2 PC15 | [CH32RVUsbPd](../../../../../CH32RVUsbPd/README.ja.md) |
-| デバッグ | PC18 / PC19 | WCH-Link・OEP probe をつなぐ端子 |
+| デバッグ | PC18 / PC19 | WCH-Link・OEP プローブをつなぐ端子 |
 
 I2C は、USB データの端子かデバッグの端子にしか出ていません。UART・SPI・ADC・PWM・PD・I2C をまとめて使う形は
 [WeActCH32X035Peripherals](../../WeActCH32X035/WeActCH32X035Peripherals/README.ja.md) にあります。

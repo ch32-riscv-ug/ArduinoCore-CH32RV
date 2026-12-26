@@ -8,7 +8,7 @@
 - 「対応する系列」に無い系列でも、`#include` してビルドはできます。その場合は `begin()` が false を返すか、理由の書かれたビルドエラーになります。
 - 系列の書き方: V00x = V002〜V007、V20x = V203 / V208、V30x = V303 / V305 / V307 / V317、V4x7 = V407 / V467、X03x = X033 / X035、H41x = H415 / H416 / H417。
 - 端子の数やメモリーの量で使えない型番もあります。石の選び方は [石の選び方](../guide/choosing-a-chip.ja.md)、系列ごとの制約は [系列ごとの対応と制約](support-status.ja.md) を見てください。
-- `Serial`・`analogWrite()`・`tone()` のようにライブラリを `#include` しなくても使える機能は、[公開 API](public-api.ja.md) にあります。
+- `Serial`・`analogWrite()`・`tone()` のようにライブラリを `#include` しなくても使える機能は、[公開する API](public-api.ja.md) にあります。
 
 ## 基本の通信
 

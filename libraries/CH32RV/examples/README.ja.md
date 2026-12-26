@@ -7,21 +7,21 @@ GPIO、UART、ADC、PWM、割り込み等の小さな例です。各フォルダ
 ## 最初の準備
 
 Arduino IDE の「ファイル → スケッチ例 → CH32RV」から開き、ボードと正確な Part Number を選びます。
-Generic board は基板の配線を決めないため、`.ino` 冒頭の端子定数を回路図へ合わせます。
+Generic ボードは基板の配線を決めないため、`.ino` 冒頭の端子定数を回路図へ合わせます。
 `A1` や `RX` の実端子を調べるときは PinCapabilities から始めます。
 
 多くの例は `Serial` の UART へログを出します。アダプタの RX←ボード TX、TX→ボード RX、GND 同士を接続し、
 I/O 電圧と `Serial.begin()` の通信条件を合わせます。USB コネクタがあるだけでは、この UART ログを読めるとは限りません。
 
-CLI は core 導入済みの環境で、リポジトリのルートからビルドできます。
+CLI はコア導入済みの環境で、リポジトリのルートからビルドできます。
 
 ```sh
 arduino-cli compile --fqbn ch32-riscv-ug:ch32rv:CH32X035:part=CH32X035F8U6 \
   libraries/CH32RV/examples/01.Basics/Timing
 ```
 
-Blink の `LED_BUILTIN` は基板に合わせて明示します。製品 board が定義する場合はその定義を使い、
-Generic board ではスケッチへ定義を加えるか、実際の端子名をビルドオプションで渡します。
+Blink の `LED_BUILTIN` は基板に合わせて明示します。製品ボードが定義する場合はその定義を使い、
+Generic ボードではスケッチへ定義を加えるか、実際の端子名をビルドオプションで渡します。
 
 ## 目的から選ぶ
 
@@ -30,14 +30,14 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 | 例 | 学ぶこと |
 |---|---|
 | [Blink](01.Basics/Blink/README.ja.md) | GPIO を High/Low に切り替え、スケッチが実行されることを LED で確認します。 |
-| [Fade](01.Basics/Fade/README.ja.md) | PWM の duty を変えて LED の明るさを連続的に変えます。 |
+| [Fade](01.Basics/Fade/README.ja.md) | PWM のデューティを変えて LED の明るさを連続的に変えます。 |
 | [PrintFormatting](01.Basics/PrintFormatting/README.ja.md) | 整数・小数・文字列の表示と、生バイト送信の違いを確かめます。 |
 | [RandomNumbers](01.Basics/RandomNumbers/README.ja.md) | 同じ seed による疑似乱数の再現と、`ch32rv_random()` を seed にした場合の違いを確かめます。 |
-| [ShiftOut](01.Basics/ShiftOut/README.ja.md) | シフトレジスタへ1 byteずつ送り、出力を順番に切り替えます。 |
+| [ShiftOut](01.Basics/ShiftOut/README.ja.md) | シフトレジスタへ 1 バイトずつ送り、出力を順番に切り替えます。 |
 | [Timing](01.Basics/Timing/README.ja.md) | `millis()`・`micros()` と、桁あふれをまたげる時刻の引き算を示します。 |
 | [ToneMelody](01.Basics/ToneMelody/README.ja.md) | 周波数と長さを指定して受動ブザーで音階を鳴らします。 |
 | [ButtonDebounce](01.Basics/ButtonDebounce/README.ja.md) | 待ち続けずにチャタリングを除き、新しい押下を一度ずつ数えます。 |
-| [AnalogInputToPwm](01.Basics/AnalogInputToPwm/README.ja.md) | 可変抵抗の読み取りを、ADCとPWMの範囲を明示してdutyへ変換します。 |
+| [AnalogInputToPwm](01.Basics/AnalogInputToPwm/README.ja.md) | 可変抵抗の読み取りを、ADC と PWM の範囲を明示してデューティへ変換します。 |
 
 ### 02.GPIO（端子・割り込み）
 
@@ -57,7 +57,7 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 | [AnalogContinuous](03.Analog/AnalogContinuous/README.ja.md) | arduino-esp32 の連続 ADC の API（`analogContinuous()`）で、ADC が自分で埋めるフレームごとに平均します。 |
 | [InternalAnalogRead](03.Analog/InternalAnalogRead/README.ja.md) | 内部の基準電圧・電源電圧・チップの温度を読みます。 |
 | [AnalogResolution](03.Analog/AnalogResolution/README.ja.md) | ADC と PWM の数値のスケールを変える使い方を示します。 |
-| [PwmFrequency](03.Analog/PwmFrequency/README.ja.md) | dutyの数値を保ってPWM周波数を切り替えます。 |
+| [PwmFrequency](03.Analog/PwmFrequency/README.ja.md) | デューティの数値を保って PWM 周波数を切り替えます。 |
 
 ### 04.Serial（UART）
 
@@ -65,8 +65,8 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 |---|---|
 | [SerialEcho](04.Serial/SerialEcho/README.ja.md) | ハードウェア UART で行を受け取り、前後の空白を除いて返信します。 |
 | [SerialBridge](04.Serial/SerialBridge/README.ja.md) | `Serial` と `Serial1` の間でバイトを中継し、PC から UART のモジュール（GPS・Wi-Fi など）を直接操作します。 |
-| [SerialLineReceiver](04.Serial/SerialLineReceiver/README.ja.md) | 文字の到着を待たずに行を組み立て、長さ超過とtimeoutを扱います。 |
-| [SerialPacketReceiver](04.Serial/SerialPacketReceiver/README.ja.md) | 長さ付きバイナリパケットをchecksum・timeout付きで受信します。 |
+| [SerialLineReceiver](04.Serial/SerialLineReceiver/README.ja.md) | 文字の到着を待たずに行を組み立て、長さ超過とタイムアウトを扱います。 |
+| [SerialPacketReceiver](04.Serial/SerialPacketReceiver/README.ja.md) | 長さ付きバイナリパケットを checksum・タイムアウト付きで受信します。 |
 | [SerialReceiveEvent](04.Serial/SerialReceiveEvent/README.ja.md) | 線が静かになったらまとまりを受け取り（`onReceive()`）、受信の誤りも知らせてもらいます。 |
 | [SerialFlowControl](04.Serial/SerialFlowControl/README.ja.md) | RTS で送り手を待たせ、CTS で送信を止めます（`setHwFlowCtrlMode()`）。 |
 | [SerialMultiprocessor](04.Serial/SerialMultiprocessor/README.ja.md) | 1 本の UART の線で何台ものボードをアドレスで呼び分けます（`setAddress()`）。 |
@@ -87,15 +87,15 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 
 | 例 | 学ぶこと |
 |---|---|
-| [LowVoltageDetect](06.System/LowVoltageDetect/README.ja.md) | 電源が閾値を下回ったら知らせ（PVDのEXTIの線）、線をソフトウェアから起こしてもみます。 |
+| [LowVoltageDetect](06.System/LowVoltageDetect/README.ja.md) | 電源が閾値を下回ったら知らせ（PVD の EXTI の線）、線をソフトウェアから起こしてもみます。 |
 | [Crc32](06.System/Crc32/README.ja.md) | `CH32RV.crc32()` でデータを検査します（1 回でも分けても）。 |
 | [RunFromRam](06.System/RunFromRam/README.ja.md) | 同じ関数をフラッシュと RAM で動かし、速さを比べます（`CH32RV_RAMFUNC`）。 |
 | [ClockOutput](06.System/ClockOutput/README.ja.md) | チップのクロックを端子に出します（`CH32RV.setClockOutput()`）。 |
 | [SystemInfo](06.System/SystemInfo/README.ja.md) | ビルド対象と、メモリ（石が持つ量・リンクした量・使っている量）を表示します。 |
 | [ResetReason](06.System/ResetReason/README.ja.md) | リセット理由と、操作によるソフトウェア再起動を比較します。 |
-| [WatchdogRecovery](06.System/WatchdogRecovery/README.ja.md) | 操作でwatchdogを開始し、給餌停止による再起動を確認します。 |
+| [WatchdogRecovery](06.System/WatchdogRecovery/README.ja.md) | 操作で watchdog を開始し、給餌停止による再起動を確認します。 |
 | [WindowWatchdog](06.System/WindowWatchdog/README.ja.md) | 操作で窓ウォッチドッグを開始し、遅い餌と早い餌でのリセットを確認します。 |
-| [RtcAlarm](06.System/RtcAlarm/README.ja.md) | RTCで日時を保ち、アラームを鳴らし、アラームまで眠り、起動の回数をバックアップレジスタで数えます。 |
+| [RtcAlarm](06.System/RtcAlarm/README.ja.md) | RTC で日時を保ち、アラームを鳴らし、アラームまで眠り、起動の回数をバックアップレジスタで数えます。 |
 | [DeepSleepRecord](06.System/DeepSleepRecord/README.ja.md) | 2 秒ごとに起きて測り、値を `deepSleep()` の間も RAM に残して、10 回ごとにまとめて出します（`CH32RV_NOINIT`、`CH32RV.keepRamInDeepSleep()`）。 |
 | [SleepLogger](06.System/SleepLogger/README.ja.md) | 10 秒ごとに電源電圧を測って出し、間は `lightSleep()` で眠ります（電池で動くセンサーの形）。 |
 | [FlashSettings](06.System/FlashSettings/README.ja.md) | 内蔵のフラッシュの 1 ページに設定を保存し、リセット後に読み戻します（上級者向け。推奨は外部の SD・EEPROM）。 |
@@ -165,7 +165,7 @@ Generic board ではスケッチへ定義を加えるか、実際の端子名を
 
 一つずつ動作を確認してから組み合わせます。`delay()` で待つ例や、見せるためにログを多く出す例は、
 多数の機能を同時に動かす最終形ではありません。[スケッチの組み立て方](../../../docs/guide/sketch-guide.ja.md) で
-時刻管理・割り込みからの受け渡し・callback の扱いへ進んでください。
+時刻管理・割り込みからの受け渡し・コールバックの扱いへ進んでください。
 
 全ライブラリの入口は [サンプル案内](../../../docs/guide/examples.ja.md)、ビルド設定は
 [examples のビルド規則](../../../docs/dev/examples-build-rules.ja.md) を参照してください。

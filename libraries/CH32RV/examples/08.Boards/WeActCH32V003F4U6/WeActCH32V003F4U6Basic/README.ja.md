@@ -10,12 +10,12 @@ WeAct CH32V003F4U6 CoreBoard のいちばん小さい出発点です。LED（PC4
 WeAct CH32V003F4U6 CoreBoard と USB-C ケーブルです。ボードは WeAct CH32V003F4U6 CoreBoard を選びます。
 
 USB の書き込みには、BOOT 領域に rv003usb のブートローダー（`rv003usb-v003-7f78d7b5.bin`）が要ります。初めて入れるときは、デバッグプローブ
-（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V につなぎ、port の一覧でプローブの口（`wchlink://…`・`oep://…`）を選んで、
+（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V につなぎ、ポートの一覧でプローブの口（`wchlink://…`・`oep://…`）を選んで、
 例 [WeActCH32V003F4U6Bootloader](../WeActCH32V003F4U6Bootloader/README.ja.md) を書き込みます。続けてこのスケッチを USB で書き込みます。
 
 ## 書き込み
 
-- このスケッチ（またはソフトウェアの USB を動かすスケッチ）が動いていれば、port の一覧に `ch32rv-hid://<USB の位置>` が出ます。
+- このスケッチ（またはソフトウェアの USB を動かすスケッチ）が動いていれば、ポートの一覧に `ch32rv-hid://<USB の位置>` が出ます。
   それを選んで「書き込み」を押すだけで、ボタンなしで書けます。
 - **USB を動かさないスケッチを書いた後:** ブートローダーはどのリセットの後も約 5 秒留まるので、USB をつないでから約 5 秒のうちに書き込みます（書き込みが始まれば終わるまで留まる）。電源を入れるたびに、スケッチの起動は約 5 秒遅れます。
 

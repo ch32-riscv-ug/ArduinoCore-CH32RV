@@ -27,8 +27,8 @@ import sys
 # grouped or dropped, so the table stays about hardware.
 PERIPHERALS = {
     "GPIO":      ("GPIO", "basic"),
-    "EXTI":      ("EXTI (外部割込み)", "basic"),
-    "INT":       ("PFIC (割込みコントローラ)", "basic"),
+    "EXTI":      ("EXTI (外部割り込み)", "basic"),
+    "INT":       ("PFIC (割り込みコントローラ)", "basic"),
     "SYSTICK":   ("SysTick", "basic"),
     "RCC":       ("RCC (クロック)", "basic"),
     "PWR":       ("PWR (低消費電力)", "basic"),
@@ -128,7 +128,7 @@ BLOCK_ROWS = {
     "ADC": "ADC", "ARGB": "ARGB (LEDドライバ)", "AWU": "AWU (自動起床)", "BKP": "BKP (バックアップレジスタ)",
     "CAN": "CAN", "CRC": "CRC", "DAC": "DAC", "DFSDM_Channel": "DFSDM (ΣΔフィルタ)",
     "DFSDM_FLT": "DFSDM (ΣΔフィルタ)", "DMA": "DMA", "DVP": "DVP (カメラ)", "ECDC": "ECDC (AES/SM4)",
-    "ETH": "Ethernet", "ETH10M": "Ethernet", "EXTI": "EXTI (外部割込み)", "FLASH": "FLASH (自己書き換え)",
+    "ETH": "Ethernet", "ETH10M": "Ethernet", "EXTI": "EXTI (外部割り込み)", "FLASH": "FLASH (自己書き換え)",
     "FMC_Bank1": "FSMC/FMC", "FSMC_Bank1": "FSMC/FMC", "GPHA": "GPHA (2D DMA)", "GPIO": "GPIO",
     "HSADC": "HSADC (高速ADC)", "I2C": "I2C", "I3C": "I3C", "IWDG": "IWDG", "LPTIM": "LPTIM",
     "LTDC": "LTDC (LCD)", "LVDS": "LVDS", "OB": "オプションバイト", "OPA": "OPA",
@@ -178,11 +178,11 @@ EVT_FAMILY = [
 # 2026-12-04): it is in docs/dev/test-coverage.ja.md, CHANGELOG, TODO and the commits.
 STATUS = {
     "GPIO": ("実装済", "pinMode/digitalWrite/digitalRead", ""),
-    "EXTI (外部割込み)": ("実装済", "attachInterrupt / `CH32RV.attachExtiLine`",
+    "EXTI (外部割り込み)": ("実装済", "attachInterrupt / `CH32RV.attachExtiLine`",
         "GPIOの線はX033/X035・X305/X315が24本、他は16本。PVD・RTCのアラーム・USB/ETH/LPTIM/CMPの起床などGPIO以外の線は`CH32RV.attachExtiLine(CH32RV_EXTI_<名前>, cb, edge)"
         "`、`triggerExtiLine()`(SWIEVR)、`enableExtiLineWakeup()`(休止から起きる)。RTCのアラームの線はsetAlarm()と共有、AWUの線は休止のもので出さない。"
         "イベントモード(EVENR)は未対応"),
-    "PFIC (割込みコントローラ)": ("実装済", "`ch32rv_irq_set_priority`",
+    "PFIC (割り込みコントローラ)": ("実装済", "`ch32rv_irq_set_priority`",
         "優先度は`ch32rv_priority.h`の`ch32rv_irq_set_priority()`(PFICのIPRIOR、WCHの`NVIC_SetPriority()`と同じバイト)。割り込みのレベルはV30x・M030が4、"
         "H41xのV5Fが8、ほかは2。コアは優先度を書かず、自分の割り込みも0(一番急ぎ)のまま。下げた割り込みにはコアの割り込みが割り込む(契約はCH32RVのREADME)"
         "。VTF(ベクタ表を引かずに入る、速い)は`ch32rv_irq_set_fast()`、実行時に付けるハンドラは`ch32rv_irq_attach()`(ベクタ表はRAMに写さない)"),
@@ -197,9 +197,9 @@ STATUS = {
     "FLASH (自己書き換え)": ("実装済", "ch32rv_flash.h",
         "全系列で同じ。CH32RV_FLASH_STORE(T, name)(末尾に型で確保)・CH32RV_FLASH_STORE_DUAL(2組に交互)とCH32RV_FLASH_READ/WRITE、1単位の関数(消す・読む・書く)。上級者向け。推奨は外部のSD・EEPROM。名前を付けた値はPreferences(library、ESP32のAPI)。EEPROM.hは無い。例はFlashSettings・FlashSettingsTwoBanks。"
         "H415/H416/H417は自分のイメージも書き換えられる(DFU runtimeが使う)。docs/guide/flash-store.ja.md"),
-    "USART": ("実装済", "Serial", "全インスタンス(V205/V30x/V407/V467のUSART6〜10も、Serial9まで)。V205・X305/X315は端子ごとのAF番号を書く。RS485の方向制御は`setMode(UART_MODE_RS485_HALF_DUPLEX)`(DEはRTSに名指した任意の端子をコアがTCの割込みで動かす。DEを持つUSARTは無い)。受信エラーの通知は`onReceiveError()`(ノイズもUART_NOISE_ERRORで)。GPIOのUARTはSoftwareSerial(library、全系列)。IrDAは`setMode(UART_MODE_IRDA)`。マルチプロセッサ(ミュートモード)は`setAddress()`・`writeAddress()`・`mute()`。同期モードはSPIのコントローラーとして`UsartSPI`(SPIライブラリ。V00x・M007には無い)。LINは`setMode(UART_MODE_LIN)`と`sendBreak()`(13ビットのブレーク。受けたブレークは`onReceiveError()`のUART_BREAK_ERROR)。スマートカードは未実装"),
+    "USART": ("実装済", "Serial", "全インスタンス(V205/V30x/V407/V467のUSART6〜10も、Serial9まで)。V205・X305/X315は端子ごとのAF番号を書く。RS485の方向制御は`setMode(UART_MODE_RS485_HALF_DUPLEX)`(DEはRTSに名指した任意の端子をコアがTCの割り込みで動かす。DEを持つUSARTは無い)。受信エラーの通知は`onReceiveError()`(ノイズもUART_NOISE_ERRORで)。GPIOのUARTはSoftwareSerial(library、全系列)。IrDAは`setMode(UART_MODE_IRDA)`。マルチプロセッサ(ミュートモード)は`setAddress()`・`writeAddress()`・`mute()`。同期モードはSPIのコントローラーとして`UsartSPI`(SPIライブラリ。V00x・M007には無い)。LINは`setMode(UART_MODE_LIN)`と`sendBreak()`(13ビットのブレーク。受けたブレークは`onReceiveError()`のUART_BREAK_ERROR)。スマートカードは未実装"),
     "USART フロー制御 (RTS/CTS)": ("実装済", "setPins(rx, tx, cts, rts), setHwFlowCtrlMode()",
-        "ESP32の形。端子はvariantの`CH32RV_SERIALn_CTS_ROUTES`/`_RTS_ROUTES`(device-dataのpinout、TX/RXのrouteのもの)。RTSは受信バッファがthresholdに達したらデータレジスタに次の1バイトを残してRTSを上げる(コアが割込みでバッファへ移すため、"
+        "ESP32の形。端子はvariantの`CH32RV_SERIALn_CTS_ROUTES`/`_RTS_ROUTES`(device-dataのpinout、TX/RXのrouteのもの)。RTSは受信バッファがthresholdに達したらデータレジスタに次の1バイトを残してRTSを上げる(コアが割り込みでバッファへ移すため、"
         "USARTのRTSだけでは止まらない)。CTSは端子をプルアップ。CTS/RTSの無いUSART(V30xのUART4〜8など)ではfalse"),
     "USART 1線半二重": ("実装済", "setPins(p, p) / begin(baud, cfg, p, p)",
         "ESP32のone-wireの形。HDSELでTXの端子だけ、開放ドレイン(プルアップが要る)。送信中のUSARTは受信しないので、ESP32と違い自分の送信は受信バッファに戻らない。X033/X035は開放ドレインが無くプッシュプルのまま"),
@@ -210,10 +210,10 @@ STATUS = {
         "送信はwrite()が埋めたものを1回の転送で送り、次はTCの割り込みで。組み込みの64バイトまではその領域、それより大きければヒープ。チャネルはdevice-dataのdma.csv(H41xはDMAMUXで生成器が選ぶ)"
         "、ch32rv_dma_claim()でCH32RVAdcStream・CH32RVLogicCaptureと取り合い、取れない向きとRTSのフロー制御のときは割り込みの経路"),
     "I2C": ("実装済", "Wire",
-        "controllerはpolling、peripheral(slave)は割込み駆動で、1つのWireが両方を兼ねる。multi-masterのアービトレーション(負けたらやり直し)、10 bitのアドレス(`WIRE_10BIT`)"
+        "controllerはpolling、peripheral(slave)は割り込み駆動で、1つのWireが両方を兼ねる。multi-masterのアービトレーション(負けたらやり直し)、10 bitのアドレス(`WIRE_10BIT`)"
         "、General Call、SMBusのPEC。V205・X305/X315は端子ごとのAF番号を書く"),
     "SPI": ("一部実装", "SPI",
-        "controllerはSPI。peripheral(slave)はCH32RVSPISlave(CS単位の転送、CSは任意の端子、1バイトごとに割込み)。"
+        "controllerはSPI。peripheral(slave)はCH32RVSPISlave(CS単位の転送、CSは任意の端子、1バイトごとに割り込み)。"
         "V205・X305/X315は端子ごとのAF番号を書く。M103はSPI1のみ"),
     "ADC": ("実装済", "analogRead",
         "X305/X315はADC1〜4がpadを分け合うため`CH32RV_PIN_TO_ADC_INSTANCE`で切替。内部チャネルは`analogReadVref()`・`analogReadTemp()"
@@ -222,15 +222,15 @@ STATUS = {
         "`でかける(ほかの系列では`analogRead()`と同じ)。mVは`analogReadMilliVolts()`(arduino-esp32の名前。直前にVrefintで測った電源電圧で換算、M030は3300 mVと仮定)。"
         "基準電圧は選べない(`analogReference()`は何もしない)。V003は10 bit。M030のソフト起動はEXTSEL[19:16]=0000(RM 8.3.3)"),
     "DAC": ("実装済", "analogWrite(CH32RV_DACn_PIN)、CH32RVDac（三角波・ノイズ・DMA の再生、タイマーのトリガ）", "V303/V305/V307/V317/V407/V467のみ。padはdevice-data由来"),
-    "TIM (PWM/tone)": ("実装済", "analogWrite/tone", "`tone()`はtimer割込みでpinをtoggle。使うtimerはvariantが選ぶ(`CH32RV_TONE_TIMER`)。V00x/X035/M030は空きが無く**PWMと共有**。PWMはTIM1〜5とTIM8〜10(V30x・V4x7・H41x)・TIM11〜12(H41x)の、timerのチャネルが届くどの端子でも出す: 既定のピン、AFIOのremap先、V205・X305/X315・H41xの端子ごとのAF番号、相補出力CHxNの単独(反転しない)。端子の表はvariantの`CH32RV_TIMER_PADS`(device-data、既定のPWMが先)。別の経路へ移ると、そのtimerの古い経路のPWMは止まりLowになる。tone/Servoが使うTIM4/5は除く(`CH32RV_PWM_TIMER_MASK`)。利用者向けのタイマーAPI(`timerBegin()`/`timerAlarm()`など、arduino-esp32 3.xの形、`CH32RVHwTimer.h`)とTickerライブラリ(arduino-esp32のAPI)はタイマー1本を丸ごと使う。timer管理はTIM1〜12(V30xのTIM8〜10、V4x7のTIM8、H41xのTIM8〜12)。入力捕捉・エンコーダはCH32RVTimerInput(library)。ETRの外部クロックはCH32RVTimerInputの`CH32RVPulseCounter`、DMAバースト(DMACFGR)は`CH32RVDma`の`beginRequest()`で。CH32RVLogicCapture(TIM+DMAでポートを取り込む)は全系列"),
+    "TIM (PWM/tone)": ("実装済", "analogWrite/tone", "`tone()`はtimer割り込みでpinをtoggle。使うtimerはvariantが選ぶ(`CH32RV_TONE_TIMER`)。V00x/X035/M030は空きが無く**PWMと共有**。PWMはTIM1〜5とTIM8〜10(V30x・V4x7・H41x)・TIM11〜12(H41x)の、timerのチャネルが届くどの端子でも出す: 既定のピン、AFIOのremap先、V205・X305/X315・H41xの端子ごとのAF番号、相補出力CHxNの単独(反転しない)。端子の表はvariantの`CH32RV_TIMER_PADS`(device-data、既定のPWMが先)。別の経路へ移ると、そのtimerの古い経路のPWMは止まりLowになる。tone/Servoが使うTIM4/5は除く(`CH32RV_PWM_TIMER_MASK`)。利用者向けのタイマーAPI(`timerBegin()`/`timerAlarm()`など、arduino-esp32 3.xの形、`CH32RVHwTimer.h`)とTickerライブラリ(arduino-esp32のAPI)はタイマー1本を丸ごと使う。timer管理はTIM1〜12(V30xのTIM8〜10、V4x7のTIM8、H41xのTIM8〜12)。入力捕捉・エンコーダはCH32RVTimerInput(library)。ETRの外部クロックはCH32RVTimerInputの`CH32RVPulseCounter`、DMAバースト(DMACFGR)は`CH32RVDma`の`beginRequest()`で。CH32RVLogicCapture(TIM+DMAでポートを取り込む)は全系列"),
     "LPTIM": ("実装済", "`CH32RVLowPowerTimer`", "L103・H41x。LSI/LSE で lightSleep() 中も数え、起床の線で起こす。端子の縁の数え(非同期はクロック無しで)、エンコーダー、PWM"),
     "DMA": ("実装済", "CH32RVDma(library)", "CH32RVDma: メモリ間の写しと塗りつぶし(待つ形と、裏で動かしてコールバック)、周辺の要求での転送(`beginRequest()`にvariantの`CH32RV_<周辺>_DMA_<要求>`、`startCircular()`/`startOnce()`、半分ごとの`onHalf()`/`onDone()`/`halvesFilled()`。タイマーのDMAバーストもDMAADRへの`startOnce()`)。CH32RVLogicOutput: タイマーの周期でポートのBSHRへパターン(1回・半分を詰め直して連続・DMAの最速)。周辺への転送は各ライブラリの中: HardwareSerialの`setRxBufferSize()`/`setTxBufferSize()`(全系列、USARTごとのチャネルはvariantの`CH32RV_SERIALn_DMA_RX`/`_TX`)、CH32RVLogicCapture(全系列)、CH32RVHsAdc(H41x)、CH32RVAdcStream(ADC1の連続取り込み。全系列、V4x7はDMA1のチャネル12、H41xはDMAMUXでDMA1のチャネル1)が使う。チャネルの取り合いは`ch32rv_dma_claim()`(internal/ch32rv_dma.h)"),
     "IWDG": ("実装済", "`CH32RV.wdtEnable/wdtFeed`",
         "X033/X035はLSIが無くHSI/1024で動く。M030はIWDGが無い"),
     "WWDG": ("実装済", "`CH32RV.wwdgEnable/wwdgFeed`",
-        "PCLK1/4096/1〜8で数える7ビットのカウンタ。タイムアウト(最大`wwdgMaxTimeoutUs()`、48 MHzで約43 ms)・窓(早すぎる餌でリセット)・早期警告の割込み(コールバック)"
+        "PCLK1/4096/1〜8で数える7ビットのカウンタ。タイムアウト(最大`wwdgMaxTimeoutUs()`、48 MHzで約43 ms)・窓(早すぎる餌でリセット)・早期警告の割り込み(コールバック)"
         "。`getResetReason()`はCH32RVResetReason::WindowWatchdogでIWDGと区別する。止められない"),
-    "RTC": ("一部実装", "time() / settimeofday() / `CH32RV.setAlarm`", "V103・V20x・V205・V30x・V4x7・L103/M103・X305/X315・H41x: time()とsettimeofday()がRTC(LSIを測って1 Hz、カウンタはUNIX秒)を読み書きし、リセットとスタンバイをまたいで時刻が残る。暦はPOSIX(localtime_r/mktime)。アラームは`CH32RV.setAlarm(time_t か struct tm, callback)`(割込みで1回、1秒単位)と`enableAlarmWakeup()`(休止を終える)。休止のアラームと同じレジスタを分け合う。X305/X315はBDCTLRが無くRTCEN/RTCSELがRTC_CTLRLにあり、アラームはEXTIの20番。LSE は RTC Clock メニュー（立たなければ LSI。X305/X315 には LSE が無い）。校正は`CH32RV.setRtcCalibration(ppm)`、TAMPERの端子への出力は`setRtcOutput()`"),
+    "RTC": ("一部実装", "time() / settimeofday() / `CH32RV.setAlarm`", "V103・V20x・V205・V30x・V4x7・L103/M103・X305/X315・H41x: time()とsettimeofday()がRTC(LSIを測って1 Hz、カウンタはUNIX秒)を読み書きし、リセットとスタンバイをまたいで時刻が残る。暦はPOSIX(localtime_r/mktime)。アラームは`CH32RV.setAlarm(time_t か struct tm, callback)`(割り込みで1回、1秒単位)と`enableAlarmWakeup()`(休止を終える)。休止のアラームと同じレジスタを分け合う。X305/X315はBDCTLRが無くRTCEN/RTCSELがRTC_CTLRLにあり、アラームはEXTIの20番。LSE は RTC Clock メニュー（立たなければ LSI。X305/X315 には LSE が無い）。校正は`CH32RV.setRtcCalibration(ppm)`、TAMPERの端子への出力は`setRtcOutput()`"),
     "BKP (バックアップレジスタ)": ("実装済", "`CH32RV.getBackupRegister/setBackupRegister/backupRegisterCount`",
         "16ビットの語をindex(0から)で読み書き。DR1〜DR4はコアのもの(RTCの印、分周、settimeofday()のずれ)なので、DR5以降を出す: V103・V205・L103/M103は6語、"
         "V20x・V30x・V4x7は6か38語(DR42が残るかを石に聞く)。VBATがあれば電源断でも残る。H41x・X305/X315はBKPのデータレジスタが無く、.noinitのRAMの16語で代わる(チェック語つき。"
@@ -304,11 +304,11 @@ STATUS = {
         "H417。スケッチはV5Fで動き、V3Fを2つ目のコアとして使える(例DualCoreV3F・DualCoreMessages)。V3Fは割り込みとV5Fの使わない周辺(Serial1など)を使える。"
         "HSEM・IPCの公開API。V3Fを外から止める仕組みは未"),
     "TIM 入力捕捉": ("実装済", "CH32RVTimerInput(library)",
-        "`CH32RVPulseCapture`: PWM入力モードで周期とHighの時間(割込みなし、`read()`で最新の1周期)。端子はtimerのCH1/CH2(どの経路でも)"
+        "`CH32RVPulseCapture`: PWM入力モードで周期とHighの時間(割り込みなし、`read()`で最新の1周期)。端子はtimerのCH1/CH2(どの経路でも)"
         "。`CH32RVInputCapture`: エッジごとの時刻(64ビット)をキュー(8個)かcallbackで、どのチャネル・経路でも(CHANGEはペアのチャネルと2つで立ち上がりと立ち下がりを別々に捕捉)"
         "。`timerPulseIn()`: `pulseIn()`をtimerの捕捉で(1 µsの刻み、選んで使う。`pulseIn()`はsoftwareのまま)"),
     "TIM エンコーダ": ("実装済", "CH32RVTimerInput(library)",
-        "`CH32RVEncoder`: エンコーダモードでx4/x2/x1、64ビットの数(桁あふれは更新割込みで数える)。名前はESP32Encoderに合わせた。timerのCH1/CH2の端子(どの経路でも、"
+        "`CH32RVEncoder`: エンコーダモードでx4/x2/x1、64ビットの数(桁あふれは更新割り込みで数える)。名前はESP32Encoderに合わせた。timerのCH1/CH2の端子(どの経路でも、"
         "A・Bが同じtimerと経路)"),
     "TIM 相補PWM・デッドタイム・ワンパルス": ("実装済", "CH32RVTimerOutput(library)",
         "`CH32RVComplementaryPwm`: CHxとCHxN(半ブリッジの上下、デッドタイムはDTGの段に丸める、ブレーキ入力BKINで両方Low、`resume()`)。`CH32RVOnePulse`: ワンパルス(`fire()"
@@ -327,7 +327,7 @@ STATUS = {
     "コンパレータ": ("一部実装", "CH32RVComparator", "OPAの中の比較器(CMP)。端子を指定、read()、出力端子のattachInterrupt、ヒステリシス、H41xの内部基準、`setOutputTarget()`(タイマーの捕捉・ブレーキ・LPTIMへ)、`setWakeupEdge()`(休止からの起床、V205・L103・M103)。V00xはV007/M007のみ。V205のDACを-にする設定、M030は未"),
     "PVD (電圧検出)": ("一部実装", "`CH32RV.setLowVoltageDetect` / `isLowVoltage`",
         "VDDが閾値(データシートの下がるときの代表値、系列ごとに4〜8段)を下回るとコールバック。休止からの起床は`enableExtiLineWakeup(CH32RV_EXTI_PVD)`"
-        "。H41xはPVDの割込みが無く未対応、V004/V007/M007はdevice-dataに段が無く未対応"),
+        "。H41xはPVDの割り込みが無く未対応、V004/V007/M007はdevice-dataに段が無く未対応"),
     "MCO (クロック出力)": ("実装済", "`CH32RV.setClockOutput`",
         "クロック(SYSCLK・HSI・HSE・PLLなど、系列の選べるもの)を端子`CH32RV_MCO_PIN`に出す。ベンチでクロックを測るのにも使える。MCOの端子の無い型番(X033、M103など)はfalse"),
     "HSE (外部水晶)": ("一部実装", "Clock Sourceメニュー",
@@ -364,11 +364,11 @@ MARK = {"実装済": "●", "一部実装": "◐", "未実装": "○", "除外":
 ALL = "*"
 CELLS = {
     "GPIO": {ALL: "●"},
-    "EXTI (外部割込み)": {ALL: "●"},
+    "EXTI (外部割り込み)": {ALL: "●"},
     "PVD (電圧検出)": {"V003": "●", "V00x/M007": "◐", "V103": "●", "V203/V208": "●", "V205": "●",
                        "V303/305/307/317": "●", "V407/V467": "●", "L103/M103": "●", "X033/X035": "●",
                        "X305/X315": "●", "H415/H416/H417": "○"},
-    "PFIC (割込みコントローラ)": {ALL: "●"},
+    "PFIC (割り込みコントローラ)": {ALL: "●"},
     "SysTick": {ALL: "●"},
     "RCC (クロック)": {ALL: "◐"},
     "HSE (外部水晶)": {"V407/V467": "◐", "M030": "◐", "X305/X315": "◐", "H415/H416/H417": "◐"},

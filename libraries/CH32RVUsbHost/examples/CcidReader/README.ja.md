@@ -17,7 +17,7 @@ CCID 対応 USB リーダーと対応カード、Host の VBUS、UART モニタ�
 
 ## 設定と制約
 
-APDU 交換成功と命令成功は別で、`9000` 以外の SW も返ります。Device 側 SmartCardReader の模擬カードは SELECT MF を実装していないため `6D00` が想定値です。`ccidApdu()` は response 本体と SW を分離して返しますが、response capacity は SW の2 bytesも収まる大きさが必要です。
+APDU 交換成功と命令成功は別で、`9000` 以外の SW も返ります。Device 側 SmartCardReader の模擬カードは SELECT MF を実装していないため `6D00` が想定値です。`ccidApdu()` は response 本体と SW を分離して返しますが、response capacity は SW の 2 バイトも収まる大きさが必要です。
 
 ## API の使い方と改造のポイント
 

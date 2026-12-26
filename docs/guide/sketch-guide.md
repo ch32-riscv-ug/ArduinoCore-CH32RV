@@ -264,7 +264,7 @@ RAM bottom [ global variables ][ heap → … free … ][ stack reservation (Sta
   reservation was left at the deepest use since startup (`CH32RV.getStackSize()` is the reservation size).
 - **Watching:** the same menu resets the chip when the stack reaches the bottom (64 bytes) of the reservation. At the next
   startup `CH32RV.getResetReason()` is `CH32RVResetReason::Panic` (`getResetReasonName()` is `"panic"`), the equivalent of
-  ESP32's `ESP_RST_PANIC`. The cost is 76–84 bytes of flash, 4 bytes of RAM, and a 64-byte comparison every 1 ms. The
+  ESP32's `ESP_RST_PANIC`. The cost is 230–260 bytes of flash and a 64-byte comparison every 1 ms. The
   default is Off (some sketches go a little past the reservation and still run, as long as the heap has room). On
   chips with a PMP (memory protection), those 64 bytes are made a forbidden region in hardware at startup, and the chip
   resets on the very instruction that reaches them (even inside interrupt handling, without waiting for the 1 ms). X035,

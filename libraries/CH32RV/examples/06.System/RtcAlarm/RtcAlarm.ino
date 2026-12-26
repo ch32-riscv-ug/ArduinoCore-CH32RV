@@ -11,7 +11,7 @@
 static volatile bool rang;
 
 // en: Runs in the RTC alarm's interrupt: only note it, and do the work in loop().
-// ja: RTCのアラームの割込みの中で呼ばれる。印だけ付け、仕事はloop()でする。
+// ja: RTCのアラームの割り込みの中で呼ばれる。印だけ付け、仕事はloop()でする。
 static void onAlarm()
 {
     rang = true;

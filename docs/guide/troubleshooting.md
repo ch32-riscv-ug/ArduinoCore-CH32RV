@@ -14,7 +14,7 @@ This page goes from a symptom to its cause and its cure. Find the nearest entry 
 | `will not fit in region 'RAM'` | Too many global variables. Shrink the large arrays. [Memory and capacity](memory.md) |
 | `no LED_BUILTIN on this board` | Generic boards do not know the LED's pin. Put a line like `#define LED_BUILTIN PC1` at the top of the sketch |
 | `use of undeclared identifier` with a pin's or a function's name | A pin or a feature this series does not have. [Support and limits by series](../reference/support-status.md) |
-| A sketch that builds on another core does not build here | [Moving from another core](moving-from-other-cores.md) |
+| A sketch that builds on another core does not build here | [Moving from another environment](moving-from-other-cores.md) |
 
 ### The port is missing or does not open
 
@@ -73,7 +73,7 @@ More in [Upload routes](upload-routes.md#removing-read-protection-remove-read-pr
   always in the list.
 - **The USB bootloader built into the chip goes back to the sketch after about 10 seconds.** Entered first with BOOT, it may
   leave again while the sketch builds. Choosing `WAIT_FOR_BOOT`, pressing Upload, and entering with BOOT once it waits is the
-  sure way (it waits 60 seconds or more).
+  sure way (it waits 60 seconds).
 - **From the second upload on, BOOT is not needed.** If the sketch you wrote runs USB (`SerialUSB` and the like), choose its
   `ch32rv-app://` port or its serial port. The series that can do this are in the table in [Upload routes](upload-routes.md#from-the-second-time).
 

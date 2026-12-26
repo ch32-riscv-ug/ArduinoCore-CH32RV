@@ -347,13 +347,13 @@ What is added to an empty sketch on X035, with the upload entry (the DFU runtime
 
 | Used | Flash | RAM |
 |---|---|---|
-| `SerialUSB` | 13.1 KB | 2.4 KB |
-| One keyboard | 16.0 KB | 2.1 KB |
-| Vendor (bulk) | 12.5 KB | 2.4 KB |
-| MSC with an 8 KB RAM disk | 14.4 KB | 10.5 KB (the disk included) |
-| Card reader (CCID) | 13.4 KB | 2.6 KB |
-| Network (NCM, raw frames) | 13.4 KB | 5.9 KB |
-| Audio (a 16 kHz mono microphone) | 18.4 KB | 2.8 KB |
+| `SerialUSB` | 13.5 KB | 2.6 KB |
+| One keyboard | 16.9 KB | 2.2 KB |
+| Vendor (bulk) | 12.8 KB | 2.6 KB |
+| MSC with an 8 KB RAM disk | 14.3 KB | 10.6 KB (the disk included) |
+| Card reader (CCID) | 13.1 KB | 2.6 KB |
+| Network (NCM, raw frames) | 14.0 KB | 6.2 KB |
+| Audio (a 16 kHz mono microphone) | 18.9 KB | 3.1 KB |
 | Camera (a generated picture) | 14.4 KB | 2.1 KB |
 
 - From the second class on it takes much less, because the common part (about 10 KB) is shared.

@@ -151,6 +151,6 @@ if (getLocalTime(&now)) Serial.println(asctime(&now));
 | アドレスが付かない | DHCP サーバーがあるか。無ければ `ETH.config()` |
 | 通信が遅い、切れる | `loop()` が長く止まっていないか。通信は `loop()` の後と `delay()` の中で進む |
 | HTTPS だけ失敗する | `tls.lastError()` の値。RAM の不足、時計、証明書。IP アドレスでなくホスト名で接続しているか |
-| ビルドで RAM や flash が足りない | Flash / RAM Split、[flash の使い方](flash-size.ja.md) |
+| ビルドで RAM や flash が足りない | Flash / RAM Split、[Flash 使用量の調べ方](flash-size.ja.md) |
 
 ライブラリの細かい動き、上限、大きさは [Network](../../libraries/Network/README.ja.md) にあります。

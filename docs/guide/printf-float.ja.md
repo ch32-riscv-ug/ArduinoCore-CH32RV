@@ -74,7 +74,7 @@
 
 ## 時刻の関数
 
-`time()`、`localtime()`、`gmtime()`、`mktime()`、`strftime()` は、C の標準どおりに使えます。時計の合わせ方は [低消費電力と時刻](low-power-and-time.ja.md) にあります。
+`time()`、`localtime()`、`gmtime()`、`mktime()`、`strftime()` は、C の標準どおりに使えます。時計の合わせ方は [休止と時刻](low-power-and-time.ja.md) にあります。
 
 - `setenv("TZ", ...)` で時間帯を変えた後は、`tzset()` を呼びます。`configTzTime()` を使えば要りません。
 

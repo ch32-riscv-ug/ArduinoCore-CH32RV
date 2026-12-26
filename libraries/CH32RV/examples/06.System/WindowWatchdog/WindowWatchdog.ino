@@ -16,7 +16,7 @@ static bool enabled;
 static char mode = 'n';     // n: feed inside the window, x: stop feeding, f: feed too early
 
 // en: Runs in an interrupt one counter step before the reset; keep it short.
-// ja: リセットの1カウント前に割込みの中で呼ばれる。短く保つ。
+// ja: リセットの1カウント前に割り込みの中で呼ばれる。短く保つ。
 static void earlyWarning()
 {
     warnings = warnings + 1;

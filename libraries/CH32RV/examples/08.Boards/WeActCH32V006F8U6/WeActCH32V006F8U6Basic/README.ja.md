@@ -10,13 +10,13 @@ WeAct CH32V006F8U6 CoreBoard のいちばん小さい出発点です。LED（PC4
 WeAct CH32V006F8U6 CoreBoard と USB-C ケーブルです。ボードは WeAct CH32V006F8U6 CoreBoard を選びます。
 
 USB の書き込みには、BOOT 領域に rv003usb のブートローダー（`rv003usb-v006-led-pc4-7f78d7b5.bin`）が要ります。初めて入れるときは、デバッグプローブ
-（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V につなぎ、port の一覧でプローブの口（`wchlink://…`・`oep://…`）を選んで、
+（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V につなぎ、ポートの一覧でプローブの口（`wchlink://…`・`oep://…`）を選んで、
 例 [WeActCH32V006F8U6Bootloader](../WeActCH32V006F8U6Bootloader/README.ja.md) を書き込みます。続けてこのスケッチを USB で書き込みます。
 KEY でブートローダーに入るには、ツール > Reset Pin を GPIO にしたスケッチを一度書き込みます（PD7 が GPIO になる）。
 
 ## 書き込み
 
-- このスケッチ（またはソフトウェアの USB を動かすスケッチ）が動いていれば、port の一覧に `ch32rv-hid://<USB の位置>` が出ます。
+- このスケッチ（またはソフトウェアの USB を動かすスケッチ）が動いていれば、ポートの一覧に `ch32rv-hid://<USB の位置>` が出ます。
   それを選んで「書き込み」を押すだけで、ボタンなしで書けます。
 - **USB を動かさないスケッチを書いた後:** KEY を押したまま USB をつなぐとブートローダーに入ります（書き込むまで留まる）。
 

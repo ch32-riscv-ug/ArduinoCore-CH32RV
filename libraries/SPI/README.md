@@ -30,7 +30,7 @@ an SPI number, and `peripheral()` tells which SPI a bus landed on.
 
 `SPI.begin()` without pins is the fallback: the board's enabled SPIs in number
 order (`SPI` the first, `SPI1` the second, `SPI2` the third) on their default
-pins - the board menu's FIX pins, or the variant's default route under AUTO.
+pins - those chosen in the board menu's SPI1 to SPI3, or the default route under Auto.
 
 `SCK`, `MISO` and `MOSI` name the first SPI's default route. `SS` names the
 peripheral's own NSS pad where device-data has one - the driver never uses it,

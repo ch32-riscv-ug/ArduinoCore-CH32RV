@@ -77,7 +77,7 @@ arduino-cli core install ch32-riscv-ug:ch32rv
 
 ## 版と互換
 
-いまは 0.x です。版を上げると、API やメニューが変わることがあります。変わった所は [CHANGELOG](CHANGELOG.md) に書きます。
+版を上げると、API やメニューが変わることがあります。変わった所は [CHANGELOG](CHANGELOG.md) に書きます。
 版をまたいで保つつもりのものは [公開する API](docs/reference/public-api.ja.md) にあります。
 
 不具合や要望は [Issue](https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/issues) へお願いします。石の型番、ボードのメニューの設定、コアの版、

@@ -9,7 +9,7 @@ Arduino Uno（AVR）、ESP32、WCH 公式の Arduino コア、ch32fun から移�
 1. **端子は名前で書く。** `13` ではなく `PC13`（[端子と周辺の基本](pins-and-peripherals.ja.md)）。
 2. **`LED_BUILTIN` は Generic のボードに無い。** LED の端子を自分で書く。
 3. **Wi-Fi、Bluetooth、RTOS は無い。**
-4. **RAM が小さい。** V003 は 2 KB です。`String` を多用するスケッチは [メモリの少ない石で書く](small-sketch.ja.md) を見てください。
+4. **RAM が小さい。** V003 は 2 KB です。`String` を多用するスケッチは [スケッチを小さくする](small-sketch.ja.md) を見てください。
 
 ## Arduino Uno / Nano（AVR）から
 
@@ -75,15 +75,15 @@ extern "C" CH32RV_INTERRUPT void TIM2_IRQHandler(void) { /* ... */ }
 |---|---|
 | `funDigitalWrite(PD4, 1)`、`funPinMode()` | `digitalWrite(PD4, HIGH)`、`pinMode()`。端子を定数で書けば数命令になる |
 | `Delay_Ms()`、`Delay_Us()` | `delay()`、`delayMicroseconds()` |
-| `printf()` がプローブへ出る | [SerialDMDATA](../../libraries/SerialDMDATA/README.ja.md) か [SerialDMSeq](../../libraries/SerialDMSeq/README.ja.md)（[デバッグ出力の選び方](debug-output.ja.md)） |
+| `printf()` がプローブへ出る | [SerialDMDATA](../../libraries/SerialDMDATA/README.ja.md) か [SerialDMSeq](../../libraries/SerialDMSeq/README.ja.md)（[デバッグ出力](debug-output.ja.md)） |
 | `GPIOD->BSHR = ...` のレジスタの名前 | 含まない。コアの内部の名前はあるが、版で変わる（[逃げ道](../../libraries/CH32RV/README.ja.md#逃げ道)） |
-| `funconfig.h` | ツールのメニュー（[ボードメニューの選び方](board-menus.ja.md)） |
+| `funconfig.h` | ツールのメニュー（[ボードメニュー](board-menus.ja.md)） |
 
 大きさの差は、CH32V003 の Blink で約 370 バイトです（[比較](../dev/size-vs-ch32fun.ja.md)）。
 
 ## 書き換えの進め方
 
-1. 空のスケッチが書き込めて、LED が点滅するところまで先に確かめる（[はじめに](getting-started.ja.md)）。
+1. 空のスケッチが書き込めて、LED が点滅するところまで先に確かめる（[はじめかた](getting-started.ja.md)）。
 2. 端子の番号を名前に変える。
 3. ビルドのエラーを、上の表で 1 つずつ置き換える。
 4. 周辺を 1 つずつ動かす。I2C は I2CScanner、UART は折り返しで確かめる。

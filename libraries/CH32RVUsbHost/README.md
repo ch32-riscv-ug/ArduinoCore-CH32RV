@@ -109,7 +109,7 @@ On H416 / H417, `SUPER_SPEED` runs the USBSS controller as a SuperSpeed
 (USB 3, 5 Gbit/s) host. It
 takes SuperSpeed only: a USB 2.0 device, or the USB 2.0 half of a USB 3 hub,
 on the same connector belongs to the USBHS controller (`HIGH_SPEED`), a host
-of its own; the two do not run together yet. `speed` is
+of its own; the two do not run together. `speed` is
 `CH32RV_USB_HOST_SPEED_SUPER` (3), and the USBSS driver takes heap buffers
 for endpoints with 1024-byte packets (`CH32RV_USB_HOST_MAX_PACKET` stays full
 speed's 64). The stack's SuperSpeed part (the BOS / SET_SEL enumeration, route
@@ -178,7 +178,7 @@ The parts, D+/D−, VBUS, the UART wiring and building are in the
 - Audio covers PCM streams in and out, the feedback endpoint, and Feature
   Unit mute and volume.
 - Video takes one camera's frames (no camera controls - brightness and the
-  like - and no still images yet).
+  like - and no still images).
 - USB networking: one device at a time, and an NCM block carries one frame
   when it is sent. The IP stack on top (`networkAttachNetif()`) is for the
   Network library's series only (those with an Ethernet MAC).

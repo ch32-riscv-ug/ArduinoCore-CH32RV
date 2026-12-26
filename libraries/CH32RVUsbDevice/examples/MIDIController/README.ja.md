@@ -10,20 +10,20 @@
 
 ## 操作と期待する結果
 
-1. 可変抵抗を回すと `MIDI_CC control=74 value=...` が出て、PC へ CC 値が送られます。既定の10-bit ADCでは、この例の変換式による出力は約0～31です。
-2. PA1 ボタンを押すと channel 0 の Note On 60、離すと Note Off が送られます。
+1. 可変抵抗を回すと `MIDI_CC control=74 value=...` が出て、PC へ CC 値が送られます。既定の 10-bit ADC では、この例の変換式による出力は約 0～31 です。
+2. PA1 ボタンを押すとチャネル 0 の Note On 60、離すと Note Off が送られます。
 3. UART に `MIDI_BUTTON ON/OFF` が出ることを確認します。
 
 ## 設定と制約
 
-コードの `map(..., 0, 4095, 0, 127)` は12-bit ADCを前提としますが、このコアの既定は10-bitです。0～127の全範囲を使うには、`setup()` の最初の `analogRead()` より前に `analogReadResolution(12);` を追加するか、変換式の上限を既定の `1023` に変更します。ADC は15/16の平滑化付きです。ボタンの専用 debounce はないので、実際のスイッチで複数イベントが出る場合は追加します。
+コードの `map(..., 0, 4095, 0, 127)` は 12-bit ADC を前提としますが、このコアの既定は 10-bit です。0～127 の全範囲を使うには、`setup()` の最初の `analogRead()` より前に `analogReadResolution(12);` を追加するか、変換式の上限を既定の `1023` に変更します。ADC は 15/16 の平滑化付きです。ボタンの専用 debounce はないので、実際のスイッチで複数イベントが出る場合は追加します。
 
 ## API の使い方と改造のポイント
 
 | API | この例での使い方 |
 |---|---|
 | `analogRead(CONTROLLER_PIN)` | 可変抵抗の値を読みます。読み取り範囲と `map()` の入力範囲を一致させます。 |
-| `MIDI.controlChange(channel, control, value)` | 平滑化した値が変わったときだけ CC を送ります。channel は0始まりです。 |
+| `MIDI.controlChange(channel, control, value)` | 平滑化した値が変わったときだけ CC を送ります。チャネルは 0 始まりです。 |
 | `noteOn()` / `noteOff()` | ボタンの押下で発音、解放で停止を送ります。`INPUT_PULLUP` なので押下は Low です。 |
 
 可変抵抗の両端を基板の ADC 入力範囲内の電源と GND、中央を `CONTROLLER_PIN` へつなぎます。

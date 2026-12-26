@@ -2,7 +2,7 @@
 
 [English](sketch-guide.md)
 
-割り込み、待たない書き方、ライブラリの callback を、このコアでどう組み合わせるかの手引きです。
+割り込み、待たない書き方、ライブラリのコールバックを、このコアでどう組み合わせるかの手引きです。
 Blink と Serial は動かせた、次に「ボタンを押しながら LED を点滅させ、USB からのコマンドも受けたい」
 というところから読む想定です。
 
@@ -12,7 +12,7 @@ ESP32 や Raspberry Pi Pico の RTOS に移ったときも、同じ考え方が�
 
 1. **割り込みは合図だけ。** 処理は `loop()` で行う。
 2. **待たない。** 「今は無理」なら、状態を覚えて `loop()` に戻る。
-3. **自分の関数は、決まった場所で動く。** ライブラリの callback は、`loop()` から戻った後（と、スケッチが `deliverEvents()` を呼んだ所）で動く。
+3. **自分の関数は、決まった場所で動く。** ライブラリのコールバックは、`loop()` から戻った後（と、スケッチが `deliverEvents()` を呼んだ所）で動く。
 
 各例の配線と API の使い方は [例の案内](examples.ja.md) から参照できます。
 
@@ -39,7 +39,7 @@ delay(ms) の間も、裏の仕事は回り続ける（callback は動かない�
   を書かなくても、USB はつながり、PD は電圧を保ちます。
 - 裏の仕事が回るのは、`loop()` から戻ったときと `delay()` の中です。`loop()` の中で `while` を回して
   待ち続けると、その間 USB は止まります。
-- スケッチの関数（callback）は、裏の仕事の中では呼ばれません。動くのは、`loop()` から戻った後と、
+- スケッチの関数（コールバック）は、裏の仕事の中では呼ばれません。動くのは、`loop()` から戻った後と、
   スケッチが `deliverEvents()` を呼んだときです。`delay()` の中では動きません。
 
 ## 学ぶ順番
@@ -55,7 +55,7 @@ delay(ms) の間も、裏の仕事は回り続ける（callback は動かない�
 | 5 | [PinInterrupt](../../libraries/CH32RV/examples/02.GPIO/PinInterrupt/PinInterrupt.ino) | `attachInterrupt()` と、ISR が書く変数の読み方 |
 | 6 | [QueueFromInterrupt](../../libraries/CH32RVSyncKit/examples/QueueFromInterrupt/README.ja.md) | ISR から `loop()` へ、値を取りこぼさずに渡す |
 | 7 | [CriticalSection](../../libraries/CH32RVSyncKit/examples/CriticalSection/README.ja.md) | 割り込み禁止区間。何を中に入れ、何を入れないか |
-| 8 | [SerialEvents](../../libraries/CH32RVUsbDevice/examples/SerialEvents/README.ja.md) | USB の callback が動く場所（`loop()` の後と `deliverEvents()`）|
+| 8 | [SerialEvents](../../libraries/CH32RVUsbDevice/examples/SerialEvents/README.ja.md) | USB のコールバックが動く場所（`loop()` の後と `deliverEvents()`）|
 | 9 | [BasicWork](../../libraries/CH32RVTaskKit/examples/BasicWork/README.ja.md) | 仕事を「起動条件つきの関数」に分ける |
 | 10 | [ButtonBlinkConsole](../../libraries/CH32RVTaskKit/examples/ButtonBlinkConsole/README.ja.md) | ボタン、点滅、コマンドを 1 つのスケッチにまとめる |
 
@@ -174,9 +174,9 @@ Arduino の `noInterrupts()` / `interrupts()` も使えます。ただし入れ�
 CH32RVSyncKit の部品（`Queue` など）は、この短い禁止区間を内側で自分で取ります。部品を使っている限り、
 スケッチで割り込みを止める必要はありません。
 
-## 4. ライブラリの callback が動く場所
+## 4. ライブラリのコールバックが動く場所
 
-USB の `onRx()` や `onKeyboard()` のような callback は、`loop()` から戻るたびにコアが呼ぶ `deliverEvents()` の中で動きます。早く受け取りたいときは、スケッチが `loop()` の中で `deliverEvents()` を呼べます。
+USB の `onRx()` や `onKeyboard()` のようなコールバックは、`loop()` から戻るたびにコアが呼ぶ `deliverEvents()` の中で動きます。早く受け取りたいときは、スケッチが `loop()` の中で `deliverEvents()` を呼べます。
 
 ```cpp
 #include <CH32RVUsbDevice.h>
@@ -197,14 +197,14 @@ void loop() {
 }
 ```
 
-- 通知 callback は `deliverEvents()` の中で動きます。読み出しが遅いとクラスの buffer が埋まって相手側で待ちが
+- 通知コールバックは `deliverEvents()` の中で動きます。読み出しが遅いとクラスのバッファが埋まって相手側で待ちが
   発生する場合があります。通知の保存方法はクラスによって異なり、無制限に保存されるわけではありません。
-  `delay()` の中でも USB の転送は進みますが、通知 callback は動きません。
-- 自分の関数が `loop()` の途中に割り込んで動くことはありません。グローバル変数を callback と `loop()` で
+  `delay()` の中でも USB の転送は進みますが、通知コールバックは動きません。
+- 自分の関数が `loop()` の途中に割り込んで動くことはありません。グローバル変数をコールバックと `loop()` で
   共有しても、ISR のときのような禁止区間は要りません。
 - 同じ種類の通知が、届く前に何度か起きると、1 回にまとまることがあります（受信の通知、線の状態など）。
   そのときは、その時点の最新の状態で 1 回呼ばれます。
-- 戻り値は、動いた callback の数です。
+- 戻り値は、動いたコールバックの数です。
 
 例外が 1 つあります。USB の相手が答えを待っているもの（MSC の `onRead()` / `onWrite()`、CCID の
 `onApdu()`、Vendor の `onControlRequest()`、映像の `onFillPayload()`、DFU の `onDetach()` など）は、相手を待たせられないので、USB の処理の中から
@@ -263,7 +263,7 @@ RAM の下 [ グローバル変数 ][ ヒープ → … 空き … ][ スタッ�
   いちばん深く使ったときに確保がどれだけ残っていたかが分かります（`CH32RV.getStackSize()` が確保の大きさ）。
 - **見張る:** 同じメニューで、スタックが確保の下端（の 64 バイト）に届いた時点でリセットします。次の起動の
   `CH32RV.getResetReason()` は `CH32RVResetReason::Panic`（`getResetReasonName()` は `"panic"`）で、ESP32 の
-  `ESP_RST_PANIC` にあたります。費用は flash 76〜84 バイト、RAM 4 バイト、1 ms ごとに 64 バイトの比較です。
+  `ESP_RST_PANIC` にあたります。費用は flash 230〜260 バイトと、1 ms ごとに 64 バイトの比較です。
   既定は Off です（確保を少し超えても、ヒープに空きがあれば動くスケッチがあるため）。
   PMP（メモリ保護）のある石では、その 64 バイトを起動時にハードで禁止の区域にし、届いたその命令でリセットします
   （割り込み処理の中でも。1 ms を待たない）。X035・L103・V307・V407・H417 がこの石です。V20x・V205・V00x には
@@ -289,7 +289,7 @@ RAM の下 [ グローバル変数 ][ ヒープ → … 空き … ][ スタッ�
 | `noInterrupts()` の中で `delay()` | 永久に戻らない（`millis()` が進まない） | 禁止区間ではコピーだけ |
 | `while (!flag) {}` で待つ | 待つ間 USB が止まり、ホストから見えなくなる | `loop()` に戻り、次の回でもう一度見る |
 | `if (millis() > next)` | 49 日後の桁あふれで誤動作 | `millis() - last >= interval` |
-| callback を登録したのに動かない | `loop()` から戻らない（中で待ち続けている） | `loop()` に戻る。待つ間も受け取るなら、待ちの中で `deliverEvents()` を呼ぶ |
+| コールバックを登録したのに動かない | `loop()` から戻らない（中で待ち続けている） | `loop()` に戻る。待つ間も受け取るなら、待ちの中で `deliverEvents()` を呼ぶ |
 | provider（`onRead()` など）で長い処理 | ホストがタイムアウトする | すぐ答えられる形にする |
 | 大きな配列をローカル変数にする | ヒープを黙って壊し、別の場所が誤動作する | `static` にする。Stack Check で確かめる |
 
@@ -303,7 +303,7 @@ RAM の下 [ グローバル変数 ][ ヒープ → … 空き … ][ スタッ�
 | ISR → `Queue::trySend()` | `xQueueSendFromISR()` / ESP32SyncKit の `Queue` | 受ける側が `receive(timeout)` で待てるようになる |
 | `Notify` / `BinarySemaphore` | タスク通知 / セマフォ | 待つ版（`take(timeout)`）が使える |
 | `CriticalSection` | `portENTER_CRITICAL()` | 2 コアなので spinlock が付く |
-| `deliverEvents()` | ライブラリのタスク、イベントループ | callback は別のタスクで動く。共有変数に Mutex が要る |
+| `deliverEvents()` | ライブラリのタスク、イベントループ | コールバックは別のタスクで動く。共有変数に Mutex が要る |
 | `Work` + `runOnce()` | タスク（`xTaskCreate()`） | 自分の stack を持ち、途中で待てる |
 | `Period` / `Deadline` | `vTaskDelayUntil()` / タイムアウト | タスクが眠って待つ |
 

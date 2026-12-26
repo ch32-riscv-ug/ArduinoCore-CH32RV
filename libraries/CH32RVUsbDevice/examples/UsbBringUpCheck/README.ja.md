@@ -16,7 +16,7 @@
 
 ```
 === CH32RVUsbDevice bring-up check ===
-CORE ch32rv 0.37.0  F_CPU 48000000 Hz
+CORE ch32rv <version>  F_CPU 48000000 Hz
 BEGIN ok
 DESCRIPTOR config_bytes=52
 VID_PID 1209:0001

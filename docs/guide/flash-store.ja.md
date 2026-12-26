@@ -97,7 +97,7 @@ CH32RV_FLASH_CODE_START     // コード用フラッシュの番地（0x08000000
 CH32RV_FLASH_BOOT_START     // BOOT 領域の番地（書けない系列は 0）
 CH32RV_FLASH_BOOT_SIZE      // BOOT 領域の大きさ（書けない系列は 0）
 CH32RV_FLASH_ADDR(p)        // 確保した領域のポインターを、関数に渡す番地にする
-ch32rv_flash_unit_t         // RAM の 1 単位（bytes[] と words[]。語の境界にそろう）
+ch32rv_flash_unit_t         // RAM の 1 単位（バイト[] と words[]。語の境界にそろう）
 
 bool ch32rv_flash_erase_unit(uint32_t addr);                               // 1 単位を消し、消えたか読み直す
 bool ch32rv_flash_read_unit(uint32_t addr, ch32rv_flash_unit_t *unit);     // 1 単位を unit に写す

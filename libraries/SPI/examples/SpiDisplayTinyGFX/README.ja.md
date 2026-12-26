@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-ST7789（240×240、16 bit カラー）の表示器に、[TinyGFX](https://github.com/tanakamasayuki/TinyGFX) のライブラリで文字・
+ST7789（240×240、16 ビットカラー）の表示器に、[TinyGFX](https://github.com/tanakamasayuki/TinyGFX) のライブラリで文字・
 経過秒・色の帯を描きます。1 秒ごとに数と帯を描き直し、かかった時間を `Serial` に出します。表示のライブラリを使わずに
 DMA で送る例は [SpiAsyncDisplay](../SpiAsyncDisplay/README.ja.md) です。
 

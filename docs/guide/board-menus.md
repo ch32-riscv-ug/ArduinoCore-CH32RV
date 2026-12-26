@@ -87,7 +87,7 @@ The clock behind `time()`. Series with an RTC have this menu: V103, V20x, V205, 
 - If the crystal does not start (the core waits 2 seconds), the RTC runs from LSI. `CH32RV.getRtcClock()` says which.
 - Changing this menu clears the RTC's time and the backup words.
 
-See also [low power and time](low-power-and-time.md).
+See also [Sleep and time](low-power-and-time.md).
 
 ### Flash / RAM Split (`ramsplit`)
 
@@ -193,13 +193,13 @@ How a running sketch replaces itself with a new one received over the network or
 | Off (default) | The whole flash; an update must fit in what the sketch leaves free | The sketch is left half written and must be uploaded again | Not kept |
 | On | Up to the limit in the entry's name (the received image and the previous sketch need room too) | The next boot carries on | Kept: if the new sketch fails to start, the old one comes back |
 
-Leave it Off for a sketch that takes no updates. For a device you cannot easily reach, choose On. [Networking](networking.md) and [Update](../../libraries/Update/README.md) show how to use it.
+Leave it Off for a sketch that takes no updates. For a device you cannot easily reach, choose On. [Using the network](networking.md) and [Update](../../libraries/Update/README.md) show how to use it.
 
 ## Finding faults
 
 ### Core Debug Level (`debuglevel`)
 
-Has the core and the bundled libraries print to `Serial` why something failed. None, the default, adds nothing. Error and above add about 2.6-2.8 KB. See [log output](logging.md).
+Has the core and the bundled libraries print to `Serial` why something failed. None, the default, adds nothing. Error and above add about 2.6-2.8 KB. See [Logging](logging.md).
 
 ### Stack Check (`stackcheck`)
 
@@ -224,7 +224,7 @@ The core that runs the sketch.
 - **V5F (default):** 400 MHz. The other core (V3F, 100 MHz) runs as a second one when the sketch has `setup1()` and `loop1()`.
 - **V3F:** 100 MHz. V5F stays asleep.
 
-Peripherals and timers run at 100 MHz (`CH32RV_HCLK_HZ`) either way. See [the two cores of CH32H417](dual-core.md).
+Peripherals and timers run at 100 MHz (`CH32RV_HCLK_HZ`) either way. See [Using both cores of CH32H41x](dual-core.md).
 
 ### V5F Branch Erratum (`v5ferratum`)
 

@@ -43,7 +43,7 @@ void loop() {
 | 呼び出し | 意味 |
 |---|---|
 | `begin(pin, pinN, frequency, resolution = 8)` | `pin` は高機能タイマー（TIM1、TIM8 など）のチャネルの CHx、`pinN` は同じチャネル・経路の CHxN。`resolution` は `write()` が受けるビット数（1〜16） |
-| `write(duty)` | 各周期の `duty / 2^resolution` の間 CHx が High（デッドタイムの分だけ短い）。CHxN は残りの間（同じく短い）。0 で CHx が Low・CHxN が High、`2^resolution` でその逆。`begin()` から最初の `write()` までは両方 Low で、最初の `write()` がその duty の周期の頭から出し始める |
+| `write(duty)` | 各周期の `duty / 2^resolution` の間 CHx が High（デッドタイムの分だけ短い）。CHxN は残りの間（同じく短い）。0 で CHx が Low・CHxN が High、`2^resolution` でその逆。`begin()` から最初の `write()` までは両方 Low で、最初の `write()` がそのデューティの周期の頭から出し始める |
 | `setDeadTime(ns)` / `deadTime()` | 切り替えの前後で両方 Low の時間。タイマーのデッドタイムの刻み（クロック単位、長いほど粗い、最大 1008 クロック: 96 MHz で 10.5 µs）に切り上げ、設定した値を返す。`begin()` の前でも後でも |
 | `setDeadTime(risingNs, fallingNs)` / `deadTimeShort()` | 非対称のデッドタイム。risingNs は CHx が on になる前、fallingNs は CHxN が on になる前。長い方がタイマーのデッドタイム、短い方が 2 つ目のデッドタイム（長い方の刻みで 1 刻み以上、長い方より 1 刻み以上短い）。2 つ目のデッドタイムの無いタイマー（H41x と M030 の TIM1 以外）では、等しくなければ false。 |
 | `attachBreak(pin, activeLevel = LOW, mode = INPUT_PULLUP)` | タイマーのブレーキ入力（BKIN、同じ経路）。`activeLevel` になると、CPU を介さずハードが両方の出力を即座にオフ（Low）にする |
@@ -77,7 +77,7 @@ void loop() {
 | `begin(pin, frequency, resolution = 8, align = CH32RVPwmTimerAlign::Edge, timer = 0)` | `pin`（CHx か CHxN）のタイマーと経路で始める。端子が複数のタイマーに届くときは空いている最初のもの、`timer`（1、2 …）を渡せばそのタイマー。`CH32RVPwmTimerAlign::Center` はカウンタが上下して、どのチャネルのパルスも同じ時刻を中心にする |
 | `attach(pin)` | 同じタイマー・経路の別の端子（デューティ 0 から） |
 | `write(pin, duty)` | `duty / 2^resolution` を High。CHxN の端子でも同じ（CHxN だけを出すと反転せずチャネルに従う） |
-| `startWith(master)` | このタイマーを `master` の開始で始める（master の TRGO をカウンタの有効に、こちらはトリガモード）。両方のカウンタを 0 から始め直し、周期の頭がそろう。チップが内部トリガでつないでいない組では false |
+| `startWith(master)` | このタイマーを `master` の開始で始める（マスターの TRGO をカウンタの有効に、こちらはトリガモード）。両方のカウンタを 0 から始め直し、周期の頭がそろう。チップが内部トリガでつないでいない組では false |
 | `startOn(pin, edge = RISING)` | カウンタを止め、`pin`（このタイマーの CH1 か CH2 の端子、出力に使っていないもの）のエッジを待って 0 から動かす |
 | `timer()`、`end()`、`isAttached()` | |
 

@@ -10,7 +10,7 @@
 
 ## 操作と期待する結果
 
-1. 約3秒ごとに volume up、volume down、mute、play/pause、next、previous が順に送られます。
+1. 約 3 秒ごとに volume up、volume down、mute、play/pause、next、previous が順に送られます。
 2. UART の `MEDIA_KEY` とホストの反応を照合します。
 3. プレーヤーが対象 usage に応答しない場合もあるため、必要なら HID report で確認します。
 

@@ -151,6 +151,6 @@ Do not send a `.bin` built for a different chip. It is received, but does not ru
 | No address | Is there a DHCP server? If not, use `ETH.config()` |
 | Slow, or it drops | Does `loop()` block for long? The network runs after `loop()` and inside `delay()` |
 | Only HTTPS fails | The value of `tls.lastError()`; too little RAM, the clock, the certificate; connecting by host name and not by IP address |
-| Not enough RAM or flash at build time | Flash / RAM Split, [Using the flash](flash-size.md) |
+| Not enough RAM or flash at build time | Flash / RAM Split, [Finding what uses flash](flash-size.md) |
 
 The details, the limits and the sizes are in [Network](../../libraries/Network/README.md).

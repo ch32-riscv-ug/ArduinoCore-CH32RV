@@ -106,7 +106,7 @@ Serial1.begin(9600);
 - **端子は、決まった組の中から選びます。** 石の回路で、UART ごとに出せる端子の組が決まっているためです。組に無い端子を `setPins()` に渡すと `false` が返り、何も変わりません。戻り値を確かめてください。組はデータシートの「remap」か「alternate function」の表にあり、ツール > USART1 などのメニューにも並びます。
 - どの端子でも使いたいときは [SoftwareSerial](../../libraries/SoftwareSerial/README.ja.md) です。
 - 受信バッファは 64 バイトです。`begin()` の前に `setRxBufferSize()` で大きくすると、DMA で受けるので、高速でも取りこぼしません。
-- RS485、1 線、フロー制御などのモードもあります（[例](examples.ja.md)）。
+- RS485、1 線、フロー制御などのモードもあります（[例の案内](examples.ja.md)）。
 
 ## I2C（Wire）
 

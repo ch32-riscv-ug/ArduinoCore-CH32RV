@@ -12,12 +12,12 @@ USB audio を再生できる PC と UART モニタ。外付け音声回路は不
 
 1. PC の出力デバイスにこの USB Speaker を選びます。
 2. 16000 Hz、16-bit、stereo の PCM を再生します。
-3. UART の `AUDIO_PLAYBACK enabled=1` と `AUDIO_RX` の増加を確認します。連続再生なら PCM は約64000 bytes/sです。
+3. UART の `AUDIO_PLAYBACK enabled=1` と `AUDIO_RX` の増加を確認します。連続再生なら PCM は約 64000 bytes/s です。
 4. ホストから mute/volume を変えると対応 event が出ます。
 
 ## 設定と制約
 
-format の順は `{sampleRate, channels, bytesPerSample, bitsPerSample}`。`read()` の PCM を別途 DAC/I2S 等へ渡すのが実製品の処理になります。音量は1/256 dBの制御値で、ライブラリが PCM に自動適用するものではありません。X035 の64 B/msに収めた設定なので、48 kHz stereoへ変更する場合はコントローラと endpoint の能力も確認します。
+format の順は `{sampleRate, channels, bytesPerSample, bitsPerSample}`。`read()` の PCM を別途 DAC/I2S 等へ渡すのが実製品の処理になります。音量は 1/256 dB の制御値で、ライブラリが PCM に自動適用するものではありません。X035 の 64 B/ms に収めた設定なので、48 kHz stereo へ変更する場合はコントローラと endpoint の能力も確認します。
 
 ## API の使い方と改造のポイント
 
@@ -26,11 +26,11 @@ format の順は `{sampleRate, channels, bytesPerSample, bitsPerSample}`。`read
 | `audio.addPlaybackStream()` | Host→Device の音声を受ける stream を追加します。戻り値の参照を保持します。 |
 | `playback.addFormat({...})` | USB 起動前に PCM format を登録します。配列の各値の意味は上の「設定と制約」を参照します。 |
 | `playback.read(pcm, sizeof(pcm))` | 取得したバイト数を返します。配列全体が必ず埋まるわけではありません。 |
-| `audio.pollEvent(event)` | stream 状態・mute・volume のイベントを取り出します。この例は通知 callback の代わりにポーリングします。 |
+| `audio.pollEvent(event)` | stream 状態・mute・volume のイベントを取り出します。この例は通知コールバックの代わりにポーリングします。 |
 | `playback.stats()` | 転送量や overrun を調べ、読み出しが間に合っているか確認します。 |
 
-PCM の1フレームは「全 channel の1サンプル分」です。バイト数は `sampleRate × channels × bytesPerSample` で
-1秒分を求められます。DAC 等へ渡す場合も、バイト数とサンプル数を取り違えず、実際に取得した分だけ処理します。
+PCM の 1 フレームは「全チャネルの 1 サンプル分」です。バイト数は `sampleRate × channels × bytesPerSample` で
+1 秒分を求められます。DAC 等へ渡す場合も、バイト数とサンプル数を取り違えず、実際に取得した分だけ処理します。
 
 USB の列挙完了だけでは音声は届きません。ホストが再生 stream を開始していることをイベントで確認します。
 音が途切れる場合は、長い UART 表示や重い処理を減らし、FIFO を定期的に読み出せる構成にします。

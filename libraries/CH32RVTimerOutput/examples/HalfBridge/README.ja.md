@@ -10,7 +10,7 @@
 
 ## 手順と期待する結果
 
-20 kHz で duty がゆっくり上下します。ブレーキ入力を GND に落とすと `Break: both sides off` と出て、離すと `resume()` で出力が戻ります（`Resumed`）。
+20 kHz でデューティがゆっくり上下します。ブレーキ入力を GND に落とすと `Break: both sides off` と出て、離すと `resume()` で出力が戻ります（`Resumed`）。
 
 ## API と改造時の注意
 

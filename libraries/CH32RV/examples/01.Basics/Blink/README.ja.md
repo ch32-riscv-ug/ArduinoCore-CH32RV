@@ -18,11 +18,11 @@ GPIO を High/Low に切り替え、スケッチが実行されることを LED 
 
 ## 改造するときの注意
 
-Generic board は基板の LED 位置を決めません。コンパイル時に `LED_BUILTIN` が無いと言われたら、実際の LED 端子を指定します。複数の入力を扱う段階では [Timing](../Timing/README.ja.md) の時刻比較へ進みます。
+Generic ボードは基板の LED 位置を決めません。コンパイル時に `LED_BUILTIN` が無いと言われたら、実際の LED 端子を指定します。複数の入力を扱う段階では [Timing](../Timing/README.ja.md) の時刻比較へ進みます。
 
-### Generic boardでLED端子を指定する
+### Generic ボードで LED 端子を指定する
 
-例えば回路図上のLEDがPC13なら、リポジトリのルートから次のように指定してビルドします。
+例えば回路図上の LED が PC13 なら、リポジトリのルートから次のように指定してビルドします。
 
 ```sh
 arduino-cli compile --fqbn ch32-riscv-ug:ch32rv:CH32V203 \
@@ -30,7 +30,7 @@ arduino-cli compile --fqbn ch32-riscv-ug:ch32rv:CH32V203 \
   libraries/CH32RV/examples/01.Basics/Blink
 ```
 
-ボード指定とPC13は実際の対象へ置き換えます。スケッチ内で定義する場合も、`#ifndef LED_BUILTIN`の確認より前に置きます。
+ボード指定と PC13 は実際の対象へ置き換えます。スケッチ内で定義する場合も、`#ifndef LED_BUILTIN` の確認より前に置きます。
 
 ## 関連資料
 

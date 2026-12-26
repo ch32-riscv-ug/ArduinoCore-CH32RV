@@ -33,11 +33,11 @@ UIAPduino の 3 つは UIAPduino の配線（D- のプルアップが固定）�
 **UIAPduino で IDE から自動で（RESET なしで）書き込むには、ブートローダーを softreboot に更新します（UIAPduino の既定。
 そのまま書き込めば入れ替わります）。** 出荷時のもの（`image_uiapduino_factory`）は RESET の端子でのリセットでしか留まらない
 ので、毎回 RESET を押したまま USB をつなぐ必要があります。softreboot と rv003usb のものでは、ソフトウェアの USB を動かして
-いるスケッチ（[SoftUsbEcho](../SoftUsbEcho/README.ja.md) など）へは、その `ch32rv-hid://` の port のまま RESET なしで書けます。
+いるスケッチ（[SoftUsbEcho](../SoftUsbEcho/README.ja.md) など）へは、その `ch32rv-hid://` のポートのまま RESET なしで書けます。
 
 ## 必要なものと配線
 
-板と USB ケーブルです。ブートローダーがすでに入っていれば、port は基板の USB（HID のブートローダーか、動いているスケッチの
+板と USB ケーブルです。ブートローダーがすでに入っていれば、ポートは基板の USB（HID のブートローダーか、動いているスケッチの
 `ch32rv-hid://`）を選びます。初めて入れるときは、デバッグプローブ（WCH-LinkE、OEP のプローブ）を SWIO（PD1）・GND・3.3 V に
 つなぎ、ツール > 書き込み装置でプローブを選びます。
 
@@ -48,7 +48,7 @@ UIAPduino の 3 つは UIAPduino の配線（D- のプルアップが固定）�
    イメージの外）に控え（控えが無いときだけ）、選んだものを書いて読み戻します。1 秒ほどで終わります。
 3. LED（`LED_BUILTIN` のある板）が短く数回点滅して消えれば、選んだものになっています。速く点滅し続けたら書いていないか失敗で、
    理由を `SerialSoftUSB` に出します。
-4. `SerialSoftUSB`（IDE の `ch32rv-hid://` の port、`ch32rv monitor --source hid`）に、2 秒ごとに次を出します。`chosen image` は
+4. `SerialSoftUSB`（IDE の `ch32rv-hid://` のポート、`ch32rv monitor --source hid`）に、2 秒ごとに次を出します。`chosen image` は
    選んだ像の CRC-32、`BOOT area before` / `after` は書く前と、書いた後に読み戻した BOOT 領域の CRC-32 です。既知の像なら名前が
    付きます。`after` が選んだ像と同じ値なら入れ替わっています。
 
@@ -57,9 +57,9 @@ UIAPduino の 3 つは UIAPduino の配線（D- のプルアップが固定）�
 
 ## 気をつけること
 
-- BOOT 領域が選んだ像になったら、START_MODE を出荷時の `start-mode=boot` にします（違っていれば option bytes を書き換えて
+- BOOT 領域が選んだ像になったら、START_MODE を出荷時の `start-mode=boot` にします（違っていればオプションバイトを書き換えて
   一度リセット）。`start-mode=user` のままだと、ブートローダーはアプリが頼んだときだけ動き、リセットやボタンでは入れません。
-  ほかの option bytes は変えません。CH32V006 の PD7 は、出荷時は NRST です。PD7 の
+  ほかのオプションバイトは変えません。CH32V006 の PD7 は、出荷時は NRST です。PD7 の
   ボタンでブートローダーに入るには、ツール > Reset Pin を GPIO にしたスケッチを書きます。
 - 書いている間に電源が切れると、BOOT 領域が壊れ、USB で書き込めなくなります。そのときはこのスケッチをデバッグプローブで
   書き込み直します（`ch32rv flash` で像を直接書いてもよい）。

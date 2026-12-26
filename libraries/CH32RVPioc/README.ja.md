@@ -3,7 +3,7 @@
 [English](README.md)
 
 PIOC（WCH の RISC8B、X035 / X033・V205・H41x の I/O プロセッサ）を使います。PIOC は 4 KiB の自分のプログラム SRAM と
-2 本の端子（IO0、IO1）を持つ 8 bit のコアで、端子をサイクル単位で動かします。プログラムはスケッチ（かライブラリ）の
+2 本の端子（IO0、IO1）を持つ 8 ビットのコアで、端子をサイクル単位で動かします。プログラムはスケッチ（かライブラリ）の
 `.S` にコアのマクロ（`<ch32rv_pioc.inc>`）で書き、スケッチと同じ clang で組みます。ほかのアセンブラは要りません。
 
 X035 / X033 と V205 では、PIOC のプログラム用 SRAM が普通の RAM の 4 KiB です（X035 は上端で、スタックがその下に移る。
@@ -12,7 +12,7 @@ X035 の端子は PCFR1 の remap で選びます（IO0 / IO1 が PC18 / PC19、
 
 ## 使い道と限界
 
-PIOC は「端子 2 本つきの、クロック単位で正確に動く小さな 8 bit のコア」です。メインのコアの代わりに、決まった 1 つの
+PIOC は「端子 2 本つきの、クロック単位で正確に動く小さな 8 ビットのコア」です。メインのコアの代わりに、決まった 1 つの
 仕事（多くは端子の波形）を受け持ちます。何でも動かせるわけではありません。
 
 PIOC で得をする場面は、思うより少なめです。WS2812・1-Wire・赤外線の送受信は例（[例](#examples)）にありますが、どれも周辺の
@@ -25,7 +25,7 @@ PIOC で得をする場面は、思うより少なめです。WS2812・1-Wire・
 - SPI・USART・タイマーの端子が使えないか、ほかの用途でふさがっているとき。PIOC の端子は少ないので（X035 は IO0 が PC18 か
   PC7、IO1 が PC19）、その端子が空いているときに限ります。
 - X033 / X035 で開放ドレインの 1 線（1-Wire など）。この系列の USART には開放ドレインが無く、1 線半二重はプッシュプルのまま
-  です（docs/reference/peripheral-support.ja.md の「USART 1線半二重」）。PIOC のプログラムは、端子を入力にして線を放せます
+  です（[ペリフェラルの対応表](../../docs/reference/peripheral-support.ja.md) の「USART 1 線半二重」）。PIOC のプログラムは、端子を入力にして線を放せます
   （例の PiocOneWire と PiocDht）。
 - メインのコアが割り込みで忙しい作りで、長い列を途切れず送りたいとき。SPI + DMA の分割送り（下）は、割り込みが間に合わないと
   列が切れます。PIOC は自分の SRAM から送るので切れません。
@@ -36,7 +36,7 @@ PIOC で得をする場面は、思うより少なめです。WS2812・1-Wire・
   （X035 は IO0 が PC18 か PC7、IO1 が PC19。PC18 / PC19 は SWD と兼用）。
 - 大量のデータの流し込み。DMA も FIFO も無く、メインのコアとは 32 バイトの共有レジスタとコマンドの 1 バイトで
   やりとりします。長いデータは PIOC の 4 KiB の SRAM（プログラムと共用）に置きます。
-- 計算の多い仕事。8 bit で、乗算も無く、スタックは 6 段です。
+- 計算の多い仕事。8 ビットで、乗算も無く、スタックは 6 段です。
 - 同時にいくつも。動くプログラムは 1 つで、別の仕事に替えるには読み込み直します。
 
 **代わりの手**（PIOC を選ぶ前に）
@@ -78,12 +78,12 @@ PIOC は逆に、1 つだけで端子も 2 本、FIFO も DMA もありません
 
 | メインのコアの状態 | PIOC |
 |---|---|
-| 素の WFI（Sleep、HCLK は動いている） | 動き続ける。PIOC の割込み（`onDone()`）でメインのコアが起きる |
-| `CH32RV.lightSleep()` の Stop の部分 | 止まる。起きると続きから動く（途中のパルスは延びる）。PIOC の割込みでは起きない |
+| 素の WFI（Sleep、HCLK は動いている） | 動き続ける。PIOC の割り込み（`onDone()`）でメインのコアが起きる |
+| `CH32RV.lightSleep()` の Stop の部分 | 止まる。起きると続きから動く（途中のパルスは延びる）。PIOC の割り込みでは起きない |
 | `CH32RV.deepSleep()`（Standby、再起動） | 止まり、プログラムも失われる（起きた後に `begin()` からやり直す） |
 
 `lightSleep()` は、RTC の系列（V205、H417 など）では 1 秒未満の眠りを素の WFI で過ごすので、その間は PIOC が動きます。
-X035 は AWU の Stop で眠るので、短くても止まります。PIOC の割込みを `lightSleep()` の起床の理由にする API はまだありません。
+X035 は AWU の Stop で眠るので、短くても止まります。PIOC の割り込みを `lightSleep()` の起床の理由にする API はありません。
 つまり省電力の見張り役ではなく、「メインのコアが動いているか WFI で待っている間に、時間に厳しい端子の仕事を肩代わりする」
 使い方が中心です。
 
@@ -109,8 +109,8 @@ PIOC_END pulses
   定数は `.equ NAME, value`（か `#define`）。プログラムは `PIOC_BEGIN name` と `PIOC_END name` の間に書きます。
   `ORG`・`DW`・`DB`（RETL）もマクロで、`ORG` は前にしか進めず、間を NOP で埋めます。
 - 組むときに検査します。即値・レジスタ・ビットの幅、JMP / CALL の飛び先が 2048 語の中か、条件ジャンプ
-  （JNZ / JZ / JNC / JC）の飛び先の bit 10 が次の語と同じか（コアは下位 10 bit だけを置き換える）、CMPZ の飛び先の
-  bit 10:8 が同じか（下位 8 bit だけ）、イメージが 4096 バイト以下か。前方参照も含めて `PIOC_END` でまとめて調べ、
+  （JNZ / JZ / JNC / JC）の飛び先のビット 10 が次の語と同じか（コアは下位 10 ビットだけを置き換える）、CMPZ の飛び先の
+  ビット 10:8 が同じか（下位 8 ビットだけ）、イメージが 4096 バイト以下か。前方参照も含めて `PIOC_END` でまとめて調べ、
   外れていれば `.error` で止めます。
 - このファイルには PIOC のコードだけを書きます。マクロ（NOP、AND、RET、CALL など）が、同じ名前の RISC-V の命令の
   代わりになるためです。
@@ -143,7 +143,7 @@ void loop() {
 | `done()` | プログラムが `SB_INT_REQ` を立てた |
 | `waitDone(ms)` | `done()` まで待って cmd.out を読み、要求を下ろす。時間切れは -1 |
 | `result()` | 今の cmd.out。要求も下ろす（`SB_INT_REQ` はホストが cmd.out に書くと消え、読むだけでは消えない） |
-| `onDone(cb)` | 要求を割込みで受ける。割込みが cmd.out を読んで要求を下ろし、`cb(cmd.out)` を呼ぶ（割込みの中なので短く）。`nullptr` で `waitDone()` に戻る |
+| `onDone(cb)` | 要求を割り込みで受ける。割り込みが cmd.out を読んで要求を下ろし、`cb(cmd.out)` を呼ぶ（割り込みの中なので短く）。`nullptr` で `waitDone()` に戻る |
 | `writeData(i, p, n)` / `readData(i, p, n)` / `write(i, v)` / `read(i)` | 共有のレジスタ d0〜d31（`SFR_DATA_REG0` + i） |
 | `loadSram(offset, p, n)` | プログラム SRAM のイメージより後ろ（`offset` バイト目から）にデータを写す。プログラムは `RDCODE` で語（`offset / 2`）ごとに読む。PIOC が走っている間 SRAM は PIOC 専用なので、リセットして写し、最初から走らせ直す（d0〜d31 も消えるので、そのあとで書く）。リセットの間は端子が浮くので、アイドルを High に保つ線（UART など）には向かない。イメージと重なる・4 KiB を超えるときは false |
 | `clockHz()` | PIOC のクロック（HCLK。H41x ではメインのコアより遅い）。プログラムの時間はこのサイクルで数える |
@@ -179,5 +179,5 @@ PF13・PF14。PB8 / PB9 は SWD と兼用）。
 - [PiocDht](examples/PiocDht/README.ja.md): 温湿度センサー DHT11 / DHT22。開始のパルスと 40 ビットの受け取りを PIOC がする。`loop()` は待たない。
 - [PiocDshot](examples/PiocDshot/README.ja.md): モーターの ESC に DShot150 / 300 / 600 を送る。双方向 DShot では、フレームのすぐ後に同じ線で返ってくるモーターの速さも読む。
 - [PiocDmx](examples/PiocDmx/README.ja.md): DMX512 のコントローラー（32 チャネルを 1 秒に 40 回、RS-485 のドライバー経由）。ブレーク、その後のマーク、スロットを 250 kbit/s・8N2 で PIOC が出す。
-- [PiocPulseIn](examples/PiocPulseIn/README.ja.md): 割込みに揺らされない `pulseIn()`。IO0 の 1 周期の High と Low を 8 サイクル刻みで数える。
+- [PiocPulseIn](examples/PiocPulseIn/README.ja.md): 割り込みに揺らされない `pulseIn()`。IO0 の 1 周期の High と Low を 8 サイクル刻みで数える。
 - [PiocUartRx](examples/PiocUartRx/README.ja.md): シリアルの受信をもう 1 つ（IO0、8N1、最大 24 バイトずつ）。

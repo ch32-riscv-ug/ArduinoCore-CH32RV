@@ -106,7 +106,7 @@ Serial1.begin(9600);
 - **The pins are chosen from fixed sets.** The chip's circuit decides which sets of pins each UART can come out on. Given pins that are not a set, `setPins()` returns `false` and changes nothing, so check the return value. The sets are in the datasheet's "remap" or "alternate function" table, and in the menus such as Tools > USART1.
 - To use any pins at all, there is [SoftwareSerial](../../libraries/SoftwareSerial/README.md).
 - The receive buffer is 64 bytes. Make it larger with `setRxBufferSize()` before `begin()` and reception goes through DMA, so nothing is lost at high speeds either.
-- RS485, single-wire and flow control modes are available as well ([Examples](examples.md)).
+- RS485, single-wire and flow control modes are available as well ([Guide to the examples](examples.md)).
 
 ## I2C (Wire)
 

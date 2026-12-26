@@ -14,7 +14,7 @@ UART の sent と got が一致して `ok` になることを確認します。�
 
 ## API と処理の流れ
 
-`SPI.begin(SCK, MISO, MOSI, -1)` でバスを開きます。`beginTransaction(SPISettings(clockHz, order, mode))` と `endTransaction()` の間で `transfer(byte)` を呼ぶと、送信と同時に受信した1 byteが返ります。
+`SPI.begin(SCK, MISO, MOSI, -1)` でバスを開きます。`beginTransaction(SPISettings(clockHz, order, mode))` と `endTransaction()` の間で `transfer(byte)` を呼ぶと、送信と同時に受信した 1 バイトが返ります。
 
 ## 改造するときの注意
 

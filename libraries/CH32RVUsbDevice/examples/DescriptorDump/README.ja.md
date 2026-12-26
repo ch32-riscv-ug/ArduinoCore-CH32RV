@@ -28,7 +28,7 @@ PC と、115200 bps・8N1 の UART モニタ。
 
 | API | この例での使い方 |
 |---|---|
-| `deviceDescriptor()` / `configurationDescriptor()` | device の識別と、interface/endpoint の構成を読みます。`nullptr` を確認してから参照します。 |
+| `deviceDescriptor()` / `configurationDescriptor()` | デバイスの識別と、interface/endpoint の構成を読みます。`nullptr` を確認してから参照します。 |
 | `hidReportDescriptor()` | HID のデータ配置を読みます。configuration の HID descriptor と report descriptor は別のものです。 |
 | `onAnyControlRequest()` | 制御要求の観察用通知です。要求へ応答する provider を登録する API ではありません。 |
 | `onBusEvent()` / `deliverEvents()` | バス通知をスケッチ側で受け、構成完了をきっかけに dump します。 |

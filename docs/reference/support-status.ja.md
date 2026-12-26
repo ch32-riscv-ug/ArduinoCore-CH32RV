@@ -30,7 +30,7 @@ CH32V002〜V007、M007、V103、V203、V205、V208、V303、V305、V307、V317�
 
 | 系列 | 気をつけること |
 |---|---|
-| V003 | RAM が 2 KB。[メモリの少ない石で書く](../guide/small-sketch.ja.md) 工夫が要る。`analogRead()` は 10 ビット |
+| V003 | RAM が 2 KB。書き方に工夫が要る（[スケッチを小さくする](../guide/small-sketch.ja.md)）。`analogRead()` は 10 ビット |
 | V002、V004〜V007、M007 | USB が無い。V002〜V006 の PD7 は、出荷時はリセット端子で、GPIO としては使えない（[Reset Pin](../guide/board-menus.ja.md#reset-pinresetpin)） |
 | V103 | USB は CPU Clock が 72 か 48 MHz のとき |
 | V203 | 型番で使える周辺がかなり違う。Part Number で実際の型番を選ぶ。Ethernet は RB だけ |

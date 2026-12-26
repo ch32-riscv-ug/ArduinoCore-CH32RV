@@ -10,11 +10,11 @@
 
 ## 操作と期待する結果
 
-スキャンを繰り返し、応答のあるアドレスを表示します。何も見つからず timeout 表示が出る場合は pull-up と線が Low に固定されていないかを確認します。
+スキャンを繰り返し、応答のあるアドレスを表示します。何も見つからずタイムアウト表示が出る場合は pull-up と線が Low に固定されていないかを確認します。
 
 ## API と処理の流れ
 
-`SoftWire bus(SDA, SCL)` を宣言し、`begin()` と `setClock(hz)` で開始します。`endTransmission()` の戻り値で ACK、`getWireTimeoutFlag()` で timeout の発生を区別します。
+`SoftWire bus(SDA, SCL)` を宣言し、`begin()` と `setClock(hz)` で開始します。`endTransmission()` の戻り値で ACK、`getWireTimeoutFlag()` でタイムアウトの発生を区別します。
 
 ## 改造するときの注意
 

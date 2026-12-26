@@ -6,7 +6,7 @@
 
 **上級者向けの例です。** 長く残したいデータは、SD カードや I2C の EEPROM に置くのが推奨です。内蔵のフラッシュの制約は[フラッシュへの保存](../../../../../docs/guide/flash-store.ja.md)にまとめています。
 
-## 操作とAPI
+## 操作と API
 
 操作は [FlashSettings](../FlashSettings/README.ja.md) と同じです。数を送ると保存し、リセットすると読み戻します。
 

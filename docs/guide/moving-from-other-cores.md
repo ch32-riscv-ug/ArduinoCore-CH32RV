@@ -9,7 +9,7 @@ What is different, and what to write instead, when you come from an Arduino Uno 
 1. **Pins are written by name:** `PC13`, not `13` ([Pins and peripherals](pins-and-peripherals.md)).
 2. **The Generic boards have no `LED_BUILTIN`.** Write your LED's pin.
 3. **There is no Wi-Fi, no Bluetooth and no RTOS.**
-4. **RAM is small:** 2 KB on V003. For sketches that use `String` a lot, see [Writing for a small chip](small-sketch.md).
+4. **RAM is small:** 2 KB on V003. For sketches that use `String` a lot, see [Making sketches smaller](small-sketch.md).
 
 ## From an Arduino Uno / Nano (AVR)
 
@@ -75,9 +75,9 @@ extern "C" CH32RV_INTERRUPT void TIM2_IRQHandler(void) { /* ... */ }
 |---|---|
 | `funDigitalWrite(PD4, 1)`, `funPinMode()` | `digitalWrite(PD4, HIGH)`, `pinMode()`. With a constant pin they are a few instructions |
 | `Delay_Ms()`, `Delay_Us()` | `delay()`, `delayMicroseconds()` |
-| `printf()` goes to the probe | [SerialDMDATA](../../libraries/SerialDMDATA/README.md) or [SerialDMSeq](../../libraries/SerialDMSeq/README.md) ([Choosing the debug output](debug-output.md)) |
+| `printf()` goes to the probe | [SerialDMDATA](../../libraries/SerialDMDATA/README.md) or [SerialDMSeq](../../libraries/SerialDMSeq/README.md) ([Debug output](debug-output.md)) |
 | Register names such as `GPIOD->BSHR = ...` | Not included. The core has names of its own inside, which change between versions ([the escape hatch](../../libraries/CH32RV/README.md#the-escape-hatch)) |
-| `funconfig.h` | The Tools menu ([Choosing the board menus](board-menus.md)) |
+| `funconfig.h` | The Tools menu ([Board menus](board-menus.md)) |
 
 The difference in size is about 370 bytes for Blink on CH32V003 ([comparison](../dev/size-vs-ch32fun.md)).
 

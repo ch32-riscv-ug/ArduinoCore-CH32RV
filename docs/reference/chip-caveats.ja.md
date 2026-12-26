@@ -17,12 +17,12 @@
 | 起きること | コア | 自分で書くとき |
 |---|---|---|
 | V3B / V3F / V4 系のコアでは、スケッチは U モードで走る。mstatus を読み書きすると不正命令（mcause 2）になり、トラップの処理で止まる | `interrupts()` / `noInterrupts()` と、コアの内部の `ch32rv_irq_save()` / `ch32rv_irq_restore()` は、CSR 0x800（gintenr）を使う（`internal/ch32rv_irq.h`） | 割り込みを止めるときに `csrci mstatus, 8` などを書かない。`noInterrupts()` を使うか、gintenr（0x800）を使う。V2 系と V103（V3A）は M モードで、mstatus を使う |
-| EVT の `TIM_ICPolarity_BothEdge`（CCxP と CCxNP を両方立てる）では、捕捉が両エッジにならない。CCxP が勝って立ち下がりだけになる（V003・X035・V205・V203 の TIM1 / TIM2、H417 の TIM1）。両エッジになるのは、チャネル 1 を TRC から取り、SMCFGR の TS を TI1F_ED にしたとき（測った全部。CTLR1 の CAPLVL で、CHxCVR の bit 16 にエッジの前のレベルが入る。RM に CAPLVL の無い V203 でも入った）と、H417 の AUX の CAP_ED（CH2〜4、CCxS = 11。bit 16 は入らない） | `CH32RVInputCapture` の CHANGE は、チャネルの対（1-2、3-4）の片方で立ち上がり、もう片方で立ち下がりを捕捉する（全系列で動く。SMCFGR を使わないので、タイマーのほかのリースとぶつからない） | 両エッジを 1 チャネルで取るときは、TRC + TI1F_ED（チャネル 1 だけ。タイマー全体の SMCFGR を使う）か、H417 の AUX を使う |
+| EVT の `TIM_ICPolarity_BothEdge`（CCxP と CCxNP を両方立てる）では、捕捉が両エッジにならない。CCxP が勝って立ち下がりだけになる（V003・X035・V205・V203 の TIM1 / TIM2、H417 の TIM1）。両エッジになるのは、チャネル 1 を TRC から取り、SMCFGR の TS を TI1F_ED にしたとき（測った全部。CTLR1 の CAPLVL で、CHxCVR のビット 16 にエッジの前のレベルが入る。RM に CAPLVL の無い V203 でも入った）と、H417 の AUX の CAP_ED（CH2〜4、CCxS = 11。ビット 16 は入らない） | `CH32RVInputCapture` の CHANGE は、チャネルの対（1-2、3-4）の片方で立ち上がり、もう片方で立ち下がりを捕捉する（全系列で動く。SMCFGR を使わないので、タイマーのほかのリースとぶつからない） | 両エッジを 1 チャネルで取るときは、TRC + TI1F_ED（チャネル 1 だけ。タイマー全体の SMCFGR を使う）か、H417 の AUX を使う |
 | V103 を除く系列は、割り込みに入るときにハードウェアがレジスタを退避する（HPE） | 割り込みの処理は `CH32RV_INTERRUPT`（WCH-Interrupt-fast）で作る（`internal/ch32rv_interrupt.h`） | 自分で割り込みの処理を書くときは、`CH32RV_INTERRUPT` を付けるか、`attachInterrupt()` などのコアの入口を使う。ふつうの `interrupt` 属性でも動くが、退避が二重になって遅い |
 | 休止（standby）から起きたときのリセットの印が、系列で違う。V307 は SBF、V203 は WUF だけ、V103 は何も残さない | `CH32RV.getResetReason()` が `CH32RVResetReason::DeepSleep` に読み替える（`ch32rv_power.c`） | RCC_RSTSCKR を自分で読んで起きた理由を決めない。`getResetReason()` を使う |
-| WFI で眠っている間、V003・V203・X035 では DMA が進まない（V006・L103 は進み、WFI は DMA の完了の割り込みで終わる） | `delay()` も CH32RVDma の `wait()` も WFI を使わない。`lightSleep()` は HCLK ごと止める（DMA も止まる） | DMA の終わりを WFI で待たない。待つなら完了のフラグを読む |
+| WFI で眠っている間、V003・V20x・X03x・V30x ではバスマスターが止まる。DMA は次の割り込みまで進まず、USB の受信は化けることがある。AHBPCENR の SRAMEN を立てていても同じ（V00x・V205・L103・V4x7・X3x5・H41x・M030 は進み、WFI は DMA の完了の割り込みで終わる） | `delay()` も CH32RVDma の `wait()` も WFI を使わない。`CH32RV.idle()` と `waitForPin()` は、DMA・USB・ネットワークなどが動いている間は眠らない（`ch32rv_wfi.c`）。`lightSleep()` は HCLK ごと止める（DMA も止まる） | DMA の終わりを WFI で待たない。待つなら完了のフラグを読む |
 | リセットの印（RCC_RSTSCKR）は、RMVF を書くまで消えない。いちばん古いリセットのまま残る | `getResetReason()` は最初の呼び出しで読み、印を消す | UIAPduino のブートローダーは、NRST の印が残っているときだけ留まる。setup() で `getResetReason()` を呼ぶスケッチは、その印を消す（[UIAPduino Pro Micro CH32V003 V1.4 の書き込み](../guide/uiapduino-hid-upload.ja.md)） |
-| タイマーの相補出力で、CCxE と CCxNE を両方 0 にすると、OSSR = 1 でも出力は無効になり、端子は浮く（V205） | `CH32RVSixStep` の止めた相は、強制非アクティブにして CCxE だけを立て、CHxN も OSSR で Low に駆動する | 相を止めるときに両方の有効の bit を落とさない。強制非アクティブで止める |
+| タイマーの相補出力で、CCxE と CCxNE を両方 0 にすると、OSSR = 1 でも出力は無効になり、端子は浮く（V205） | `CH32RVSixStep` の止めた相は、強制非アクティブにして CCxE だけを立て、CHxN も OSSR で Low に駆動する | 相を止めるときに両方の有効のビットを落とさない。強制非アクティブで止める |
 
 ## コアが補っていること（まね・代わりの処理）
 
@@ -66,7 +66,7 @@
 | PFIC_SCTLR は 2 つのコアで 1 つ。V3F の待ちが SLEEPDEEP を立てているので、V5F の普通の WFI がチップの stop になる。その stop で、走っている低消費電力タイマーのカウントが最初からになり、周期の終わりの割り込みが出た | コアの WFI（`lightSleep()` の 1 秒未満の端数、`CH32RV.idle()`）は SLEEPDEEP を消してから眠り、終わったら元の値に戻す | V5F で自分の WFI を書くときは、SLEEPDEEP を消してから眠り、終わったら元の値に戻す |
 | V5F が共有 SRAM の同じ語を休みなく回し続けると、V3F がそのバンクから締め出され、チップ全体が止まる | コアの V3F の待ちは WFI（イベント待ち）で待つ（`crt0_ch32.S`） | 2 つのコアの間の待ちで、共有 SRAM のフラグを休みなく回さない。IPC か HSEM を使う |
 | picolibc の malloc には、コアをまたぐ鍵が無い。2 つのコアが同時に確保すると、ヒープが壊れた | V5F のビルドでは、malloc / free などを HSEM の鍵で包む（`ch32rv_heap_lock.c`） | 2 つのコアで動的確保を使うときは、コアの malloc を使う（自分のアロケーターを持ち込まない） |
-| I2C の入力クロックは HCLK そのもので分周できない。FREQ の欄の上限（60 MHz）を超える | FREQ を 60 で頭打ちにする | I2C の速さは、規格の上限より遅めに出ることがある（[ペリフェラル対応表(family別)](peripheral-support.ja.md)） |
+| I2C の入力クロックは HCLK そのもので分周できない。FREQ の欄の上限（60 MHz）を超える | FREQ を 60 で頭打ちにする | I2C の速さは、規格の上限より遅めに出ることがある（[ペリフェラル対応表(family 別)](peripheral-support.ja.md)） |
 | V5F が共有 SRAM のベクタ表・rodata を読み、.bss に書く形で USART の割り込みが続くと、V5F が固まる。「走っている」状態のまま、デバッガでも止められない（短いコマンドとその返事を続けると、数十〜数千回で起きる） | EVT の V5F と同じ配置: ベクタ表・コード・rodata を ITCM、.data・.bss・スタックを DTCM。ITCM（128 KB）からあふれる大きいイメージは、あふれた分が共有 SRAM に入る | 大きいイメージで Serial を多く使って固まるなら、CPU Core を V3F にするか、コンソールを DMSeq にする（[デバッグ出力](../guide/debug-output.ja.md)） |
 | SAI の SPDIF のパリティは、DATAR[23:0]（サンプルの 24 ビット）だけで計算される。RM 36.3.8 の表 36-4 は [26:0] と書いているが、V・U・C のどれか 1 つだけを立てたサブフレームはパリティが合わず、U と C を両方立てると合った（H417、WireSkein の spdif） | U をチャネル状態の C と同じにして、V・U・C の 1 の数を偶数に保つ（I2S ライブラリの `I2S_MODE_SPDIF_TX`） | V・U・C を自分で書くときは、1 の数を偶数にする |
 | 評価ボードの PB8 / PB9 は SWD と兼用。VIO18 は起動時 1.2 V | ボードの定義で扱う | [CH32H417 評価ボードでの書き込みと復旧](../dev/h417-bench.ja.md) |
@@ -94,7 +94,7 @@
 | RAM が 2 KB（V003）と小さい。HardwareSerial のコードとバッファ（64 + 64 バイト）を足すと、ほかの機能と一緒に入らないことがある | 試験のコンソールは、RAM 4 KB 未満の石では DMSeq のまま | コンソールには DMSeq か SDI を使うと、RAM を節約できる（[デバッグ出力](../guide/debug-output.ja.md)） |
 | V006 系（V002 / V004 / V005 / V006 / V007 / M007）の AFIO の remap レジスタ PCFR1 は `0x4001000C`（EXTICR が `0x40010008`）。ほかの系列と同じ `0x04` に書いても効かない（CH32V00XRM と実機） | 系列ごとに `CH32RV_AFIO_PCFR1_OFFSET` を決めている（デバイスデータから生成） | remap を自分で書くときは、系列の `CH32RV_AFIO_PCFR1` を使う |
 | 割り込みに入るまでが遅く、続けて来るフレームの次の開始ビットに間に合わない。SoftwareSerial が 115200 で 1 文字おきに取りこぼした（V006 と X035） | SoftwareSerial は、続くフレームを同じ割り込みの中で読む（`SoftwareSerial.cpp`） | ソフトの UART などを自分で書くときは、次の縁が割り込みの応答より早く来ることを前提にする |
-| V003 の ADC の CTLR1 に 0 を書くと、CALVOLSELECT（bit 26:25、リセット値 01）も消え、その状態の自己校正が約 100 カウント低く残る。Vrefint から出す VDD が約 35 % 高かった（3.3 V の板で 4.45 V） | CTLR1 を書くときはリセット値を保つ（`CH32RV_ADC_CTLR1_RESET`） | ADC の CTLR1 を丸ごと書かない |
+| V003 の ADC の CTLR1 に 0 を書くと、CALVOLSELECT（ビット 26:25、リセット値 01）も消え、その状態の自己校正が約 100 カウント低く残る。Vrefint から出す VDD が約 35 % 高かった（3.3 V の板で 4.45 V） | CTLR1 を書くときはリセット値を保つ（`CH32RV_ADC_CTLR1_RESET`） | ADC の CTLR1 を丸ごと書かない |
 | V006 の止まったタイマーは、出力を最後のクロックのときの値のまま持つ。止まったまま CNT を動かしても、強制 Low にしても変わらない | 待つ間の出力を Low にするとき、強制 Low にしてカウンタを数カウント走らせてから止める（`restartCounter()`） | 止めたタイマーの出力を変えるときは、少しだけ走らせる |
 
 ## CH32V103
@@ -114,9 +114,9 @@
 | 起きること | コア | 自分で書くとき |
 |---|---|---|
 | standby に入るとき、PDDS と一緒に LPDS も立てると、V203C8T6 がアラームで起きなかった | EVT と同じく PDDS だけで入る（`ch32rv_power.c`） | standby に入る手順を自分で書くときは、EVT と同じく PDDS だけにする |
-| V205 は、休止の設定（PWR_CTLR の bit 10〜11）が 01 だとアラームで standby から起きなかった | 10 にしている | V205 の standby の手順は、コアの設定に合わせる |
+| V205 は、休止の設定（PWR_CTLR のビット 10〜11）が 01 だとアラームで standby から起きなかった | 10 にしている | V205 の standby の手順は、コアの設定に合わせる |
 | V205 / L103 / M103 の lightSleep() は、停止モード 1（LPDS = 0）で入る。LPDS = 1 は、FLASH_LP を決めずに入ると戻らなかった | 停止モード 1 を使う | 消費電流を下げるために停止モード 3 を使うときは、FLASH_LP を先に設定する |
-| 同じ（USART、remap の値）でも、ダイで端子が違う。V203C8T6（D6 ダイ）の USART4 の値 0 は PB0 / PB1（D8 ダイは PC10 / PC11）。D6 には USART2（bit 3）と USART3（bit 4・5）の remap の bit も、PCFR2 の bit 26 も無い（書いても読み戻せない）。ダイに無い端子は、GPIO の設定がいつも 0 に読める | 品番を選ぶと、その品番の route だけを持つ（`variants/CH32V203/pins_arduino.h`） | 品番を選ばずに route の値を自分で書くときは、ダイの違いを確かめる |
+| 同じ（USART、remap の値）でも、ダイで端子が違う。V203C8T6（D6 ダイ）の USART4 の値 0 は PB0 / PB1（D8 ダイは PC10 / PC11）。D6 には USART2（ビット 3）と USART3（ビット 4・5）の remap のビットも、PCFR2 のビット 26 も無い（書いても読み戻せない）。ダイに無い端子は、GPIO の設定がいつも 0 に読める | 品番を選ぶと、その品番の route だけを持つ（`variants/CH32V203/pins_arduino.h`） | 品番を選ばずに route の値を自分で書くときは、ダイの違いを確かめる |
 | I2C の入力クロック（FREQ）は 4〜60 MHz。APB1 が速いと範囲を外れる | CPU Clock の項目ごとに APB1 を分周して 60 MHz 以下にした | APB1 の分周を自分で変えると、I2C の速さがずれる |
 
 ## CH32L103 / M103
@@ -124,7 +124,7 @@
 | 起きること | コア | 自分で書くとき |
 |---|---|---|
 | lightSleep() の停止モードは上と同じ（停止モード 1） | 停止モード 1 を使う | 上と同じ |
-| ADC の校正（CTLR2.CAL）の前に、FLASH の文書に無いワード（0x4002202C、「offset calibration」。フラッシュの鍵と 0x40022034 の bit 29 の錠の奥）の bit 9 を立てる必要がある。EVT の `ADC_FIFO_Cmd()` がしている。立てないと、校正の後のすべての変換が約 530 以上高くなる（0 V が 536〜1550） | 校正の前にビットを立て、FLASH_CTLR.LOCK を元に戻す（`wiring_analog.c`） | `ADC_StartCalibration()` の前にビットを立てるか、先に `ADC_FIFO_Cmd()` を呼ぶ |
+| ADC の校正（CTLR2.CAL）の前に、FLASH の文書に無いワード（0x4002202C、「offset calibration」。フラッシュの鍵と 0x40022034 のビット 29 の錠の奥）のビット 9 を立てる必要がある。EVT の `ADC_FIFO_Cmd()` がしている。立てないと、校正の後のすべての変換が約 530 以上高くなる（0 V が 536〜1550） | 校正の前にビットを立て、FLASH_CTLR.LOCK を元に戻す（`wiring_analog.c`） | `ADC_StartCalibration()` の前にビットを立てるか、先に `ADC_FIFO_Cmd()` を呼ぶ |
 | ADC は、リセット後は低消費モード（ADC_CFG の ADC_LP = 0。1 MS/s 以下用）。このまま一番短いサンプル時間（1.5 クロック）で回すと 3.4 MS/s になり、石の上限 2.4 MS/s を超える。0 V の端子の次に読む 3.3 V の端子が 4095 でなく約 3500 になる | `CH32RVAdcStream`・`analogContinuous()` は、1 MS/s を超える段で ADC_LP = 1 にする（`ch32rv_adc_run.h`） | 1 MS/s を超えるときは ADC_LP = 1 にする。サンプル時間の表も変わる（一番短くて 7.5 クロック） |
 
 ## CH32M030
@@ -139,11 +139,11 @@
 | 起きること | コア | 自分で書くとき |
 |---|---|---|
 | I2C の入力クロックは HCLK（240 MHz）そのもので分周できず、FREQ の上限（60 MHz）を超える（EVT は HCLK の値をそのまま書いて欄からはみ出させている） | FREQ を 60 で頭打ちにする | I2C の速さは、規格の上限より遅めに出ることがある |
-| ADC の CTLR2 の CAL_AUTO（bit 6）はリセット値 1（ハードウェアの自動校正）。丸ごと書くと 0 になる（読みへの影響は小さかった） | CTLR2 を書くときはリセット値を保つ（`CH32RV_ADC_CTLR2_RESET`） | ADC の CTLR2 を丸ごと書かない |
+| ADC の CTLR2 の CAL_AUTO（ビット 6）はリセット値 1（ハードウェアの自動校正）。丸ごと書くと 0 になる（読みへの影響は小さかった） | CTLR2 を書くときはリセット値を保つ（`CH32RV_ADC_CTLR2_RESET`） | ADC の CTLR2 を丸ごと書かない |
 
 ## 関連
 
-- [ペリフェラル対応表(family別)](peripheral-support.ja.md)：ペリフェラルごとの実装範囲と制約
+- [ペリフェラル対応表(family 別)](peripheral-support.ja.md)：ペリフェラルごとの実装範囲と制約
 - [スケッチの組み立て方](../guide/sketch-guide.ja.md)：割り込み・割り込み禁止の書き方
 - [デバッグ出力](../guide/debug-output.ja.md)：コンソールの使い分け
 - [CH32H417 のコアの組み方](../dev/h417-cores.ja.md)：H41x の 2 つのコアの設計

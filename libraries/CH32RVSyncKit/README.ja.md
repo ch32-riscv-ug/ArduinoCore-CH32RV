@@ -66,7 +66,7 @@ void loop() {
 | `Mutex`＋`LockGuard` | タスクが無いので無し。`TryLock<>`＋`Guard`、`CriticalSection` |
 | ISR かどうかを自動判定 | `IsrSafe`／`LoopOnly` を宣言で選ぶ |
 
-## サンプル
+## 例
 
 [CH32RVSyncKit サンプルの使い方](examples/README.ja.md) にあります。ほかの部品と組み合わせた全体の流れは [スケッチの組み立て方](../../docs/guide/sketch-guide.ja.md) にあります。
 

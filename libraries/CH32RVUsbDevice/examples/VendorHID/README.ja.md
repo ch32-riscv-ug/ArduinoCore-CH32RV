@@ -11,12 +11,12 @@ PC の HID アプリ（hidapi 等）と UART モニタ。report ID と usage pag
 ## 操作と期待する結果
 
 1. Report ID 6、usage page `0xff00` の HID を開きます。
-2. 約1秒ごとに63-byte Input payload が届きます。先頭は `45 53 50`（`ESP`）、続いて counter の下位/上位 byte 等です。
+2. 約 1 秒ごとに 63-byte Input payload が届きます。先頭は `45 53 50`（`ESP`）、続いて counter の下位/上位バイト等です。
 3. Output または Feature report を送ると、UART に `VENDOR_OUTPUT` / `VENDOR_FEATURE` と hex が出ます。
 
 ## 設定と制約
 
-この例は Output の自動エコーを実装していません。エコーが必要なら [CustomDevice](../CustomDevice/README.ja.md) を参照してください。PC の HID API が扱う report ID の1 byte と、63-byte payload を区別します。先頭の `ESP` は移植元由来のテストデータで、デバイスの型を示すものではありません。
+この例は Output の自動エコーを実装していません。エコーが必要なら [CustomDevice](../CustomDevice/README.ja.md) を参照してください。PC の HID API が扱う report ID の 1 バイトと、63-byte payload を区別します。先頭の `ESP` は移植元由来のテストデータで、デバイスの型を示すものではありません。
 
 ## API の使い方と改造のポイント
 
@@ -28,7 +28,7 @@ PC の HID アプリ（hidapi 等）と UART モニタ。report ID と usage pag
 | `report.reportId` / `report.length` / `report.data` | report の識別子・payload 長・データです。受信配列を文字列と仮定しません。 |
 
 ホスト側 API は送信バッファの先頭に Report ID を要求することがあります。descriptor とホスト側 API の規則を確認し、
-Device の `sendInput()` へ ID を二重に含めないようにします。callback で受けた `data` をあとで使うなら自分の領域へコピーします。
+Device の `sendInput()` へ ID を二重に含めないようにします。コールバックで受けた `data` をあとで使うなら自分の領域へコピーします。
 
 新しいコマンドを足す場合は、先頭にコマンド番号や長さを定義し、`report.length` を検査してから読みます。
 受信 report は NUL 終端とは限らないため、そのまま `%s` に渡しません。

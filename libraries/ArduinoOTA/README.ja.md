@@ -75,7 +75,7 @@ UDP、ポート 3232、リトルエンディアンです。PC が要求を送り
 
 | 要求（`"CHO1"` op tag …） | 答え（`"CHO1"` op\|0x80 tag status …） |
 |---|---|
-| 0 HELLO | 受け取れる大きさ u32、flags u8（bit 0: パスワードあり）、ホスト名\0、`"<系列>/<型番>"`\0、start u32、limit u32、length u32、crc u32、state u8、rollback u8、window u8 |
+| 0 HELLO | 受け取れる大きさ u32、flags u8（ビット 0: パスワードあり）、ホスト名\0、`"<系列>/<型番>"`\0、start u32、limit u32、length u32、crc u32、state u8、rollback u8、window u8 |
 | 1 BEGIN: size u32、crc u32、sha256[32]、（mac[32]） | パスワードがあって mac が無いとき status 1 と nonce[32]。そうでなければ status 0 と次のオフセット u32 |
 | 2 DATA: offset u32、1024 バイトまで | 次のオフセット u32（次でない断片には答えるだけ） |
 | 3 END | status 0: 検査を通った。300 ms 後に再起動する |

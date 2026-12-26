@@ -29,8 +29,8 @@ to an I2C number: `Wire` on I2C2's pins and `Wire1` on I2C1's is fine.
 `peripheral()` tells which I2C a bus landed on (0 while closed).
 
 `Wire.begin()` without pins is the fallback: `Wire` is the first enabled I2C
-that has pins of its own - the board menu's FIX pins, or the variant's default
-route under AUTO - and `Wire1` the other one. That is number order on every
+that has pins of its own - those chosen in the board menu's I2C1 / I2C2, or the default
+route under Auto - and `Wire1` the other one. That is number order on every
 series but H417, whose I2C1 has no default route for the whole series (PB8 /
 PB9 are SWD, PB6 / PB7 are missing on some packages): there `Wire` is I2C2 and
 `Wire1` I2C1, and `Wire1` needs `begin(sda, scl)`.
@@ -121,7 +121,7 @@ Adafruit_Something device(&bus);
   10-bit address or the general call on follows the bus in a loop of its own,
   run from flash and linked only by a sketch that names `WIRE_10BIT` or calls
   `setGeneralCall()`; a plain 7-bit target keeps the RAM loop above. From
-  flash it is slower on parts with flash wait states: test it up to 50 kHz.
+  flash it is slower on parts with flash wait states: keep the bus at 50 kHz or below.
 - **A target left holding SDA** (cut off mid-byte) is clocked free before
   each START - up to 9 SCL pulses while SDA reads low - the bus clear `Wire`
   does after a failed transfer.
@@ -200,7 +200,7 @@ compile.
   `Wire` and `SoftWire`; only a sketch calling `setPEC()` links it.
   `TwoWire::pec(crc, data, len)` is the CRC for a target's own replies.
   `getPEC()` reads the setting.
-- **No DMA yet.** Transfers are at most the 32-byte buffer and are polled (the
+- **DMA is not used.** Transfers are at most the 32-byte buffer and are polled (the
   controller) or interrupt-driven (the target).
 - **Slave mode is begun on the bus object** (`Wire.begin(0x42)`), not through
   a `TwoWire *`: `begin(address)` belongs to `Wire`'s and `SoftWire`'s classes,
@@ -209,7 +209,7 @@ compile.
   less than with it). `TwoWire` is not derived from ArduinoCore-API's
   `HardwareI2C` for the same reason.
 - **Names are `Wire`, `Wire1`**, one per I2C the board enables (not set to
-  Disable in the menu). Using a name the board does not have fails to compile.
+  Off in the menu). Using a name the board does not have fails to compile.
 - Timeout: a wait gives up after 25 ms and `endTransmission()` returns 5. That
   is **on by default**, unlike AVR, where a stuck bus hangs the sketch until
   the sketch asks for a timeout. `setWireTimeout(us)` changes it and
@@ -243,15 +243,13 @@ compile.
   faster clock is taken as asked - it can be set - but whether a part and its
   lines run it is not promised: 1 MHz asked runs at 0.55-0.96 MHz, and
   3.4 MHz asked makes every transfer time out (5) on V006, V103, V203, V205,
-  X035 and H417 (V003 runs at 2 MHz). The
-  peripheral clock is assumed to be `F_CPU`.
-  Changes to system or APB clock settings must preserve or update this assumption.
+  X035 and H417 (V003 runs at 2 MHz).
 - **H417's hardware I2C can put out an out-of-spec clock on weakly pulled-up
   lines.** With only 45 kΩ pull-ups (20-100 kHz) about one transaction in ten
   carries an SCL high of only 20-80 ns (the lows
   around it normal, mostly on bits sending a 1; I2C's FREQ and TRISE do not
   change it). A receiver may count it as an extra clock and take the address or
-  the data wrong (the DUT then returns 2, 3 or 5). H41x pads have no internal
+  the data wrong (`endTransmission()` then returns 2, 3 or 5). H41x pads have no internal
   pull-up while open-drain, so fit 2.2-4.7 kΩ external pull-ups. SoftWire runs on the same
   lines.
 

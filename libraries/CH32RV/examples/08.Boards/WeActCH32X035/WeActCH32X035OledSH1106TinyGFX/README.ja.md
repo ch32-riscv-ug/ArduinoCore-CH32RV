@@ -23,12 +23,12 @@ TinyGFX はコアに同梱していません。ライブラリマネージャで
 ## 書き込みと操作
 
 この基板の I2C は、デバッグの端子 PC18 / PC19（か USB の端子 PC16 / PC17）にしか出ていません。スケッチは
-`CH32RV.releaseDebugPins()` で PC18 / PC19 を普通の端子にするので、次のリセットまで WCH-Link や OEP の probe から接続できません。
+`CH32RV.releaseDebugPins()` で PC18 / PC19 を普通の端子にするので、次のリセットまで WCH-Link や OEP のプローブから接続できません。
 
-- **最初の 1 回（手で入れる）:** [WeActCH32X035](../../WeActCH32X035/WeActCH32X035Basic/README.ja.md) と同じく、port に
+- **最初の 1 回（手で入れる）:** [WeActCH32X035](../../WeActCH32X035/WeActCH32X035Basic/README.ja.md) と同じく、ポートに
   `ch32rv-bootloader://WAIT_FOR_BOOT` を選んで「書き込み」を押し、待ちに入ってから、DOWNLOAD キーを押したまま USB を
   つなぎます。
-- **2 回目から（自動）:** スケッチは USB のデバイス（`SerialUSB`）を動かすので、port の一覧に出る `ch32rv-app://...` か、その
+- **2 回目から（自動）:** スケッチは USB のデバイス（`SerialUSB`）を動かすので、ポートの一覧に出る `ch32rv-app://...` か、その
   USB のシリアルポートを選んで「書き込み」を押すだけで、DOWNLOAD キーなしで書けます。デバッグの端子は手放しているので、
   このスケッチが動いている間はプローブから書けません。
 - **USB を動かさないスケッチを書いた後:** 次の書き込みは、また最初の手順（DOWNLOAD キー）になります。自動で書き続けるには、

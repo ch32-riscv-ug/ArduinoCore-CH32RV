@@ -197,7 +197,7 @@ USB だけで書くボードでは、`SerialUSB.begin()` を入れたスケッ�
 |---|---|
 | 端子の名前、PWM、アナログ入力、I2C、SPI | [端子と周辺の基本](pins-and-peripherals.ja.md) |
 | `delay()` に頼らないスケッチを書く | [スケッチの組み立て方](sketch-guide.ja.md) |
-| 目的に近い例を探す | [サンプルスケッチ案内](examples.ja.md) |
+| 目的に近い例を探す | [例の案内](examples.ja.md) |
 | 別の石を選ぶ | [石の選び方](choosing-a-chip.ja.md) |
 | ほかの Arduino から移る | [ほかの環境から移るとき](moving-from-other-cores.ja.md) |
 | メニューの意味 | [ボードメニュー](board-menus.ja.md) |

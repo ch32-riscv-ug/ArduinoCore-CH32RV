@@ -66,7 +66,7 @@ On any series these come on top of your own code (flash / RAM, roughly).
 | Ethernet, TCP, a web server | About 40-50 KB | About 33-37 KB |
 | HTTPS | About 145-200 KB | 40 KB, and 35 KB more while connected |
 
-How to write for V003 (16 KB / 2 KB) is in [Writing for a small chip](small-sketch.md).
+How to write for V003 (16 KB / 2 KB) is in [Making sketches smaller](small-sketch.md).
 
 ## Reading a part number
 

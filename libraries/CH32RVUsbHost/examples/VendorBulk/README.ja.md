@@ -16,7 +16,7 @@ vendor-specific bulk interface を開き、UART 入力を OUT へ送り、IN の
 
 ## 設定と制約
 
-既定は見つかった vendor interface を選びます。VID/PID だけから相手の protocol が分かるわけではないため、任意の vendor 機器へ文字列を送る用途ではありません。ログには payload の文字列ではなく hex を表示します。長いデータは最大64 bytes単位に分割され、メッセージ境界を保存しません。
+既定は見つかった vendor interface を選びます。VID/PID だけから相手の protocol が分かるわけではないため、任意の vendor 機器へ文字列を送る用途ではありません。ログには payload の文字列ではなく hex を表示します。長いデータは最大 64 バイト単位に分割され、メッセージ境界を保存しません。
 
 ## API の使い方と改造のポイント
 

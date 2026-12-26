@@ -37,13 +37,13 @@ void loop() { }
 | SPI の SD カード | `SDSPIBlockDevice`（[SD ライブラリ](../SD/README.ja.md): `SD`） |
 | SDIO の SD カード（V30x、V4x7、H41x） | `SDIOBlockDevice`（[SD_MMC ライブラリ](../SD_MMC/README.ja.md): `SD_MMC`） |
 | USB ホストの USB メモリ | `CH32RVUsbHostMscBlockDevice`（[CH32RVUsbHost](../CH32RVUsbHost/README.ja.md): `CH32RVUsbHostMscFS`） |
-| eMMC | まだ無い（docs/dev/filesystem.ja.md） |
+| eMMC | 対応していません |
 
 ほかの媒体は、スケッチで `fs::BlockDevice` を実装すれば使えます。`readBlocks()`、`writeBlocks()`、
 `blockCount()` と、必要なら `begin()`、`sync()`、`writable()`、`eraseBlocks()` です。
 
 外付けの SPI NOR Flash は、ここではファイルシステムの媒体にしません。生のイメージとして使い、ファイルは
-SD カードに置きます（docs/dev/filesystem.ja.md）。
+SD カードに置きます（[理由](../../docs/dev/filesystem.ja.md)）。
 
 ## API
 
@@ -97,7 +97,7 @@ ESP32 と違うところと、その理由:
 
 小さい系列は V002〜V007、M007、X033、X035、M030 と、Part Number で選んだ品のスケッチの Flash が 64 KB 以下のもの（L103、V103、V203C8 など。ボードの `upload.maximum_size`）です。
 
-空のスケッチに対する Flash と RAM（マウント、追記、読み戻し。docs/dev/filesystem.ja.md）:
+空のスケッチに対する Flash と RAM（マウント、追記、読み戻し。詳しくは[ファイルシステムの設計](../../docs/dev/filesystem.ja.md)）:
 
 | | Flash | RAM |
 |---|---|---|

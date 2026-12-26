@@ -6,18 +6,18 @@ HID ではない vendor-specific interface に bulk IN/OUT と EP0 vendor reques
 
 ## 必要なものと配線
 
-PC の libusb/WinUSB/WebUSB 対応アプリ、または別ボードの Host VendorBulk サンプル。UART ログは115200 bpsです。
+PC の libusb/WinUSB/WebUSB 対応アプリ、または別ボードの Host VendorBulk サンプル。UART ログは 115200 bps です。
 
 ## 操作と期待する結果
 
-1. interface class `0xff` の vendor interface を探して開きます。endpoint番号は descriptor から取得します。
+1. interface class `0xff` の vendor interface を探して開きます。endpoint 番号は descriptor から取得します。
 2. bulk OUT に `hello` を送ると、bulk IN に `echo: hello` と CRLF が返ります。
-3. 約3秒ごとに `status rx=... control=...` も bulk IN に届きます。
+3. 約 3 秒ごとに `status rx=... control=...` も bulk IN に届きます。
 4. vendor IN request `0x01` は `CH32RVUsbDeviceVendor` を返します。vendor OUT request `0x02` はデータなしの status 応答用です。
 
 ## 設定と制約
 
-受信 callback は最大64 bytesずつ読み、その単位で `echo: ` を付けて返します。USB bulk にアプリの行・メッセージ境界はありません。IN は echo と周期 status が混在するため、最初の read が必ず echo とは限りません。
+受信コールバックは最大 64 バイトずつ読み、その単位で `echo: ` を付けて返します。USB bulk にアプリの行・メッセージ境界はありません。IN は echo と周期 status が混在するため、最初の read が必ず echo とは限りません。
 
 `webusbUrl` はサンプル文字列で、アプリを提供する URL ではありません。WebUSB を実際に使う場合は、自分の Web アプリとブラウザ側のデバイス選択/許可処理が必要です。COM ポート用の端末ではこの bulk interface を開けません。Linux はアクセス権、Windows は WinUSB バインドも確認します。
 

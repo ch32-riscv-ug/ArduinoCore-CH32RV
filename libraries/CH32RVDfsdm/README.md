@@ -35,7 +35,7 @@ void loop() {
 - The filter: sinc order 1 .. 5 (0: FastSinc), oversampling 1 .. 1024, then the integrator summing 1 .. 256 results. fullScale() is oversample ^ order x integrator (FastSinc: 2 x oversample ^ 2 x integrator), shifted right to stay in 24 bits; begin() is false when it passes the filter's 32 bits.
 - Filter 0 and 1 each take one channel and can run together: on two data pads, or on one (the second filter reads it through the other channel - two microphones on one line, the second with `setFallingEdge(true)`). They share CKOUT: the second begin() must ask the same rate. The channels' settings take a write only with the whole DFSDM off, so the second begin() stops the first filter for a moment (a few of its samples are lost while it settles again).
 - Samples arrive by the filter's interrupt (DFSDM0 / DFSDM1, attached at run time) into a ring of int32_t on the heap.
-- Pads: the variant's `CH32RV_DFSDM_PADS`. The detectors are polled (no callbacks). Not yet there: clock-absence detection, the watchdog's own fast filter, the break outputs to the timers, injected conversions and their triggers, parallel input from the CPU or the ADC, DMA.
+- Pads: the variant's `CH32RV_DFSDM_PADS`. The detectors are polled (no callbacks). Not supported: clock-absence detection, the watchdog's own fast filter, the break outputs to the timers, injected conversions and their triggers, parallel input from the CPU or the ADC, DMA.
 
 ## Examples
 

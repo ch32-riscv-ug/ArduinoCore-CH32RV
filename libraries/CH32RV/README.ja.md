@@ -6,7 +6,7 @@
 
 ## `CH32RV` オブジェクト (CH32RVSystem.h)
 
-ESP core の `ESP.*` と同じ役割で、Arduino 標準 API がない chip 全体の機能をまとめます。
+ESP コアの `ESP.*` と同じ役割で、Arduino 標準 API がない chip 全体の機能をまとめます。
 
 ```cpp
 #include <CH32RV.h>
@@ -45,33 +45,33 @@ CH32RV.getFreeSketchSpace();
 CH32RV.getFlashChipSize();               // 石が実際に持つ flash の大きさ(実機で測る)
 CH32RV.getUniqueId();                    // チップの固有 ID の 64 ビット
 CH32RV.crc32(buf, len);                  // CRC-32/MPEG-2。CRC のハードウェアがあればそれで
-analogReadTemp();                        // チップの温度(℃)、センサが無ければNAN (core)
-analogReadVref();                        // 内部基準をanalogRead()と同じ幅で (core)
+analogReadTemp();                        // チップの温度(℃)、センサが無ければNAN (コア)
+analogReadVref();                        // 内部基準をanalogRead()と同じ幅で (コア)
 ```
 
 注意:
 
-- **`wdtDisable()`はありません**。IWDGは一度動くと止められない石なので、
-  止まらない`disable()`を置くくらいなら無いほうが正直です
-- **電源投入から動かすこともできます**。ツール → Watchdog Auto Start の`On`を選ぶと、起動時にコアが
-  オプションバイト(USER の IWDG_SW。フラッシュにあり、電源を切っても残る)を書き換え、IWDGは電源投入から既定の周期(V003で約128 ms)で動きます。
-  `setup()`の早いうちに`wdtEnable()`で周期を決め、`loop()`で`wdtFeed()`を呼んでください。
-  `Keep chip setting`は何もせず、チップの設定のままです。戻すときは、`Off`(工場出荷)でビルドしたスケッチを書きます。起動時にオプションバイトを戻します。
-  メニューがあるのはV00x・M007・X033/X035・X305/X315・V20x・V205・V30x・L103/M103・V407/V467です
-- **timeoutは近似です**。時計のLSIは仕様上±50%近くばらつきます。
-  換算は「実timeoutが頼んだ値より短くなる」側に倒してあります
-- 対応しない部品では`wdtEnable()`が**falseを返します**——
-  CH32M030(IWDGが無い)。CH32X033/X035はLSIが無く、IWDGはHSI/1024(46.875 kHz)で動きます
+- **`wdtDisable()` はありません**。IWDG は一度動くと止められない石なので、
+  止まらない `disable()` を置くくらいなら無いほうが正直です
+- **電源投入から動かすこともできます**。ツール → Watchdog Auto Start の `On` を選ぶと、起動時にコアが
+  オプションバイト(USER の IWDG_SW。フラッシュにあり、電源を切っても残る)を書き換え、IWDG は電源投入から既定の周期(V003 で約 128 ms)で動きます。
+  `setup()` の早いうちに `wdtEnable()` で周期を決め、`loop()` で `wdtFeed()` を呼んでください。
+  `Keep chip setting` は何もせず、チップの設定のままです。戻すときは、`Off`(工場出荷)でビルドしたスケッチを書きます。起動時にオプションバイトを戻します。
+  メニューがあるのは V00x・M007・X033/X035・X305/X315・V20x・V205・V30x・L103/M103・V407/V467 です
+- **タイムアウトは近似です**。時計の LSI は仕様上±50% 近くばらつきます。
+  換算は「実タイムアウトが頼んだ値より短くなる」側に倒してあります
+- 対応しない部品では `wdtEnable()` が**false を返します**——
+  CH32M030(IWDG が無い)。CH32X033/X035 は LSI が無く、IWDG は HSI/1024(46.875 kHz)で動きます
 - **電圧と温度は典型値からの計算です**。内部基準(Vrefint)はデータシートの典型値で、
   ばらつきは数%。温度は校正していないので、系列によっては数十℃ずれます
-  (V103はデータシートのV25が1.1〜1.6 Vと広い)。温度センサがあるのは
-  V103・V20x・V205・V30x・V407/V467・L103/M103。M030は内部基準のデータが無く0を返します
+  (V103 はデータシートの V25 が 1.1〜1.6 V と広い)。温度センサがあるのは
+  V103・V20x・V205・V30x・V407/V467・L103/M103。M030 は内部基準のデータが無く 0 を返します
 - **窓ウォッチドッグ（WWDG）** は全系列にあります。`wwdgEnable(timeoutUs, windowUs, earlyWarning)` で、前の
   `wwdgFeed()` から `timeoutUs` のうちに餌が来なければリセット、窓を付けると `windowUs` より前の餌でもリセットします。
   PCLK1 / 4096 / 1〜8 を 63 カウントまで数えるので、最長は短く（`wwdgMaxTimeoutUs()`。48 MHz で約 43 ms、8 MHz で
   258 ms）、それを越えると `wwdgEnable()` は何も始めずに false を返します。両端とも 1 カウントの精度で、リセットが
   タイムアウトより遅れることはなく、`windowUs` 以降の餌は必ず通ります。`earlyWarning` はリセットの 1 カウント前に
-  割込みの中で呼ばれます（そこで餌をやるか、理由を残す）。IWDG と同じく止められません。`getResetReason()` は
+  割り込みの中で呼ばれます（そこで餌をやるか、理由を残す）。IWDG と同じく止められません。`getResetReason()` は
   `CH32RVResetReason::WindowWatchdog`（IWDG は `CH32RVResetReason::Watchdog`）で区別できます。休止は餌をやりません。ストップと
   スタンバイではクロックが止まって待ちますが、休止の中の普通の WFI（RTC の系列で 1 秒未満、M030 で 150 ms 未満）は数えます
 - **バックアップの語**は、リセットとスタンバイをまたいで残る 16 ビットの語です。`getBackupRegisterCount()`、
@@ -82,7 +82,7 @@ analogReadVref();                        // 内部基準をanalogRead()と同じ
   false）。V003・V00x・M030・X033/X035 には無く、数は 0 です
 - **RTC のアラーム**（RTC の系列）。暦は arduino-esp32 と同じく POSIX（`time()`・`localtime_r()`・`mktime()`・
   `settimeofday()`）です。`setAlarm(when, callback)` は `time()` の秒か、地方時の `struct tm` を取ります。コールバックは
-  アラームの割込みの中で 1 回、`when` のあと 1 秒以内に呼ばれます（RTC は秒で数える）。アラームは 1 つで、呼び直すと
+  アラームの割り込みの中で 1 回、`when` のあと 1 秒以内に呼ばれます（RTC は秒で数える）。アラームは 1 つで、呼び直すと
   置き換わり、`clearAlarm()` で消え、`getAlarm()` はまだ来ていない時刻（済めば 0）を返します。`settimeofday()` を
   またいでも同じ時刻のままです。RTC の無い系列では `setAlarm()` が false。この形にした理由: arduino-esp32 には RTC のアラームの API が
   無く（暦は POSIX の時刻）、RTCZero の項目ごとの設定と一致のマスクは暦を持つ RTC 向けで、ここの RTC（32 ビットの秒の
@@ -133,7 +133,7 @@ CH32RV.getTimeDomain();                       // 測れない時間を飛ばす�
 - **WDT は休止の間は止まって見えます。** IWDG は止められないので、休止の直前に最長に延ばし、その半分ごとにコアが起きて餌をやります（ほかの処理は動かない）。起きたら `wdtEnable()` の設定に戻ります。
 - **`deepSleep()`** は、RTC の系列（スタンバイの無い H41x・X305/X315 を除く）でタイマーかアラームだけで起こし WDT が無効なら本物のスタンバイ（RAM は消え、リセットから戻る）。アラームが先に来たときは `getWakeupCause()` が `CH32RVWakeupCause::Alarm` を返し（バックアップ領域で渡す）、コールバックは呼ばれません（RAM が消えたため）。それ以外は `lightSleep()` と同じ休止のあとで再起動します。起床の理由は再起動をまたいで `getWakeupCause()` で読めます。
 - **`keepRamInDeepSleep()`** は、次の `deepSleep()` 1 回だけ、スタンバイの間も RAM の先頭（最大 32 KB。`CH32RV_NOINIT` の変数はここにある）の電源を残します。起きるとスケッチは `setup()` から始まり、残るのは `CH32RV_NOINIT` を付けた変数だけです。電源を入れた直後の中身は決まっていないので、目印の値で確かめてから使います。V103 と、ビットを受け付けない石（V30x の一部）では `false`。スタンバイの無い系列では RAM が消えないので、何もせずに `true`。例は [DeepSleepRecord](examples/06.System/DeepSleepRecord/README.ja.md)。
-- 使わなければ0 B。タイマーの休止で約1.4 KB、端子での起床を足すと約0.65 KB増えます（V003）。
+- 使わなければ 0 B。タイマーの休止で約 1.4 KB、端子での起床を足すと約 0.65 KB 増えます（V003）。
 
 設計は [時間・休止・クロックの仕組み](../../docs/dev/time-sleep-clock.ja.md) にあります。
 
@@ -146,7 +146,8 @@ CH32RV.idle();      // 次の割り込みまで
 
 - CPU を WFI（コアのスリープ。SLEEPDEEP は切る）で待たせます。周辺のクロックは止めないので、受信・タイマー・DMA・USB はそのまま動き、割り込みはその場で処理されてまた休みます。STM32LowPower / Arduino-LowPower の `LowPower.idle(ms)` と同じ意味です。
 - SysTick も 1 ms ごとに CPU を起こすので、`delay()` のように時間は正確です。
-- V103 は SysTick で WFI が終わらないので、起きたまま待ちます。
+- V003・V20x・X03x・V30x は、CPU が眠ると DMA も止まる石です。DMA が動いている間と、USB・ネットワーク・USB PD を `begin()` している間は、眠らずに待ちます（ほかは進みますが、電気は減りません。`idle()` は次の割り込みを待たずに戻ります）。
+- V103 は SysTick で WFI が終わらないので、いつも起きたまま待ちます。
 
 ### 端子を待つ（`waitForPin()`）
 
@@ -157,10 +158,10 @@ if (CH32RV.waitForPin(PA1, FALLING, 5000)) {   // エッジで true、5 秒で f
 }
 ```
 
-- `attachInterrupt()` は要りません。CPU は端子の EXTI のイベントを WFE で待ち、エッジから 1 µs 以内に進みます。`idle()` と同じく、クロック・タイマー・DMA・USB とその割り込みは動いたままで、`millis()` も進みます。
+- `attachInterrupt()` は要りません。CPU は端子の EXTI のイベントを WFE で待ち、エッジから 1 µs 以内に進みます（USB やネットワークの処理の途中なら、それが終わってから）。`idle()` と同じく、クロック・タイマー・DMA・USB とその割り込みは動いたままで、`millis()` も進みます。
 - `RISING`・`FALLING`・`CHANGE` を待ちます。`HIGH` / `LOW` は、端子がもうその値ならすぐ戻り、違えばその値へのエッジを待ちます。タイムアウトの 0 は無制限です。
 - 端子に EXTI の線が無いとき、線が使われているとき（同じ番号の端子の `attachInterrupt()`・`enablePinWakeup()`。PA1 と PB1 は同じ線 1。ADC の EXTI のトリガー）はすぐ false です。起床の端子の線は `disableWakeup()` で放します。
-- V103 は SysTick で WFE が終わらないので、起きたまま待ちます。
+- 起きたまま待つ石と場合は `idle()` と同じです。
 
 ### デバッグの端子を使う（`releaseDebugPins()`）
 
@@ -168,7 +169,7 @@ if (CH32RV.waitForPin(PA1, FALLING, 5000)) {   // エッジで true、5 秒で f
 デバッガーのものになります。I2C・SPI・UART・GPIO に使うときは、先に `CH32RV.releaseDebugPins()` を呼びます（AFIO_PCFR1 の
 SW_CFG を 100b にします）。呼ばずにその端子で経路を選ぶと（`Wire.begin(sda, scl)`、`setPins()`、`setRoute()`）、false が返ります。
 
-呼んだ後は、次のリセットまで WCH-Link や OEP の probe からつなげません。書き込みは USB で（X035 なら `ch32rv-app://` の口か
+呼んだ後は、次のリセットまで WCH-Link や OEP のプローブからつなげません。書き込みは USB で（X035 なら `ch32rv-app://` の口か
 シリアルポート）するか、リセット直後に捕まえます（`CH32RV_BOOT_HOLD_MS`）。V00x のように USB の書き込みが無い石では、
 デバッグの線が唯一の入口なので、戻すには電源を入れ直して、起動待ちの間に書き込みます。コアが自分から切ることはありません。
 例外は Seeed Studio XIAO CH32X035 です。基板の I2C（D4 / D5）がデバッグの端子なので、`Wire.begin()` が自動で切り替えます。
@@ -199,7 +200,7 @@ arduino-esp32 に同じものが無いので、形はこのコアのもの（`se
 
 ```cpp
 CH32RV.attachExtiLine(CH32RV_EXTI_USBFS_WAKEUP, onWake);   // RISING（か FALLING / CHANGE）
-CH32RV.triggerExtiLine(CH32RV_EXTI_USBFS_WAKEUP);          // 同じ割込みをソフトウェアから（SWIEVR）
+CH32RV.triggerExtiLine(CH32RV_EXTI_USBFS_WAKEUP);          // 同じ割り込みをソフトウェアから（SWIEVR）
 CH32RV.enableExtiLineWakeup(CH32RV_EXTI_USBFS_WAKEUP);     // 休止もこの線で終わる（CH32RVWakeupCause::ExtiLine）
 CH32RV.detachExtiLine(CH32RV_EXTI_USBFS_WAKEUP);
 CH32RV.setLowVoltageDetect(3000, onLow);                   // VDD が 3000 mV 以上の最も低い閾値を下回った
@@ -212,8 +213,8 @@ CH32RV.isLowVoltage();                                     // 今その下にあ
   `USBFS_WAKEUP`、`USBHS_WAKEUP`、`USBHS2_WAKEUP`（V4x7）、`USBPD_WAKEUP`、`USBPD1_WAKEUP`（M030）、`USBSS_WAKEUP`、
   `ETH_WAKEUP`、`OSC32K_WAKEUP`（V20x の D8 / D8W）、`LPTIM_WAKEUP`、`LPTIM2_WAKEUP`（H41x）、`COMP_WAKEUP`、
   `LVDS_WAKEUP`（V205）、`I3C_WAKEUP`、`SWPMI_WAKEUP`、`USART_WAKEUP`。系列ごとの表は `internal/ch32rv_exti_line.h`
-  で、RM と EVT から書いています（ch32-device-data にはまだ EXTI の線の表が無い）。AWU の線は休止のものなので出しません。
-- **コールバック**は線の割込みの中で、エッジごとに呼ばれます。EXTI にレベルは無いので `LOW` / `HIGH` は断ります。
+  にあります。AWU の線は休止のものなので出しません。
+- **コールバック**は線の割り込みの中で、エッジごとに呼ばれます。EXTI にレベルは無いので `LOW` / `HIGH` は断ります。
   フラグは呼ぶ前に消すので、その間のエッジも失いません。
 - **RTC のアラームの線**は `setAlarm()` と休止が共有します。コールバックには `setAlarm()` のアラーム（とほかのアラーム）
   が届き、休止が自分のために設定するアラームは届きません。それらの要る立ち上がりは残し、`detachExtiLine()` しても
@@ -225,7 +226,7 @@ CH32RV.isLowVoltage();                                     // 今その下にあ
   段はデータシートの下がるときの代表値（`getLowVoltageLevel(i)`。ch32-device-data から生成）: V003 2.7〜4.2 V、
   V103 2.5〜4.18 V、V20x / V30x 2.31〜3.21 V、V205 1.68〜2.97 V、V00x 1.85〜2.59 V、V4x7 2.81〜3.1 V、
   L103 1.7〜2.46 V、X035 2.1〜4.0 V、X305 / X315 2.77〜3.07 V。ESP32 のブラウンアウトのリセットではなく知らせで、
-  チップは動き続けます。H41x（PVD の割込みが無い）、M030（PVD が無い）、V004 / V007 / M007（データに段が無い）では 0。
+  チップは動き続けます。H41x（PVD の割り込みが無い）、M030（PVD が無い）、V004 / V007 / M007（データに段が無い）では 0。
 - 使わなければ 0 B。
 
 ### 道具: CRC・乱数・ミリボルト・RGB LED・割り込みの優先度
@@ -237,7 +238,7 @@ ch32rv_fill_random(buf, len);            // esp_fill_random()
 analogReadMilliVolts(A1);                // arduino-esp32 と同じ: 端子の電圧（mV）
 rgbLedWrite(PA1, r, g, b);               // arduino-esp32 と同じ: どの端子でも WS2812 / SK6812 の LED 1 個
 ch32rv_rgb_led_write(PA1, grb, n * 3);   // それを並べたチェーンを 1 つのフレームで
-ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // ch32rv_priority.h
+ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // #include <ch32rv_priority.h> が要る
 ```
 
 - **CRC。** `CH32RV.crc32(data, len[, crc])` は CRC のハードウェアの CRC-32 です。多項式 0x04C11DB7、初期値
@@ -339,7 +340,7 @@ uint32_t m; CH32RV.ipcReceive(m);   // コールバック無しで取る
 - **V3F で使えるもの:** V3F に渡した関数は、割り込みを有効にして動きます。V3F で有効にした割り込みは V3F で
   受けます（下位 32 本はコアごと、それより上は有効にしたコアへ移る。RM 4.7.5.45）。V3F で `begin()` した
   `Serial1` などの周辺、`pinMode()` / `digitalWrite()`、`attachInterrupt()`、タイマーのコールバック、`millis()` /
-  `delay()` が使えます。優先度は V3F の 2 レベル（bit 7）です。
+  `delay()` が使えます。優先度は V3F の 2 レベル（ビット 7）です。
 - **約束:** 1 つの周辺（USART・タイマー・SPI・I2C・ADC など）は 1 つのコアだけが使います。V5F の `Serial`
   （と `printf`、コアのコンソール）は V5F のもので、V3F は別のもの（`Serial1` など）を使います。1 本の端子、
   1 つの EXTI のベクタのグループ（EXTI9_5、EXTI15_10）も 1 つのコアのものです。複数のドライバーが共有するレジスタ
@@ -353,7 +354,7 @@ uint32_t m; CH32RV.ipcReceive(m);   // コールバック無しで取る
   RTC・フラッシュ（`CH32RV.*`）、命令の数で時間を作るもの（`rgbLedWrite()`：`F_CPU` は V5F の 400 MHz）。
 - 例: [DualCoreMessages](examples/07.Chips/CH32H417/DualCoreMessages/README.ja.md)。
 
-## サンプル
+## 例
 
 `digitalWrite()`・`analogRead()`・`tone()` などコアの機能の例と、上の API の例は、このライブラリに置いています（Arduino IDE では ファイル → スケッチ例 → CH32RV）。
 一覧と、配線・操作の共通の説明は [基本サンプルの使い方と一覧](examples/README.ja.md) にあります。製品ボードごとの例もそこにあります。
@@ -365,16 +366,16 @@ uint32_t m; CH32RV.ipcReceive(m);   // コールバック無しで取る
 ```cpp
 #include <internal/ch32rv_registers.h>
 
-CH32RV_TIM_ATRLR(CH32RV_TIM2_BASE) = 999;   // timerを直接叩く
+CH32RV_TIM_ATRLR(CH32RV_TIM2_BASE) = 999;   // タイマーを直接叩く
 ```
 
-レジスタマップ(`internal/ch32rv_registers.h`)・GPIOヘルパ(`internal/ch32rv_gpio.h`)・pinエンコード(`internal/ch32rv_pins.h`)・
-route表(`internal/ch32rv_route.h`)は、名前を指して読み込みます。`CH32RV.h`は読み込みません。置き場所の`internal/`が、内部のものであることを示します。
-注意書きが2つあります。
+レジスタマップ(`internal/ch32rv_registers.h`)・GPIO ヘルパ(`internal/ch32rv_gpio.h`)・端子エンコード(`internal/ch32rv_pins.h`)・
+route 表(`internal/ch32rv_route.h`)は、名前を指して読み込みます。`CH32RV.h` は読み込みません。置き場所の `internal/` が、内部のものであることを示します。
+注意書きが 2 つあります。
 
-1. **この層は、版をまたいで保たれません。** 名前はベンダSDKのものではなく
+1. **この層は、版をまたいで保たれません。** 名前はベンダ SDK のものではなく
    このコア独自のもので、版が変わると変わることがあります。
-   版をまたいで保つものは[公開するAPI](../../docs/reference/public-api.ja.md)にあります。
-2. **coreも同じレジスタを使っています。** `Serial`や`Wire`が開いている状態で
-   `AFIO_PCFR1`を直接書くと`begin()`や`setRoute()`と衝突します。
-   症状は「次に開いたときにpinが動く」です。
+   版をまたいで保つものは[公開する API](../../docs/reference/public-api.ja.md)にあります。
+2. **コアも同じレジスタを使っています。** `Serial` や `Wire` が開いている状態で
+   `AFIO_PCFR1` を直接書くと `begin()` や `setRoute()` と衝突します。
+   症状は「次に開いたときに端子が動く」です。

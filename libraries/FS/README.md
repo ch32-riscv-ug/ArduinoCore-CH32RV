@@ -39,14 +39,14 @@ void loop() { }
 | SD card over SPI | `SDSPIBlockDevice` ([SD library](../SD/README.md): `SD`) |
 | SD card on SDIO (V30x, V4x7, H41x) | `SDIOBlockDevice` ([SD_MMC library](../SD_MMC/README.md): `SD_MMC`) |
 | A USB stick through the USB host | `CH32RVUsbHostMscBlockDevice` ([CH32RVUsbHost](../CH32RVUsbHost/README.md): `CH32RVUsbHostMscFS`) |
-| eMMC | not yet (docs/dev/filesystem.ja.md) |
+| eMMC | not supported |
 
 A sketch can implement `fs::BlockDevice` for anything else: `readBlocks()`,
 `writeBlocks()`, `blockCount()`, and optionally `begin()`, `sync()`,
 `writable()`, `eraseBlocks()`.
 
 An external SPI NOR flash is not a file system medium here: use it as a raw
-image, and put files on an SD card (docs/dev/filesystem.ja.md).
+image, and put files on an SD card ([why](../../docs/dev/filesystem.md)).
 
 ## API
 
@@ -103,8 +103,8 @@ Set any of these in the sketch's `build_opt.h` (`-DFF_FS_EXFAT=0`). `<FSConfig.h
 
 The small series are V002-V007, M007, X033, X035 and M030, and any part whose sketch gets 64 KB of flash or less under the Part Number chosen (L103, V103, V203C8 ...: the board's `upload.maximum_size`).
 
-Flash and RAM over an empty sketch (mount, append, read back; from
-docs/dev/filesystem.ja.md):
+Flash and RAM over an empty sketch (mount, append, read back; more in
+[the file system's own notes](../../docs/dev/filesystem.md)):
 
 | | Flash | RAM |
 |---|---|---|

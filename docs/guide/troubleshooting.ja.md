@@ -20,7 +20,7 @@
 
 | 症状 | 原因と直し方 |
 |---|---|
-| Linux で WCH-Link、OEP probe、USB のブートローダーが出ない | [udev のルール](#linux-で-wch-link-や-oep-probe-が一覧に出ない開けない)が無い |
+| Linux で WCH-Link、OEP プローブ、USB のブートローダーが出ない | [udev のルール](#linux-で-wch-link-や-oep-プローブが一覧に出ない開けない)が無い |
 | USB で動いていたボードのポートが消えた | USB を使わないスケッチを書いた。BOOT で入れ直す（[下の節](#usb-で書くときbootdownloadキーで入れたのに書けない)） |
 | UIAPduino が出ない | 出るのはブートローダーの間だけ。[UIAPduino の書き込み](uiapduino-hid-upload.ja.md) |
 
@@ -52,7 +52,7 @@
 | PWM の周波数が、ほかの端子を変えたら変わった | 同じタイマーを使っている。[タイマーの取り合い](pins-and-peripherals.ja.md#タイマーの取り合い) |
 | I2C の相手が見つからない | プルアップ抵抗、電源、SDA と SCL の向き。例 [I2CScanner](../../libraries/Wire/examples/I2CScanner/README.ja.md) でアドレスを調べる |
 | `millis()` が遅れる | 割り込みを長く止めている。休止を端子で起こした。[休止と時刻](low-power-and-time.ja.md) |
-| callback が呼ばれない | `loop()` から戻っていない。[よくある間違い](sketch-guide.ja.md#よくある間違い) |
+| コールバックが呼ばれない | `loop()` から戻っていない。[よくある間違い](sketch-guide.ja.md#よくある間違い) |
 | USB が認識されない、切れる | [USB の困ったとき](usb.ja.md#困ったとき) |
 | ネットワークにつながらない | [ネットワークのうまくいかないとき](networking.ja.md#うまくいかないとき) |
 
@@ -71,11 +71,11 @@
 - **BOOT の間は、スケッチの `ch32rv-app://` の口はありません。** スケッチが止まってブートローダーに変わったので、ブートローダーの口
   （`ch32rv-isp://` や UIAPduino の `ch32rv-hid://`）を選ぶか、いつも一覧にある `ch32rv-bootloader://WAIT_FOR_BOOT` を選びます。
 - **石に最初から入っている USB のブートローダーは、約 10 秒でスケッチに戻ります。** 先に BOOT で入れておくと、ビルドの間に戻ってしまうことがあります。
-  `WAIT_FOR_BOOT` を選んで書き込みを押し、待ちに入ってから BOOT で入れるのが確実です（60 秒以上待ちます）。
+  `WAIT_FOR_BOOT` を選んで書き込みを押し、待ちに入ってから BOOT で入れるのが確実です（60 秒待ちます）。
 - **2 回目からは BOOT は要りません。** 書いたスケッチが `SerialUSB` などで USB を動かしていれば、`ch32rv-app://` の口かその
   シリアルポートを選んで書けます。できる系列は [書き込み経路](upload-routes.ja.md#2-回目から) の表にあります。
 
-## Linux で WCH-Link や OEP probe が一覧に出ない、開けない
+## Linux で WCH-Link や OEP プローブが一覧に出ない、開けない
 
 udev のルールが入っていません。最初に一度入れます（[はじめかた](getting-started.ja.md#linux-の権限)）。
 
@@ -120,14 +120,14 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 ## デバッグの端子を手放した後、プローブでつながらない
 
 `CH32RV.releaseDebugPins()` を呼んだスケッチは、次のリセットまでデバッグの端子（X035 の PC18 / PC19、V003 の PD1 など）を
-普通の端子として使うので、WCH-Link や OEP probe からつながりません。
+普通の端子として使うので、WCH-Link や OEP プローブからつながりません。
 
 - USB で書ける石（X035 など）は、`ch32rv-app://` の口かシリアルポートで書きます。手放すスケッチの中で USB のデバイスを
   動かしておかないと、次は基板の BOOT / DOWNLOAD キーでしか書き直せません。
 - USB の書き込みが無い石（V00x など）は、電源を入れ直して、起動待ちの間に書き込みます。危ない試しのスケッチには
   `-DCH32RV_BOOT_HOLD_MS=1000` を付けておくと、リセット直後に捕まえられます（[起動待ち](upload-routes.ja.md#接続できなくなるイメージを試すとき起動待ち)）。
 - それでも捕まえられないときは `ch32rv recover` です。引数なしで何が起きているかを診断して直し方を勧め、`--method auto`
-  でそれを実行します（WCH-LinkE の電源を切って消す `power-off`、NRST をつないだ OEP probe の `nrst`）。コードの flash は
+  でそれを実行します（WCH-LinkE の電源を切って消す `power-off`、NRST をつないだ OEP プローブの `nrst`）。コードの flash は
   消えます。
 
 詳しくは [CH32RV の README](../../libraries/CH32RV/README.ja.md)「デバッグの端子を使う」。

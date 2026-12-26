@@ -47,7 +47,7 @@ every one of those can be made with the peripherals as well ("Other ways" below)
 - 1-Wire is a USART in single-wire half duplex (`setPins(p, p)`; the reset pulse at 9600 bps, bits at 115200).
   It needs open drain, so not on X033 / X035 (above).
 - Pulse widths and periods: timer capture (`CH32RVPulseCapture`, CH32RVTimerInput). Every pulse of a train takes
-  timer capture read by DMA (no API for it in the libraries yet).
+  timer capture read by DMA (the libraries have no API for it).
 - A received waveform can be sampled fast on SPI's MISO and decoded afterwards.
 
 **RAM** (X035 / X033, V205): the PIOC takes 4 KiB of the ordinary RAM whatever it does. WS2812 sent by SPI in one
@@ -90,7 +90,7 @@ sleep that stops the clock:
 
 On the RTC families (V205, H417 ...) `lightSleep()` spends a sleep under a second in a plain WFI, so the PIOC runs
 through it; X035 sleeps in the AWU's stop, so it stops even for a short one. No API makes the PIOC's request a reason
-for `lightSleep()` to end yet. So it is not a low-power watcher: it takes timing-critical pad work off the main core
+for `lightSleep()` to end. So it is not a low-power watcher: it takes timing-critical pad work off the main core
 while that core runs or waits in a WFI.
 
 ## Writing the program

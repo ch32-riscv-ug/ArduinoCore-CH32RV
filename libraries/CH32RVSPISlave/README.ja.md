@@ -61,9 +61,9 @@ CS は割り込み付きの普通の端子で、SPI の NSS 端子ではあり�
 
 `SPI`（バスのオブジェクト）が使っている SPI は、同時にスレーブにできません。SPI が 1 つだけのボードでは、両方を開かないでください。
 
-同じAPIを任意の4 padで、端子変化の割り込みで1ビットずつ動かすもの(遅い)が、[SPIライブラリ](../SPI/README.ja.md)の
-`SoftSPISlave`です。SPIライブラリ自身のperipheralモード(`SPI_HAS_PERIPHERAL_MODE`)はArduinoCore-APIの形で、
-チップセレクトがなく、`transfer()`が待ちます。
+同じ API を任意の 4 端子で、端子変化の割り込みで 1 ビットずつ動かすもの(遅い)が、[SPI ライブラリ](../SPI/README.ja.md)の
+`SoftSPISlave` です。SPI ライブラリ自身の peripheral モード(`SPI_HAS_PERIPHERAL_MODE`)は ArduinoCore-API の形で、
+チップセレクトがなく、`transfer()` が待ちます。
 
 ## 系列
 

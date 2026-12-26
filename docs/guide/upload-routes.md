@@ -24,7 +24,7 @@ The ways to write a sketch to a chip, the pins to connect and the upload setting
 | **USB alone** | Chips with USB, and CH32V003 / V006 boards with a USB bootloader installed | `ch32rv-app://...`, `ch32rv-isp://...`, `ch32rv-hid://...` | Uploading without a probe |
 | Network | A board running a sketch with ArduinoOTA | `ch32rv-ota://...` | Devices out of reach |
 
-With any of them, pressing Upload in the Arduino IDE does everything up to the reset and the start. There is no upload through a UART bootloader, and no programmer to choose.
+With any of them, pressing Upload in the Arduino IDE does everything up to the reset and the start. No programmer has to be chosen for an upload (the debugger uses that setting). There is no upload through a UART bootloader.
 
 ## Debug lines
 

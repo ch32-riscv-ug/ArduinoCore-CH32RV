@@ -77,7 +77,7 @@ If something does not work, see [Troubleshooting](docs/guide/troubleshooting.md)
 
 ## Versions
 
-The core is at 0.x: a new version may change APIs and menus. The [CHANGELOG](CHANGELOG.md) says what changed, and
+A new version may change APIs and menus. The [CHANGELOG](CHANGELOG.md) says what changed, and
 [Public API](docs/reference/public-api.md) what is meant to stay from version to version.
 
 Please send bugs and wishes as an [issue](https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/issues). The part number, the board menu

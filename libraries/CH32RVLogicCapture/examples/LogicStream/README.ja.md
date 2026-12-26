@@ -10,7 +10,7 @@ GPIO ポートを連続取得し、完成した半バッファを USB Vendor の
 
 ## 操作と期待する結果
 
-ホストで vendor interface の bulk IN を読み、16 bit little-endian の bitmap として解釈します。bit 3 の周期と、UART の sent/lost を確認します。
+ホストで vendor interface の bulk IN を読み、16 ビット little-endian の bitmap として解釈します。ビット 3 の周期と、UART の sent/lost を確認します。
 
 ## API と処理の流れ
 
@@ -22,9 +22,9 @@ GPIO ポートを連続取得し、完成した半バッファを USB Vendor の
 
 ### ホストの受信とストリーム形式
 
-取得rateに十分な帯域のUSB経路を使います。既定の`1209:0001`からclass `0xff`のinterfaceを選び、bulk INを記述子から取得します。転送完了の間も受信を続けるため、libusbの非同期readを複数投入します。
+取得 rate に十分な帯域の USB 経路を使います。既定の `1209:0001` から class `0xff` の interface を選び、bulk IN を記述子から取得します。転送完了の間も受信を続けるため、libusb の非同期 read を複数投入します。
 
-内容はアプリ用headerを持たない16 bit little-endianのポートsnapshot列で、bit nがPEnです。必要なpayload帯域は`logic.sampleRate() × sizeof(uint16_t)` bytes/sです。sent/lostは個々のsample数ではなく半buffer数の累計で、ストリームのどこが欠落したかを示しません。
+内容はアプリ用ヘッダーを持たない 16 ビット little-endian のポート snapshot 列で、ビット n が PEn です。必要な payload 帯域は `logic.sampleRate() × sizeof(uint16_t)` bytes/s です。sent/lost は個々の sample 数ではなく半バッファ数の累計で、ストリームのどこが欠落したかを示しません。
 
 ## 関連資料
 

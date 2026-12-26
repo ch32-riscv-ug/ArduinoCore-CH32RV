@@ -23,7 +23,7 @@ PPS / battery / variable は循環の対象外です。ボタンは INPUT_PULLUP
 
 | API | この例での使い方 |
 |---|---|
-| `profileCount()` / `profile(index).kind` | 広告一覧から固定 PDO を探します。index は0始まりです。 |
+| `profileCount()` / `profile(index).kind` | 広告一覧から固定 PDO を探します。index は 0 始まりです。 |
 | `contractProfile()` | 現在選ばれている PDO の位置を得ます。契約が無い場合を扱うため、先に `ready()` を確認します。 |
 | `requestProfile(index)` | 選んだ固定 PDO を要求します。PPS を選ぶなら電圧の指定も必要です。 |
 | `voltage()` / `current()` | 要求成功後の契約値を表示します。外部電圧計の代わりにはなりません。 |
@@ -33,7 +33,7 @@ PPS / battery / variable は循環の対象外です。ボタンは INPUT_PULLUP
 
 要求は交渉結果を待つため、ISR では呼びません。実アプリでは次の固定 PDO が見つかったことと要求の成否を確認し、
 失敗した場合は次の押下を待つか再試行するかを決めます。接続相手が変わると PDO の並びも変わるため、
-index を永続的な「9 Vの番号」として保存しません。
+index を永続的な「9 V の番号」として保存しません。
 
 ## 関連資料
 

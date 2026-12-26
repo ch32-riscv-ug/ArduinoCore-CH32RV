@@ -29,12 +29,12 @@ OLED の SDA と SCL は、板の I2C の端子（`Wire` の既定）へつな�
 
 ## 操作
 
-1. 書き込む。最初は板の HID のブートローダーで（IDE の port は `ch32rv-bootloader://WAIT_FOR_BOOT` を選んで書き込みを押し、RESET を押したまま USB をつないで、すぐ離す）。
+1. 書き込む。最初は板の HID のブートローダーで（IDE のポートは `ch32rv-bootloader://WAIT_FOR_BOOT` を選んで書き込みを押し、RESET を押したまま USB をつないで、すぐ離す）。
    RESET なしで書くには、ブートローダーをアプリの頼みで留まるものに更新します（例の
    [UIAPduinoProMicroBootloader](../../../CH32RV/examples/08.Boards/UIAPduinoProMicro/UIAPduinoProMicroBootloader/README.ja.md)。
-   [bootloaders/uiapduino](../../../../bootloaders/uiapduino/README.ja.md)）。更新すると、2 回目からは下の port のまま RESET なしで書けます。
-2. 板は USB に HID シリアル（`1209:0001`）として現れ、IDE の port に `ch32rv-hid://<USB の位置>`「HID serial」が出ます。
-3. その port でシリアルモニターを開き、行を送る。PC から直接なら `ch32rv monitor --source hid`。
+   [bootloaders/uiapduino](../../../../bootloaders/uiapduino/README.ja.md)）。更新すると、2 回目からは下のポートのまま RESET なしで書けます。
+2. 板は USB に HID シリアル（`1209:0001`）として現れ、IDE のポートに `ch32rv-hid://<USB の位置>`「HID serial」が出ます。
+3. そのポートでシリアルモニターを開き、行を送る。PC から直接なら `ch32rv monitor --source hid`。
    - `hello` → 中段に `HELLO` と出る（最後の 3 行。1 行 25 文字まで、長い分は切る。高さ 8 ドットの文字では小文字が読みにくいので、画面には大文字で出す）。
    - `42` や `75 cpu` のように数で始まる行 → 0〜100 に収めて下段の棒グラフに足し、`VALUE 42` と出る。
    - どの行にも `ok` が返る。
@@ -48,7 +48,7 @@ OLED の SDA と SCL は、板の I2C の端子（`Wire` の既定）へつな�
 
 - 画面が何も出ない: 配線、3.3 V、アドレス（0x3C / 0x3D）を確かめる。画面が無くても USB の応答は続くので、`ok` が返るなら
   I2C の側です。
-- port が出ない・開けない（Linux）: ch32rv の udev の規則を入れ直す（`ch32rv doctor --emit-udev | sudo tee
+- ポートが出ない・開けない（Linux）: ch32rv の udev の規則を入れ直す（`ch32rv doctor --emit-udev | sudo tee
   /etc/udev/rules.d/60-ch32rv.rules` の後、`sudo udevadm control --reload-rules && sudo udevadm trigger`、挿し直す）。
 - 書き込みで RESET を求められる: 板のブートローダーが出荷時のもので、アプリの頼み（CMD `B`）で留まらない。RESET を押したまま USB をつなげば書けます。自動で書くにはブートローダーを `image_uiapduino_softreboot` に更新します（上の 1）。
 

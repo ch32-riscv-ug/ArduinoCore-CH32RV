@@ -72,7 +72,7 @@ high speed を試し、SD の high speed を 40 MHz（ESP の分周）で動か�
   確かめる（読めなければ 1 本に戻す）。CARD_TYPE が許せば HS_TIMING で high speed。
 - ブロックは DMA（V30x・V4x7 は DMA2 の 4 番、H41x は DMAMUX で同じ DMA2 の 4 番に SDIO の要求）で FIFO と
   メモリの間を 1 ワードずつ。チャネルは `begin()` で `ch32rv_dma_claim()` で取り、ほかが持っていれば CPU で動かす。
-  4 バイト境界でない buffer（FatFS が自分の buffer を使う場合など）も CPU。
+  4 バイト境界でないバッファ（FatFS が自分のバッファを使う場合など）も CPU。
 - ハードウェアのフロー制御は既定で on。FIFO が満杯（読み）や空（書き）の間はクロックが止まるので、途中の割り込みや
   DMA の待ちは時間がかかるだけでデータは失わない（WCH の RM は BYPASS のときに HWFC_EN を要ると書いている）。
 - SDSC、SDHC、SDXC、MMC / eMMC。

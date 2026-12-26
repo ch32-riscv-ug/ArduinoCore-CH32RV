@@ -17,7 +17,7 @@ PC の CDC 端末、HID report を送受信するアプリ、115200 bps の UART
 
 ## 設定と制約
 
-Vendor HID の payload は最大63 bytes、Report ID は6です。HID アプリの API が report ID をバッファ先頭へ含める形式か確認します。`config.serialNumber=nullptr` はチップ固有値を使います。`maxPowerMilliamps=100` は descriptor の申告値で、電源回路を制御する値ではありません。
+Vendor HID の payload は最大 63 バイト、Report ID は 6 です。HID アプリの API が report ID をバッファ先頭へ含める形式か確認します。`config.serialNumber=nullptr` はチップ固有値を使います。`maxPowerMilliamps=100` は descriptor の申告値で、電源回路を制御する値ではありません。
 
 ## API の使い方と改造のポイント
 

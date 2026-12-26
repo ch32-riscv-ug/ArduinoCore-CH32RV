@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-低消費電力タイマー（LPTIM）のライブラリです。CH32L103 / M103 に 1 個、CH32H41x に 2 個あります。16 bit のカウンターで、LSI・LSE で数えれば `lightSleep()`（Stop）の間も動き、石を起こせます。端子のパルスを、クロックを全部止めたまま数えることもできます。arduino-esp32 に相当するものはありません。
+低消費電力タイマー（LPTIM）のライブラリです。CH32L103 / M103 に 1 個、CH32H41x に 2 個あります。16 ビットのカウンターで、LSI・LSE で数えれば `lightSleep()`（Stop）の間も動き、石を起こせます。端子のパルスを、クロックを全部止めたまま数えることもできます。arduino-esp32 に相当するものはありません。
 
 ```cpp
 #include <CH32RV.h>
@@ -23,7 +23,7 @@ void setup() {
 |---|---|
 | `begin(clock, divider)` | 内部のクロックで数える。`CH32RVLowPowerTimerClock::Bus`（PCLK1。Stop では止まる）、`CH32RVLowPowerTimerClock::Hsi`、`CH32RVLowPowerTimerClock::Lse`（動いているときだけ。RTC Clock メニューの LSE）、`CH32RVLowPowerTimerClock::Lsi`（ここで起動。公称値で、数十 % ずれる）。divider は 1・2・4〜128 |
 | `beginCounter(pin, edge, asynchronous, clock)` | CH1 の端子の縁を数える（すぐ始まる）。既定は内部のクロックで標本化（縁を落とさないが、そのクロックの速さまで）。asynchronous は端子そのものをタイマーのクロックにし、クロックが全部止まっても数えるが、start() の後の最初の縁を 5 つまで数えない（RM 17.3.9。H417 では 2〜3）。CHANGE（両縁）は標本化のときだけ |
-| `beginEncoder(pinA, pinB, clock)` | CH1 / CH2 の直交エンコーダー（両方の全部の縁、1 周期 4 カウント）。0〜周期 − 1 を上下する。clock は縁の 4 倍以上 |
+| `beginEncoder(pinA, pinB, clock)` | CH1 / CH2 の直交エンコーダー（両方の全部の縁、1 周期 4 カウント）。0〜周期 − 1 を上下する。クロックは縁の 4 倍以上 |
 | `setPeriod(ticks)` | カウンターが ticks（1〜65536、既定 65536）ごとに 0 に戻る |
 | `setCompare(ticks)` | onCompare() と出力の縁の値（周期より小さく。設定するまでは周期の最後の値） |
 | `output(pin, inverted)` | タイマーの出力を OUT の端子に。比較値から周期の終わりまで High（inverted で Low）。start() で PWM、startOnce() で 1 発 |
