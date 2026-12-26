@@ -38,14 +38,14 @@ report (results of the latest run).
 
 ## What CI guarantees now and what is not in place
 
-CI runs the new suite, device-data regeneration, example profile sync, vendor provenance and isolated package
-installation. The package check uses compile-only sources inside the standalone tool and does not load the old bench
-sketches.
+What CI runs is in ["What CI covers" of the development workflow](development-workflow.md#what-ci-covers): the tests that
+need no hardware, the generated files' consistency, a build of every example × profile, a build of every value of every
+Tools menu of every board, and the package installation. The package check uses compile-only sources inside the standalone
+tool and does not load the old bench sketches.
 
-The full part-number compile matrix, compiling every example × profile, start-up equivalence, interrupt table
-comparison, size baselines, product board compiles and individual contracts for recipes/udev/chip database have no new
-entry point yet. The old jobs are not called. A passing new suite does not count as these being verified. Hardware
-contracts are not collected by normal pytest; tests/run_hardware.py names the target explicitly. The explicitly run
+Building every combination of the menus' values, start-up equivalence, interrupt table comparison, size baselines and
+individual contracts for recipes/udev/chip database have no entry point yet. A passing CI does not count as these being
+verified. Hardware contracts are not collected by normal pytest; tests/run_hardware.py names the target explicitly. The explicitly run
 [core bring-up](../../tools/diagnostics/core-bringup/README.md) covers only V205RCT6/X315MCU6 over LinkE
 and RVSWD, handling initialisation, constructors, DMSEQ request/response and the progress of the time API. Its results
 are kept as local artifacts and are not extended to whole series, OEP or external peripherals.

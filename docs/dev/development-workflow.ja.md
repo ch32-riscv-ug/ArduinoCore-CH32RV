@@ -43,15 +43,20 @@ example profile の同期は tools/generate/sync_example_profiles.py が担当�
 
 - 常駐ベンチの全台・全試験を流し、WireSkein の NG と unchecked を全部見る。
 - 依存の版を確かめる（`npx arduino-sketch-tool check . --recursive`、ch32rv、ch32rv-toolchain、wireskein、oep-client-python、pytest-embedded-*）。古いものは個別に上げるかを決める。
-- CI の例のビルド（全系列、`--fail-on-warning`）と install-test が通っている。
+- CI の例のビルド（全系列、`--fail-on-warning`）、ツールメニューのビルド、install-test が通っている。
 - Windows・macOS・Linux で、公開の index から IDE 2 に入れて例を書き込むまでを手で通す。Linux は udev の案内（post_install と `ch32rv doctor --emit-udev`）も通す。
 - README の入口を読み直す。
 
 ## CI の境界
 
-CI は新 suite、生成整合性、vendor provenance、package 導入を実行します。
-未整備の全対象 compile matrix、startup 比較、size baseline、実機契約を、
-これらの成功から保証済みとは判断しません。
+CI（`.github/workflows/ci.yml`）は次を実行します。
+
+- 実機の要らない試験（`tests` の pytest）、生成したファイルの整合性、vendor の出どころ、package の導入（Linux・macOS・Windows）。
+- 同梱の例を、`requires:` が合う全系列のプロファイルでビルドする（`build_examples.py`。メニューは既定のまま）。
+- 1 つのスケッチを、全ボードのツールメニューの全部の項目でビルドする（`build_menus.py`。1 回のビルドで全メニューの次の項目を一緒に選ぶので、
+  項目の全部の組み合わせではない）。手元で 1 つのボードだけ見るときは `uv run tools/index/build_menus.py <作業場所> --board CH32X035`。
+
+大きさの基準との比較と、実機での動作は、CI の成功からは分かりません。
 
 実機 runner の実装では、信頼した入力、一意な接続先、共有設備の排他、
 開始時の状態正規化、安全な終了を必須にします。具体的な設備契約はテスト計画で定義します。

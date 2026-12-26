@@ -39,12 +39,12 @@
 
 ## 現行 CI の保証と未整備の検証
 
-現行 CI は新 suite、device-data 再生成、example profile の同期、vendor provenance、隔離 package 導入を実行します。
+現行 CI が実行するものは[開発の進め方の「CI の境界」](development-workflow.ja.md#ci-の境界)にあります（実機の要らない試験、生成の整合性、
+全 example × profile のビルド、全ボードのツールメニューの全項目のビルド、package の導入）。
 package 確認は独立ツール内の compile-only source を使い、旧ベンチ sketch を読み込みません。
 
-全型番 compile matrix、全 example × profile の compile、startup 等価性、割り込み表比較、size baseline、
-製品 board compile、recipe/udev/chip database の個別契約は、新しい実行入口が未整備です。
-旧 job は呼び出しません。新 suite が成功しても、これらが検証されたとは扱いません。
+メニューの項目の全部の組み合わせのビルド、startup 等価性、割り込み表比較、size baseline、
+recipe/udev/chip database の個別契約は、実行入口が未整備です。CI が成功しても、これらが検証されたとは扱いません。
 実機契約は通常のpytestの収集対象にせず、tests/run_hardware.pyで接続先を明示します。
 明示実行用の [core bring-up](../../tools/diagnostics/core-bringup/README.ja.md) は、
 V205RCT6/X315MCU6 の LinkE・RVSWD のみで、初期化・constructor・DMSEQ 要求/応答・時間 API の進行を扱います。

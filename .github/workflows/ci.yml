@@ -107,6 +107,36 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  menus:
+    # The examples are built with the default menus; this builds one sketch with every value of every Tools menu.
+    name: Tools menus (${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: ["1/8", "2/8", "3/8", "4/8", "5/8", "6/8", "7/8", "8/8"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Toolchain given by hand
+        if: ${{ inputs.toolchain != '' }}
+        env:
+          TOOLCHAIN: ${{ inputs.toolchain }}
+        run: |
+          [[ "$TOOLCHAIN" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]] || { echo "toolchain must look like 23.1.6-1: got '$TOOLCHAIN'" >&2; exit 1; }
+          uv run --no-project python tools/index/bump_tool.py ch32rv-toolchain "$TOOLCHAIN" --no-fetch
+      - name: Cache tool archives
+        uses: actions/cache@v6
+        with:
+          path: .tools/cache
+          key: tools-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/index/tools_*.json') }}
+      - name: Fetch pinned toolchain and ch32rv (the size recipe runs it after every link)
+        run: uv run --no-project python tools/index/fetch_tools.py --tool ch32rv-toolchain --tool ch32rv
+      - name: Build with every menu value
+        run: uv run --no-project python tools/index/build_menus.py "${{ runner.temp }}/menus" --shard "${{ matrix.shard }}"
+
   install-test:
     name: Package install (${{ matrix.os }})
     strategy:

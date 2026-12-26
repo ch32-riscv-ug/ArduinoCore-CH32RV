@@ -45,15 +45,22 @@ Before one, go through these once on the candidate commit:
 
 - Run every board and every test on the resident bench, and look at all of WireSkein's NG and unchecked results.
 - Check the dependencies' versions (`npx arduino-sketch-tool check . --recursive`, ch32rv, ch32rv-toolchain, wireskein, oep-client-python, pytest-embedded-*); decide one by one whether to raise an old one.
-- CI's example build (every series, `--fail-on-warning`) and install-test pass.
+- CI's example build (every series, `--fail-on-warning`), Tools menu build and install-test pass.
 - On Windows, macOS and Linux, install from the public index into IDE 2 and upload an example, by hand. On Linux go through the udev instructions too (post_install and `ch32rv doctor --emit-udev`).
 - Read the README's entry points again.
 
 ## What CI covers
 
-CI runs the new suite, generation consistency, vendor provenance and package installation. Their success is not taken
-to guarantee the full-target compile matrix, start-up comparisons, size baselines or hardware contracts that are not yet
-in place.
+CI (`.github/workflows/ci.yml`) runs:
+
+- the tests that need no hardware (pytest in `tests`), the consistency of the generated files, the vendored sources'
+  origin and the package installation (Linux, macOS, Windows);
+- every bundled example, for each series its `requires:` allows (`build_examples.py`, with the default menus);
+- one sketch with every value of every Tools menu of every board (`build_menus.py`; each build takes the next value of
+  all the menus together, so not every combination of values). To look at one board by hand:
+  `uv run tools/index/build_menus.py <workdir> --board CH32X035`.
+
+A comparison with a size baseline, and how things work on a chip, are not told by CI's success.
 
 A hardware runner requires trusted input, a unique connection target, exclusive use of shared equipment, normalising the
 state at the start and a safe finish. The concrete equipment contract is defined in the test plan.
