@@ -84,7 +84,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | Entry to factory ISP (series without BOOT_MODE) | V20x, V30x, V103, L103, V205, M030, V4x7 | 2 | Auto | PC | — |
 | USBSS bulk streams (UAS; device and host) | H417/H416, X315 | Hardware limit (experiment) | — | When the device announces MaxStreams 2, the PC's xHCI allocates streams, but stream 1 transfers time out both OUT and IN, and the kernel says "Transfer event for unknown stream ring". RM chapter 27 and the EVT headers have no Stream ID field. The host side has none either (confirmed in the HCD draft) | — |
 | USBSS U1/U2/U3 | H417/H416, X315 | 2 | Auto | PC (Linux LPM) | — |
-| Using V20x's USBD and USBFS at once (two devices) | V203/V208 | 2 | Auto | Two PC ports | — |
+| Making V20x's USBD and USBFS both a device at once | V203/V208 | Decided: not built. One port can offer several functions (serial, disk, keyboard and so on) at once | — | — | — |
 | Making both of V407's USB ports a device at once | V407/V467 | Decided: not built. One port can offer several functions (serial, disk, keyboard and so on) at once | — | — | EVT CH32V407 USBHS/Dual_device |
 | One of V407's ports as a device and the other as a host at once | V407/V467 | 2 | Auto | PC + peripherals | EVT CH32V407 USBHS/Device_Host |
 | The USB 2.0 side of the USBSS port (switching to HS on the same connector) | H417/H416 | 2 | Auto | PC, parts to free SWD | — |
