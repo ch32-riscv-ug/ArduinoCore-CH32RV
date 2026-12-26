@@ -21,7 +21,7 @@ static const int PLUS_PIN = PA2, MINUS_PIN = PB1, OUT_PIN = PB0;
 #elif defined(CH32RV_SERIES_CH32V007) || defined(CH32RV_SERIES_CH32M007)
 static const int PLUS_PIN = PC5, MINUS_PIN = PC2, OUT_PIN = PC0;
 #else   // en: CH32H415 / H416 / H417
-static const int PLUS_PIN = PB0, MINUS_PIN = PB1, OUT_PIN = PB12;
+static const int PLUS_PIN = PB0, MINUS_PIN = PB1, OUT_PIN = PA6;
 #endif
 
 static CH32RVComparator comparator(1);

@@ -22,7 +22,7 @@ To compare outside voltages set `SELF_TEST 0`, feed the voltage to `PLUS_PIN` an
 | V205 | PA2 | PB1 | PB12 |
 | L103 / M103 | PA2 | PB1 | PB0 |
 | V007 / M007 | PC5 | PC2 | PC0 |
-| H415 / H416 / H417 | PB0 | PB1 | PB12 |
+| H415 / H416 / H417 | PB0 | PB1 | PA6 |
 
 ## API and adaptation
 
