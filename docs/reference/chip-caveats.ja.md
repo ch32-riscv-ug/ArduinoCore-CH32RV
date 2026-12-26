@@ -39,6 +39,7 @@
 | `CH32RV.getUniqueId()` | 全系列 | 96 ビットの ID のうち、上の 32 ビット（UNIID3）は石ごとに違わない（errata `esig-uniid3-not-unique`） | 下の 64 ビットだけを使う | ID は 64 ビット |
 | RTC のバックアップのレジスタ（`ch32rv_backup_*()`） | H41x、X305 / X315 | バックアップのデータのレジスタ（BKP）が無い | RAM の `.noinit` の領域に置く（`internal/ch32rv_rtc.h`） | RAM の電源が残るリセットでは残るが、電源を切ると消える（VBAT でも残らない）。RTC も 1970 年から数え直す |
 | `lightSleep()` / `deepSleep()` と IWDG | 全系列 | 動いている IWDG は止められない | 休止を IWDG の周期より短く区切り、間で IWDG を叩く（`internal/ch32rv_power.h`） | IWDG を使うと、休止の途中で何度も起きる（そのぶん電流が増える） |
+| `deepSleep()` の間の RAM の保持 | V103、V30x の一部の石 | スタンバイで RAM の電源を残すビットが、V103 には無く、V30x には書いても立たない石がある | ビットを書いて読み戻し、立たなければ `keepRamInDeepSleep()` が `false` を返す | 値を残すには `setBackupRegister()` か、フラッシュを使う |
 | 休止の間の `millis()` | 全系列 | 休止の間は SysTick が止まる | 自動起床（AWU）が測った時間を足し戻す。端子で起きて長さが分からないときは足さず、`ch32rv_time_domain` を進める | 端子で起きると、その休止の分だけ `millis()` が遅れる |
 | `attachInterrupt()` | 全系列 | EXTI の線は端子の番号ごとに 1 本（3 番の線は PA3・PB3・PC3 のどれか 1 つ） | 後から付けた端子に置き換える（`wiring_interrupts.c`） | PA3 と PB3 を同時に割り込みにできない。エラーにはならず、前の方が黙って外れる |
 | 周辺のクロックを入れた直後の書き込み | H41x | V5F は周辺のバスより 4 倍速く、書き込みが遅れて効く | RCC を読み返してから書く。MOE などは効くまで読み直す | コアの中の数命令。自分でレジスタを書くときは同じことが要る（下の H41x の節） |

@@ -136,6 +136,8 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) ch32rv 0.70.0: ほかのプログラムが OEP のプローブを使っている間にシリアルモニターを開くと、10 秒で終わらずに、空くまで待つようにした（待っていることを表示する）。
 - (EN) New examples CH32RVAdcStream / AdcTimedRounds (two pins converted on a timer's tick while the sketch does other work; runs without wiring), CH32RV / 06.System / ClockOutput (a clock of the chip on a pin), SD / SdLogger (a log file on a card) and Update / SdUpdate (a new sketch from a file on a card).
 - (JA) 新しい例 CH32RVAdcStream / AdcTimedRounds（スケッチが別の仕事をする間も、2 本の端子をタイマーの刻みで変換する。配線なしで動く）、CH32RV / 06.System / ClockOutput（チップのクロックを端子に出す）、SD / SdLogger（カードのファイルにログを書く）、Update / SdUpdate（カードのファイルから新しいスケッチに切り替える）。
+- (EN) `CH32RV.keepRamInDeepSleep()` and `CH32RV_NOINIT`: variables that stay in RAM through the next `deepSleep()`. `false` on a chip that cannot (V103, some V30x). A sketch that calls `deepSleep()` without it grows by 8 bytes at most (V407), others not at all. New example CH32RV / 06.System / DeepSleepRecord.
+- (JA) `CH32RV.keepRamInDeepSleep()` と `CH32RV_NOINIT` を足した。次の `deepSleep()` の間も RAM に残る変数を作れる。残せない石（V103、V30x の一部）では `false`。これを呼ばずに `deepSleep()` を使うスケッチは、増えても 8 バイト（V407）。ほかのスケッチの大きさは変わらない。新しい例 CH32RV / 06.System / DeepSleepRecord。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.

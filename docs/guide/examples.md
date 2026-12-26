@@ -76,6 +76,7 @@ The [storage guide](storage.md) explains which one to choose.
 
 | What you want | Example |
 |---|---|
+| Keep values in RAM through `deepSleep()` | [DeepSleepRecord](../../libraries/CH32RV/examples/06.System/DeepSleepRecord/README.md) |
 | Measure and keep at intervals while asleep in between | [SleepLogger](../../libraries/CH32RV/examples/06.System/SleepLogger/README.md) |
 | A clock and an alarm | [RtcAlarm](../../libraries/CH32RV/examples/06.System/RtcAlarm/README.md) |
 | Call a function at intervals | [Blinker](../../libraries/Ticker/examples/Blinker/README.md), [TimerAlarm](../../libraries/CH32RV/examples/05.Timer/TimerAlarm/README.md) |

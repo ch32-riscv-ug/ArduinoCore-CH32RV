@@ -157,6 +157,8 @@ const char *digitalPinToName(pin_size_t pin);
 
 /* CH32RV_DMA_MEM: a DMA buffer kept out of CH32H41x's V5F DTCM. */
 #include "ch32rv_dma_mem.h"
+/* CH32RV_NOINIT: a variable the startup leaves alone. */
+#include "ch32rv_noinit.h"
 
 /* arduino-esp32's clock getters. The clock is the board menu's (CPU Clock) and
  * fixed for the build, so these are F_CPU; there is no setter. */

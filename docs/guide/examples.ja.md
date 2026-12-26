@@ -76,6 +76,7 @@
 
 | したいこと | 例 |
 |---|---|
+| `deepSleep()` の間も値を RAM に残す | [DeepSleepRecord](../../libraries/CH32RV/examples/06.System/DeepSleepRecord/README.ja.md) |
 | 眠りながら、決まった間隔で測って残す | [SleepLogger](../../libraries/CH32RV/examples/06.System/SleepLogger/README.ja.md) |
 | 時計とアラーム | [RtcAlarm](../../libraries/CH32RV/examples/06.System/RtcAlarm/README.ja.md) |
 | 一定の間隔で関数を呼ぶ | [Blinker](../../libraries/Ticker/examples/Blinker/README.ja.md)、[TimerAlarm](../../libraries/CH32RV/examples/05.Timer/TimerAlarm/README.ja.md) |

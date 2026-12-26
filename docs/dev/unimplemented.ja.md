@@ -22,7 +22,7 @@
 |---|---|---|---|---|---|
 | HSE の周波数の選択（EVT の前提以外の水晶） | HSE のある全系列 | 2 | 単発→自動 | 別の周波数の水晶の板。自己 | — |
 | 実行中のクロック変更 | 全系列 | 決定済み: 作らない（SYS-05） | — | 自己（変更前後で millis・Serial・PWM の selfcheck） | — |
-| Standby の RAM 保持・低電圧の形（保持は V203・V205・V407・L103 の実機で試作が動いた。API の形を決める。ベンチの V307 はビットを受け付けない） | V20x、V205、V30x、V407、L103 | 2 | 自動（保持）、単発（電流） | 自己（タイマーの起床）。低電圧の形は電流計 | EVT PWR/Standby_RAM_Mode・Standby_RAM_LV_Mode・Standby_RAM_Application |
+| Standby で残す RAM の低電圧の形（RAMLV。LPDS と一緒でないと効かず、LPDS を立てたスタンバイは V203 で起きなかった。RAM を残すこと自体は `CH32RV.keepRamInDeepSleep()` で実装済み） | V20x、V205、V30x、V407、L103 | 2 | 単発 | 電流計 | EVT PWR/Standby_RAM_LV_Mode |
 | 停止モード 3（LPDS=1、FLASH_LP） | L103/M103、V205 | 2 | 単発→自動 | 電流計、プローブ | — |
 | VDD12 の外部給電・低消費の Stop | H417、X315 | 2 | 単発 | 外部 1.2 V 電源の板（手作業） | EVT PWR/VDD12_ExternPower・VDD12_ExternPowerInStopLP |
 | 過電圧保護（OVP）の設定 | M030 | 2 | 単発 | 可変電源（壊す試験に近い。専用チップ） | EVT CH32M030 PWR/PWR_OVP |
@@ -41,7 +41,7 @@
 
 | 機能 | 系列 | 優先 | 試験 | 要るもの | 出発点 |
 |---|---|---|---|---|---|
-| ADC をタイマーで捕捉（TIM/ADC_Capture。実機で試作が動いた。API の形を決める） | M030 | 2 | 自動 | プローブ | EVT CH32M030 TIM/ADC_Capture |
+| ADC の比較をタイマーで捕捉（TIM/ADC_Capture、センサーレスのモーターのゼロクロス用。実機で試作が動いた。モーターを回せる台ができてから入れる） | M030 | 2 | 自動 | モーターを回せる台 | EVT CH32M030 TIM/ADC_Capture |
 
 ## アナログ
 
@@ -82,7 +82,8 @@
 | USBSS のバルクストリーム（UAS。デバイスもホストも） | H417/H416、X315 | ハードの限界（実験） | — | デバイスが MaxStreams 2 を名乗ると PC の xHCI はストリームを割り当てるが、ストリーム 1 の転送は OUT・IN とも時間切れで、カーネルは「Transfer event for unknown stream ring」。RM 27 章と EVT のヘッダーに Stream ID の欄が無い。ホストの側にも欄が無い（HCD の下書きで確認） | — |
 | USBSS の U1/U2/U3 | H417/H416、X315 | 2 | 自動 | PC（Linux の LPM） | — |
 | V20x の USBD と USBFS を同時に使う（2 つのデバイス） | V203/V208 | 2 | 自動 | PC の口 2 つ | — |
-| V407 の 2 つのデバイス・デバイスとホストの同時 | V407/V467 | 2 | 自動 | PC＋周辺機器 | EVT CH32V407 USBHS/Dual_device・Device_Host |
+| V407 の 2 つの USB の口を同時にデバイスにする | V407/V467 | 決定済み: 作らない。1 つの口で複数の機能（シリアル・ディスク・キーボードなど）を同時に出せる | — | — | EVT CH32V407 USBHS/Dual_device |
+| V407 の片方の口をデバイス、もう片方をホストにして同時に使う | V407/V467 | 2 | 自動 | PC＋周辺機器 | EVT CH32V407 USBHS/Device_Host |
 | USBSS の口の USB 2.0 側（同じコネクタの HS への切り替え） | H417/H416 | 2 | 自動 | PC、SWD を外す部品 | — |
 | EspUsbDevice との差（キュー、Info の例、例 30 本ほど） | 全 USB 系列 | 2 | 自動 | PC、ESP32-S3 | — |
 | デバイスの suspend / resume・リモートウェイクアップの試験 | 全 USB 系列 | 1（デバイスの側は実装済みで、ビルドだけ） | 自動 | 眠らせるピアのホスト: CH32RVUsbHost の `suspend()` を使う CH32RV どうしの対向（Pico の TinyUSB と EspUsbHost にはホストの suspend が無い） | — |
@@ -133,7 +134,7 @@
 
 | 機能 | 系列 | 優先 | 試験 | 要るもの | 出発点 |
 |---|---|---|---|---|---|
-| GPHA のウォーターマーク（実機で試作が動いた。API の形を決める。待たない呼び出しと終わりの `onDone()` は実装済み） | H417 | 2 | 自動 | 自己（メモリ間） | libraries/CH32RVGpha |
+| GPHA のウォーターマーク（指定した行まで書いた知らせ。実機で試作が動いた。要望が出たら入れる。待たない呼び出しと終わりの `onDone()` は実装済み） | H417 | 要望待ち | 自動 | 自己（メモリ間） | libraries/CH32RVGpha |
 | SerDes（1.5 Gbps） | H417 | 2 | 自動 | 2 台目の H417 と差動の線 | — |
 | UHSIF の残り（スレーブのモード、出力、外部クロック、24 bit、制御線の出力） | H41x | 2 | 単発→自動 | 外のマスター（FPGA）か 2 台目、プローブ | — |
 | CH32RVLogicCapture の残り（UHSIF の外部クロック、8/32 bit、出力） | 全系列 | 2 | 自動 | プローブ | — |
@@ -146,8 +147,8 @@
 
 | 機能 | 系列 | 優先 | 試験 | 要るもの | 出発点 |
 |---|---|---|---|---|---|
-| CPU Core = V3F のときに V5F を 2 つ目のコアにする（V3F が主の形の `setup1()` / `loop1()`・`startV5F()`。今は V5F が眠ったままで IPC は false） | H41x | 2（案） | 自動 | 自己（selfapi の cores を CPU Core = V3F でも 2 コアで） | ch32rv_multicore.h |
-| V3F を外から止める・起動し直す（arduino-pico の `restartCore1()` / `idleOtherCore()` に当たるもの） | H41x | 2（案） | 自動 | 自己（止めて、もう一度 `startV3F()` が通ること） | — |
+| CPU Core = V3F のときに V5F を 2 つ目のコアにする | H41x | 決定済み: 作らない。2 つのコアを使うスケッチは、既定の CPU Core = V5F で V3F を 2 つ目にできる（`setup1()` / `loop1()`・`startV3F()`） | — | — | — |
+| V3F を外から止める・起動し直す（arduino-pico の `restartCore1()` / `idleOtherCore()` に当たるもの） | H41x | 決定済み: 作らない。片方のコアだけを止める・リセットするレジスタが無い。V3F の関数を自分から戻せば、もう一度 `startV3F()` を呼べる | — | — | — |
 | DFU の BOOT 域から起動したときの V5F | H41x | 2 | 自動 | PC（DFU） | — |
 | H41x の休止で V5F・V3F を分けて止める | H41x | 2 | 単発 | 電流計 | — |
 

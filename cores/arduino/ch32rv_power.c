@@ -99,6 +99,20 @@ static volatile struct {
 #define PWR_CTLR_CSBF  (1u << 3)
 #define PWR_CSR_WUF    (1u << 0)
 #define PWR_CSR_SBF    (1u << 1)
+/* RAM kept in standby, from 0x20000000 up: bit 16 the first 2 KB (V205 4 KB,
+ * V203's 64 KB-flash class all 20 KB, V4x7 32 KB), bit 17 the rest up to
+ * 20 KB (L103 / M103) or 32 KB. Where a chip has no such bit it reads 0;
+ * V103 has neither. */
+#if defined(CH32RV_SERIES_CH32V103)
+#define PWR_CTLR_RAMKEEP 0u
+#else
+#define PWR_CTLR_RAMKEEP (3u << 16)
+#endif
+#if !POWER_NO_STANDBY
+/* keepRamInDeepSleep()'s PWR_CTLR bits, as the chip took them. 0 without the
+ * call, and again after every wake through a reset. */
+static uint32_t keep_ram_bits;
+#endif
 #endif
 
 #define PWR_CTLR       CH32RV_REG32(0x40007000u)
@@ -759,6 +773,21 @@ int ch32rv_power_can_standby(void)
 #endif
 }
 
+int ch32rv_power_keep_ram(int on)
+{
+#if POWER_RTC && !POWER_NO_STANDBY
+    ch32rv_clock_enable(PWR);
+    /* Written and read back: not every chip of a series that should have the
+     * bits takes them (a V307VCT6 reads them 0). */
+    PWR_CTLR = (PWR_CTLR & ~PWR_CTLR_RAMKEEP) | (on ? PWR_CTLR_RAMKEEP : 0u);
+    keep_ram_bits = PWR_CTLR & PWR_CTLR_RAMKEEP;
+    return !on || keep_ram_bits;
+#else
+    (void)on;                                  /* deepSleep() never cuts the RAM here */
+    return ch32rv_power_supported();
+#endif
+}
+
 void ch32rv_power_standby(void)
 {
 #if POWER_RTC && !POWER_NO_STANDBY
@@ -792,16 +821,19 @@ void ch32rv_power_standby(void)
     CH32RV_EXTI_RTENR = 1u << ALARM_LINE;     /* the alarm's rising edge ends standby */
     CH32RV_EXTI_INTFR = 0xFFFFFFFFu;
     PWR_CTLR |= PWR_CTLR_CWUF;
+    /* PDDS alone, as every EVT's PWR_EnterSTANDBYMode(): with LPDS set too a
+     * V203C8T6 never woke on the alarm (2026-11-13; without it, 2 s later).
+     * The RAM bits outlive the standby and the reset out of it, so they are
+     * cleared here unless keepRamInDeepSleep() asked this time. */
 #if defined(CH32RV_SERIES_CH32V205) || defined(CH32RV_SERIES_CH32L103) || defined(CH32RV_SERIES_CH32M103)
     /* FLASH_LP [11:10] = 10 (flash low-power mode 1), as the EVT's
      * PWR_EnterSTANDBYMode() writes it. Left at its reset value 01 the RTC
      * alarm never ends standby: V205RCT6 2026-11-13, 1 s alarm, stuck until
      * NRST with 01 (with or without LPDS), woke with 10 (with or without). */
-    PWR_CTLR = (PWR_CTLR & ~(3u << 10)) | (2u << 10);
+    PWR_CTLR = (PWR_CTLR & ~(PWR_CTLR_RAMKEEP | (3u << 10) | PWR_CTLR_LPDS)) | (2u << 10) | PWR_CTLR_PDDS | keep_ram_bits;
+#else
+    PWR_CTLR = (PWR_CTLR & ~(PWR_CTLR_RAMKEEP | PWR_CTLR_LPDS)) | PWR_CTLR_PDDS | keep_ram_bits;
 #endif
-    /* PDDS alone, as every EVT's PWR_EnterSTANDBYMode(): with LPDS set too a
-     * V203C8T6 never woke on the alarm (2026-11-13; without it, 2 s later). */
-    PWR_CTLR = (PWR_CTLR & ~PWR_CTLR_LPDS) | PWR_CTLR_PDDS;
     PFIC_SCTLR |= SCTLR_SLEEPDEEP;
     for (;;) {
         __asm__ volatile ("wfi");              /* wakes through a reset */

@@ -13,7 +13,7 @@
 | `CH32RV.idle(ms)` | CPU だけ | 続きから | UART、USB、PWM、DMA を動かしたまま電気を減らす |
 | `CH32RV.waitForPin(pin, FALLING, ms)` | CPU だけ | 続きから | 端子の変化を待つ |
 | `CH32RV.lightSleep()` | ほとんどのクロック。UART の受信、PWM、USB も止まる | **続きから**。変数と端子の状態は残る | 数秒〜数時間おきに測る |
-| `CH32RV.deepSleep()` | 上に加えて RAM も（スタンバイのある系列） | **`setup()` から**。変数は消える | いちばん電気を減らしたい |
+| `CH32RV.deepSleep()` | 上に加えて RAM も（スタンバイのある系列） | **`setup()` から**。変数は消える（一部を残せます。下） | いちばん電気を減らしたい |
 
 コアが勝手に眠ることはありません。呼んだときだけ眠ります。
 
@@ -39,6 +39,36 @@ void loop() {
 
 ESP32 の `esp_sleep_enable_timer_wakeup()` と `esp_light_sleep_start()` に当たります。
 
+### `deepSleep()` の間も値を残す
+
+`deepSleep()` から起きると `setup()` から始まり、普通の変数は初期値に戻ります。次へ渡したい値は、`CH32RV_NOINIT` を付けた変数に置き、眠る前に `CH32RV.keepRamInDeepSleep()` を呼びます。
+
+```cpp
+static uint32_t marker CH32RV_NOINIT;   // 起動時に初期化されない変数。初期値は書けない
+static uint32_t wakes CH32RV_NOINIT;
+
+void setup() {
+  if (marker != 0x5EC0BD01) {           // 電源を入れた直後は中身が決まっていない
+    marker = 0x5EC0BD01;
+    wakes = 0;
+  }
+  wakes++;
+
+  CH32RV.keepRamInDeepSleep();          // 次の 1 回だけに効く。残せない石では false
+  CH32RV.enableTimerWakeup(10 * 1000000ULL);
+  CH32RV.deepSleep();
+}
+```
+
+- **目印の変数で、自分が書いた値かを必ず確かめてください。** 電源を入れた直後は、何が入っているか分かりません。
+- `keepRamInDeepSleep()` は眠るたびに呼びます。起きると切れた状態に戻ります。`keepRamInDeepSleep(false)` で取り消せます。
+- 残す間は休止の電流が増えます。データシートの代表値では、L103 で 0.37 → 2.8 µA、V203（64 KB 品）で 0.5 → 1.1 µA、V407 で 1.5 → 2.9 µA、V205 で 3.5 → 24 µA です。
+- V103 と、V30x の一部の石では残せず、`false` が返ります。数個の値なら、どちらでも `CH32RV.setBackupRegister()` に置けます。
+- スタンバイの無い系列（V003、V00x、M030、X033 / X035、X305 / X315、H41x）では RAM が消えないので、呼ばなくても残ります。呼んでも `true` が返るだけです。
+- `CH32RV_NOINIT` の変数は、`CH32RV.restart()`、ウォッチドッグ、NRST のリセットでも残ります。
+
+動く例は [DeepSleepRecord](../../libraries/CH32RV/examples/06.System/DeepSleepRecord/README.ja.md) です。
+
 ### 眠るときの注意
 
 - **眠っている間はプローブがつながりにくくなります。** 起きている時間がほとんど無いスケッチを書くと、次の書き込みが難しくなります。作っている間は、`setup()` の先頭に `delay(3000);` を置いて、リセットの直後に書ける時間を作ってください。
@@ -48,7 +78,7 @@ ESP32 の `esp_sleep_enable_timer_wakeup()` と `esp_light_sleep_start()` に当
 - V103 では、`idle()` と `waitForPin()` で CPU が止まりません（待ちの動きは同じです）。
 - 起きる時刻は、内蔵の低速クロックの誤差だけずれます。正確に起きたいときは、RTC と 32.768 kHz の水晶を使います（下）。
 
-例: [SleepLogger](../../libraries/CH32RV/examples/06.System/SleepLogger/README.ja.md)、[RtcAlarm](../../libraries/CH32RV/examples/06.System/RtcAlarm/README.ja.md)、[LowPowerTick](../../libraries/CH32RVLowPowerTimer/examples/LowPowerTick/README.ja.md)（L103 / M103、H41x）。
+例: [SleepLogger](../../libraries/CH32RV/examples/06.System/SleepLogger/README.ja.md)、[DeepSleepRecord](../../libraries/CH32RV/examples/06.System/DeepSleepRecord/README.ja.md)、[RtcAlarm](../../libraries/CH32RV/examples/06.System/RtcAlarm/README.ja.md)、[LowPowerTick](../../libraries/CH32RVLowPowerTimer/examples/LowPowerTick/README.ja.md)（L103 / M103、H41x）。
 
 ## 時刻
 

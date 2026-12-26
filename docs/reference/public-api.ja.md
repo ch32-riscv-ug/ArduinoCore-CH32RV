@@ -15,6 +15,7 @@
 | タイマー | `CH32RVTimer.h`（`ch32rv_timer_*()` と `CH32RVTimer*` の型、`CH32RV_TIMER_ANY` などの定数）、`CH32RVHwTimer.h`（arduino-esp32 3.x の `timerBegin()` などの API。Arduino.h から入る） |
 | 2 つのコア | `ch32rv_multicore.h`（CH32H41x: `ch32rv_hsem_*()`、`ch32rv_ipc_*()`。`CH32RV.hsem*()` / `ipc*()` と同じ） |
 | DMA のバッファ | `ch32rv_dma_mem.h` の `CH32RV_DMA_MEM`（Arduino.h から入る。CH32H41x の V5F で DMA が読み書きするバッファを共有 SRAM に置く。ほかの系列では何もしない） |
+| 初期化しない変数 | `ch32rv_noinit.h` の `CH32RV_NOINIT`（Arduino.h から入る。起動時に初期化されず、リセットと、`CH32RV.keepRamInDeepSleep()` を呼んだ `deepSleep()` をまたいで残る） |
 | コールバックの型 | `CH32RVCallback.h` の `CH32RVCallback<R(Args...)>`（下の「形の決まり」） |
 | 乱数 | `Arduino.h` の `ch32rv_random()` / `ch32rv_fill_random()`（arduino-esp32 の `esp_random()` / `esp_fill_random()`。回路の無い系列では暗号に使えないソフトの値）と、`ch32rv_rng.h` の `ch32rv_rng_read()`（ハードウェアの乱数のある系列。`CH32RV_RNG_BASE` で調べる。失敗を false で返す） |
 | CRC | `ch32rv_crc.h` の `ch32rv_crc32()` / `ch32rv_crc32_update()`、`CH32RV_CRC32_INIT`（CRC-32/MPEG-2。`CH32RV.crc32()` と同じ） |

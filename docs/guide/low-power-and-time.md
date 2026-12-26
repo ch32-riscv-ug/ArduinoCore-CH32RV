@@ -13,7 +13,7 @@ The functions start with `CH32RV.` and come with `#include <CH32RV.h>`.
 | `CH32RV.idle(ms)` | The CPU only | Where it was | Saving power while the UART, USB, PWM and DMA keep running |
 | `CH32RV.waitForPin(pin, FALLING, ms)` | The CPU only | Where it was | Waiting for a pin to change |
 | `CH32RV.lightSleep()` | Most clocks; UART reception, PWM and USB stop too | **Where it was**, with variables and pin states kept | Measuring every few seconds or hours |
-| `CH32RV.deepSleep()` | The same and the RAM as well (on series with a standby mode) | **At `setup()`**; variables are gone | The lowest power |
+| `CH32RV.deepSleep()` | The same and the RAM as well (on series with a standby mode) | **At `setup()`**; variables are gone (some can be kept, below) | The lowest power |
 
 The core never sleeps on its own. It sleeps when you call one of these.
 
@@ -39,6 +39,36 @@ void loop() {
 
 These are what `esp_sleep_enable_timer_wakeup()` and `esp_light_sleep_start()` are on ESP32.
 
+### Keeping values through `deepSleep()`
+
+After `deepSleep()` the sketch starts at `setup()` and ordinary variables are back at their initial values. Put what the next run needs in variables marked `CH32RV_NOINIT`, and call `CH32RV.keepRamInDeepSleep()` before sleeping.
+
+```cpp
+static uint32_t marker CH32RV_NOINIT;   // the startup leaves it alone; no initial value
+static uint32_t wakes CH32RV_NOINIT;
+
+void setup() {
+  if (marker != 0x5EC0BD01) {           // after a power-on it holds anything
+    marker = 0x5EC0BD01;
+    wakes = 0;
+  }
+  wakes++;
+
+  CH32RV.keepRamInDeepSleep();          // for the next sleep only; false on a chip that cannot
+  CH32RV.enableTimerWakeup(10 * 1000000ULL);
+  CH32RV.deepSleep();
+}
+```
+
+- **Always check a marker to know that the values are yours.** After a power-on the variables can hold anything.
+- Call `keepRamInDeepSleep()` before every sleep: it is off again after waking. `keepRamInDeepSleep(false)` takes it back.
+- The sleep takes more current. The datasheets' typical values: 0.37 → 2.8 µA on L103, 0.5 → 1.1 µA on V203 (the 64 KB parts), 1.5 → 2.9 µA on V407, 3.5 → 24 µA on V205.
+- V103 and some V30x chips cannot keep it and return `false`. A few values fit in `CH32RV.setBackupRegister()` on either.
+- Series without a standby mode (V003, V00x, M030, X033 / X035, X305 / X315, H41x) never lose the RAM: the values stay without the call, which only returns `true` there.
+- `CH32RV_NOINIT` variables also survive `CH32RV.restart()`, a watchdog reset and an NRST reset.
+
+A working example is [DeepSleepRecord](../../libraries/CH32RV/examples/06.System/DeepSleepRecord/README.md).
+
 ### What to watch when sleeping
 
 - **A probe has a hard time connecting to a sleeping chip.** Once you have uploaded a sketch that is hardly ever awake, the next upload gets difficult. While developing, put `delay(3000);` at the start of `setup()` so there is time to upload right after a reset.
@@ -48,7 +78,7 @@ These are what `esp_sleep_enable_timer_wakeup()` and `esp_light_sleep_start()` a
 - On V103 `idle()` and `waitForPin()` do not stop the CPU; they wait all the same.
 - The wakeup time is off by the error of the internal low-speed clock. To wake up on time, use the RTC with a 32.768 kHz crystal (below).
 
-Examples: [SleepLogger](../../libraries/CH32RV/examples/06.System/SleepLogger/README.md), [RtcAlarm](../../libraries/CH32RV/examples/06.System/RtcAlarm/README.md), [LowPowerTick](../../libraries/CH32RVLowPowerTimer/examples/LowPowerTick/README.md) (L103 / M103, H41x).
+Examples: [SleepLogger](../../libraries/CH32RV/examples/06.System/SleepLogger/README.md), [DeepSleepRecord](../../libraries/CH32RV/examples/06.System/DeepSleepRecord/README.md), [RtcAlarm](../../libraries/CH32RV/examples/06.System/RtcAlarm/README.md), [LowPowerTick](../../libraries/CH32RVLowPowerTimer/examples/LowPowerTick/README.md) (L103 / M103, H41x).
 
 ## Time
 

@@ -34,6 +34,10 @@
   high time is T to one count (a count is at most wwdgMaxTimeoutUs() / 63; the reset never comes after T) or T/8.
 - system.backup-registers (test_backup_registers, no lines): every backup word written with a pattern, then
   CH32RV.restart(): the next boot reads all of them back. n/a where getBackupRegisterCount() is 0 (no RTC domain).
+- system.keep-ram (test_keep_ram, no lines): 64 words of CH32RV_NOINIT filled, a 1 s timer and deepSleep(), three
+  times: after keepRamInDeepSleep() all of them are there at the next boot; without the call, and after
+  keepRamInDeepSleep(false), a real standby (getResetReason() says DEEPSLEEP) loses them. Where deepSleep() is a light
+  sleep and a restart they always stay; where keepRamInDeepSleep() answers false nothing is promised, and nothing judged.
 - system.rtc-alarm (test_rtc_alarm, the same two lines and capture): setAlarm(time() + 2 s) with a callback that lets
   the timing line low (high 1-3 s: the alarm is the RTC's whole second at or after the time asked, getAlarm() 0
   after it); lightSleep() with enableAlarmWakeup() (CH32RVWakeupCause::Alarm, the same high time, millis() across it
@@ -153,6 +157,37 @@ def test_backup_registers(dut, record_property):
     record_property("backup", json.dumps(dict(count=count, keeps_power=keeps, same=same, reason=reason)))
     assert reason == RESET_SOFTWARE, f"after CH32RV.restart() getResetReason() is {reason}"
     assert same == count, f"{same} of {count} backup words survived CH32RV.restart()"
+
+
+def test_keep_ram(dut, record_property):
+    case = settings(__file__)
+    boot(dut, case)
+    facts, wrong = {}, []
+    # The bits outlive a standby, so "not called" comes after a sleep that kept the RAM.
+    for how, name in ((1, "on"), (0, "not called"), (2, "on, then off")):
+        dut.write(f"dkeep {how}")
+        said = int(expect(dut, time.sleep, rb"DKEEP (-?\d)").group(1))
+        time.sleep(1.0)
+        reason, cause = boot(dut, case)
+        dut.write("dkept")
+        m = expect(dut, time.sleep, rb"DKEPT (\d+) (\d+)")
+        kept, words = int(m.group(1)), int(m.group(2))
+        facts[name] = dict(said=said, reason=reason, cause=cause, kept=kept, words=words)
+        if cause != WAKEUP_TIMER:
+            wrong.append(f"{name}: the next boot's getWakeupCause() is {cause}")
+        if how == 1:
+            takes = said == 1
+        if how == 2 and said != 1:
+            wrong.append(f"{name}: keepRamInDeepSleep(false) returned false")
+        standby = reason == RESET_DEEPSLEEP
+        if (how == 1 and takes) or not standby:
+            if kept != words:
+                wrong.append(f"{name}: {kept} of {words} words survived deepSleep()")
+        elif takes and kept > words // 8:
+            wrong.append(f"{name}: {kept} of {words} words survived a standby that was to cut the RAM")
+        # A chip that answers false promises nothing: its RAM may outlive a short standby all the same.
+    record_property("keep_ram", json.dumps(facts))
+    assert not wrong, " | ".join(wrong)
 
 
 def test_rtc_alarm(dut, oep_host, ws_run, record_property):

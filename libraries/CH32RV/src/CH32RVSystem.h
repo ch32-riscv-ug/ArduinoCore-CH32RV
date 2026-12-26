@@ -383,6 +383,14 @@ public:
     bool setPinSpeed(int pin, CH32RVPinSpeed speed);
     /* Returns only when it cannot sleep: otherwise the chip restarts. */
     CH32RVSleepResult deepSleep();
+    /* The next deepSleep() leaves the RAM powered, so that CH32RV_NOINIT
+     * variables are there after it (every other variable is set up again as
+     * at any start). For that one sleep: the sketch starts again with it off,
+     * so call it before each. False when the chip cannot (V103; some V30x);
+     * true with nothing to do where deepSleep() never cuts the RAM. The
+     * RAM's first 32 KB at most, where CH32RV_NOINIT variables are; standby
+     * takes more current with it. No arduino-esp32 counterpart. */
+    bool keepRamInDeepSleep(bool keep = true);
     /* What ended the last sleep - also across deepSleep()'s restart. */
     CH32RVWakeupCause getWakeupCause();
     /* Moves on whenever millis() missed time it could not measure (a pin

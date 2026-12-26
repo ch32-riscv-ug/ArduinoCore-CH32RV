@@ -7,8 +7,8 @@
 
 // en: The early-warning count kept across the reset that follows it (RAM the startup does not clear).
 // ja: 早期警告の回数を、そのあとのリセットをまたいで残す（起動で消さないRAM）。
-static volatile uint32_t warnings __attribute__((section(".noinit")));
-static volatile uint32_t warningsCheck __attribute__((section(".noinit")));
+static volatile uint32_t warnings CH32RV_NOINIT;
+static volatile uint32_t warningsCheck CH32RV_NOINIT;
 
 static uint32_t timeoutUs, windowUs;
 static uint32_t lastFeed;

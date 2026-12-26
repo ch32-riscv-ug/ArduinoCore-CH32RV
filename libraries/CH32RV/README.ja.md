@@ -118,6 +118,7 @@ CH32RV.enableTimerWakeup(5 * 1000000ULL);  // 5秒後に起きる
 CH32RV.enablePinWakeup(PA1, LOW);          // または PA1 が LOW になったら（端子のモードは自分で）
 CH32RV.lightSleep();                       // 起きたら戻る。RAMと端子の状態は残る
 CH32RV.deepSleep();                        // 起きたら setup() から（ソフトで再起動）
+CH32RV.keepRamInDeepSleep();               // 次の deepSleep() の間も RAM を残す（CH32RV_NOINIT の変数。残せない石では false）
 CH32RV.enableAlarmWakeup();                // または setAlarm() の時刻に（RTC の系列）
 CH32RV.enableExtiLineWakeup(CH32RV_EXTI_PVD); // またはピンでない EXTI の線で（下）
 CH32RV.getWakeupCause();                      // CH32RVWakeupCause::Timer / ::Pin / ::Alarm / ::ExtiLine / ::Undefined
@@ -131,6 +132,7 @@ CH32RV.getTimeDomain();                       // 測れない時間を飛ばす�
 - **`millis()` は休止の間も進んだことになります**（AWU で測った分を足す）。AWU の系列で端子で途中で起きたときは測れないので、足さずに `getTimeDomain()` を進めます（RTC の系列は RTC で測れる）。休止の長さの正確さ: 系列によっては、起きている間に測った AWU の速さと眠っている間の速さが違います（X035 の 1 個は 3% 長く、V006 の 1 個は 10% 短く眠った。V003 の 1 個は 0.1% 以内）。
 - **WDT は休止の間は止まって見えます。** IWDG は止められないので、休止の直前に最長に延ばし、その半分ごとにコアが起きて餌をやります（ほかの処理は動かない）。起きたら `wdtEnable()` の設定に戻ります。
 - **`deepSleep()`** は、RTC の系列（スタンバイの無い H41x・X305/X315 を除く）でタイマーかアラームだけで起こし WDT が無効なら本物のスタンバイ（RAM は消え、リセットから戻る）。アラームが先に来たときは `getWakeupCause()` が `CH32RVWakeupCause::Alarm` を返し（バックアップ領域で渡す）、コールバックは呼ばれません（RAM が消えたため）。それ以外は `lightSleep()` と同じ休止のあとで再起動します。起床の理由は再起動をまたいで `getWakeupCause()` で読めます。
+- **`keepRamInDeepSleep()`** は、次の `deepSleep()` 1 回だけ、スタンバイの間も RAM の先頭（最大 32 KB。`CH32RV_NOINIT` の変数はここにある）の電源を残します。起きるとスケッチは `setup()` から始まり、残るのは `CH32RV_NOINIT` を付けた変数だけです。電源を入れた直後の中身は決まっていないので、目印の値で確かめてから使います。V103 と、ビットを受け付けない石（V30x の一部）では `false`。スタンバイの無い系列では RAM が消えないので、何もせずに `true`。例は [DeepSleepRecord](examples/06.System/DeepSleepRecord/README.ja.md)。
 - 使わなければ0 B。タイマーの休止で約1.4 KB、端子での起床を足すと約0.65 KB増えます（V003）。
 
 設計は [時間・休止・クロックの仕組み](../../docs/dev/time-sleep-clock.ja.md) にあります。

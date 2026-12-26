@@ -19,6 +19,10 @@
  *   dsleep <us> <pin>            the pin high, enableTimerWakeup(us), deepSleep(): DSLEEP
  *                                <result> only when it could not sleep; otherwise the chip
  *                                starts again (READY says the wakeup cause)
+ *   dkeep <0 | 1 | 2>            fills a CH32RV_NOINIT block, then keepRamInDeepSleep(): 0 not called, 1 on,
+ *                                2 on and off again; a 1 s timer and deepSleep(): DKEEP <the last call's
+ *                                answer, -1 without one>, then the chip starts again
+ *   dkept                        DKEPT <words of the block still there at this boot> <words>
  *   wwdg <early|late> <pin>      the window watchdog: T = min(wwdgMaxTimeoutUs(), 40 ms), the
  *                                window T / 2, an early-warning callback that counts:
  *                                WWDG <T us> <window us> <wwdgMaxTimeoutUs()> (WWDG REFUSED
@@ -75,7 +79,17 @@ static volatile struct {
     uint32_t count;
     uint32_t span_us;      /* the counter's own rate, before the first feed: */
     uint32_t steps;        /* steps counted in span_us */
-} ewi_record __attribute__((section(".noinit")));
+} ewi_record CH32RV_NOINIT;
+
+/* What deepSleep() keeps: counted at the start of a boot and cleared, so an earlier fill does not count. */
+static constexpr uint32_t KEEP_WORDS = 64;
+static volatile uint32_t keep_block[KEEP_WORDS] CH32RV_NOINIT;
+static uint32_t keep_seen;
+
+static uint32_t keep_word(uint32_t i)
+{
+    return 0x5A17C0DEu ^ (i * 0x01010101u);
+}
 
 /* Feeds wait until `due` us after `start`; the first wait also watches the
  * counter (WWDG_CTLR's T) and keeps its rate, across a reset, in ewi_record. */
@@ -238,6 +252,25 @@ static void reply(char *command)
         const int result = (int)CH32RV.deepSleep();
         digitalWrite(pin, LOW);
         CONSOLE.printf("DSLEEP %d\r\n", result);
+    } else if (!strcmp(argv[0], "dkeep") && argc == 2) {
+        const int how = atoi(argv[1]);
+        for (uint32_t i = 0; i < KEEP_WORDS; i++) {
+            keep_block[i] = keep_word(i);
+        }
+        CH32RV.disableWakeup();
+        CH32RV.enableTimerWakeup(1000000u);
+        int said = -1;
+        if (how >= 1) {
+            said = CH32RV.keepRamInDeepSleep() ? 1 : 0;
+        }
+        if (how == 2) {
+            said = CH32RV.keepRamInDeepSleep(false) ? 1 : 0;
+        }
+        CONSOLE.printf("DKEEP %d\r\n", said);
+        CONSOLE.flush();
+        CONSOLE.printf("DSLEEP %d\r\n", (int)CH32RV.deepSleep());
+    } else if (!strcmp(argv[0], "dkept")) {
+        CONSOLE.printf("DKEPT %lu %lu\r\n", (unsigned long)keep_seen, (unsigned long)KEEP_WORDS);
     } else if (!strcmp(argv[0], "wwdg") && argc == 3) {
         wwdg(!strcmp(argv[1], "early"), (pin_size_t)atoi(argv[2]));
     } else if (!strcmp(argv[0], "ewi")) {
@@ -371,6 +404,10 @@ void setup()
         ewi_steps = ewi_record.steps;
     }
     ewi_record.magic = 0;
+    for (uint32_t i = 0; i < KEEP_WORDS; i++) {
+        keep_seen += keep_block[i] == keep_word(i);
+        keep_block[i] = 0;
+    }
     CONSOLE_BEGIN(115200);
     CONSOLE.print("STARTUP ");  // a restart in the middle of a test shows (run_hardware.py)
     CONSOLE.println(CH32RV.getResetReasonName());

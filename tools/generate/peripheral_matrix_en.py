@@ -91,7 +91,9 @@ NOTE = {
         "on the RTC series; H41x and X305/X315 have no standby), waking by timer, pin (EXTI) and RTC alarm "
         "(`enableAlarmWakeup()`), millis() adds the measured time (RTC series can measure pin wake-ups too), IWDG looks "
         "stopped during sleep (stretched and fed in between), deepSleep() uses real standby on RTC series with standby "
-        "when only timer or alarm wake it and no WDT, and otherwise restarts after sleeping. M030's AWU works in steps "
+        "when only timer or alarm wake it and no WDT, and otherwise restarts after sleeping. `keepRamInDeepSleep()` (the "
+        "next sleep only; false on V103 and on chips that do not take the bits) keeps `CH32RV_NOINIT` variables through "
+        "standby. M030's AWU works in steps "
         "of about 150 ms, with the remainder waited in a normal WFI. Design in docs/dev/time-sleep-clock.md",
     "FLASH (自己書き換え)":
         "The same on every series. CH32RV_FLASH_STORE(T, name) (reserved by type at the end), CH32RV_FLASH_STORE_DUAL "

@@ -1028,6 +1028,12 @@ scope = "series"
 needs = ["PWR"]
 
 [[item]]
+id = "keep_ram"             # keepRamInDeepSleep() and CH32RV_NOINIT: kept, not asked, asked and taken back
+test = "system::test_keep_ram"
+scope = "series"
+needs = ["PWR"]
+
+[[item]]
 id = "watchdog"             # wdtEnable / the IWDG on LSI (no IWDG on M030)
 test = "system::test_watchdog"
 scope = "series"

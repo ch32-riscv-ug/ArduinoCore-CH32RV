@@ -18,6 +18,7 @@ still public when it is listed here (`CH32RV_PIN_BIT()`, `CH32RV_HCLK_HZ`, `CH32
 | Timers | `CH32RVTimer.h` (`ch32rv_timer_*()`, the `CH32RVTimer*` types, constants such as `CH32RV_TIMER_ANY`), `CH32RVHwTimer.h` (arduino-esp32 3.x's `timerBegin()` and the rest; included by Arduino.h) |
 | Two cores | `ch32rv_multicore.h` (CH32H41x: `ch32rv_hsem_*()`, `ch32rv_ipc_*()`; the same as `CH32RV.hsem*()` / `ipc*()`) |
 | DMA buffers | `CH32RV_DMA_MEM` of `ch32rv_dma_mem.h` (included by Arduino.h; puts a buffer the DMA reads or writes on a CH32H41x's V5F in shared SRAM; does nothing on other series) |
+| Variables left alone | `CH32RV_NOINIT` of `ch32rv_noinit.h` (included by Arduino.h; not initialised at startup, kept across resets and through a `deepSleep()` after `CH32RV.keepRamInDeepSleep()`) |
 | Callback type | `CH32RVCallback<R(Args...)>` of `CH32RVCallback.h` ("Shapes" below) |
 | Random numbers | `ch32rv_random()` / `ch32rv_fill_random()` of `Arduino.h` (arduino-esp32's `esp_random()` / `esp_fill_random()`; on series without the circuit a software value not fit for cryptography), and `ch32rv_rng_read()` of `ch32rv_rng.h` (series with a hardware RNG; test `CH32RV_RNG_BASE`; returns false on failure) |
 | CRC | `ch32rv_crc32()` / `ch32rv_crc32_update()` and `CH32RV_CRC32_INIT` of `ch32rv_crc.h` (CRC-32/MPEG-2; the same as `CH32RV.crc32()`) |

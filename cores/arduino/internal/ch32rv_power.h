@@ -81,6 +81,9 @@ int ch32rv_power_sleep(uint32_t wdt_slice_us);
  * cannot. */
 int ch32rv_power_can_standby(void);
 void ch32rv_power_standby(void);
+/* The next standby keeps the RAM (its first 32 KB at most, where .noinit is)
+ * powered, or not. 0 when the chip cannot. */
+int ch32rv_power_keep_ram(int on);
 
 /* deepSleep(): keep the cause for the next boot (ch32rv_power_boot()). */
 void ch32rv_power_keep_cause(void);

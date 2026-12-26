@@ -70,12 +70,17 @@ HSI で測っておきます。経過が分からない起床（端子で起き�
 |---|---|---|---|---|
 | idle | （WFI。クロックは全部動く） | 残る | 次の割り込みで続きから | 自動の CPU 待ち |
 | 浅い休止 | `CH32RV.lightSleep()` | 残る | 呼んだ関数から戻る | light sleep |
-| 深い休止 | `CH32RV.deepSleep()` | 消える | `setup()` から | deep sleep |
+| 深い休止 | `CH32RV.deepSleep()` | 消える（`keepRamInDeepSleep()` で一部を残す） | `setup()` から | deep sleep |
 
 - **段は、モードの名前でなく、RAM が残るかで決める。** `lightSleep()` は RAM が残る中でいちばん深いモード（V003・X035 は
   スタンバイ、V307 はストップ）。
 - **`deepSleep()` はどの系列でも「起きたら `setup()` から」。** リセットから戻るモードが無い系列（V003、X035、X3x5、H41x）では、
   いちばん深い休止で眠り、起きたらソフトで再起動する。起床の理由は `.noinit` の記録で再起動の向こうへ渡す。
+- **スタンバイで RAM を残すのは、頼まれた 1 回だけ。** `keepRamInDeepSleep()` は PWR_CTLR の bit 16 / 17 を書いて読み戻し、
+  立たなければ `false` を返す（V103 には無く、V30x には受け付けない石がある。型番では決めない）。残るのは 0x20000000 から
+  最大 32 KB で、`.noinit` はその先頭に置いてある。ビットはスタンバイから起きた後も立ったままなので、`deepSleep()` が、
+  頼まれていなければスタンバイの前に消す。普通の変数は起動時に初期化されるので、残すものは `CH32RV_NOINIT` で選ぶ。
+  RAM の低電圧の形（RAMLV）は使わない。LPDS と一緒でないと効かず、LPDS を立てたスタンバイは V203 で起きなかった。
 - **自動では休止しない。** `loop()` が空いたことを休止してよいことと同じにしない。利用者が呼ぶ前に自分の仕事を片付け、
   `Deadline` の残りで休止の長さを決める（`enableTimerWakeup(deadline.remaining() * 1000)`）。
 - **起床の手段。** `enableTimerWakeup()`、`enablePinWakeup()`、`enableExtiLineWakeup()`、`enableAlarmWakeup()`。理由は

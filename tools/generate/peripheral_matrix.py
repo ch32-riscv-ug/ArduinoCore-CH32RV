@@ -192,7 +192,7 @@ STATUS = {
         "全12 familyで眠る。V003・V00x・M030・X033/X035はAWU、V103・V20x・V205・V30x・V4x7・L103/M103・X305/X315・H41xはRTCのアラームで起こす。"
         "RAMを残す深い休止(V00x・M030・X035のスタンバイ、RTCの系列のストップ。H41x・X305/X315はスタンバイが無い)、タイマー・端子(EXTI)・RTCのアラーム(`enableAlarmWakeup()"
         "`)で起床、millis()は測った分を足す(RTCの系列は端子での起床も測れる)、IWDGは休止中は止まって見える(延ばして間で餌)、deepSleep()はスタンバイのあるRTCの系列でタイマーかアラームだけ・WDTなしなら本物のスタンバイ、"
-        "ほかは休止のあと再起動。M030のAWUは約150 ms単位で、端数は普通のWFIで待つ"
+        "ほかは休止のあと再起動。スタンバイでRAMを残すのは`keepRamInDeepSleep()`(次の1回だけ。V103と、ビットを受け付けない石ではfalse)と`CH32RV_NOINIT`の変数。M030のAWUは約150 ms単位で、端数は普通のWFIで待つ"
         "。設計はdocs/dev/time-sleep-clock.ja.md"),
     "FLASH (自己書き換え)": ("実装済", "ch32rv_flash.h",
         "全系列で同じ。CH32RV_FLASH_STORE(T, name)(末尾に型で確保)・CH32RV_FLASH_STORE_DUAL(2組に交互)とCH32RV_FLASH_READ/WRITE、1単位の関数(消す・読む・書く)。上級者向け。推奨は外部のSD・EEPROM。名前を付けた値はPreferences(library、ESP32のAPI)。EEPROM.hは無い。例はFlashSettings・FlashSettingsTwoBanks。"

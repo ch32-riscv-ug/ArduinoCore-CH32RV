@@ -25,7 +25,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 |---|---|---|---|---|---|
 | Choosing the HSE frequency (crystals other than the EVT's assumption) | Every series with HSE | 2 | One-off→auto | A board with a crystal of another frequency. Self | — |
 | Changing the clock while running | Every series | Decided: not built (SYS-05) | — | Self (selfcheck of millis, Serial and PWM before and after the change) | — |
-| Standby RAM retention and the low-voltage form (a prototype of the retention works on V203, V205, V407 and L103; the API's form is to be decided; the bench's V307 does not take the bits) | V20x, V205, V30x, V407, L103 | 2 | Auto (retention), one-off (current) | Self (wake by the timer); an ammeter for the low-voltage form | EVT PWR/Standby_RAM_Mode, Standby_RAM_LV_Mode, Standby_RAM_Application |
+| The low-voltage form of the RAM kept in standby (RAMLV; it works only with LPDS, and a V203 did not wake from standby with LPDS set. Keeping the RAM itself is implemented: `CH32RV.keepRamInDeepSleep()`) | V20x, V205, V30x, V407, L103 | 2 | One-off | An ammeter | EVT PWR/Standby_RAM_LV_Mode |
 | Stop mode 3 (LPDS=1, FLASH_LP) | L103/M103, V205 | 2 | One-off→auto | Ammeter, probe | — |
 | External VDD12 supply and low-power Stop | H417, X315 | 2 | One-off | A board with an external 1.2 V supply (manual) | EVT PWR/VDD12_ExternPower, VDD12_ExternPowerInStopLP |
 | Over-voltage protection (OVP) settings | M030 | 2 | One-off | Variable supply (close to a destructive test; a dedicated chip) | EVT CH32M030 PWR/PWR_OVP |
@@ -44,7 +44,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
-| Capturing the ADC with a timer (TIM/ADC_Capture; a prototype works on hardware, the API is to be decided) | M030 | 2 | Auto | Probe | EVT CH32M030 TIM/ADC_Capture |
+| Capturing the ADC's comparison with a timer (TIM/ADC_Capture, for a sensorless motor's zero crossings; a prototype works on hardware; to be added once there is a bench that can turn a motor) | M030 | 2 | Auto | A bench that can turn a motor | EVT CH32M030 TIM/ADC_Capture |
 
 ## Analog
 
@@ -85,7 +85,8 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 | USBSS bulk streams (UAS; device and host) | H417/H416, X315 | Hardware limit (experiment) | — | When the device announces MaxStreams 2, the PC's xHCI allocates streams, but stream 1 transfers time out both OUT and IN, and the kernel says "Transfer event for unknown stream ring". RM chapter 27 and the EVT headers have no Stream ID field. The host side has none either (confirmed in the HCD draft) | — |
 | USBSS U1/U2/U3 | H417/H416, X315 | 2 | Auto | PC (Linux LPM) | — |
 | Using V20x's USBD and USBFS at once (two devices) | V203/V208 | 2 | Auto | Two PC ports | — |
-| V407's two devices, device and host at once | V407/V467 | 2 | Auto | PC + peripherals | EVT CH32V407 USBHS/Dual_device, Device_Host |
+| Making both of V407's USB ports a device at once | V407/V467 | Decided: not built. One port can offer several functions (serial, disk, keyboard and so on) at once | — | — | EVT CH32V407 USBHS/Dual_device |
+| One of V407's ports as a device and the other as a host at once | V407/V467 | 2 | Auto | PC + peripherals | EVT CH32V407 USBHS/Device_Host |
 | The USB 2.0 side of the USBSS port (switching to HS on the same connector) | H417/H416 | 2 | Auto | PC, parts to free SWD | — |
 | Differences from EspUsbDevice (queues, the Info example, about 30 examples) | Every USB series | 2 | Auto | PC, ESP32-S3 | — |
 | Testing device suspend / resume and remote wakeup | Every USB series | 1 (the device side is implemented, build only) | Auto | A peer host that suspends: CH32RV to CH32RV using CH32RVUsbHost's `suspend()` (Pico's TinyUSB and EspUsbHost have no host suspend) | — |
@@ -136,7 +137,7 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
-| GPHA watermarks (a prototype works on hardware, the API is to be decided; non-waiting calls and `onDone()` at the end are implemented) | H417 | 2 | Auto | Self (memory to memory) | libraries/CH32RVGpha |
+| GPHA watermarks (a notice when a given line has been written; a prototype works on hardware; to be added on request; non-waiting calls and `onDone()` at the end are implemented) | H417 | On request | Auto | Self (memory to memory) | libraries/CH32RVGpha |
 | SerDes (1.5 Gbps) | H417 | 2 | Auto | A second H417 and differential lines | — |
 | The rest of UHSIF (slave mode, output, external clock, 24 bit, control line output) | H41x | 2 | One-off→auto | An external master (FPGA) or a second unit, probe | — |
 | The rest of CH32RVLogicCapture (UHSIF with an external clock, 8/32 bit, output) | Every series | 2 | Auto | Probe | — |
@@ -149,8 +150,8 @@ roles" in the [test plan](../../tests/TEST_PLAN.md)).
 
 | Feature | Series | Priority | Test | Needs | Starting point |
 |---|---|---|---|---|---|
-| With CPU Core = V3F, making the V5F the second core (`setup1()` / `loop1()` and `startV5F()` with the V3F as main; today the V5F stays asleep and IPC is false) | H41x | 2 (proposal) | Auto | Self (selfapi's cores on two cores with CPU Core = V3F too) | ch32rv_multicore.h |
-| Stopping and restarting the V3F from outside (like arduino-pico's `restartCore1()` / `idleOtherCore()`) | H41x | 2 (proposal) | Auto | Self (stop it, then `startV3F()` passes again) | — |
+| With CPU Core = V3F, making the V5F the second core | H41x | Decided: not built. A sketch for both cores uses the default CPU Core = V5F, with the V3F as the second (`setup1()` / `loop1()`, `startV3F()`) | — | — | — |
+| Stopping and restarting the V3F from outside (like arduino-pico's `restartCore1()` / `idleOtherCore()`) | H41x | Decided: not built. No register stops or resets one core alone. Once the V3F's function returns by itself, `startV3F()` can be called again | — | — | — |
 | The V5F when started from DFU's BOOT area | H41x | 2 | Auto | PC (DFU) | — |
 | Stopping the V5F and V3F separately in H41x's sleep | H41x | 2 | One-off | Ammeter | — |
 

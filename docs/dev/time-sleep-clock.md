@@ -74,13 +74,19 @@ filled in with estimates.
 |---|---|---|---|---|
 | idle | (WFI; every clock runs) | Kept | Continues at the next interrupt | Automatic CPU wait |
 | Light sleep | `CH32RV.lightSleep()` | Kept | Returns from the call | light sleep |
-| Deep sleep | `CH32RV.deepSleep()` | Lost | From `setup()` | deep sleep |
+| Deep sleep | `CH32RV.deepSleep()` | Lost (`keepRamInDeepSleep()` keeps part of it) | From `setup()` | deep sleep |
 
 - **The tier is set by whether RAM is kept, not by the mode's name.** `lightSleep()` is the deepest mode that keeps RAM
   (standby on V003 and X035, stop on V307).
 - **`deepSleep()` means "start from `setup()` on waking" on every series.** On series without a mode that returns
   through reset (V003, X035, X3x5, H41x), it sleeps in the deepest sleep and restarts in software on waking. The wake-up
   reason is carried across the restart in a `.noinit` record.
+- **Standby keeps RAM only for the one sleep that asked.** `keepRamInDeepSleep()` writes PWR_CTLR's bits 16 / 17, reads
+  them back and returns `false` when they did not take (V103 has none, and some V30x chips do not take them; it is not
+  decided by part number). What is kept is up to 32 KB from 0x20000000, and `.noinit` is at its start. The bits stay set
+  after the wake from standby, so `deepSleep()` clears them before standby unless asked. Ordinary variables are
+  initialised at startup, so `CH32RV_NOINIT` marks what to keep. The RAM's low-voltage form (RAMLV) is not used: it
+  works only with LPDS, and a V203 did not wake from standby with LPDS set.
 - **No automatic sleep.** An idle `loop()` is not taken to mean sleeping is fine. The user finishes their work before
   calling, and sets the sleep length from what remains of a `Deadline`
   (`enableTimerWakeup(deadline.remaining() * 1000)`).

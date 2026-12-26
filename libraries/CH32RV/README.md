@@ -139,6 +139,7 @@ CH32RV.enableTimerWakeup(5 * 1000000ULL);  // wake in 5 s
 CH32RV.enablePinWakeup(PA1, LOW);          // or when PA1 reads LOW (set the pin's mode yourself)
 CH32RV.lightSleep();                       // returns on waking; RAM and pin states kept
 CH32RV.deepSleep();                        // starts again from setup() (a software restart)
+CH32RV.keepRamInDeepSleep();               // the next deepSleep() keeps the RAM (CH32RV_NOINIT variables; false when the chip cannot)
 CH32RV.enableAlarmWakeup();                // or at setAlarm()'s time (RTC families)
 CH32RV.enableExtiLineWakeup(CH32RV_EXTI_PVD); // or on an EXTI line that is not a pin (below)
 CH32RV.getWakeupCause();                      // CH32RVWakeupCause::Timer / ::Pin / ::Alarm / ::ExtiLine / ::Undefined
@@ -164,6 +165,7 @@ CH32RV.getTimeDomain();                       // moves on whenever unmeasured ti
   - it wakes every half of that to feed it, and nothing else runs;
   - on waking it puts back the `wdtEnable()` setting.
 - **`deepSleep()`** enters real standby (RAM lost, wakes through a reset) on the RTC families but H41x and X305/X315 (which have no standby) when only the timer or the alarm wakes it and the watchdog is off; `getWakeupCause()` then says `CH32RVWakeupCause::Alarm` when the alarm came first (the backup domain carries that), and the alarm's callback does not run (RAM was lost). Otherwise it sleeps like `lightSleep()` and then restarts. `getWakeupCause()` reads the cause across the restart.
+- **`keepRamInDeepSleep()`** leaves the start of the RAM (32 KB at most; `CH32RV_NOINIT` variables are there) powered in standby, for the next `deepSleep()` only. The sketch still starts at `setup()`, and only variables marked `CH32RV_NOINIT` are kept. After a power-on they hold anything, so check a marker value before using them. `false` on V103 and on chips that do not take the bits (some V30x); on series without standby the RAM is never lost and it returns `true` with nothing to do. Example: [DeepSleepRecord](examples/06.System/DeepSleepRecord/README.md).
 - **Size.** 0 B unless used. On V003, timer sleep adds about 1.4 KB, and pin wakeups about 0.65 KB more.
 
 The design is in [time, sleep and clocks](../../docs/dev/time-sleep-clock.md).

@@ -66,6 +66,11 @@ CH32RVSleepResult CH32RVSystem::lightSleep()
     return r == 0 ? CH32RVSleepResult::Ok : r == 1 ? CH32RVSleepResult::NoWakeupSource : CH32RVSleepResult::Unsupported;
 }
 
+bool CH32RVSystem::keepRamInDeepSleep(bool keep)
+{
+    return ch32rv_power_keep_ram(keep) != 0;
+}
+
 CH32RVSleepResult CH32RVSystem::deepSleep()
 {
     /* Real standby where there is one and nothing needs it to resume: the
