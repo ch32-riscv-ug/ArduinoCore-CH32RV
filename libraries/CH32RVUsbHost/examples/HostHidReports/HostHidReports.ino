@@ -5,7 +5,7 @@
 // ja: 音量・再生）、システムのキー（電源・スリープ）。どれもどの機器（アドレス、VID:PID）から来たかを添え、2 台を見分ける。
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
-/* requires: USBFS */
+/* requires: USB_HOST */
 
 #include <CH32RVUsbHost.h>
 

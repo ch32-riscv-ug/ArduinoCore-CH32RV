@@ -6,7 +6,7 @@
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
 
-/* requires: USBFS, flash=60K, ram=20K */
+/* requires: USB_HOST, flash=60K, ram=20K */
 
 #include <CH32RVUsbHost.h>
 #include <Network.h>

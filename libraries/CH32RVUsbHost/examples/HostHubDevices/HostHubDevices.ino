@@ -5,7 +5,7 @@
 // ja: 速さ、ドライバーが付いたか。ハブは口の数も。1 台を抜いても、ほかは一覧に残って動き続ける。
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
-/* requires: USBFS */
+/* requires: USB_HOST */
 
 #include <CH32RVUsbHost.h>
 

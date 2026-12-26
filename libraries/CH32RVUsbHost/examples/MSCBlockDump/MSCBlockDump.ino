@@ -2,7 +2,7 @@
 // ja: USBストレージの識別情報と容量を読み、先頭ブロックを表示する。
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
-/* requires: USBFS */
+/* requires: USB_HOST */
 
 #include <CH32RVUsbHost.h>
 

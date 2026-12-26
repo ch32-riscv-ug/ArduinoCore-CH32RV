@@ -59,6 +59,16 @@ def rtc_series() -> frozenset:
 
 
 @functools.lru_cache(maxsize=1)
+def usb_host_series() -> frozenset:
+    """The series CH32RVUsbHost has a host controller driver for: the
+    CH32RV_SERIES_<X> its CH32RVUsbHostPort.h names where it defines
+    CH32RV_USB_HOST_STACK 1 (USBFS, USBHS or both, so not one clock enable)."""
+    text = (REPO / "libraries/CH32RVUsbHost/src/internal/CH32RVUsbHostPort.h").read_text(encoding="utf-8")
+    conds = re.findall(r"^#(?:el)?if\b(.*(?:\\\n.*)*)\n#define CH32RV_USB_HOST_STACK 1", text, re.M)
+    return frozenset(s for cond in conds for s in re.findall(r"CH32RV_SERIES_(\w+)", cond))
+
+
+@functools.lru_cache(maxsize=1)
 def ethernet_parts() -> dict:
     """part -> series, for the parts NetworkEthernet.h gives an ETH by part
     number in a series that has none (CH32V203RBT6): the ANY entry, sized for
@@ -80,8 +90,9 @@ def series_capabilities() -> dict:
     """series -> the peripherals its variant header names a clock enable for,
     plus the DERIVED names it has one of, SERIAL1 where the core gives it a
     second HardwareSerial (Serial1, CH32RV_SERIAL_COUNT >= 2), RTC where the core
-    has the RTC (CH32RV_HAS_RTC, rtc_series()), and ETHERNET where the
-    Network library has an ETH (ethernet_series())."""
+    has the RTC (CH32RV_HAS_RTC, rtc_series()), ETHERNET where the Network
+    library has an ETH (ethernet_series()), and USB_HOST where CH32RVUsbHost
+    has a driver (usb_host_series())."""
     caps = {}
     for header in sorted((REPO / "variants").glob("*/pins_arduino.h")):
         text = header.read_text(encoding="utf-8")
@@ -99,6 +110,8 @@ def series_capabilities() -> dict:
             extra.add("ETHERNET")
         if header.parent.name in rtc_series():
             extra.add("RTC")
+        if header.parent.name in usb_host_series():
+            extra.add("USB_HOST")
         caps[header.parent.name] = found | extra
     return caps
 

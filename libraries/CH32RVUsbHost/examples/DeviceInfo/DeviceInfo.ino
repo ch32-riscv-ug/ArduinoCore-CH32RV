@@ -2,7 +2,7 @@
 // ja: 接続したUSB機器を列挙し、記述子の情報を表示する。
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
-/* requires: USBFS */
+/* requires: USB_HOST */
 
 #include <CH32RVUsbHost.h>
 

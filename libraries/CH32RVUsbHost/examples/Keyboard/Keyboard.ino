@@ -2,7 +2,7 @@
 // ja: USBキーボードの入力を読み、Caps LockとNum LockのLEDを更新する。
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
-/* requires: USBFS */
+/* requires: USB_HOST */
 
 #include <CH32RVUsbHost.h>
 

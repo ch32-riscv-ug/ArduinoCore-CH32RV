@@ -25,7 +25,8 @@ An example that needs more features declares them in the .ino.
 
 A capability corresponds to CH32RV_CLKEN_<name>_ADDR in the generated headers. `USB_DEVICE` means one of the USB
 controllers CH32RVUsbDevice drives (USB, USBFS, USBHS, USBHS1, USBHS2) is present. USB device examples declare this
-instead of `USBFS` (V00x and M007 have none). `LOW_POWER_TIMER` means CH32RVLowPowerTimer's LPTIM (LPTIM on L103 / M103,
+instead of `USBFS` (V00x and M007 have none). USB host examples declare `USB_HOST`: a series CH32RVUsbHost has a driver
+for (`CH32RVUsbHostPort.h` defines `CH32RV_USB_HOST_STACK 1` there: a USBFS or a USBHS host). `LOW_POWER_TIMER` means CH32RVLowPowerTimer's LPTIM (LPTIM on L103 / M103,
 LPTIM1 on H41x) is present. flash=/ram= are minimums against the ANY menu entry. Unknown capabilities/keys are errors.
 
 Instead of a capability, a name the variant `#define`s can be written: a pad (`PA4`), an analog pin (`A0`), a default

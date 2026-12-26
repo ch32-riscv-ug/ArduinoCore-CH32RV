@@ -2,7 +2,7 @@
 // ja: USB オーディオの機器の PCM のストリームを表示し、出力に 440 Hz の音を流し、入力のピークのレベルを表示する。
 // en: Wiring and operation: README.md.
 // ja: 配線と操作: README.ja.md。
-/* requires: USBFS */
+/* requires: USB_HOST */
 
 #include <CH32RVUsbHost.h>
 #include <math.h>
