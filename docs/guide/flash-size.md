@@ -6,7 +6,7 @@ How to find, from the build's output, why a sketch became large. What each setti
 
 ## What tends to get large
 
-- **Computing decimals in double.** The arithmetic takes up to about 3.7 KB ([printf and floating point](printf-float.md)).
+- **Computing decimals in double.** The arithmetic takes up to about 4 KB ([printf and floating point](printf-float.md)).
 - **Using both `printf()` and `Serial.print()`.** Two sets of formatting code come in. Keep to one.
 - **C++'s `<iostream>` and `<sstream>`.** They add about 80 KB once used (about 110 KB on H41x's V5F), and do not fit a chip with 64 KB of flash or less.
 - **Communication functions you do not use.** Declaring a library's object and calling `begin()` brings in all of that function.

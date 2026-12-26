@@ -2,9 +2,9 @@
 
 [日本語](README.ja.md)
 
-Sends text from the sketch to the PC over the probe's debug wires alone, with **no UART, no spare pin and no extra wiring**. It is
-smaller than `Serial` and the other two ([SerialDMSeq](../SerialDMSeq/README.md), [SerialDMDATA](../SerialDMDATA/README.md)), which
-suits a sketch that only logs. When it needs input from the PC too, use SerialDMSeq. How to choose:
+Sends text from the sketch to the PC over the probe's debug wires alone, with **no UART, no spare pin and no extra wiring**. It
+uses less RAM than `Serial` and the other two ([SerialDMSeq](../SerialDMSeq/README.md), [SerialDMDATA](../SerialDMDATA/README.md)),
+which suits a sketch that only logs. When it needs input from the PC too, use SerialDMSeq. How to choose:
 [Debug output](../../docs/guide/debug-output.md).
 
 ```cpp

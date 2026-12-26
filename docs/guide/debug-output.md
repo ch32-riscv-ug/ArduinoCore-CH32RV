@@ -10,7 +10,7 @@ There are four ways to get text from a sketch to the PC. Besides `Serial` on the
 |---|---|---|---|
 | **`Serial`** | UART TX / RX | both ways | The usual choice. Works with or without a probe |
 | **[`SerialDMSeq`](../../libraries/SerialDMSeq/README.md)** | the debug lines alone | both ways | When there are no pins for a UART. Tells you when something was lost or repeated |
-| [`SerialSDI`](../../libraries/SerialSDI/README.md) | the debug lines alone | sketch → PC | The smallest, for logs only (972 bytes for a sketch printing a number on X035; `SerialDMSeq` takes 1848, `Serial` 2356) |
+| [`SerialSDI`](../../libraries/SerialSDI/README.md) | the debug lines alone | sketch → PC | The least RAM, for logs only (104 bytes for a sketch printing a number on V003; `SerialDMSeq` takes 160, `Serial` 196) |
 | [`SerialDMDATA`](../../libraries/SerialDMDATA/README.md) | the debug lines alone | both ways | To read with ch32fun's minichlink. Does not notice loss or repeats |
 
 On a chip with USB there is also `SerialUSB` ([Using USB](usb.md)).

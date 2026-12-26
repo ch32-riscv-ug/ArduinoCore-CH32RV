@@ -6,18 +6,16 @@ How to choose settings so a sketch fits on a 16 KB chip such as CH32V003. The ef
 Tools menu settings, output routes and coding style. For the steps to find what made a sketch large, see
 [Finding what uses flash](flash-size.md).
 
-The numbers are flash / RAM bytes measured with ch32rv-toolchain 23.1.6-1 (the sum of `.text`, `.data` and so on from
-`llvm-size -A`, excluding the interrupt vector that every sketch has (`.vector`, 156 B on V003);
-[the comparison with ch32fun](../dev/size-vs-ch32fun.md) includes it). They vary with the series and with what other
-code is combined, so use them as rough figures.
+The numbers are the flash / RAM bytes the IDE shows at the end of a build (ch32rv-toolchain 23.1.8-3, Part Number ANY).
+They vary with the series and with what other code is combined, so use them as rough figures.
 
 ## Size when you do nothing
 
 | Sketch | V003 | X035 |
 |---|---|---|
-| Empty `setup()` / `loop()` | 480 / 8 | 504 / 12 |
-| Blink (`pinMode()`, `digitalWrite()`, `delay()`) | 592 / 8 | 684 / 16 |
-| Print a number with `Serial.print()` | 1780 / 188 | 2356 / 212 |
+| Empty `setup()` / `loop()` | 816 / 16 | 848 / 16 |
+| Blink (`pinMode()`, `digitalWrite()`, `delay()`) | 928 / 16 | 1024 / 20 |
+| Print a number with `Serial.print()` | 2120 / 196 | 2712 / 216 |
 
 ## Tools menu
 
@@ -27,10 +25,10 @@ The default "Small (-Oz) with LTO" is the smallest in almost every case.
 
 | Example | Default (-Oz, LTO) | -msave-restore | -Os | No LTO |
 |---|---|---|---|---|
-| SerialPacketReceiver (V003) | 2580 | 2596 (+0.6 %) | 3028 (+17 %) | 6324 (2.5×) |
-| I2CScanner (V003) | 5180 | 5124 (−1.1 %) | 5796 (+12 %) | 11088 (2.1×) |
-| ButtonKeyboard (X035) | 19020 | 18588 (−2.3 %) | 22300 (+17 %) | 26328 (1.4×) |
-| ButtonKeyboard (V203) | 19500 | 19004 (−2.5 %) | 22204 (+14 %) | 27548 (1.4×) |
+| SerialPacketReceiver (V003) | 3000 | 3016 (+0.5 %) | 3288 (+10 %) | 6960 (2.3×) |
+| I2CScanner (V003) | 5480 | 5424 (−1.0 %) | 5968 (+9 %) | 8672 (1.6×) |
+| ButtonKeyboard (X035) | 19840 | 19392 (−2.3 %) | 22656 (+14 %) | 27280 (1.4×) |
+| ButtonKeyboard (V203) | 20224 | 19760 (−2.3 %) | 22720 (+12 %) | 28488 (1.4×) |
 
 - **-msave-restore** ("Smallest for large sketches"): moves the register saves on function entry and exit into shared
   routines. From about 5 KB it is 1–2.5 % smaller, but function calls get slower, and sketches under 3 KB get slightly
@@ -48,8 +46,8 @@ this menu.
 
 | Sketch | Float, no %f | Float + %f (default) | Double + %f |
 |---|---|---|---|
-| `Serial.println(v, 2)` (V003) | 3348 | 3348 | 5940 |
-| `Serial.printf("%.2f\n", v)` (V003) | 4196 (%f is not printed) | 5220 | 9012 |
+| `Serial.println(v, 2)` (V003) | 3688 | 3688 | 6296 |
+| `Serial.printf("%.2f\n", v)` (V003) | 4552 (%f is not printed) | 5576 | 9384 |
 
 - `Serial.print(float)` does not change with or without %f (it uses the core's fixed-point code). Double pulls in all of the
   double arithmetic, adding about 2.6 KB.
@@ -64,9 +62,9 @@ tables as targets for `setPins()` and `begin()` with pins. Setting the ones you 
 
 | Example | All Auto | Unused ones Disabled |
 |---|---|---|
-| Only `Serial` on X035 (a part with USART2–4) | 2356 / 212 | 2052 / 192 |
-| Only `Wire` on V203 (I2C2) | 3348 / 152 | 3124 / 148 |
-| Only `SPI` on V307 (SPI2, SPI3) | 2376 / 64 | 2136 / 52 |
+| Only `Serial` on X035 (a part with USART2–4) | 2712 / 216 | 2408 / 196 |
+| Only `Wire` on V203 (I2C2) | 3816 / 156 | 3592 / 152 |
+| Only `SPI` on V307 (SPI2, SPI3) | 2920 / 68 | 2680 / 56 |
 
 With Disabled, the names `Serial`, `Serial1` … close up (they are the enabled USARTs named in number order).
 
@@ -75,39 +73,40 @@ With Disabled, the names `Serial`, `Serial1` … close up (they are the enabled 
 Stack Size is a RAM reservation and does not change flash. On chips with 4 KB of RAM or less, 384 B can also be chosen (on
 V003, Serial's print / printf use about 280 B and SerialSoftUSB about 340 B, so there is not much to spare; check with Stack
 Check). Sketches that keep large data in global variables can give what the reservation saves to global variables (if you
-use local variables deeply, you cannot reduce it). Stack Check (On) adds flash for the overflow watch (+240 / +4 on both
+use local variables deeply, you cannot reduce it). Stack Check (On) adds flash for the overflow watch (+256 on both
 V003 and X035 for a `Serial` sketch). To keep things small, leave it at the default Off.
 
 ## Output routes
 
-Debug output can be smaller than the UART's `Serial`. All of these are used with a debugger (a WCH-LinkE or an OEP probe)
-connected.
+The three routes over the debug wires need less RAM than the UART's `Serial`. All of them are used with a debugger (a
+WCH-LinkE or an OEP probe) connected.
 
 | Route | V003 | X035 | Direction | Requirement |
 |---|---|---|---|---|
-| `Serial` (UART) | 1780 / 188 | 2356 / 212 | Both ways | UART pins |
-| `SerialSDI` | 1004 / 36 | 972 / 40 | Chip → PC only | A chip supported by the WCH-LinkE's SDI print |
-| `SerialDMDATA` | 1236 / 52 | 1196 / 56 | Both ways | A debugger |
-| `SerialDMSeq` | 1940 / 76 | 1848 / 80 | Both ways | A debugger. Finds gaps with sequence numbers and a CRC |
+| `Serial` (UART) | 2120 / 196 | 2712 / 216 | Both ways | UART pins |
+| `SerialSDI` | 2376 / 104 | 2408 / 104 | Chip → PC only | A debugger |
+| `SerialDMDATA` | 2472 / 156 | 2504 / 156 | Both ways | A debugger |
+| `SerialDMSeq` | 2712 / 160 | 2664 / 160 | Both ways | A debugger. Finds gaps with sequence numbers and a CRC |
 
-- The smallest is `SerialSDI` (on V003 about 780 B of flash and 150 B of RAM less than `Serial`). If you do not need to
-  receive replies, it is enough.
-- `SerialDMSeq` is built to find gaps and overlaps, and on V003 it is a little larger than `Serial`.
+- **`SerialSDI` takes the least RAM** (on V003 about 90 B less than `Serial`). If you do not need to receive replies, it is
+  enough.
+- Flash is about the same for all of them (on V003 `Serial` is the smallest). The three over the debug wires contain what
+  keeps the sketch from stopping while no PC reads. Used together with the UART, both parts come in.
 - The debug routes may reconfigure the clock when attaching to a running chip, and on V103 / V205 one register may be
   corrupted ([series caveats](../reference/chip-caveats.md)). The serial monitor's default, Auto, reads every route the sketch uses at
   once ([debug output](debug-output.md)).
 
 ## Coding style
 
-The growth compared with a sketch that prints a number with `Serial` (1780 B on V003).
+The growth compared with a sketch that prints a number with `Serial` (2120 B on V003).
 
 | Style | V003 | X035 | Growth (V003) |
 |---|---|---|---|
-| `Serial.print("count "); Serial.println(n);` | 1780 | 2356 | Baseline |
-| `Serial.printf("count %u\n", n);` | 4372 | 4708 | +2.6 KB |
-| `String s = "count " + String(n); Serial.println(s);` | 2996 | 3812 | +1.2 KB and heap |
-| `Serial.println(v, 2)` (`float v`) | 3348 | 3908 | +1.6 KB |
-| `Serial.printf("%.2f\n", v)` | 5220 | 5572 | +3.4 KB |
+| `Serial.print("count "); Serial.println(n);` | 2120 | 2712 | Baseline |
+| `Serial.printf("count %u\n", n);` | 4728 | 5096 | +2.6 KB |
+| `String s = "count " + String(n); Serial.println(s);` | 3336 | 4168 | +1.2 KB and heap |
+| `Serial.println(v, 2)` (`float v`) | 3688 | 4264 | +1.6 KB |
+| `Serial.printf("%.2f\n", v)` | 5576 | 5944 | +3.5 KB |
 
 - **`print()` / `println()` rather than `printf()`**: parsing printf's format alone costs 2.6 KB. Using printf in even one
   place brings this in.

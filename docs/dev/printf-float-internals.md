@@ -13,14 +13,14 @@ Formatting is `cores/arduino/ch32rv_format.c`, and parseFloat's arithmetic `core
 
 ## What sets the size
 
-A sketch's size is set almost entirely by which of these parts come in (ch32rv-toolchain 23.1.5-2).
+A sketch's size is set almost entirely by which of these parts come in (ch32rv-toolchain 23.1.8-3).
 
 | Part | Contents | Size | When it comes in |
 |---|---|---|---|
-| soft-double | Functions doing double arithmetic in software (compiler-rt) | About 3.7 KB on V003 (addition 1,084 B, multiplication 874 B, division 1,244 B, comparison, conversion). Only the operations used | Using decimals with a Double choice (even just `* 3.3` or `print(float)`). Computing parseFloat in double. Using variables declared `double` |
+| soft-double | Functions doing double arithmetic in software (compiler-rt) | About 4 KB on V003 with all of them (addition 1,148 B, multiplication 950 B, division 1,382 B, comparison, conversion). Only the operations used | Using decimals with a Double choice (even just `* 3.3` or `print(float)`). Computing parseFloat in double. Using variables declared `double` |
 | soft-float | Functions doing float arithmetic in software (compiler-rt) | Only the operations used (V30x, X3x5 and H41x have an FPU) | Computing with decimals with a Float choice (printing alone does not bring it in) |
-| printf `%f` | The decimal handling inside printf | About 0.9–1.0 KB with Float, about 4.3–5.0 KB with Double (V003 / X035 / V307; this much even without using decimals) | Using printf with a choice that has `%f` |
-| parseFloat integer arithmetic (`int`) | 64-bit division | 0.8 / 0.4 / 1.5 KB (V003 / X035 / V307), measured with GCC | Computing parseFloat as integers |
+| printf `%f` | The decimal handling inside printf | About 0.9–1.0 KB with Float, about 4.2–4.8 KB with Double (V003 / X035 / V307; this much even without using decimals) | Using printf with a choice that has `%f` |
+| parseFloat integer arithmetic (`int`) | 64-bit division | 0.1 / 0.1 / 0.7 KB more than the `float` arithmetic (V003 / X035 / V307) | Computing parseFloat as integers |
 
 Conversion between float and double (`__extendsfdf2`, `__truncdfsf2`), counting leading and trailing zero bits
 (`__clzsi2`, `__ctzsi2`) and 32-bit division (`ch32rv_div.S`, on V00x, which has no divide instruction) use the core's
@@ -32,7 +32,7 @@ the RISC-V instructions give). Subtraction is compiler-rt's (it just calls addit
 
 - **Sketches that use neither decimals nor printf** are the same size with every choice. To be smallest on V003, write
   sketches this way.
-- **Sketches that use decimals** do not bring in soft-double (about 3.7 KB on V003) with Float. Adding `%f` costs only tens
+- **Sketches that use decimals** do not bring in soft-double (up to about 4 KB on V003) with Float. Adding `%f` costs only tens
   of bytes.
 - **Only sketches that use printf without decimals lose** (+1.0 KB on V003, +0.9 KB on X035, +1.0 KB on V307). On a 16 KB
   part printf is already a luxury, so being able to write `%f` too was judged less confusing.
@@ -57,28 +57,28 @@ The sizes of the picolibc items are the increase over `double` for a sketch that
 +9.3 KB, `float_printf_scanf` +5.9 KB, `double_libc_printf_scanf` +9.3 KB. V003 and V307 are within 1 KB of these; on V003
 (16 KB), `double_printf_scanf` came to 16,328 B and `double_libc_printf_scanf` overflowed by 16 B.
 
-## Measured sizes (whole-sketch flash, ch32rv-toolchain 23.1.5-2)
+## Measured sizes (whole-sketch flash, ch32rv-toolchain 23.1.8-3)
 
 | Sketch | Series | `double` | `double_printf` | `float` | `float_printf` |
 |---|---|---|---|---|---|
-| An integer with `Serial.printf` | V003 | 4036 | 9000 | 4036 | 5052 |
-| | X035 | 4192 | 8496 | 4192 | 5088 |
-| | V307 | 5024 | 9364 | 5024 | 5980 |
-| An analog value as float with `Serial.print` | V003 | 7164 | 7164 | 4852 | 4852 |
-| | X035 | 6880 | 6880 | 4800 | 4800 |
-| | V307 | 6288 | 6288 | 3820 | 3820 |
-| An integer with `printf()` | V003 | 4088 | 9020 | 4088 | 5124 |
-| An integer with `snprintf` | V003 | 4196 | 9124 | 4196 | 5212 |
-| `String(float)` | V003 | 7068 | 7068 | 4852 | 4852 |
-| | X035 | 7144 | 7144 | 5140 | 5140 |
+| An integer with `Serial.printf` | V003 | 3704 | 8536 | 3704 | 4728 |
+| | X035 | 4168 | 8360 | 4168 | 5096 |
+| | V307 | 4888 | 9112 | 4888 | 5832 |
+| An analog value as float with `Serial.print` | V003 | 6984 | 6984 | 4760 | 4760 |
+| | X035 | 7048 | 7048 | 5000 | 5000 |
+| | V307 | 6344 | 6344 | 3912 | 3912 |
+| An integer with `printf()` | V003 | 3752 | 8552 | 3752 | 4808 |
+| An integer with `snprintf` | V003 | 3864 | 8648 | 3864 | 4888 |
+| `String(float)` | V003 | 7688 | 7688 | 5432 | 5432 |
+| | X035 | 8024 | 8024 | 5944 | 5944 |
 
 - **The cost of enabling `%f`:** if printf's formatting contains `%f` handling, the floating-point arithmetic is linked even
   if you never write `%f`.
-  - With double: about 4.3–5.0 KB
+  - With double: about 4.2–4.8 KB
   - With float: about 0.9–1.0 KB (because float arithmetic is done with integers). About the same on V307, which has a
     single-precision FPU
 - If the sketch already prints floating-point values, that code is already there, so the increase is a few hundred bytes.
-- **A sketch that prints decimals is about 2.1–2.5 KB smaller with float** (V003, X035, V307).
+- **A sketch that prints decimals is about 2.0–2.4 KB smaller with float** (V003, X035, V307).
 - **Making only one of the constants and `printFloat` float makes things larger instead** (both float and double code come
   in). That is why the menu switches them together.
 
@@ -98,20 +98,20 @@ a choice between correctness and size.
   the exact midpoint between two floats.
 - Every choice uses double's `0.1`.
 
-### Size (whole sketch)
+### Size (whole sketch, ch32rv-toolchain 23.1.8-3)
 
 | Sketch (Floating Point + parseFloat) | Series | `double`+`double` | `double`+`int` | `double`+`float` | `float`+`double` | `float`+`int` | `float`+`float` |
 |---|---|---|---|---|---|---|---|
-| `Serial.println(v, 6)` of the `parseFloat` value | V003 | 11148 | 13352 | 12588 | 8104 | 6476 | 5732 |
-| | X035 | 11132 | 12888 | 12500 | 8272 | 6396 | 6036 |
-| | V307 | 16948 | 16992 | 15788 | 11816 | 5320 | 3872 |
-| The `parseFloat` value times 1000, printed as an integer | V003 | 8240 | 5836 | 5076 | 8240 | 5836 | 5076 |
-| | X035 | 8412 | 5740 | 5376 | 8412 | 5740 | 5376 |
-| | V307 | 11552 | 5056 | 3596 | 11552 | 5056 | 3596 |
+| `Serial.println(v, 6)` of the `parseFloat` value | V003 | 6184 | 7528 | 7576 | 6056 | 5208 | 5112 |
+| | X035 | 6376 | 7496 | 7592 | 6248 | 5416 | 5336 |
+| | V307 | 7144 | 7544 | 6968 | 6792 | 5160 | 4424 |
+| The `parseFloat` value times 1000, printed as an integer | V003 | 5992 | 4552 | 4456 | 5992 | 4552 | 4456 |
+| | X035 | 6152 | 4744 | 4696 | 6152 | 4744 | 4696 |
+| | V307 | 6296 | 4664 | 3960 | 6296 | 4664 | 3960 |
 
 - **For sketches that already have double arithmetic** (those that print float with a Double choice), `double` is the
-  smallest.
-- **Otherwise**, `int` and `float` are 1.6–11 KB smaller.
+  smallest on chips without an FPU.
+- **Otherwise**, `int` and `float` are 0.8–2.4 KB smaller.
 
 ## How printf works
 

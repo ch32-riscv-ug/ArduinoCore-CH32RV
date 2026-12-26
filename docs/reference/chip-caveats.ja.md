@@ -90,7 +90,7 @@
 
 | 起きること | コア | 自分で書くとき |
 |---|---|---|
-| RAM が 2 KB（V003）と小さい。HardwareSerial のコードとバッファ（64 + 64 バイト）を足すと、ほかの機能と一緒に入らないことがある | 試験のコンソールは、RAM 4 KB 未満の石では DMSeq のまま | コンソールには DMSeq か SDI を使うと、RAM と flash を節約できる（[デバッグ出力](../guide/debug-output.ja.md)） |
+| RAM が 2 KB（V003）と小さい。HardwareSerial のコードとバッファ（64 + 64 バイト）を足すと、ほかの機能と一緒に入らないことがある | 試験のコンソールは、RAM 4 KB 未満の石では DMSeq のまま | コンソールには DMSeq か SDI を使うと、RAM を節約できる（[デバッグ出力](../guide/debug-output.ja.md)） |
 | V006 系（V002 / V004 / V005 / V006 / V007 / M007）の AFIO の remap レジスタ PCFR1 は `0x4001000C`（EXTICR が `0x40010008`）。ほかの系列と同じ `0x04` に書いても効かない（CH32V00XRM と実機） | 系列ごとに `CH32RV_AFIO_PCFR1_OFFSET` を決めている（デバイスデータから生成） | remap を自分で書くときは、系列の `CH32RV_AFIO_PCFR1` を使う |
 | 割り込みに入るまでが遅く、続けて来るフレームの次の開始ビットに間に合わない。SoftwareSerial が 115200 で 1 文字おきに取りこぼした（V006 と X035） | SoftwareSerial は、続くフレームを同じ割り込みの中で読む（`SoftwareSerial.cpp`） | ソフトの UART などを自分で書くときは、次の縁が割り込みの応答より早く来ることを前提にする |
 | V003 の ADC の CTLR1 に 0 を書くと、CALVOLSELECT（bit 26:25、リセット値 01）も消え、その状態の自己校正が約 100 カウント低く残る。Vrefint から出す VDD が約 35 % 高かった（3.3 V の板で 4.45 V） | CTLR1 を書くときはリセット値を保つ（`CH32RV_ADC_CTLR1_RESET`） | ADC の CTLR1 を丸ごと書かない |

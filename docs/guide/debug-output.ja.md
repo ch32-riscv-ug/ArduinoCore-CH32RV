@@ -10,7 +10,7 @@
 |---|---|---|---|
 | **`Serial`** | UART の TX / RX | 双方向 | ふつうはこれ。プローブの有無に関係なく動く |
 | **[`SerialDMSeq`](../../libraries/SerialDMSeq/README.ja.md)** | デバッグの線だけ | 双方向 | UART の端子が足りないとき。抜けや重複があれば分かる |
-| [`SerialSDI`](../../libraries/SerialSDI/README.ja.md) | デバッグの線だけ | スケッチ → PC | いちばん小さい。ログを出すだけのとき（数を出すスケッチで X035 972 バイト。`SerialDMSeq` は 1848、`Serial` は 2356） |
+| [`SerialSDI`](../../libraries/SerialSDI/README.ja.md) | デバッグの線だけ | スケッチ → PC | RAM がいちばん少ない。ログを出すだけのとき（数を出すスケッチの RAM は、V003 で 104 バイト。`SerialDMSeq` は 160、`Serial` は 196） |
 | [`SerialDMDATA`](../../libraries/SerialDMDATA/README.ja.md) | デバッグの線だけ | 双方向 | ch32fun の minichlink で読みたいとき。抜けや重複は分からない |
 
 USB のある石では、`SerialUSB` も使えます（[USB の使い方](usb.ja.md)）。

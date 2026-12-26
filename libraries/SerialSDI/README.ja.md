@@ -3,7 +3,7 @@
 [English](README.md)
 
 プローブのデバッグの線だけで、スケッチからPCへ文字を送ります。**UARTも、空いている端子も、追加の配線も要りません。**
-`Serial`やほかの2つ（[SerialDMSeq](../SerialDMSeq/README.ja.md)、[SerialDMDATA](../SerialDMDATA/README.ja.md)）より小さいので、
+RAMの使用量が`Serial`やほかの2つ（[SerialDMSeq](../SerialDMSeq/README.ja.md)、[SerialDMDATA](../SerialDMDATA/README.ja.md)）より少ないので、
 ログを出すだけのときに向いています。PCからの入力も要るときはSerialDMSeqを使います。選び方は[デバッグ出力](../../docs/guide/debug-output.ja.md)にあります。
 
 ```cpp

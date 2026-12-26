@@ -39,7 +39,7 @@ Using decimals and `printf()`, what they cost on small chips, and which menu ite
 ### When the arithmetic is float
 
 - Constants such as `3.3` are float too. Where you need an exact double, write it with an `L`: `(double)3.14159265358979L`.
-- Arithmetic on variables declared `double` stays double. Using it adds up to about 3.7 KB on V003.
+- Arithmetic on variables declared `double` stays double. Using it adds up to about 4 KB on V003.
 - Printing decimals alone does not bring in the arithmetic.
 
 ## The parseFloat menu
@@ -84,10 +84,10 @@ Flash in bytes on V003 as features are added.
 
 | Sketch | `float_printf` (default) | `float` | `double` |
 |---|---|---|---|
-| Only `Serial.begin()` | 2056 | 2056 | 2056 |
-| + an integer with `Serial.printf()` | 4808 | 3788 | 3788 |
-| + `Serial.println()` of `analogRead() * 3.3 / 1023` | 6908 | 6472 | 8684 |
-| + `Serial.printf("%.2f")` | 6924 | 6520 (prints `%.2f` as is) | 8924 (prints `%.2f` as is) |
+| Only `Serial.begin()` | 1944 | 1944 | 1944 |
+| + an integer with `Serial.printf()` | 4904 | 3880 | 3880 |
+| + `Serial.println()` of `analogRead() * 3.3 / 1023` | 6728 | 6360 | 8408 |
+| + `Serial.printf("%.2f")` | 6776 | 6408 (prints `%.2f` as is) | 8456 (prints `%.2f` as is) |
 
 `printf()` itself takes about 1.7 KB, so use `Serial.print()` to be smallest. Other ways are in [Making sketches smaller](small-sketch.md), and
 how it is built and measured per series in [How printf and floating point are built](../dev/printf-float-internals.md).
