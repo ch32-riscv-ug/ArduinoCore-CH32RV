@@ -71,6 +71,7 @@ The GDB server is the bundled ch32rv. Started with OpenOCD's arguments it answer
 | IDE 2 (cortex-debug) | TCP (`-c "gdb_port N"`) |
 
 - With `-c init -c "reset halt"` at the end of the arguments, the chip is reset and stopped before GDB connects, so you can follow it from before `setup()`.
+- Set GDB's limit for waiting on an answer to 10 seconds (`set remotetimeout 10`). GDB's default is 2 seconds, which can be too short for rewriting breakpoints in flash. IDE 2 and `arduino-cli debug` do not need this.
 - The `monitor` commands are `reset halt`, `halt`, `reset`, `resume`, `gdb_sync` and `shutdown`.
 - To use another GDB server (WCH's OpenOCD, for example), override `debug.server.openocd.*` in platform.local.txt.
 - On H41x the two cores share the debug registers. While one is read or written, the other is stopped.

@@ -71,6 +71,7 @@ GDB サーバーは同梱の ch32rv です。OpenOCD の引数で起動すると
 | IDE 2（cortex-debug） | TCP（`-c "gdb_port N"`） |
 
 - 起動の引数の最後に `-c init -c "reset halt"` を付けると、GDB がつながる前にリセットして止めるので、`setup()` の前から追えます。
+- GDB の返事待ちの上限は、10 秒にしてください（`set remotetimeout 10`）。GDB の既定は 2 秒で、フラッシュのブレークポイントの書き換えに間に合わないことがあります。IDE 2 と `arduino-cli debug` では要りません。
 - `monitor` のコマンドは `reset halt`、`halt`、`reset`、`resume`、`gdb_sync`、`shutdown` を受けます。
 - 別の GDB サーバー（WCH の OpenOCD など）を使うときは、platform.local.txt で `debug.server.openocd.*` を上書きします。
 - H41x では、2 つのコアがデバッグのレジスタを共有します。一方のコアを読み書きする間、もう一方は止まります。

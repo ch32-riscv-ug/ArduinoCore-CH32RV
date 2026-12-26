@@ -464,6 +464,11 @@ debug.toolchain.path={runtime.tools.ch32rv-toolchain.path}/bin/
 debug.objdump.path={runtime.tools.ch32rv-toolchain.path}/bin/llvm-objdump
 debug.objdump.path.windows={runtime.tools.ch32rv-toolchain.path}/bin/llvm-objdump.exe
 debug.cortex-debug.custom.objdumpPath={debug.objdump.path}
+# GDB waits 2 s for an answer by default; rewriting the breakpoints of a flash
+# page takes ch32rv 1 to 2 s. arduino-cli's debug sets 5 s itself, cortex-debug
+# sets nothing.
+debug.cortex-debug.custom.preLaunchCommands.0=set remotetimeout 10
+debug.cortex-debug.custom.preAttachCommands.0=set remotetimeout 10
 debug.server=openocd
 debug.server.openocd.path={runtime.tools.ch32rv.path}/ch32rv
 debug.server.openocd.path.windows={runtime.tools.ch32rv.path}/ch32rv.exe
