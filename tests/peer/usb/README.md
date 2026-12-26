@@ -86,7 +86,7 @@ When the record's peer shape has `hub` (`fs` / `hs-stt` / `hs-mtt`, [Records in 
 
 - The DUT's USB (D+ / D- / GND) to the S3's USB OTG port. No VBUS (DUT and S3 are each powered).
 - The S3 is controlled over UART0 (the board's USB serial), found by the `serial` or `mac` of the record's `usb` (RECORDS §4.3).
-- The S3's core and libraries are pinned in sketch.yaml (esp32 4.0.0, EspUsbHost 2.11.1, EspUsbDevice 3.4.0). run_hardware.py keeps Arduino's data / downloads in `~/.cache/ch32rv-core-bench/arduino`, so the ESP32 toolchain is not fetched again on every run (~/.arduino15 is not touched).
+- The S3's core and libraries are pinned in sketch.yaml, which is where to read the versions. run_hardware.py keeps Arduino's data / downloads in `~/.cache/ch32rv-core-bench/arduino`, so the ESP32 toolchain is not fetched again on every run (~/.arduino15 is not touched).
 
 ## ESP32-S3 behaviour
 

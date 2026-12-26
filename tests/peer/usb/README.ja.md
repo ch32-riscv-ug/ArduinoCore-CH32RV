@@ -141,7 +141,7 @@ DUT の USB の口を別の CH32RV の基板の口につなぎ、記録に `usb:
 
 - DUT の USB（D+ / D- / GND）を S3 の USB OTG ポートへ。VBUS は使いません（DUT と S3 はそれぞれ給電）。
 - S3 の制御は UART0（ボードの USB シリアル）。記録の `usb` の `serial` か `mac` で見つけます（RECORDS §4.3）。
-- S3 のコアとライブラリは sketch.yaml で版を固定します（esp32 4.0.0、EspUsbHost 2.11.1、EspUsbDevice 3.4.0）。
+- S3 のコアとライブラリは sketch.yaml で版を固定します（版はそちらが正）。
   run_hardware.py は Arduino の data / downloads を `~/.cache/ch32rv-core-bench/arduino` に置き、実行のたびに
   ESP32 のツールチェーンを取り直さないようにしています（~/.arduino15 には触れません）。
 
