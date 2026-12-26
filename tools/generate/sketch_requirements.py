@@ -91,8 +91,9 @@ def series_capabilities() -> dict:
     plus the DERIVED names it has one of, SERIAL1 where the core gives it a
     second HardwareSerial (Serial1, CH32RV_SERIAL_COUNT >= 2), RTC where the core
     has the RTC (CH32RV_HAS_RTC, rtc_series()), ETHERNET where the Network
-    library has an ETH (ethernet_series()), and USB_HOST where CH32RVUsbHost
-    has a driver (usb_host_series())."""
+    library has an ETH (ethernet_series()), USB_HOST where CH32RVUsbHost has a
+    driver (usb_host_series()), and OPA_PGA where an op-amp has internal gains
+    (CH32RV_OPA_LAYOUT's last-but-one field, each op-amp's lowest gain or 0)."""
     caps = {}
     for header in sorted((REPO / "variants").glob("*/pins_arduino.h")):
         text = header.read_text(encoding="utf-8")
@@ -112,6 +113,9 @@ def series_capabilities() -> dict:
             extra.add("RTC")
         if header.parent.name in usb_host_series():
             extra.add("USB_HOST")
+        gains = re.search(r"^#define\s+CH32RV_OPA_LAYOUT\b.*\{([\d, ]+)\}, \w+ \}", text, re.M)
+        if gains and any(int(g) for g in gains.group(1).split(",")):
+            extra.add("OPA_PGA")
         caps[header.parent.name] = found | extra
     return caps
 

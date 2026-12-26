@@ -186,6 +186,7 @@ public:
      * startContinuous(); false when not begun or out of range. */
     bool setWatchdog(uint16_t low, uint16_t high, int8_t pinIndex = -1);
     bool watchdogTripped();
+    /* No more watching: the range is off and the flag down. */
     void clearWatchdog();
 
     /* M030's moving average, in hardware over every conversion of the

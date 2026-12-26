@@ -27,6 +27,8 @@
 | 端子の変化を割り込みで受ける、パルスの長さを測る | [PinInterrupt](../../libraries/CH32RV/examples/02.GPIO/PinInterrupt/README.ja.md)、[PulseIn](../../libraries/CH32RV/examples/02.GPIO/PulseIn/README.ja.md) |
 | 電圧を読む、分解能を変える | [AnalogRead](../../libraries/CH32RV/examples/03.Analog/AnalogRead/README.ja.md)、[AnalogResolution](../../libraries/CH32RV/examples/03.Analog/AnalogResolution/README.ja.md) |
 | 電源の電圧や石の温度を読む | [InternalAnalogRead](../../libraries/CH32RV/examples/03.Analog/InternalAnalogRead/README.ja.md) |
+| 小さな電圧を内蔵のオペアンプで大きくして読む | [OpampGain](../../libraries/CH32RVOpamp/examples/OpampGain/README.ja.md) |
+| 2 つの電圧のどちらが高いかを、割り込みで知る | [ComparatorEdges](../../libraries/CH32RVComparator/examples/ComparatorEdges/README.ja.md) |
 | 明るさや速さを変える（PWM）、周波数を変える | [Fade](../../libraries/CH32RV/examples/01.Basics/Fade/README.ja.md)、[PwmFrequency](../../libraries/CH32RV/examples/03.Analog/PwmFrequency/README.ja.md) |
 | 音を鳴らす | [ToneMelody](../../libraries/CH32RV/examples/01.Basics/ToneMelody/README.ja.md) |
 | WS2812 などの色の LED | [RgbLed](../../libraries/CH32RV/examples/02.GPIO/RgbLed/README.ja.md) |
@@ -117,6 +119,7 @@
 | 上下の対の PWM とデッドタイム | [HalfBridge](../../libraries/CH32RVTimerOutput/examples/HalfBridge/README.ja.md) |
 | 1 回だけのパルス | [OnePulse](../../libraries/CH32RVTimerOutput/examples/OnePulse/README.ja.md) |
 | ADC を続けて取り込む | [AdcStreamStats](../../libraries/CH32RVAdcStream/examples/AdcStreamStats/README.ja.md) → [AdcTriggered](../../libraries/CH32RVAdcStream/examples/AdcTriggered/README.ja.md) |
+| 電圧が範囲から出たことを逃さない | [AdcWatchdog](../../libraries/CH32RVAdcStream/examples/AdcWatchdog/README.ja.md) |
 | 高速 ADC（H41x） | [HsAdcRead](../../libraries/CH32RVHsAdc/examples/HsAdcRead/README.ja.md) → [HsAdcStream](../../libraries/CH32RVHsAdc/examples/HsAdcStream/README.ja.md) |
 | 端子の波形を取り込む、出す | [LogicPulseDecode](../../libraries/CH32RVLogicCapture/examples/LogicPulseDecode/README.ja.md)、[LogicOutputCounter](../../libraries/CH32RVLogicOutput/examples/LogicOutputCounter/README.ja.md) |
 | 波形の電圧を出す（DAC） | [DacWaves](../../libraries/CH32RVDac/examples/DacWaves/README.ja.md) |
@@ -131,6 +134,7 @@
 | 2 つのコアを使う（H417） | [DualCoreV3F](../../libraries/CH32RV/examples/07.Chips/CH32H417/DualCoreV3F/README.ja.md)、[DualCoreMessages](../../libraries/CH32RV/examples/07.Chips/CH32H417/DualCoreMessages/README.ja.md) |
 | 小さな I/O プロセッサを使う（X03x、V205、H41x） | [PiocWs2812](../../libraries/CH32RVPioc/examples/PiocWs2812/README.ja.md)、[ほかの PIOC の例](../../libraries/CH32RVPioc/README.ja.md) |
 | メモリのコピーを DMA に任せる | [DmaCopy](../../libraries/CH32RVDma/examples/DmaCopy/README.ja.md) |
+| 関数を RAM で動かして速くする | [RunFromRam](../../libraries/CH32RV/examples/06.System/RunFromRam/README.ja.md) |
 | 暗号（H41x） | [EcdcAes](../../libraries/CH32RVEcdc/examples/EcdcAes/README.ja.md) |
 | カメラ、PDM マイク | [DvpFrameInfo](../../libraries/CH32RVDvp/examples/DvpFrameInfo/README.ja.md)、[PdmLevel](../../libraries/CH32RVDfsdm/examples/PdmLevel/README.ja.md) |
 

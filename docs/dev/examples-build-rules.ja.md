@@ -26,6 +26,7 @@ capability は生成 header の CH32RV_CLKEN_<name>_ADDR に対応します。
 USB デバイスの例は `USBFS` ではなくこれを宣言します（V00x・M007 にはどれも無い）。
 USB ホストの例は `USB_HOST` を宣言します。CH32RVUsbHost がドライバーを持つ系列（`CH32RVUsbHostPort.h` が `CH32RV_USB_HOST_STACK 1` を
 定義する系列。USBFS か USBHS のホスト）です。
+`OPA_PGA` は、内蔵の倍率（PGA）を持つオペアンプがあることを表します（`CH32RV_OPA_LAYOUT` の倍率が 0 でない系列）。
 `LOW_POWER_TIMER` は、CH32RVLowPowerTimer の LPTIM（L103 / M103 の LPTIM、H41x の LPTIM1）があることを表します。
 flash=/ram= は ANY menu entry に対する下限です。未知の capability/key はエラーにします。
 

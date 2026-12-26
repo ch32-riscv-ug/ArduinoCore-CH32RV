@@ -38,3 +38,7 @@ void setup() {
 The pads and their selection values come from each family's reference manual (device-data's opa_cmp_selects.csv, measured where the manuals disagree;
 V20x / V30x take device-data's numbering). Pads a small package lacks are not in its variant's CH32RV_OPA_PADS.
 M030's op-amps (the motor stage's current sense) are not covered.
+
+## Examples
+
+- [OpampGain](examples/OpampGain/README.md): amplifies a small voltage with the built-in gain (PGA) and reads it with `analogRead()`.

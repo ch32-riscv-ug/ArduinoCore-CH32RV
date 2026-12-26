@@ -27,6 +27,8 @@ On a board that is new to you, this order works well.
 | Take a pin's change in an interrupt, measure a pulse | [PinInterrupt](../../libraries/CH32RV/examples/02.GPIO/PinInterrupt/README.md), [PulseIn](../../libraries/CH32RV/examples/02.GPIO/PulseIn/README.md) |
 | Read a voltage, change the resolution | [AnalogRead](../../libraries/CH32RV/examples/03.Analog/AnalogRead/README.md), [AnalogResolution](../../libraries/CH32RV/examples/03.Analog/AnalogResolution/README.md) |
 | Read the supply voltage or the chip's temperature | [InternalAnalogRead](../../libraries/CH32RV/examples/03.Analog/InternalAnalogRead/README.md) |
+| Amplify a small voltage with the built-in op-amp, then read it | [OpampGain](../../libraries/CH32RVOpamp/examples/OpampGain/README.md) |
+| Know by interrupt which of two voltages is higher | [ComparatorEdges](../../libraries/CH32RVComparator/examples/ComparatorEdges/README.md) |
 | Change brightness or speed (PWM), change its frequency | [Fade](../../libraries/CH32RV/examples/01.Basics/Fade/README.md), [PwmFrequency](../../libraries/CH32RV/examples/03.Analog/PwmFrequency/README.md) |
 | Play a sound | [ToneMelody](../../libraries/CH32RV/examples/01.Basics/ToneMelody/README.md) |
 | Colour LEDs such as the WS2812 | [RgbLed](../../libraries/CH32RV/examples/02.GPIO/RgbLed/README.md) |
@@ -117,6 +119,7 @@ Which pins of which chip carry USB is in [Using USB](usb.md#ports-by-series).
 | A complementary pair of PWMs with dead time | [HalfBridge](../../libraries/CH32RVTimerOutput/examples/HalfBridge/README.md) |
 | A single pulse | [OnePulse](../../libraries/CH32RVTimerOutput/examples/OnePulse/README.md) |
 | Sample the ADC without a break | [AdcStreamStats](../../libraries/CH32RVAdcStream/examples/AdcStreamStats/README.md) → [AdcTriggered](../../libraries/CH32RVAdcStream/examples/AdcTriggered/README.md) |
+| Never miss a voltage leaving a range | [AdcWatchdog](../../libraries/CH32RVAdcStream/examples/AdcWatchdog/README.md) |
 | The high-speed ADC (H41x) | [HsAdcRead](../../libraries/CH32RVHsAdc/examples/HsAdcRead/README.md) → [HsAdcStream](../../libraries/CH32RVHsAdc/examples/HsAdcStream/README.md) |
 | Capture or drive waveforms on pins | [LogicPulseDecode](../../libraries/CH32RVLogicCapture/examples/LogicPulseDecode/README.md), [LogicOutputCounter](../../libraries/CH32RVLogicOutput/examples/LogicOutputCounter/README.md) |
 | Output a waveform's voltage (DAC) | [DacWaves](../../libraries/CH32RVDac/examples/DacWaves/README.md) |
@@ -131,6 +134,7 @@ Which pins of which chip carry USB is in [Using USB](usb.md#ports-by-series).
 | Use both cores (H417) | [DualCoreV3F](../../libraries/CH32RV/examples/07.Chips/CH32H417/DualCoreV3F/README.md), [DualCoreMessages](../../libraries/CH32RV/examples/07.Chips/CH32H417/DualCoreMessages/README.md) |
 | Use the small I/O processor (X03x, V205, H41x) | [PiocWs2812](../../libraries/CH32RVPioc/examples/PiocWs2812/README.md), [the other PIOC examples](../../libraries/CH32RVPioc/README.md) |
 | Leave copying memory to DMA | [DmaCopy](../../libraries/CH32RVDma/examples/DmaCopy/README.md) |
+| Run a function from RAM to make it faster | [RunFromRam](../../libraries/CH32RV/examples/06.System/RunFromRam/README.md) |
 | Encryption (H41x) | [EcdcAes](../../libraries/CH32RVEcdc/examples/EcdcAes/README.md) |
 | A camera, a PDM microphone | [DvpFrameInfo](../../libraries/CH32RVDvp/examples/DvpFrameInfo/README.md), [PdmLevel](../../libraries/CH32RVDfsdm/examples/PdmLevel/README.md) |
 

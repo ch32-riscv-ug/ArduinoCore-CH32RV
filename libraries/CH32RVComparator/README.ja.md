@@ -81,3 +81,7 @@ CH32RV.lightSleep();                    // + が - を超えるまで
 - V205: 起床に使える CMP は 1 つで、最後にエッジを指定したもの。
 - L103 / M103: エッジは 3 つの CMP で共通で、最後に指定したもの。
 - V007 / M007・X035 / X033・H41x: false（CMP の起床の線が無い）。
+
+## 例
+
+- [ComparatorEdges](examples/ComparatorEdges/README.ja.md): 2 つの電圧を比べ、入れ替わった回数を割り込みで数えます。

@@ -82,3 +82,7 @@ CH32RV.lightSleep();                    // until + rises above -
 - V205: one comparator wakes at a time, the last one given an edge.
 - L103 / M103: one edge for all three, the last one given.
 - V007 / M007, X035 / X033, H41x: false (no wake-up line for the comparators).
+
+## Examples
+
+- [ComparatorEdges](examples/ComparatorEdges/README.md): compares two voltages and counts the crossings by interrupt.

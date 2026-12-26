@@ -64,7 +64,7 @@ Do not use `analogRead()` while a capture runs; after `end()` it works again. Th
 ```cpp
 adc.setWatchdog(0, 1000);          // a flag when a value leaves 0..1000 (-1: every pin, 0..: that pin only)
 if (adc.watchdogTripped()) { ... } // read and clear the flag
-adc.clearWatchdog();
+adc.clearWatchdog();               // stop watching (and clear the flag)
 ```
 
 The ADC compares every conversion in hardware: nothing for the sketch to do and nothing missed. Values are the
@@ -207,4 +207,5 @@ ends after it.
 
 - [AdcStreamStats](examples/AdcStreamStats/README.md): capture one pin and print, each second, the count, the minimum, maximum and mean, and any lost halves.
 - [AdcTriggered](examples/AdcTriggered/README.md): convert a pin on a timer's tick, then on another pin's rising edge.
+- [AdcWatchdog](examples/AdcWatchdog/README.md): have the ADC watch whether a voltage leaves a range (runs without wiring).
 - [AdcFourTogether](examples/AdcFourTogether/README.md): four pins at one instant on X305 / X315's four ADCs, or one signal at four times the rate.

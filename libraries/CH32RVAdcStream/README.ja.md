@@ -64,7 +64,7 @@ ADC1 の DMA が DMA1 のチャネル 1 につながる系列です（ch32-devic
 ```cpp
 adc.setWatchdog(0, 1000);          // 0〜1000 の外に出たら旗（-1: 全部の端子、0..: その端子だけ）
 if (adc.watchdogTripped()) { ... } // 旗を読んで消す
-adc.clearWatchdog();
+adc.clearWatchdog();               // 見張りをやめる（旗も消す）
 ```
 
 ADC のハードが変換のたびに比べるので、スケッチは何もしなくてよく、取りこぼしもありません。値は buffer と同じ
@@ -194,4 +194,5 @@ X305 / X315 では、4 つの ADC に 1 つずつグループを作れます。�
 
 - [AdcStreamStats](examples/AdcStreamStats/README.ja.md): 1 本の端子を取り込み、1 秒ごとに数、最小・最大・平均、取りこぼしを表示します。
 - [AdcTriggered](examples/AdcTriggered/README.ja.md): 端子をタイマーの刻みで、次に別の端子の立ち上がりで変換します。
+- [AdcWatchdog](examples/AdcWatchdog/README.ja.md): 電圧が範囲から出ていないかを ADC に見張らせます（配線なしで動きます）。
 - [AdcFourTogether](examples/AdcFourTogether/README.ja.md): X305 / X315 の 4 つの ADC で 4 本を同じ瞬間に変換します。または 1 つの信号を 4 倍の速さで取り込みます。

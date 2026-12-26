@@ -38,3 +38,7 @@ void setup() {
 端子と選択の値は device-data の opa_cmp_selects.csv（各系列の RM から、食い違いは実測。V003・V20x / V30x はピン表の番号）。
 小さいパッケージに無い端子は、その variant の CH32RV_OPA_PADS に入りません。M030 の OPA（モーター段の電流検出）は
 対象外です。
+
+## 例
+
+- [OpampGain](examples/OpampGain/README.ja.md): 小さな電圧を内蔵の倍率（PGA）で大きくして、`analogRead()` で読みます。
