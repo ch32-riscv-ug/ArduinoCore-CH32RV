@@ -179,7 +179,7 @@ CH32RV.idle();      // until the next interrupt
 
 - The CPU waits in WFI (the core's sleep; SLEEPDEEP cleared). The peripherals' clocks keep running, so reception, timers, DMA and USB carry on, and interrupts are served as they come and the CPU idles again: the meaning of STM32LowPower's / Arduino-LowPower's `LowPower.idle(ms)`.
 - SysTick wakes the CPU every millisecond too, so the time is as exact as `delay()`'s.
-- V003, V20x, X03x and V30x stop their DMA while the CPU sleeps. There the CPU waits awake while a DMA is at work and while USB, the network or USB PD is begun: everything goes on, but no power is saved, and `idle()` returns without waiting for an interrupt.
+- V003, V20x, X03x and V30x stop their DMA while the CPU sleeps, and X305 / X315 lose what a DMA writes. There the CPU waits awake while a DMA is at work and while USB, the network or USB PD is begun: everything goes on, but no power is saved, and `idle()` returns without waiting for an interrupt.
 - On V103 SysTick does not end a WFI, so it always waits awake.
 
 ### Waiting for a pin (`waitForPin()`)

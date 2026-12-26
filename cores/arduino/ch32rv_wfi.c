@@ -10,7 +10,8 @@
 
 #if defined(CH32RV_SERIES_CH32V003) || defined(CH32RV_SERIES_CH32V203) || defined(CH32RV_SERIES_CH32V208) || \
     defined(CH32RV_SERIES_CH32X033) || defined(CH32RV_SERIES_CH32X035) || defined(CH32RV_SERIES_CH32V303) || \
-    defined(CH32RV_SERIES_CH32V305) || defined(CH32RV_SERIES_CH32V307) || defined(CH32RV_SERIES_CH32V317)
+    defined(CH32RV_SERIES_CH32V305) || defined(CH32RV_SERIES_CH32V307) || defined(CH32RV_SERIES_CH32V317) || \
+    defined(CH32RV_SERIES_CH32X305) || defined(CH32RV_SERIES_CH32X315)
 
 #define CHANNEL_OFFSET(dma, channel, irqn, ch, flags, shift) (uint16_t)((ch) - CH32RV_AHB_BASE),
 

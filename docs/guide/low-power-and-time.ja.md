@@ -75,7 +75,7 @@ void setup() {
 - 起きてから次の休止まで、前に設定した起こし方が残ります。`CH32RV.disableWakeup()` で全部外せます。
 - 電気の量は、石より基板で決まることが多いです。レギュレーター、LED、プルアップ、つないだモジュール、浮いた入力の端子を先に見てください。使わない端子は `INPUT_PULLUP` か `INPUT_PULLDOWN` にします。
 - H41x と X305 / X315 にはスタンバイがありません。`deepSleep()` は、`lightSleep()` と同じ休止の後に再起動します。
-- `idle()` と `waitForPin()` で CPU が止まらず、電気が減らないことがあります（待ちの動きは同じです）。V103 ではいつも、V003・V203 / V208・X033 / X035・V303〜V317 では DMA や USB、ネットワークを使っている間です。
+- `idle()` と `waitForPin()` で CPU が止まらず、電気が減らないことがあります（待ちの動きは同じです）。V103 ではいつも、V003・V203 / V208・X033 / X035・X305 / X315・V303〜V317 では DMA や USB、ネットワークを使っている間です。
 - 起きる時刻は、内蔵の低速クロックの誤差だけずれます。正確に起きたいときは、RTC と 32.768 kHz の水晶を使います（下）。
 
 例: [SleepLogger](../../libraries/CH32RV/examples/06.System/SleepLogger/README.ja.md)、[DeepSleepRecord](../../libraries/CH32RV/examples/06.System/DeepSleepRecord/README.ja.md)、[RtcAlarm](../../libraries/CH32RV/examples/06.System/RtcAlarm/README.ja.md)、[LowPowerTick](../../libraries/CH32RVLowPowerTimer/examples/LowPowerTick/README.ja.md)（L103 / M103、H41x）。

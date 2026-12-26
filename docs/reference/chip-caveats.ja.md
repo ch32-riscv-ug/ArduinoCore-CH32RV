@@ -20,7 +20,7 @@
 | EVT の `TIM_ICPolarity_BothEdge`（CCxP と CCxNP を両方立てる）では、捕捉が両エッジにならない。CCxP が勝って立ち下がりだけになる（V003・X035・V205・V203 の TIM1 / TIM2、H417 の TIM1）。両エッジになるのは、チャネル 1 を TRC から取り、SMCFGR の TS を TI1F_ED にしたとき（測った全部。CTLR1 の CAPLVL で、CHxCVR のビット 16 にエッジの前のレベルが入る。RM に CAPLVL の無い V203 でも入った）と、H417 の AUX の CAP_ED（CH2〜4、CCxS = 11。ビット 16 は入らない） | `CH32RVInputCapture` の CHANGE は、チャネルの対（1-2、3-4）の片方で立ち上がり、もう片方で立ち下がりを捕捉する（全系列で動く。SMCFGR を使わないので、タイマーのほかのリースとぶつからない） | 両エッジを 1 チャネルで取るときは、TRC + TI1F_ED（チャネル 1 だけ。タイマー全体の SMCFGR を使う）か、H417 の AUX を使う |
 | V103 を除く系列は、割り込みに入るときにハードウェアがレジスタを退避する（HPE） | 割り込みの処理は `CH32RV_INTERRUPT`（WCH-Interrupt-fast）で作る（`internal/ch32rv_interrupt.h`） | 自分で割り込みの処理を書くときは、`CH32RV_INTERRUPT` を付けるか、`attachInterrupt()` などのコアの入口を使う。ふつうの `interrupt` 属性でも動くが、退避が二重になって遅い |
 | 休止（standby）から起きたときのリセットの印が、系列で違う。V307 は SBF、V203 は WUF だけ、V103 は何も残さない | `CH32RV.getResetReason()` が `CH32RVResetReason::DeepSleep` に読み替える（`ch32rv_power.c`） | RCC_RSTSCKR を自分で読んで起きた理由を決めない。`getResetReason()` を使う |
-| WFI で眠っている間、V003・V20x・X03x・V30x ではバスマスターが止まる。DMA は次の割り込みまで進まず、USB の受信は化けることがある。AHBPCENR の SRAMEN を立てていても同じ（V00x・V205・L103・V4x7・X3x5・H41x・M030 は進み、WFI は DMA の完了の割り込みで終わる） | `delay()` も CH32RVDma の `wait()` も WFI を使わない。`CH32RV.idle()` と `waitForPin()` は、DMA・USB・ネットワークなどが動いている間は眠らない（`ch32rv_wfi.c`）。`lightSleep()` は HCLK ごと止める（DMA も止まる） | DMA の終わりを WFI で待たない。待つなら完了のフラグを読む |
+| WFI で眠っている間、V003・V20x・X03x・V30x ではバスマスターが止まる。DMA は次の割り込みまで進まず、USB の受信は化けることがある。AHBPCENR の SRAMEN を立てていても同じ。X305・X315 では DMA は進んで完了の割り込みも来るが、SRAM に書いた値が失われる（V00x・V205・L103・V4x7・H41x・M030 は進み、WFI は DMA の完了の割り込みで終わる） | `delay()` も CH32RVDma の `wait()` も WFI を使わない。`CH32RV.idle()` と `waitForPin()` は、DMA・USB・ネットワークなどが動いている間は眠らない（`ch32rv_wfi.c`）。`lightSleep()` は HCLK ごと止める（DMA も止まる） | DMA の終わりを WFI で待たない。待つなら完了のフラグを読む |
 | リセットの印（RCC_RSTSCKR）は、RMVF を書くまで消えない。いちばん古いリセットのまま残る | `getResetReason()` は最初の呼び出しで読み、印を消す | UIAPduino のブートローダーは、NRST の印が残っているときだけ留まる。setup() で `getResetReason()` を呼ぶスケッチは、その印を消す（[UIAPduino Pro Micro CH32V003 V1.4 の書き込み](../guide/uiapduino-hid-upload.ja.md)） |
 | タイマーの相補出力で、CCxE と CCxNE を両方 0 にすると、OSSR = 1 でも出力は無効になり、端子は浮く（V205） | `CH32RVSixStep` の止めた相は、強制非アクティブにして CCxE だけを立て、CHxN も OSSR で Low に駆動する | 相を止めるときに両方の有効のビットを落とさない。強制非アクティブで止める |
 
@@ -140,6 +140,7 @@
 |---|---|---|
 | I2C の入力クロックは HCLK（240 MHz）そのもので分周できず、FREQ の上限（60 MHz）を超える（EVT は HCLK の値をそのまま書いて欄からはみ出させている） | FREQ を 60 で頭打ちにする | I2C の速さは、規格の上限より遅めに出ることがある |
 | ADC の CTLR2 の CAL_AUTO（ビット 6）はリセット値 1（ハードウェアの自動校正）。丸ごと書くと 0 になる（読みへの影響は小さかった） | CTLR2 を書くときはリセット値を保つ（`CH32RV_ADC_CTLR2_RESET`） | ADC の CTLR2 を丸ごと書かない |
+| 少なくとも PA0〜PA2・PA5・PA6・PA15・PD3 では、配線をつないだ線がしばらく 0 だったあと短い間だけ 1 になり、弱いプルダウン（内蔵のもの、約 45 kΩ）だけが残ると、0 に下がるのが遅い。約 1 µs のところが最長 30 µs ほどになる。プルアップで上がる側は遅くならない | 何もしない。0 に駆動される線には影響しない | 読む前に待つ、先に 0 に駆動する、またはもっと小さい外付けの抵抗を使う |
 
 ## 関連
 

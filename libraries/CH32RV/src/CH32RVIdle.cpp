@@ -1,7 +1,7 @@
 /* CH32RV.idle() (CH32RVSystem.h): the core's sleep mode - the CPU waits in
  * WFI, SLEEPDEEP clear, so every clock and peripheral keeps running and any
  * interrupt (SysTick's each millisecond among them) wakes it. Where a WFI
- * stops a DMA at work it waits awake instead (internal/ch32rv_wfi.h). A file
+ * stops a DMA at work, or loses what it writes, it waits awake instead (internal/ch32rv_wfi.h). A file
  * of its own, linked only when called. */
 #include "CH32RVSystem.h"
 

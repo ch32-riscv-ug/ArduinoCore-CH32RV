@@ -75,7 +75,7 @@ A working example is [DeepSleepRecord](../../libraries/CH32RV/examples/06.System
 - The wakeup sources you set stay set for the next sleep. `CH32RV.disableWakeup()` removes them all.
 - The board often draws more than the chip. Look first at the regulator, LEDs, pull-ups, connected modules and floating inputs. Set unused pins to `INPUT_PULLUP` or `INPUT_PULLDOWN`.
 - H41x and X305 / X315 have no standby mode: there `deepSleep()` is the same sleep as `lightSleep()` followed by a restart.
-- `idle()` and `waitForPin()` do not always stop the CPU, and then save no power (they wait all the same): never on V103, and on V003, V203 / V208, X033 / X035 and V303 to V317 not while a DMA, USB or the network is in use.
+- `idle()` and `waitForPin()` do not always stop the CPU, and then save no power (they wait all the same): never on V103, and on V003, V203 / V208, X033 / X035, X305 / X315 and V303 to V317 not while a DMA, USB or the network is in use.
 - The wakeup time is off by the error of the internal low-speed clock. To wake up on time, use the RTC with a 32.768 kHz crystal (below).
 
 Examples: [SleepLogger](../../libraries/CH32RV/examples/06.System/SleepLogger/README.md), [DeepSleepRecord](../../libraries/CH32RV/examples/06.System/DeepSleepRecord/README.md), [RtcAlarm](../../libraries/CH32RV/examples/06.System/RtcAlarm/README.md), [LowPowerTick](../../libraries/CH32RVLowPowerTimer/examples/LowPowerTick/README.md) (L103 / M103, H41x).

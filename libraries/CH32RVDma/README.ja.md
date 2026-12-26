@@ -59,8 +59,8 @@ dma.startCircular(ring, &CH32RV_REG16(other + 0x24), 64, 2);   // 要求ごと�
 - 長い転送は 65535 単位（CNTR の 16 ビット）ずつに分け、次の分を割り込みから始めます。
 - 速さ: CPU の `memcpy()` の方が速い石があります（4 KiB の写し: X035 は memcpy 218 µs・DMA 140 µs、V203 は
   24・44 µs、H417 は 28・53 µs）。DMA の写しが得になるのは、その間 CPU に別の仕事があるときです。
-- スケッチが自分で WFI（`__asm__("wfi")`）を使って待つと、V003・V20x・X03x・V30x では眠っている間 DMA が止まります（ほかの系列は
-  進む）。`CH32RV.idle()` は、DMA が動いている間は眠らないので止まりません。`wait()` は WFI を使いません。
+- スケッチが自分で WFI（`__asm__("wfi")`）を使って待つと、V003・V20x・X03x・V30x では眠っている間 DMA が止まり、
+  X305 / X315 では DMA が SRAM に書いた値が失われます（ほかの系列は進む）。`CH32RV.idle()` は、DMA が動いている間は眠らないので、どちらも起きません。`wait()` は WFI を使いません。
 - 割り込みは `ch32rv_irq_attach()`（[ch32rv_priority.h](../../cores/arduino/ch32rv_priority.h)）で実行時に付けます。
 
 ## 例
