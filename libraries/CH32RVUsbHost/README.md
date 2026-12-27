@@ -478,8 +478,10 @@ callback, `networkReadFrame()`. While the ring lacks room for a block,
 receiving stops and the device waits. Sending is one frame at a time,
 synchronous; a block that ends on a packet boundary gets one byte more (NCM)
 or a zero-length packet after it (ECM). The buffers (the receive block, the
-send block, the ring, one frame) come from the heap at `networkOpen()` (about
-9 KB by default). `networkStats()` has the counts.
+send block, the ring, one frame) come from the heap at `networkOpen()`: about
+10.5 KB by default, half of the 20 KB of a CH32X035 or CH32V203C8. When the heap has less,
+`networkOpen()` returns false and `lastError()` is `NoMemory`; build with a smaller
+`CH32RV_USB_HOST_NETWORK_RX_RING_SIZE` (4096) then. `networkStats()` has the counts.
 
 For the IP stack on top, call `networkAttachNetif()` as on EspUsbHost
 (`#include <NetworkUsbHost.h>`, the Network library): a DHCP client by

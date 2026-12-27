@@ -943,7 +943,7 @@ public:
     /* Open the network function of a device (the first with one): its
      * control and data interfaces, the block sizes (NCM), the packet filter,
      * the data interface's alternate setting 1. One open at a time; the
-     * buffers (about CH32RV_USB_HOST_NETWORK_NTB_IN_MAX + 2 KB +
+     * buffers (about CH32RV_USB_HOST_NETWORK_NTB_IN_MAX + 3 KB +
      * CH32RV_USB_HOST_NETWORK_RX_RING_SIZE) come from the heap. */
     bool networkOpen(uint8_t address = CH32RV_USB_HOST_ANY_ADDRESS);
     void networkClose(uint8_t address = CH32RV_USB_HOST_ANY_ADDRESS);

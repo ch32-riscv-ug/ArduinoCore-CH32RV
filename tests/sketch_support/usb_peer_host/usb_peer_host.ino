@@ -83,7 +83,8 @@
  *                        hangs from - a high-speed one reaches a full-speed device by split transactions)
  * Built with USB_HOST_NET (case usb-peer-host-net) only, leaving out the other classes' commands as the FS build
  * does (ready, dev and where stay), these - a CDC-NCM / ECM device's raw frames:
- *   netopen              H NETOPEN <ok> <protocol: 1 ECM, 2 NCM> <the device's MAC, 12 hex> <NTB in> <NTB out>
+ *   netopen              (H NETERR <error> before it when refused)
+ *                        H NETOPEN <ok> <protocol: 1 ECM, 2 NCM> <the device's MAC, 12 hex> <NTB in> <NTB out>
  *   netsend <n>          H NETSENT <frames sent>   (broadcast, EtherType 0x88B5, the index in the payload)
  *   netstat              H NETRX <frames> <frames of 0x88B5> <link 0/1> <dropped> <malformed>
  *   netclose             H NETCLOSE
@@ -631,6 +632,10 @@ static volatile uint32_t netFrames, netOurs;
 static void cmd_netopen()
 {
     const bool ok = usb.networkOpen();
+    if (!ok) {                    /* why, for the log */
+        CONSOLE.print("H NETERR ");
+        CONSOLE.println(usb.lastErrorName());
+    }
     CH32RVUsbHostNetworkInterfaceInfo info;
     CH32RVUsbHostNetworkStats s;
     usb.getNetworkInterface(info);
@@ -855,6 +860,7 @@ static void cmd_audvol(char *arg)
 }
 #endif
 
+#if !defined(USB_HOST_FS) && !defined(USB_HOST_NET) && !defined(USB_HOST_AUDIO)   /* addGamepadListener() links the fields' table too (onGamepad() below) */
 static CH32RVUsbHostListenerId listenIds[5];
 
 static void cmd_listen(bool on)
@@ -893,6 +899,7 @@ static void cmd_listen(bool on)
     }
     CONSOLE.printf("H LISTEN %u %d\n", n, ok ? 1 : 0);
 }
+#endif
 
 static void reply(char *cmd)
 {
@@ -908,6 +915,7 @@ static void reply(char *cmd)
         CONSOLE.print(began ? 1 : 0);
         CONSOLE.print(' ');
         CONSOLE.println(usb.lastErrorName());
+#if !defined(USB_HOST_FS) && !defined(USB_HOST_NET) && !defined(USB_HOST_AUDIO)   /* the FS / NET / AUDIO builds carry their own commands only */
     } else if (strcmp(cmd, "listen") == 0) {
         cmd_listen(atoi(arg) != 0);
     } else if (strcmp(cmd, "kstate") == 0) {
@@ -943,6 +951,7 @@ static void reply(char *cmd)
             CONSOLE.printf("H KEY2 %c %u\n", e.pressed ? 'p' : 'r', e.keycode);
         });
         CONSOLE.println("H ONKEY2");
+#endif
     } else if (strcmp(cmd, "dev") == 0) {
         cmd_dev();
     } else if (strcmp(cmd, "where") == 0) {
@@ -1389,6 +1398,7 @@ void setup()
         CONSOLE.print(' ');
         CONSOLE.println(m.data2);
     });
+#if !defined(USB_HOST_FS) && !defined(USB_HOST_NET) && !defined(USB_HOST_AUDIO)   /* onGamepad() links the table of a report's fields, 1.1 KB of RAM: X035's 20 KB then have too little left for networkOpen() */
     usb.onGamepad([](const CH32RVUsbHostGamepadEvent &e) {
         CONSOLE.print("H GAMEPAD ");
         hex(e.reportData, e.reportLength);
@@ -1413,6 +1423,7 @@ void setup()
         }
         CONSOLE.println();
     });
+#endif
     usb.onSystemControl([](const CH32RVUsbHostSystemControlEvent &e) {
         CONSOLE.print("H SYSTEM ");
         CONSOLE.print(e.usage);

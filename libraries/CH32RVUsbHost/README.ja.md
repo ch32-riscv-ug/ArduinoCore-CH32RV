@@ -367,7 +367,8 @@ if (usb.networkOpen()) {                  // 最初のネットワークの機�
 （`deliverEvents()` から）か、コールバックが無ければ `networkReadFrame()` で取り出します。リングに 1 ブロックぶんの空きが
 無い間は受信を止め、機器を待たせます。送信は 1 フレームずつ同期で、ブロックの終わりがパケットの境目に重なるときは、
 NCM では 1 バイト足し、ECM では長さ 0 のパケットを続けます。バッファ（受けのブロック、送りのブロック、リング、取り出し用）は
-`networkOpen()` のときにヒープから取ります（既定で約 9 KB）。数は `networkStats()` で見られます。
+`networkOpen()` のときにヒープから取ります。既定で約 10.5 KB で、CH32X035 や CH32V203C8 の RAM 20 KB の半分です。足りないと `networkOpen()` は false を返し、
+`lastError()` が `NoMemory` になります。そのときは `CH32RV_USB_HOST_NETWORK_RX_RING_SIZE`（4096）を小さくしてビルドします。数は `networkStats()` で見られます。
 
 その上で IP を動かすには、EspUsbHost と同じく `networkAttachNetif()` を呼びます（`#include <NetworkUsbHost.h>`、
 Network ライブラリ）。既定は DHCP のクライアントで、`NetworkClient` / `NetworkUDP` / DNS が USB の機器を通ります。
