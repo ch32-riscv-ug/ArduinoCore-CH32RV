@@ -137,7 +137,7 @@ def test_serial_routes(dut, oep_host, ws_run, record_property):
                         wait(0.02)
                         io.write(payload)
                         got = bytearray()
-                        deadline = time.monotonic() + 3
+                        deadline = time.monotonic() + 10
                         while len(got) < len(payload) and time.monotonic() < deadline:
                             wait(0.02)
                             got.extend(io.read(480))

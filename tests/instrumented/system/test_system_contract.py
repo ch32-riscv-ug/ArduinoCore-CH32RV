@@ -265,7 +265,7 @@ def timed(dut, oep_host, ws_run, record_property, part):
                 if not ok:
                     facts[name] = "wdtEnable() refused"
                     continue
-                expect(dut, wait, rb"FED", timeout=3)
+                expect(dut, wait, rb"FED", timeout=10)
                 wait(ms / 1000 * 2 + 0.3)
                 reason, _ = boot(dut, case, wait)
                 ws_run.reply(f"reset reason {reason}")

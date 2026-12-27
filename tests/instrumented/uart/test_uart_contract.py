@@ -142,7 +142,7 @@ def test_uart_output_only(dut, ws_run, request, record_property):
         dut.expect(rb"UCFG \d \d+\r?\n", timeout=5)
 
 
-def _expect(dut, wait, pattern, timeout=3.0):
+def _expect(dut, wait, pattern, timeout=10.0):
     """The DUT's reply, looked for in short tries with wait() between so the stream keeps being read."""
     end = time.monotonic() + timeout
     while True:
@@ -183,7 +183,7 @@ def test_uart_formats(dut, ws_run, request, record_property):
     sent = bytes((i * 37 + 11) & 0xFF for i in range(COUNT))
     hashes = {}
 
-    def ask(wait, line, reply, timeout=3.0):
+    def ask(wait, line, reply, timeout=10.0):
         dut.write(line)
         end = time.monotonic() + timeout
         while True:
@@ -223,10 +223,10 @@ def test_uart_formats(dut, ws_run, request, record_property):
                                                 level(dut_tx["pad"], 1)]):
                         ws_run.command(f"urecv {COUNT}")
                         dut.write(f"urecv {COUNT} {int(200 + 12000 * COUNT / baud)}")
-                        dut.expect(rb"URECV READY\r?\n", timeout=3)
+                        dut.expect(rb"URECV READY\r?\n", timeout=10)
                         io.write(back)
                         m = None
-                        end = time.monotonic() + 3
+                        end = time.monotonic() + 10
                         while m is None:
                             try:
                                 m = dut.expect(rb"URECV (\d+) ([0-9A-F]+)\r?\n", timeout=0.05)
@@ -354,7 +354,7 @@ def test_uart_receive_errors(dut, ws_run, request, record_property):
     assert not wrong, " | ".join(wrong)
 
 
-def _expect_after(dut, wait, line, pattern, timeout=3.0):
+def _expect_after(dut, wait, line, pattern, timeout=10.0):
     dut.write(line)
     return _expect(dut, wait, pattern, timeout)
 
@@ -412,7 +412,7 @@ def _plan_uart(oep_host, rx=None, tx=None):
     return None, None
 
 
-def _ask(dut, wait, line, reply, timeout=3.0):
+def _ask(dut, wait, line, reply, timeout=10.0):
     dut.write(line)
     return _expect(dut, wait, reply, timeout)
 
@@ -488,7 +488,7 @@ def test_uart_flow_control(dut, ws_run, request, record_property):
                 with ws_run.section(2, "held: rts high", expect=[level(rts["pad"], 1)]):
                     wait(0.2)
                 with ws_run.section(2, "read: rts low again", expect=[becomes(rts["pad"], 0)]):
-                    m = _expect(dut, wait, rb"URTS (\d+) (\d+) ([0-9A-F]+)", timeout=3)
+                    m = _expect(dut, wait, rb"URTS (\d+) (\d+) ([0-9A-F]+)", timeout=10)
                     ws_run.reply(m.group(0).decode())
                     got["rts"] = (int(m.group(1)), int(m.group(2)), m.group(3).decode())
             _ask(dut, wait, "uflow off", rb"UFLOW \d")

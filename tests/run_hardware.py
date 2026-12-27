@@ -22,6 +22,7 @@ import time
 import uuid
 
 from harness.bench import CASES, PEER_CASES
+from harness import hostload
 from harness import place as places
 from harness.workspace import isolated_environment, tool_paths
 
@@ -855,6 +856,7 @@ def main(argv=None):
                     module = None
                     report["cases"].append(result)
                     save()
+                    load = hostload.IdleCpu().__enter__()
                     try:
                         if case == "power" and not args.execute:
                             result.update(status="NOT_RUN", reason="power requires --execute")
@@ -875,6 +877,10 @@ def main(argv=None):
                             command += ["-p", plugin]
                         command += [str(module), "--profile", name, "--port", staged["port"],
                                     "--run-mode", "all" if args.execute else "build",
+                                    # arduino-cli can hang after the write is done and verified (its discoveries'
+                                    # lock): the case says so after two minutes of silence. No upload is silent
+                                    # that long while it works.
+                                    "--upload-stall-timeout", "120",
                                     "--device-lock", "required", "--root-logdir", str(module.parent / "logs"),
                                     "--junitxml", str(module.parent / "junit.xml"), "-o", "junit_family=xunit1", "-s", "-q"]
                         if case in PEER_CASES and staged.get("usb_peer") == "pico":
@@ -892,8 +898,11 @@ def main(argv=None):
                         # 204 s on X035 with the probe busy, 2026-11-19).
                         # eth-update-loader installs five images, each copied twice by the loader (the
                         # previous sketch kept): minutes on the parts with 256-byte pages.
-                        timeout = (900 if case in PEER_CASES or case in ("eth-update-loader", "eth-ota-loader")
-                                   else 600 if case in ("signals", "eth-update", "eth-ota") else 300)
+                        # The rest build and run in one to three minutes, but h417 selfcheck, with nothing wrong, ran
+                        # past five on a PC with no idle CPU. An upload that hangs is stopped by --upload-stall-timeout below.
+                        timeout = (900 if case in PEER_CASES or case in ("signals", "eth-update", "eth-ota",
+                                                                         "eth-update-loader", "eth-ota-loader")
+                                   else 600)
                         # A test still running at half of that writes every thread's stack to pytest.log (and goes
                         # on): a case killed at the timeout leaves where it hung. v407 signals once ran out its 600 s
                         # after the build with nothing logged.
@@ -951,8 +960,13 @@ def main(argv=None):
                             except Exception as again:
                                 result["after"] = str(again)
                     finally:
+                        load.__exit__()
+                        result["cpu_idle_percent"] = load.facts()
                         save()
                         print(f"{name}/{case}: {result['status']}", flush=True)
+                        if result["status"] == "FAIL" and result["cpu_idle_percent"]:
+                            print("  the PC's idle CPU: {average} % on average, {busiest_10s} % in the busiest 10 s"
+                                  .format(**result["cpu_idle_percent"]), flush=True)
     finally:
         save()
     print(work / "result.json")

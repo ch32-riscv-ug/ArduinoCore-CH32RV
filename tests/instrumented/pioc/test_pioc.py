@@ -29,7 +29,7 @@ def _pad(number):
     return f"P{'ABCDEFGHIJK'[(number >> 5) - 2]}{number & 31}"
 
 
-def _expect(dut, wait, pattern, timeout=3.0):
+def _expect(dut, wait, pattern, timeout=10.0):
     end = time.monotonic() + timeout
     while True:
         try:
@@ -39,7 +39,7 @@ def _expect(dut, wait, pattern, timeout=3.0):
             wait(0.05)
 
 
-def _ask(dut, wait, line, reply, timeout=3.0):
+def _ask(dut, wait, line, reply, timeout=10.0):
     dut.write(line)
     return _expect(dut, wait, reply, timeout)
 
@@ -711,7 +711,7 @@ def _wave_on(dut, oep_host, io0, others, record_property):
             dut.write(f"pin {io0['pin']} 1")
             time.sleep(0.02)
             hz = put(([0] * 3 + [1] * 3) * 8, 200_000)
-            m = dut.expect(rb"PIN (\d) (\d+) (-?\d+):(-?\d+)\r?\n", timeout=3)
+            m = dut.expect(rb"PIN (\d) (\d+) (-?\d+):(-?\d+)\r?\n", timeout=10)
             high, low = (int(m.group(i)) * 8 / int(m.group(2)) / 3 for i in (3, 4))      # seconds a level
             seen[sck["pad"]] = [round(high * 1e6, 3), round(low * 1e6, 3)]
             if min(high, low) > 0.9 / hz and abs(high - low) < 0.05 / hz:

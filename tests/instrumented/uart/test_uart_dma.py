@@ -56,7 +56,7 @@ def _case_target():
     return json.loads(pathlib.Path(__file__).with_name("case.json").read_text())["target"]
 
 
-def _expect(dut, wait, pattern, timeout=3.0):
+def _expect(dut, wait, pattern, timeout=10.0):
     """The DUT's reply, looked for in short tries with wait() between so the capture keeps being read."""
     end = time.monotonic() + timeout
     while True:
@@ -67,7 +67,7 @@ def _expect(dut, wait, pattern, timeout=3.0):
             wait(0.05)
 
 
-def _ask(dut, wait, line, reply, timeout=3.0):
+def _ask(dut, wait, line, reply, timeout=10.0):
     dut.write(line)
     return _expect(dut, wait, reply, timeout)
 
@@ -259,7 +259,7 @@ def test_uart_dma_transmit(dut, ws_run, request, record_property):
                         ws_run.command(f"dsend {n} {off}")
                         m = _ask(dut, wait, f"dsend {n} {off}", rb"DSEND (\d+) (\d+)", timeout=5)
                         ws_run.reply(m.group(0).decode())
-                        line = _read(io, wait, n, timeout=3)
+                        line = _read(io, wait, n, timeout=10)
                         got[name] = dict(us=int(m.group(2)), line_us=n * 10 * 1e6 / dut_baud,
                                          write_us=n * dma_ns / 1000, plain_write_ns=plain_ns, dma_write_ns=dma_ns,
                                          ok=line == sent, received=len(line))

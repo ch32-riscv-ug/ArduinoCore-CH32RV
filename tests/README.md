@@ -161,6 +161,8 @@ On hardware, the device lock ("Exclusive use" below) is held, and the stable ser
 
 Flash is not backed up; the given test sketch is written and used. The target, core commit/dirty, tool versions, build ID, commands, pytest log, DUT log, JUnit and `result.json` are saved. A failure is recorded per case and later targets are still processed.
 
+`cpu_idle_percent` in `result.json` is how much of the PC's CPU was idle while the case ran (the average, and the busiest 10 seconds); a failed case prints it too. When it fell to about 0 %, a missing reply or a capture with a gap can come from the PC reading late: run the case again on an idle PC to tell.
+
 After the tests the test sketch stays on the DUT; nothing restores automatically. V003's system bootloader area is never touched. A PPPS off period is switched back on in finally, and GPIOs are released to INPUT. After an interruption, check the artifacts and the bench before resuming.
 
 Pinned Python dependencies are managed by the `hardware` extra of `pyproject.toml` and `uv.lock`. GPIO / UART plans stay inside the test session; probe firmware is never updated and stored settings are never changed.

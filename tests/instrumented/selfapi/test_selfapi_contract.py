@@ -173,7 +173,7 @@ def test_comparator(dut, ready, record_property):
     b = None
     for t in targets:
         m = ask(dut, f"cmptim {plus} {minus} {t}", rb"CMPTIM (NONE|(\d) (\d+) (\d) (\d)((?: \d+)*))")
-        b = dut.expect(rb"CMPBRK (NONE|(\d) (\d+) (\d) (\d) (\d))\r?\n", timeout=3)
+        b = dut.expect(rb"CMPBRK (NONE|(\d) (\d+) (\d) (\d) (\d))\r?\n", timeout=10)
         ok, timer, ch, got = (int(m.group(k)) for k in range(2, 6))
         gaps = [int(v) for v in m.group(6).split()]
         seen[f"TIM{timer}_CH{ch}"] = dict(captures=got, gaps=gaps)

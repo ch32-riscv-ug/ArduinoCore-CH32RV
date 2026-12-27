@@ -171,6 +171,8 @@ out内のArduino CLI wrapperはupload時のdiscovery timeoutを10秒にします
 
 Flashの退避は行わず、指定したテストsketchを書き込んで使用します。接続先情報、コアcommit/dirty、tool版、build ID、コマンド、pytestログ、DUTログ、JUnit、`result.json` を保存します。caseごとの失敗を記録して後続targetも処理します。
 
+`result.json` の `cpu_idle_percent` は、その case の間の PC の CPU の空きです（全体の平均と、最も混んだ 10 秒）。失敗したときは端末にも出します。空きが 0 % 近くまで落ちた回の「返事が来ない」「取り込みが抜けた」は、PC の読み遅れでも起きます。空いているときに流し直して見分けます。
+
 テスト後はテストsketchがDUTに残ります。自動復元は行いません。V003のsystem bootloader領域は操作しません。PPPSのOFF区間はfinallyでONへ戻し、GPIOはINPUTへ解放します。中断時はartifactと機材状態を確認してから再開してください。
 
 固定Python依存は `pyproject.toml` の `hardware` extraと `uv.lock` で管理します。GPIO／UARTのplanは試験用session内で扱い、プローブfirmwareの更新や保存設定の変更は行いません。

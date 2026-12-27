@@ -30,7 +30,7 @@ def _pattern(n, bits=8):
     return bytes(((i * 37 + 11) & 0xFF) & ((1 << bits) - 1) for i in range(n))
 
 
-def _expect(dut, wait, pattern, timeout=3.0):
+def _expect(dut, wait, pattern, timeout=10.0):
     """The DUT's reply, looked for in short tries with wait() between so the stream keeps being read."""
     end = time.monotonic() + timeout
     while True:
@@ -41,7 +41,7 @@ def _expect(dut, wait, pattern, timeout=3.0):
             wait(0.05)
 
 
-def _ask(dut, wait, line, reply, timeout=3.0):
+def _ask(dut, wait, line, reply, timeout=10.0):
     dut.write(line)
     return _expect(dut, wait, reply, timeout)
 

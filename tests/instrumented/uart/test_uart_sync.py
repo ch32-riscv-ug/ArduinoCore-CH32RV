@@ -15,7 +15,7 @@ from bench_lines import port_lines
 import ws_capture
 
 
-def _expect(dut, wait, pattern, timeout=3.0):
+def _expect(dut, wait, pattern, timeout=10.0):
     """The DUT's reply, looked for in short tries with wait() between so the stream keeps being read."""
     end = time.monotonic() + timeout
     while True:
@@ -26,7 +26,7 @@ def _expect(dut, wait, pattern, timeout=3.0):
             wait(0.05)
 
 
-def _ask(dut, wait, line, reply, timeout=3.0):
+def _ask(dut, wait, line, reply, timeout=10.0):
     dut.write(line)
     return _expect(dut, wait, reply, timeout)
 

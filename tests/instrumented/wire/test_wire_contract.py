@@ -87,7 +87,7 @@ def pad(number):
     return f"P{'ABCDEFGHIJK'[(number >> 5) - 2]}{number & 31}"
 
 
-def wait_reply(dut, wait, pattern, timeout=3.0):
+def wait_reply(dut, wait, pattern, timeout=10.0):
     """The DUT's reply, looked for in short tries with wait() between so the stream keeps being read."""
     end = time.monotonic() + timeout
     while True:
@@ -402,7 +402,7 @@ TEN_HEADER = 0x78 | (TEN_BIT >> 8)
 ABSENT = 0x13             # nobody answers it
 
 
-def say(ws_run, dut, wait, command, pattern, timeout=3.0):
+def say(ws_run, dut, wait, command, pattern, timeout=10.0):
     """Send the DUT a console command, logged in the run, and wait for its reply."""
     ws_run.command(command)
     dut.write(command)
@@ -411,7 +411,7 @@ def say(ws_run, dut, wait, command, pattern, timeout=3.0):
     return m
 
 
-def w_us(ws_run, dut, wait, address, data=b"", stop=1, ten=0, timeout=3.0):
+def w_us(ws_run, dut, wait, address, data=b"", stop=1, ten=0, timeout=10.0):
     """endTransmission()'s result, the timeout flag and the microseconds it took on the DUT."""
     m = say(ws_run, dut, wait, f"w 0x{address:x} {ten} {data.hex() or '-'} {stop}", rb"W (\d+) (\d) (\d+)", timeout)
     return int(m.group(1)), int(m.group(2)), int(m.group(3))

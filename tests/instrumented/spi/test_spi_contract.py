@@ -141,7 +141,7 @@ def configure_target(target, mode, lsb, soft):
         target.configure(mode=mode, bit_order=lsb)
 
 
-def wait_reply(dut, wait, pattern, timeout=3.0):
+def wait_reply(dut, wait, pattern, timeout=10.0):
     """The DUT's reply, looked for in short tries with wait() between so the stream keeps being read."""
     end = time.monotonic() + timeout
     while True:
