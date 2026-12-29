@@ -58,7 +58,7 @@ uv run --no-project python tools/index/fetch_tools.py --print-env
 `bump_tool.py ch32rv-toolchain <版>` で fragment を書き換えてコミットします。
 
 ch32rv は、リリースされる前に試します。CI の `ch32rv` に ch32rv のコミットを渡すと、install-test が 3 つの OS で
-それをビルドして、同梱のものの代わりに導入します。手元では `CH32_CH32RV_BINARY` に実行ファイルを渡します。
+それをビルドして、同梱のものの代わりに導入します（動くのはこのジョブだけです。`toolchain` も渡すと全部動きます）。手元では `CH32_CH32RV_BINARY` に実行ファイルを渡します。
 実機まで通すのは `candidate_check.py` です。
 
 ```sh

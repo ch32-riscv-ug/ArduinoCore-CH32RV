@@ -54,7 +54,7 @@ Downloads are checked against the size and SHA-256 recorded in the JSON. Version
 
 To try a new version before adopting it, run CI (.github/workflows/ci.yml) by hand with `toolchain` set to a ch32rv-toolchain version (e.g. `23.1.6-1`). The example builds and install-test (Linux, macOS, Windows) use a fragment made with `bump_tool.py --no-fetch` for that version; the repository's fragment does not change. Once adopted, rewrite the fragment with `bump_tool.py ch32rv-toolchain <version>` and commit it.
 
-ch32rv is tried before it is released. Run CI with `ch32rv` set to a ch32rv commit and install-test builds it on the three systems and installs it in the bundled one's place. By hand, give the binary in `CH32_CH32RV_BINARY`. `candidate_check.py` is what goes on to real boards:
+ch32rv is tried before it is released. Run CI with `ch32rv` set to a ch32rv commit and install-test builds it on the three systems and installs it in the bundled one's place (only that job runs, unless `toolchain` is given too). By hand, give the binary in `CH32_CH32RV_BINARY`. `candidate_check.py` is what goes on to real boards:
 
 ```sh
 uv run tools/index/candidate_check.py <empty workdir> --ch32rv <ch32rv binary> --bench <bench file>

@@ -11,7 +11,7 @@ on:
         required: false
         default: ""
       ch32rv:
-        description: "ch32rv commit, tag or branch to build and install in the package install job instead of the bundled release; empty: the bundled one"
+        description: "ch32rv commit, tag or branch to build and install in the package install job instead of the bundled release (only that job runs, unless toolchain is given too); empty: the bundled one"
         required: false
         default: ""
 
@@ -20,7 +20,9 @@ defaults:
     shell: bash
 
 jobs:
+  # With only `ch32rv` given, the package install job alone: it is the one that uses that ch32rv.
   board-free-workspace:
+    if: ${{ inputs.ch32rv == '' || inputs.toolchain != '' }}
     name: Board-free workspace
     runs-on: ubuntu-latest
     steps:
@@ -31,6 +33,7 @@ jobs:
         run: uv run --locked pytest
 
   generated-sync:
+    if: ${{ inputs.ch32rv == '' || inputs.toolchain != '' }}
     name: Generated platform and example profiles
     runs-on: ubuntu-latest
     steps:
@@ -48,6 +51,7 @@ jobs:
         run: python3 bootloaders/update-loader/build.py --check
 
   vendor-provenance:
+    if: ${{ inputs.ch32rv == '' || inputs.toolchain != '' }}
     name: Upstream source provenance
     runs-on: ubuntu-latest
     steps:
@@ -57,6 +61,7 @@ jobs:
         run: uv run --no-project python tools/vendor/check_api_sync.py "${{ runner.temp }}/api-sync"
 
   example-profiles:
+    if: ${{ inputs.ch32rv == '' || inputs.toolchain != '' }}
     name: Example profiles
     runs-on: ubuntu-latest
     outputs:
@@ -68,6 +73,7 @@ jobs:
         run: echo "profiles=$(uv run --no-project python tools/index/build_examples.py --list-profiles)" >> "$GITHUB_OUTPUT"
 
   examples:
+    if: ${{ inputs.ch32rv == '' || inputs.toolchain != '' }}
     name: Examples (${{ matrix.profile }})
     needs: example-profiles
     strategy:
@@ -112,6 +118,7 @@ jobs:
           retention-days: 30
 
   menus:
+    if: ${{ inputs.ch32rv == '' || inputs.toolchain != '' }}
     # The examples are built with the default menus; this builds one sketch with every value of every Tools menu.
     name: Tools menus (${{ matrix.shard }})
     strategy:
