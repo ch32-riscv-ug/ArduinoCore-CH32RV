@@ -24,7 +24,7 @@ requires-dist = [
     { name = "oep-client-python", extras = ["pytest"], marker = "extra == 'hardware'", specifier = "==1.0.0" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-embedded-arduino-cli", marker = "extra == 'hardware'", specifier = "==1.14.0" },
-    { name = "pytest-embedded-arduino-cli-ch32rv", marker = "extra == 'hardware'", specifier = "==0.0.10" },
+    { name = "pytest-embedded-arduino-cli-ch32rv", marker = "extra == 'hardware'", specifier = "==1.0.0" },
     { name = "pytest-embedded-wireskein", marker = "extra == 'hardware'", specifier = "==0.0.8" },
     { name = "wireskein", marker = "extra == 'hardware'", specifier = "==0.1.5" },
 ]
@@ -357,7 +357,7 @@ wheels = [
 
 [[package]]
 name = "pytest-embedded-arduino-cli-ch32rv"
-version = "0.0.10"
+version = "1.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pexpect" },
@@ -365,9 +365,9 @@ dependencies = [
     { name = "pytest" },
     { name = "pytest-embedded-arduino-cli" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d7/c7/4d060d958ea07bf0923566f49bbf3e98d33f83dbf3368ff11224579f7621/pytest_embedded_arduino_cli_ch32rv-0.0.10.tar.gz", hash = "sha256:2f3c166e27e51d602c529e6580ba820512715a8df9bf0b74a57309f442e3785a", size = 34349, upload-time = "2026-11-13T03:27:49.841Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b8/fb/2f38a0855b6bdd67b70ee458a1e4becf660ec07e505b9120d911d0c2692d/pytest_embedded_arduino_cli_ch32rv-1.0.0.tar.gz", hash = "sha256:506f1431960374255d0aabc8c66198de3dd1ba3d80ad6f06fec76be1b7af26e6", size = 36261, upload-time = "2026-12-29T02:28:05.362Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cc/b6/fe893b6b25e36e3d4e7be0862eb0fd19268a142b4b659bb900e0d4714ee3/pytest_embedded_arduino_cli_ch32rv-0.0.10-py3-none-any.whl", hash = "sha256:b7f7336c3ae96771b78cc91583a97019134f584f2fc824c5a3b84404d370a0df", size = 7796, upload-time = "2026-11-13T03:27:48.622Z" },
+    { url = "https://files.pythonhosted.org/packages/a6/ad/d42bd546e4bfe67ca2d0d1a87afbbd6009ae3d0722e9a1fa070ffa82f0da/pytest_embedded_arduino_cli_ch32rv-1.0.0-py3-none-any.whl", hash = "sha256:5efe44b7e1fdbf9bd8549299d0785daf92a2bcff559ec57dde6f61383d512763", size = 8046, upload-time = "2026-12-29T02:28:04.423Z" },
 ]
 
 [[package]]
