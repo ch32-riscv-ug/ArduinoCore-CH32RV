@@ -203,6 +203,10 @@ def main(argv=None) -> None:
                     help="comma-separated tool names to point at --base-url "
                          f"when --tools local (default: {TOOL_NAME})")
     ap.add_argument("--version", help="default: the version in platform.txt")
+    ap.add_argument("--ch32rv-fragment", type=pathlib.Path,
+                    default=pathlib.Path(__file__).parent / "tools_ch32rv.json",
+                    help="the uploader's definition (default: tools_ch32rv.json; "
+                         "install_check.py gives one for a ch32rv not released yet)")
     ap.add_argument("--merge", type=pathlib.Path,
                     help="existing index whose older versions to keep")
     args = ap.parse_args(argv)
@@ -220,7 +224,7 @@ def main(argv=None) -> None:
 
     here = pathlib.Path(__file__).parent
     tool = json.loads((here / TOOL_FRAGMENT).read_text(encoding="utf-8"))
-    uploader = json.loads((here / "tools_ch32rv.json").read_text(encoding="utf-8"))
+    uploader = json.loads(args.ch32rv_fragment.read_text(encoding="utf-8"))
     for frag, name in ((tool, TOOL_NAME), (uploader, UPLOAD_TOOL_NAME)):
         if frag["name"] != name:
             raise SystemExit(f"tool fragment names {frag['name']!r}, expected {name!r}")

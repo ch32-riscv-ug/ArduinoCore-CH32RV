@@ -18,7 +18,9 @@ This tool is independent of the test workspace and only builds sketches.
 The toolchain archive (ch32rv-toolchain) is served from <repo>/.tools/cache
 rather than fetched from GitHub on every run. CH32_CH32RV_ARCHIVE does the
 same for the bundled uploader; without it ch32rv is downloaded from its
-release, which is what CI does.
+release, which is what CI does. CH32_CH32RV_BINARY names a ch32rv built on this
+machine and not released yet: it is packed the way a release is and installed in
+the bundled one's place. candidate_check.py goes on from there to the boards.
 """
 import argparse
 import contextlib
@@ -33,14 +35,16 @@ import shutil
 import socketserver
 import subprocess
 import sys
+import tarfile
 import threading
+import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 
 import gen_index                                    # noqa: E402
-from fetch_tools import env_defaults                # noqa: E402
+from fetch_tools import env_defaults, host_key      # noqa: E402
 
 
 class Failure(Exception):
@@ -176,9 +180,43 @@ def stage_archive(archive: pathlib.Path, fragment: pathlib.Path,
                   f"it is not the archive this index describes")
 
 
+def pack_ch32rv(binary: pathlib.Path, www: pathlib.Path) -> pathlib.Path:
+    """Pack a ch32rv built on this machine as its release does (one root
+    directory with the binary) into `www`; returns the tool definition for it.
+
+    For this host only. The version carries the binary's own checksum, so two
+    builds of one source version never pass for each other.
+    """
+    proc = subprocess.run([str(binary), "--version"], capture_output=True, text=True)
+    m = re.fullmatch(r"ch32rv (\d+\.\d+\.\d+)\S*", proc.stdout.strip())
+    if proc.returncode != 0 or not m:
+        raise Failure(f"{binary} --version: exit {proc.returncode}, {proc.stdout.strip()!r}")
+    version = f"{m.group(1)}-candidate.{sha256(binary)[:8]}"
+    host = host_key()
+    root = f"ch32rv-{version}-{host}"
+    if "mingw32" in host:
+        archive = www / f"{root}.zip"
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+            z.write(binary, f"{root}/ch32rv.exe")
+    else:
+        archive = www / f"{root}.tar.gz"
+        with tarfile.open(archive, "w:gz") as tar:
+            entry = tar.gettarinfo(str(binary), f"{root}/ch32rv")
+            entry.mode = 0o755
+            with open(binary, "rb") as f:
+                tar.addfile(entry, f)
+    fragment = www.parent / "tools_ch32rv.candidate.json"
+    fragment.write_text(json.dumps({"name": "ch32rv", "version": version, "systems": [{
+        "host": host, "url": "", "archiveFileName": archive.name,
+        "checksum": f"SHA-256:{sha256(archive)}", "size": str(archive.stat().st_size)}]}),
+        encoding="utf-8")
+    return fragment
+
+
 def cli(*args, env, check=True, capture=True):
-    proc = subprocess.run(["arduino-cli", *args], env=env, text=True,
-                          capture_output=capture)
+    # arduino-cli writes UTF-8 whatever the console's code page is (Windows).
+    proc = subprocess.run(["arduino-cli", *args], env=env, encoding="utf-8",
+                          errors="replace", capture_output=capture)
     if check and proc.returncode != 0:
         raise Failure("arduino-cli " + " ".join(args[:2]) + " failed:\n"
                       + (proc.stdout or "") + (proc.stderr or ""))
@@ -222,47 +260,52 @@ def stage_platform_copy(dest: pathlib.Path) -> pathlib.Path:
     return dest
 
 
-def run(work: pathlib.Path, port: int = 8731) -> dict:
-    work.mkdir(parents=True, exist_ok=True)
+def index_args(work: pathlib.Path, base_url: str) -> list:
+    """Put the tool archives this machine serves into the web directory;
+    returns what gen_index.py needs to know about them."""
     www = work / "www"
-    www.mkdir(exist_ok=True)
-    if shutil.which("arduino-cli") is None:
-        raise Failure("arduino-cli is not on PATH")
-
-    defaults = env_defaults(REPO / ".tools")
+    www.mkdir(parents=True, exist_ok=True)
     toolchain = pathlib.Path(os.environ.get("CH32_TOOLCHAIN_ARCHIVE")
-                             or defaults["CH32_TOOLCHAIN_ARCHIVE"])
+                             or env_defaults(REPO / ".tools")["CH32_TOOLCHAIN_ARCHIVE"])
     if not toolchain.exists():
         raise Failure(f"no toolchain archive at {toolchain}; "
                       f"run: uv run tools/index/fetch_tools.py")
-    uploader_archive = os.environ.get("CH32_CH32RV_ARCHIVE")
+    stage_archive(toolchain, HERE / "tools_ch32rv_toolchain.json", www)
+    local, extra = ["ch32rv-toolchain"], []
+    if binary := os.environ.get("CH32_CH32RV_BINARY"):
+        local.append("ch32rv")
+        extra = ["--ch32rv-fragment", str(pack_ch32rv(pathlib.Path(binary), www))]
+    elif archive := os.environ.get("CH32_CH32RV_ARCHIVE"):
+        local.append("ch32rv")
+        stage_archive(pathlib.Path(archive), HERE / "tools_ch32rv.json", www)
+    return ["--out", str(www), "--base-url", base_url, "--tools", "local",
+            "--local-tools", ",".join(local), *extra]
 
-    local_tools = ["ch32rv-toolchain"]
-    if uploader_archive:
-        local_tools.append("ch32rv")
 
-    base_url = f"http://127.0.0.1:{port}"
+def install(work: pathlib.Path, base_url: str, common: list) -> tuple:
+    """Package the platform, and install it with its tools into directories of
+    its own - a fresh data directory is what makes this the real user path
+    rather than a warm cache. Returns the environment and the index's URL."""
+    gen_index.main_with_args(["--platform", str(REPO), *common])
+    env = dict(os.environ,
+               ARDUINO_DIRECTORIES_USER=str(work / "user"),
+               ARDUINO_DIRECTORIES_DATA=str(work / "data"),
+               ARDUINO_DIRECTORIES_DOWNLOADS=str(work / "staging"))
+    index_url = f"{base_url}/package_{PACKAGER}_index.json"
+    cli("core", "update-index", "--additional-urls", index_url, env=env)
+    cli("core", "install", f"{PACKAGER}:{ARCH}",
+        "--additional-urls", index_url, env=env)
+    return env, index_url
+
+
+def run(work: pathlib.Path, port: int = 8731) -> dict:
+    work.mkdir(parents=True, exist_ok=True)
+    if shutil.which("arduino-cli") is None:
+        raise Failure("arduino-cli is not on PATH")
+    www = work / "www"
+    common = index_args(work, f"http://127.0.0.1:{port}")
     with serving(www, port) as base_url:
-        # 1) package the platform and generate the index
-        gen_index.main_with_args([
-            "--platform", str(REPO), "--out", str(www),
-            "--base-url", base_url, "--tools", "local",
-            "--local-tools", ",".join(local_tools)])
-        stage_archive(toolchain, HERE / "tools_ch32rv_toolchain.json", www)
-        if uploader_archive:
-            stage_archive(pathlib.Path(uploader_archive),
-                          HERE / "tools_ch32rv.json", www)
-
-        # 2) clean install into sandboxed directories - a fresh data directory
-        #    is what makes this the real user path rather than a warm cache.
-        env = dict(os.environ,
-                   ARDUINO_DIRECTORIES_USER=str(work / "user"),
-                   ARDUINO_DIRECTORIES_DATA=str(work / "data"),
-                   ARDUINO_DIRECTORIES_DOWNLOADS=str(work / "staging"))
-        index_url = f"{base_url}/package_{PACKAGER}_index.json"
-        cli("core", "update-index", "--additional-urls", index_url, env=env)
-        cli("core", "install", f"{PACKAGER}:{ARCH}",
-            "--additional-urls", index_url, env=env)
+        env, index_url = install(work, base_url, common)
 
         # 3) compile with no overrides at all
         sizes = {}
@@ -345,9 +388,7 @@ def run(work: pathlib.Path, port: int = 8731) -> dict:
                                ptxt.read_text(encoding="utf-8"), count=1,
                                flags=re.M), encoding="utf-8")
         gen_index.main_with_args([
-            "--platform", str(staged), "--out", str(www),
-            "--base-url", base_url, "--tools", "local",
-            "--local-tools", ",".join(local_tools),
+            "--platform", str(staged), *common,
             "--merge", str(www / f"package_{PACKAGER}_index.json")])
 
         cli("core", "update-index", "--additional-urls", index_url, env=env)

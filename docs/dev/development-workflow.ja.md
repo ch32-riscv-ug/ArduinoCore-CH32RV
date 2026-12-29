@@ -41,10 +41,17 @@ example profile の同期は tools/generate/sync_example_profiles.py が担当�
 版 1 を含め、リリースは版を上げるだけで、互換も含めて何も約束しません（版 1 の後も名前や既定値を変えてよい）。時期はメンテナーが決めます。
 リリースの前に、候補のコミットで次を一度通します。
 
+ch32rv を上げるときは、ch32rv のリリースより先に、その候補で次の 2 つを Linux・Windows・macOS で通します。直しが入ったら、新しい候補で流し直します。リリースするのは、全部通った候補だけです。
+
+1. ch32rv の `tests/bench`（道具だけの試験）
+2. `tools/index/candidate_check.py`（導入から書き込み・モニター・デバッグまで。[使い方](../../tools/index/README.ja.md)）。実機のない確認は、CI を `ch32rv` に候補のコミットを渡して動かす
+
+コアのリリースの前の確認:
+
 - 常駐ベンチの全台・全試験を流し、WireSkein の NG と unchecked を全部見る。
 - 依存の版を確かめる（`npx arduino-sketch-tool check . --recursive`、ch32rv、ch32rv-toolchain、wireskein、oep-client-python、pytest-embedded-*）。古いものは個別に上げるかを決める。
 - CI の例のビルド（全系列、`--fail-on-warning`）、ツールメニューのビルド、install-test が通っている。
-- Windows・macOS・Linux で、公開の index から IDE 2 に入れて例を書き込むまでを手で通す。Linux は udev の案内（post_install と `ch32rv doctor --emit-udev`）も通す。
+- Windows・macOS・Linux で、IDE 2 に入れて例を書き込むまでを手で通す。`candidate_check.py --serve` の index を使えば、リリースの前にできる。Linux は udev の案内（post_install と `ch32rv doctor --emit-udev`）も通す。
 - README の入口を読み直す。
 
 ## CI の境界

@@ -12,6 +12,7 @@
 | `ch32rv_chips.csv` | 同梱 `ch32rv` が受理する chip 名 |
 | `fetch_tools.py` | 固定 tool と device-data を `.tools/` へ取得する |
 | `install_check.py` | 一時 server と空の Arduino data directory で install を検証する |
+| `candidate_check.py` | リリース前の ch32rv と作業ツリーを空の環境へ導入し、実機で一覧・書き込み・モニター・デバッグまで通す（Linux・Windows・macOS） |
 | `build_examples.py` | 同梱の例を、各 sketch.yaml のプロファイルで作業ツリーに対してビルドする（毎回 `--clean`。CI はプロファイルごとのジョブ） |
 | `bump_tool.py` | 同梱の道具の新しい版を採る（リリースの asset から tools_<名前>.json を作り直す） |
 | `bump_version.py` | platform の版を、書かれているすべての場所で変える（リリースの workflow の最初の段） |
@@ -55,6 +56,22 @@ uv run --no-project python tools/index/fetch_tools.py --print-env
 （例: `23.1.6-1`）を渡します。例のビルドと install-test（Linux・macOS・Windows）が、その版で
 `bump_tool.py --no-fetch` した fragment を使います。リポジトリの fragment は変わりません。採ると決めたら
 `bump_tool.py ch32rv-toolchain <版>` で fragment を書き換えてコミットします。
+
+ch32rv は、リリースされる前に試します。CI の `ch32rv` に ch32rv のコミットを渡すと、install-test が 3 つの OS で
+それをビルドして、同梱のものの代わりに導入します。手元では `CH32_CH32RV_BINARY` に実行ファイルを渡します。
+実機まで通すのは `candidate_check.py` です。
+
+```sh
+uv run tools/index/candidate_check.py <空の作業場所> --ch32rv <ch32rv の実行ファイル> --bench <台の一覧>
+```
+
+- 導入の後は arduino-cli だけを使います。作業ツリーも、普段の Arduino のフォルダも使いません。
+- 台の一覧は、ch32rv の試験（ch32rv の `tests/bench`）と同じファイルです。`[[board]]` ごとに `name`、`address`、`expect`（型番またはシリーズ）を書きます。
+  書いた台には全部書き込みます。台に流さないケースは `[core.<name>]` の `skip = { ケース名 = "理由" }` に書きます。
+- ケースは、ポートの一覧、書き込み、モニターの往復、違うボードを選んだときの拒否、全消去、DMA が動き続けるスケッチへの上書き、
+  `arduino-cli debug`、IDE 2 と同じ起動のデバッグ、デバッグの後の書き込みです。H41x は CPU Core の 2 つの選択を両方通します。
+- `--board`・`--case` で絞り、`--list` で内容だけを見ます。結果の表は `<作業場所>/results/summary.md`、ケースごとの記録は同じ場所です。
+- `--serve` は、index を配ったまま待ちます。表示された URL を IDE 2 の「追加のボードマネージャーの URL」に入れると、リリース前のものを IDE 2 の画面から導入できます。
 
 compiler の判断理由は [ADR-0002](../../docs/adr/0002-toolchain-distribution.ja.md)、`ch32rv` の責務は
 [ADR-0008](../../docs/adr/0008-upload-strategy.ja.md) を参照してください。
