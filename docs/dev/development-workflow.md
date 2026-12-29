@@ -47,13 +47,14 @@ Before one, go through these once on the candidate commit.
 To raise ch32rv, pass these two on Linux, Windows and macOS with the candidate, before ch32rv is released. After a fix, run them again with the new candidate. Only a candidate that passed all of them is released.
 
 1. ch32rv's `tests/bench` (the tool alone)
-2. `tools/index/candidate_check.py` (from the install to upload, monitor and debug; [how to use it](../../tools/index/README.md)). For the part without boards, run CI with `ch32rv` set to the candidate's commit
+2. `tools/index/candidate_check.py` (from the install to upload, monitor and debug; [how to use it](../../tools/index/README.md))
 
 Before a release of the core:
 
 - Run every board and every test on the resident bench, and look at all of WireSkein's NG and unchecked results.
 - Check the dependencies' versions (`npx arduino-sketch-tool check . --recursive`, ch32rv, ch32rv-toolchain, wireskein, oep-client-python, pytest-embedded-*); decide one by one whether to raise an old one.
-- CI's example build (every series, `--fail-on-warning`), Tools menu build and install-test pass.
+- CI's example build (every series, `--fail-on-warning`), Tools menu build and install-test (Linux, Windows) pass.
+- On macOS, `tools/index/install_check.py <empty workdir>` passes after `fetch_tools.py` (CI does not run macOS).
 - On Windows, macOS and Linux, install into IDE 2 and upload an example, by hand. The index of `candidate_check.py --serve` lets you do it before the release. On Linux go through the udev instructions too (post_install and `ch32rv doctor --emit-udev`).
 - Read the README's entry points again.
 
@@ -62,7 +63,7 @@ Before a release of the core:
 CI (`.github/workflows/ci.yml`) runs:
 
 - the tests that need no hardware (pytest in `tests`), the consistency of the generated files, the vendored sources'
-  origin and the package installation (Linux, macOS, Windows);
+  origin and the package installation (Linux, Windows);
 - every bundled example, for each series its `requires:` allows (`build_examples.py`, with the default menus);
 - one sketch with every value of every Tools menu of every board (`build_menus.py`; each build takes the next value of
   all the menus together, so not every combination of values). To look at one board by hand:

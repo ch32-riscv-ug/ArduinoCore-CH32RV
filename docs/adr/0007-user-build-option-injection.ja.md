@@ -27,7 +27,7 @@ platform.txt のビルド前フックでビルドディレクトリへコピー�
 
 - 専用の property（`build.opt.flags`）に置き、`compiler.<lang>.extra_flags` とは分けます。利用者が
   `--build-property` でそれらを上書きしても `build_opt.h` が外れないようにするためです。
-- フックは OS ごとに別の書き方（Linux / macOS は bash、Windows は cmd）なので、CI のパッケージ導入試験
+- フックは OS ごとに別の書き方（Linux / macOS は bash、Windows は cmd）なので、パッケージの導入試験
   （`tools/index/install_check.py`）で3つの OS それぞれについて、スケッチとコアの両方に届くことを確かめます。
 
 **位置付け**: コアとライブラリは、`build_opt.h` を使わなくても普通に使える作りを本来の形とします。

@@ -27,7 +27,7 @@ core, the libraries and the sketch so that everything is rebuilt with the new op
 
 - It is a property of its own (`build.opt.flags`), apart from `compiler.<lang>.extra_flags`, so that a user overriding
   those with `--build-property` does not lose `build_opt.h`.
-- The hook is written per OS (bash on Linux / macOS, cmd on Windows), so the CI package install test
+- The hook is written per OS (bash on Linux / macOS, cmd on Windows), so the package install test
   (`tools/index/install_check.py`) checks on each of the three OSes that it reaches both the sketch and the core.
 
 **Where it stands**: the core and the libraries are meant to work normally without `build_opt.h`. Peripheral choices are

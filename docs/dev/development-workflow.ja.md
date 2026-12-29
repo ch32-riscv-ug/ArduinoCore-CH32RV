@@ -44,13 +44,14 @@ example profile の同期は tools/generate/sync_example_profiles.py が担当�
 ch32rv を上げるときは、ch32rv のリリースより先に、その候補で次の 2 つを Linux・Windows・macOS で通します。直しが入ったら、新しい候補で流し直します。リリースするのは、全部通った候補だけです。
 
 1. ch32rv の `tests/bench`（道具だけの試験）
-2. `tools/index/candidate_check.py`（導入から書き込み・モニター・デバッグまで。[使い方](../../tools/index/README.ja.md)）。実機のない確認は、CI を `ch32rv` に候補のコミットを渡して動かす
+2. `tools/index/candidate_check.py`（導入から書き込み・モニター・デバッグまで。[使い方](../../tools/index/README.ja.md)）
 
 コアのリリースの前の確認:
 
 - 常駐ベンチの全台・全試験を流し、WireSkein の NG と unchecked を全部見る。
 - 依存の版を確かめる（`npx arduino-sketch-tool check . --recursive`、ch32rv、ch32rv-toolchain、wireskein、oep-client-python、pytest-embedded-*）。古いものは個別に上げるかを決める。
-- CI の例のビルド（全系列、`--fail-on-warning`）、ツールメニューのビルド、install-test が通っている。
+- CI の例のビルド（全系列、`--fail-on-warning`）、ツールメニューのビルド、install-test（Linux・Windows）が通っている。
+- macOS で `fetch_tools.py` の後に `tools/index/install_check.py <空の作業場所>` を通す（CI では macOS を動かさない）。
 - Windows・macOS・Linux で、IDE 2 に入れて例を書き込むまでを手で通す。`candidate_check.py --serve` の index を使えば、リリースの前にできる。Linux は udev の案内（post_install と `ch32rv doctor --emit-udev`）も通す。
 - README の入口を読み直す。
 
@@ -58,7 +59,7 @@ ch32rv を上げるときは、ch32rv のリリースより先に、その候補
 
 CI（`.github/workflows/ci.yml`）は次を実行します。
 
-- 実機の要らない試験（`tests` の pytest）、生成したファイルの整合性、vendor の出どころ、package の導入（Linux・macOS・Windows）。
+- 実機の要らない試験（`tests` の pytest）、生成したファイルの整合性、vendor の出どころ、package の導入（Linux・Windows）。
 - 同梱の例を、`requires:` が合う全系列のプロファイルでビルドする（`build_examples.py`。メニューは既定のまま）。
 - 1 つのスケッチを、全ボードのツールメニューの全部の項目でビルドする（`build_menus.py`。1 回のビルドで全メニューの次の項目を一緒に選ぶので、
   項目の全部の組み合わせではない）。手元で 1 つのボードだけ見るときは `uv run tools/index/build_menus.py <作業場所> --board CH32X035`。

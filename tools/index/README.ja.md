@@ -53,13 +53,11 @@ uv run --no-project python tools/index/fetch_tools.py --print-env
 取得物は JSON に記録された size と SHA-256 で照合します。version、URL、checksum を別の文書へ重複記載しません。
 
 新しい版を採る前に試すときは、CI（.github/workflows/ci.yml）を手動で実行し、`toolchain` に ch32rv-toolchain の版
-（例: `23.1.6-1`）を渡します。例のビルドと install-test（Linux・macOS・Windows）が、その版で
+（例: `23.1.6-1`）を渡します。例のビルドと install-test（Linux・Windows）が、その版で
 `bump_tool.py --no-fetch` した fragment を使います。リポジトリの fragment は変わりません。採ると決めたら
 `bump_tool.py ch32rv-toolchain <版>` で fragment を書き換えてコミットします。
 
-ch32rv は、リリースされる前に試します。CI の `ch32rv` に ch32rv のコミットを渡すと、install-test が 3 つの OS で
-それをビルドして、同梱のものの代わりに導入します（動くのはこのジョブだけです。`toolchain` も渡すと全部動きます）。手元では `CH32_CH32RV_BINARY` に実行ファイルを渡します。
-実機まで通すのは `candidate_check.py` です。
+ch32rv は、リリースされる前に `candidate_check.py` で試します。導入から実機での書き込み・モニター・デバッグまで通します。導入だけなら、`CH32_CH32RV_BINARY` に実行ファイルを渡して `install_check.py` を動かします。
 
 ```sh
 uv run tools/index/candidate_check.py <空の作業場所> --ch32rv <ch32rv の実行ファイル> --bench <台の一覧>

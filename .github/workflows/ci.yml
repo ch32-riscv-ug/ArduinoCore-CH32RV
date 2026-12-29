@@ -153,7 +153,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # No macOS: GitHub often has no runner for it, and the job ends without having started.
+        # install_check.py is run on a Mac by hand before a release (docs/dev/development-workflow.md).
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
