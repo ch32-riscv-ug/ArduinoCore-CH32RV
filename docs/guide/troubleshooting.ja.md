@@ -118,6 +118,18 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 電源を入れた直後から動かないときは、クロックの設定も確かめます。Clock Source が `crystal` なら、基板に水晶があり、周波数が合っているかを見ます
 （[Clock Source](board-menus.ja.md#clock-sourceclocksrc)）。
 
+CH32H415 / H416 / H417 が、書き込みやリセットの後は動くのに電源の入れ直しでは動かないときは、`ch32rv recover` を実行します。
+`boot-area-empty` と出たら、石に最初から入っているブートローダーが消えています。この石は電源投入時にそこから始まるので
+（H41x には、スケッチから直接始まる石もあります）、プローブでのリセット（`ch32rv reset`）の後だけ動きます。書き戻すには、ブートローダーの残っている別の
+CH32H415 / H416 / H417 から読み出し、消えた石に書きます。
+
+```sh
+ch32rv read --range 0x1fff0000+0x2c00 -o boot.bin    # 残っている石
+ch32rv flash boot.bin --at 0x1fff0000                # 消えた石
+```
+
+ここでは、ch32rv は消去済みの領域にだけ書きます。ほかの中身があるときは、何も書かずに断ります。
+
 ## デバッグの端子を手放した後、プローブでつながらない
 
 `CH32RV.releaseDebugPins()` を呼んだスケッチは、次のリセットまでデバッグの端子（X035 の PC18 / PC19、V003 の PD1 など）を

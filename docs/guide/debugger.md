@@ -47,9 +47,9 @@ Connecting alone does not change the flash. A sketch written with `load` stays a
 - **You cannot upload through the same probe while debugging.** End the session first.
 - **The Serial Monitor** can be opened before or during debugging. On `wchlink://` it reads the UART only while you debug, and the output of `SerialDMSeq` and the like appears when the session ends. To read it during the session, choose `dmseq` or another in [Monitor Source](debug-output.md#choosing-one-source).
 - **`millis()` goes on while the chip is stopped.** After a long stop (about 30 seconds at 144 MHz, 89 at 48 MHz), part of the time is not counted.
-- **Chips without hardware breakpoints, such as V203,** rewrite flash for every breakpoint set. Each takes about 2 seconds and uses up flash cycles (10,000 on most series). Leave breakpoints in place rather than setting and clearing them.
-- **On CH32H415 / H416 / H417, build with Tools > CPU Core set to V3F.** The debugger connects to the V3F only; a sketch on the default V5F does not stop at breakpoints.
-  - On the V3F too, an ordinary breakpoint set right after a reset (after `monitor reset halt`) has no effect: the startup code copies the sketch to RAM and overwrites it. Set it once the sketch runs, or use a hardware breakpoint at the GDB prompt (`hbreak`, or `thbreak` for one stop; up to four).
+- **Chips without hardware breakpoints, such as V003, V006, V103 and V203C8,** have breakpoints written into their flash. That happens right before the program runs, and only when the breakpoints have changed since it last ran. It still uses up flash cycles (10,000 on most series), so set and clear them less often in a long debugging session.
+- **Stopping when a variable changes (GDB's `watch`) is not available.** GDB says `Could not insert hardware watchpoint` and does not run the program. Take it out with `delete`, and put a conditional breakpoint on the line that writes the variable, for example `break debug.ino:9 if turns == 5`.
+- **On CH32H415 / H416 / H417, you debug only the core chosen in Tools > CPU Core.** With the default V5F, a breakpoint in `setup1()` or `loop1()`, which run on the V3F, does not stop. The V3F keeps running while the V5F is stopped, but `millis()` stands still, so a `delay()` on the V3F does not end until the V5F goes on.
 - Going into deep sleep (`deepSleep()` and the like) ends the connection.
 
 ## Common errors
@@ -73,7 +73,6 @@ The GDB server is the bundled ch32rv. Started with OpenOCD's arguments it answer
 | IDE 2 (cortex-debug) | TCP (`-c "gdb_port N"`) |
 
 - With `-c init -c "reset halt"` at the end of the arguments, the chip is reset and stopped before GDB connects, so you can follow it from before `setup()`.
-- Set GDB's limit for waiting on an answer to 10 seconds (`set remotetimeout 10`). GDB's default is 2 seconds, which can be too short for rewriting breakpoints in flash. IDE 2 and `arduino-cli debug` do not need this.
 - The `monitor` commands are `reset halt`, `halt`, `reset`, `resume`, `gdb_sync` and `shutdown`.
 - To use another GDB server (WCH's OpenOCD, for example), override `debug.server.openocd.*` in platform.local.txt.
 - On H41x the two cores share the debug registers. While one is read or written, the other is stopped.

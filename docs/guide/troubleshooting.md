@@ -120,6 +120,18 @@ These steps, in order, narrow it down.
 If it does not run from power-on, check the clock too. With Clock Source at `crystal`, the board needs a crystal of the right frequency
 ([Clock Source](board-menus.md#clock-source-clocksrc)).
 
+If a CH32H415 / H416 / H417 runs after an upload or a reset but not when its power comes back, run `ch32rv recover`. If it says
+`boot-area-empty`, the bootloader the chip came with is erased. This chip starts there at power-on (some H41x chips start in the
+sketch instead), so it runs only after a reset through a probe (`ch32rv reset`). To put the bootloader back, read it from another CH32H415 / H416 / H417 that has it, then
+write it to the chip without it:
+
+```sh
+ch32rv read --range 0x1fff0000+0x2c00 -o boot.bin    # the chip that has it
+ch32rv flash boot.bin --at 0x1fff0000                # the chip without it
+```
+
+ch32rv only fills an erased area here: if anything else is there, it refuses and writes nothing.
+
 ## After the debug pads were released, the probe cannot connect
 
 A sketch that calls `CH32RV.releaseDebugPins()` uses the debug pads (X035's PC18 / PC19, V003's PD1 and so on) as ordinary
