@@ -218,11 +218,11 @@ class Board:
         p = start(["arduino-cli", *args], self.env)
         out = Output(p)
         try:
-            if stdin:
+            if stdin:                            # left open: `arduino-cli debug` kills GDB 1 s after its input ends
                 p.stdin.write(stdin.encode())
-            p.stdin.close()
-            p.wait(timeout)
-        except BrokenPipeError:
+                p.stdin.flush()
+            else:
+                p.stdin.close()
             p.wait(timeout)
         except subprocess.TimeoutExpired:
             running = "" if WINDOWS else "\n".join(" ".join(map(str, row)) for row in tree(p))
