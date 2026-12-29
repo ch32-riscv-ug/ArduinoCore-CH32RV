@@ -168,11 +168,16 @@ jobs:
         run: uv run --no-project python tools/index/fetch_tools.py --tool ch32rv-toolchain
       - name: ch32rv given by hand (source)
         if: ${{ inputs.ch32rv != '' }}
-        uses: actions/checkout@v7
-        with:
-          repository: ch32-riscv-ug/ch32rv
-          ref: ${{ inputs.ch32rv }}
-          path: .ch32rv
+        env:
+          REF: ${{ inputs.ch32rv }}
+        # Not actions/checkout: it takes a commit by its full number only.
+        run: |
+          [[ "$REF" =~ ^[0-9A-Za-z][0-9A-Za-z._/-]*$ ]] || { echo "ch32rv must be a commit, tag or branch: got '$REF'" >&2; exit 1; }
+          git clone --quiet --filter=blob:none --no-checkout https://github.com/ch32-riscv-ug/ch32rv .ch32rv
+          cd .ch32rv
+          commit=$(git rev-parse --quiet --verify "origin/$REF^{commit}" || git rev-parse --verify "$REF^{commit}")
+          git checkout --quiet --detach "$commit"
+          git log -1 --format='ch32rv %H %s'
       - name: ch32rv given by hand (build)
         if: ${{ inputs.ch32rv != '' }}
         working-directory: .ch32rv
