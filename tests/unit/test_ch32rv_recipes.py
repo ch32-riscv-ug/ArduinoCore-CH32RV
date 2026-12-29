@@ -129,3 +129,19 @@ def test_every_board_with_the_erase_menu_offers_refusal_first_and_unprotect():
     for board, keys in entries.items():
         assert keys == ["none", "remove"], board
         assert values[(board, "none")] == "" and values[(board, "remove")] == "--unprotect", board
+
+
+def test_the_debugger_is_told_the_part_the_probe_and_the_core():
+    """platform.txt's debug server entries: ch32rv reads its settings from them (ch32rv:chip, :probe, :core). The core is 0
+    except where the CPU Core menu puts the sketch on the V5F."""
+    platform = (REPO / "platform.txt").read_text(encoding="utf-8").splitlines()
+    scripts = {line.split("=", 1)[0].rsplit(".", 1)[1]: line.split("=", 1)[1]
+               for line in platform if line.startswith("debug.server.openocd.scripts.")}
+    assert scripts == {"0": "{runtime.platform.path}/debug/ch32rv.cfg", "1": "ch32rv:chip={build.ch32rv_chip}",
+                       "2": "ch32rv:probe={debug.port}", "3": "ch32rv:core={build.debug_core}"}
+    assert "build.debug_core=0" in platform
+    boards = (REPO / "boards.txt").read_text(encoding="utf-8").splitlines()
+    v5f = {line.split(".", 1)[0] for line in boards if ".menu.core.v5f.build.core_run_defines=" in line}
+    told = {line.split(".menu.", 1)[0] for line in boards if line.endswith(".menu.core.v5f.build.debug_core=1")}
+    assert v5f and told == v5f
+    assert sum(".build.debug_core=" in line for line in boards) == len(v5f)

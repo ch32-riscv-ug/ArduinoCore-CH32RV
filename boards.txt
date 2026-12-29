@@ -7377,6 +7377,7 @@ CH32H415.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_H
 CH32H415.menu.core.v5f.build.march={build.v5f_erratum_march}
 CH32H415.menu.core.v5f.build.march_xw={build.v5f_erratum_march_xw}
 CH32H415.menu.core.v5f.build.ld_layout_flags="-L{build.core.path}/v5f" -Wl,--enable-non-contiguous-regions -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=memalign -Wl,--wrap=aligned_alloc -Wl,--wrap=mallinfo
+CH32H415.menu.core.v5f.build.debug_core=1
 CH32H415.menu.core.v3f=V3F
 CH32H415.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 CH32H415.menu.core.v3f.build.core_run_defines=
@@ -7796,6 +7797,7 @@ CH32H416.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_H
 CH32H416.menu.core.v5f.build.march={build.v5f_erratum_march}
 CH32H416.menu.core.v5f.build.march_xw={build.v5f_erratum_march_xw}
 CH32H416.menu.core.v5f.build.ld_layout_flags="-L{build.core.path}/v5f" -Wl,--enable-non-contiguous-regions -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=memalign -Wl,--wrap=aligned_alloc -Wl,--wrap=mallinfo
+CH32H416.menu.core.v5f.build.debug_core=1
 CH32H416.menu.core.v3f=V3F
 CH32H416.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 CH32H416.menu.core.v3f.build.core_run_defines=
@@ -8157,6 +8159,7 @@ CH32H417.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCLK_H
 CH32H417.menu.core.v5f.build.march={build.v5f_erratum_march}
 CH32H417.menu.core.v5f.build.march_xw={build.v5f_erratum_march_xw}
 CH32H417.menu.core.v5f.build.ld_layout_flags="-L{build.core.path}/v5f" -Wl,--enable-non-contiguous-regions -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=memalign -Wl,--wrap=aligned_alloc -Wl,--wrap=mallinfo
+CH32H417.menu.core.v5f.build.debug_core=1
 CH32H417.menu.core.v3f=V3F
 CH32H417.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 CH32H417.menu.core.v3f.build.core_run_defines=
@@ -9376,6 +9379,7 @@ WEACT_LA_V2.menu.core.v5f.build.core_run_defines=-DCH32RV_RUN_V5F=1 -DCH32RV_HCL
 WEACT_LA_V2.menu.core.v5f.build.march={build.v5f_erratum_march}
 WEACT_LA_V2.menu.core.v5f.build.march_xw={build.v5f_erratum_march_xw}
 WEACT_LA_V2.menu.core.v5f.build.ld_layout_flags="-L{build.core.path}/v5f" -Wl,--enable-non-contiguous-regions -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=memalign -Wl,--wrap=aligned_alloc -Wl,--wrap=mallinfo
+WEACT_LA_V2.menu.core.v5f.build.debug_core=1
 WEACT_LA_V2.menu.core.v3f=V3F
 WEACT_LA_V2.menu.core.v3f.build.f_cpu={build.clock_hclk_hz}L
 WEACT_LA_V2.menu.core.v3f.build.core_run_defines=

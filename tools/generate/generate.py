@@ -780,6 +780,8 @@ def core_menu(board: str, fam: dict) -> list[str]:
             lines.append(f"{board}.menu.core.{key}.build.ld_layout_flags="
                          '"-L{build.core.path}/v5f" -Wl,--enable-non-contiguous-regions '
                          + HEAP_WRAP_FLAGS)
+            # The debugger attaches to the V5F (platform.txt's build.debug_core is 0).
+            lines.append(f"{board}.menu.core.{key}.build.debug_core=1")
         else:
             lines.append(f"{board}.menu.core.{key}.build.f_cpu={{build.clock_hclk_hz}}L")
             lines.append(f"{board}.menu.core.{key}.build.core_run_defines=")

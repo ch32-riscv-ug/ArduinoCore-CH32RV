@@ -95,6 +95,9 @@ build.app_start_flags=
 # Empty elsewhere: the core that starts at reset runs the sketch.
 build.core_run_defines=
 build.ld_layout_flags=
+# The core the debugger attaches to (debug.server.openocd.scripts.3 below): 0,
+# the one that starts at reset; H41x's CPU Core menu sets 1 for the V5F.
+build.debug_core=0
 # The stack the linker reserves above the heap: the Stack Size menu (boards.txt),
 # 512 B for a board without one. Passed as a symbol because lld settles a
 # script's DEFINED() before --defsym, so a default in the script could not be
@@ -447,7 +450,8 @@ pluggable_monitor.pattern.ch32rv-iap="{runtime.tools.ch32rv.path}/ch32rv" arduin
 # settings. chip: the part (or series) the board menu chose. probe: the port
 # `arduino-cli debug -p` names; IDE 2 passes none, so it stays "{debug.port}",
 # which ch32rv takes as unset: then the one WCH-Link or OEP probe attached is
-# used, and with two or more ch32rv lists them and exits 14.
+# used, and with two or more ch32rv lists them and exits 14. core: the core
+# the sketch runs on, by H41x's CPU Core menu (0 on every other series).
 # docs/guide/debugger.ja.md has the recipe.
 debug.executable={build.path}/{build.project_name}.elf
 # GDB comes with the toolchain (ch32rv-toolchain's bin/riscv32-unknown-elf-gdb).
@@ -476,6 +480,7 @@ debug.server.openocd.scripts_dir={runtime.platform.path}/debug
 debug.server.openocd.scripts.0={runtime.platform.path}/debug/ch32rv.cfg
 debug.server.openocd.scripts.1=ch32rv:chip={build.ch32rv_chip}
 debug.server.openocd.scripts.2=ch32rv:probe={debug.port}
+debug.server.openocd.scripts.3=ch32rv:core={build.debug_core}
 # The peripherals' registers by name and bit field in IDE 2's debugger
 # (cortex-debug's svdFile): one SVD per family, generated from ch32-device-data
 # by tools/generate/svd.py; boards.txt names the family (build.svd).
