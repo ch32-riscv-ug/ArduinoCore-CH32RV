@@ -22,6 +22,7 @@ This page goes from a symptom to its cause and its cure. Find the nearest entry 
 |---|---|
 | On Linux, no WCH-Link, OEP probe or USB bootloader | The [udev rules](#on-linux-a-wch-link-or-oep-probe-is-not-listed-or-cannot-be-opened) are missing |
 | The port of a board that ran USB is gone | A sketch without USB was written. Enter with BOOT again ([below](#uploading-over-usb-entered-with-the-boot-download-key-but-the-upload-fails)) |
+| `arduino-cli upload` stops with `Error getting port metadata: port not found` for a port that is connected | arduino-cli looks for ports for one second by default; with many probes, or on a busy PC, that is too short. Add `--discovery-timeout 10s` |
 | The UIAPduino does not appear | It appears only while its bootloader runs. [Uploading to the UIAPduino](uiapduino-hid-upload.md) |
 
 ### The upload stops

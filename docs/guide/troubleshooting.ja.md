@@ -22,6 +22,7 @@
 |---|---|
 | Linux で WCH-Link、OEP プローブ、USB のブートローダーが出ない | [udev のルール](#linux-で-wch-link-や-oep-プローブが一覧に出ない開けない)が無い |
 | USB で動いていたボードのポートが消えた | USB を使わないスケッチを書いた。BOOT で入れ直す（[下の節](#usb-で書くときbootdownloadキーで入れたのに書けない)） |
+| つないであるポートなのに、`arduino-cli upload` が `Error getting port metadata: port not found` で止まる | arduino-cli がポートを探すのは既定で 1 秒。プローブが多いときや PC が忙しいときは足りない。`--discovery-timeout 10s` を付ける |
 | UIAPduino が出ない | 出るのはブートローダーの間だけ。[UIAPduino の書き込み](uiapduino-hid-upload.ja.md) |
 
 ### 書き込みが止まる
