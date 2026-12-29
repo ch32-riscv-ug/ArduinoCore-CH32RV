@@ -40,11 +40,13 @@ import os
 import pathlib
 import platform
 import shutil
+import ssl
 import subprocess
 import sys
 import tarfile
 import tempfile
 import tomllib
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -89,6 +91,21 @@ def sha256(path: pathlib.Path) -> str:
     return h.hexdigest()
 
 
+def retrieve(url: str, dest: pathlib.Path) -> None:
+    """Get a file. Where Python refuses the server's certificate, the system's curl is asked, which checks it its own
+    way: Python on Windows builds its chain from the machine's store, and an expired root left there makes it refuse a
+    certificate that is good."""
+    try:
+        urllib.request.urlretrieve(url, dest)           # noqa: S310
+    except urllib.error.URLError as e:
+        curl = shutil.which("curl")
+        if not isinstance(e.reason, ssl.SSLCertVerificationError) or curl is None:
+            raise
+        print(f"  Python: {e.reason}; trying curl", file=sys.stderr)
+        subprocess.run([curl, "--fail", "--silent", "--show-error", "--location", "--proto", "=https",
+                        "--proto-redir", "=https", "--output", str(dest), url], check=True)
+
+
 def download(entry: dict, cache: pathlib.Path) -> pathlib.Path:
     """Fetch into the cache and verify. A bad archive is deleted, not kept."""
     cache.mkdir(parents=True, exist_ok=True)
@@ -98,7 +115,7 @@ def download(entry: dict, cache: pathlib.Path) -> pathlib.Path:
         return archive
     print(f"  downloading {entry['url']}", file=sys.stderr)
     tmp = archive.with_suffix(archive.suffix + ".part")
-    urllib.request.urlretrieve(entry["url"], tmp)      # noqa: S310
+    retrieve(entry["url"], tmp)
     got = sha256(tmp)
     if got != want:
         tmp.unlink()
