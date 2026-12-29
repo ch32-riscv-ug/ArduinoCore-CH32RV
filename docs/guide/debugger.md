@@ -48,6 +48,8 @@ Connecting alone does not change the flash. A sketch written with `load` stays a
 - **The Serial Monitor** can be opened before or during debugging. On `wchlink://` it reads the UART only while you debug, and the output of `SerialDMSeq` and the like appears when the session ends. To read it during the session, choose `dmseq` or another in [Monitor Source](debug-output.md#choosing-one-source).
 - **`millis()` goes on while the chip is stopped.** After a long stop (about 30 seconds at 144 MHz, 89 at 48 MHz), part of the time is not counted.
 - **Chips without hardware breakpoints, such as V203,** rewrite flash for every breakpoint set. Each takes about 2 seconds and uses up flash cycles (10,000 on most series). Leave breakpoints in place rather than setting and clearing them.
+- **On CH32H415 / H416 / H417, build with Tools > CPU Core set to V3F.** The debugger connects to the V3F only; a sketch on the default V5F does not stop at breakpoints.
+  - On the V3F too, an ordinary breakpoint set right after a reset (after `monitor reset halt`) has no effect: the startup code copies the sketch to RAM and overwrites it. Set it once the sketch runs, or use a hardware breakpoint at the GDB prompt (`hbreak`, or `thbreak` for one stop; up to four).
 - Going into deep sleep (`deepSleep()` and the like) ends the connection.
 
 ## Common errors
