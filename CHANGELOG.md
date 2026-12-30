@@ -151,6 +151,8 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) CH32RVUsbDevice: 例の UsbBringUpCheck が、ホストが列挙する前の静かなバスについて `SUSPENDED` / `RESUMED` を出さなくなった。
 - (EN) Network README: on CH32H41x's two cores, the Network library and lwIP are called only from the core that called `Network.begin()`.
 - (JA) Network の README: CH32H41x の 2 つのコアでは、Network ライブラリと lwIP を `Network.begin()` を呼んだ側のコアからだけ呼ぶ。
+- (EN) The examples that draw with TinyGFX use its version 1.1.0. They draw as before and are the same size.
+- (JA) TinyGFX で描く例が使う版を 1.1.0 にした。表示も大きさも変わらない。
 
 ## 0.37.0
 - (EN) Network: when the heap has no room for a `NetworkClient`'s receive buffer for a second, the connection is reset (`connected()` turns false, the peer sees the reset). It used to stay open with neither side told, the data never delivered.
