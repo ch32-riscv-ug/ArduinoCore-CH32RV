@@ -366,10 +366,10 @@ def command(text, timeout, tries):
 def tcp_no_rx_memory():
     """No heap for the receive buffer: the echo connection waits while it is short for a moment, and is reset (not
     left hanging) when it stays so."""
-    tries = 3 if LOSSY else 1
-
     def memory(short):
-        u, reply = command(f"M {int(short)}", 10, tries)
+        # Resent soon on a lossy link: the sketch resets the connection after a second of shortage, so a lost
+        # command must not make the brief one last that long. Repeating it changes nothing.
+        u, reply = command(f"M {int(short)}", *((0.15, 60) if LOSSY else (10, 1)))
         u.close()
         return reply == "MEM OK"
 
@@ -378,6 +378,15 @@ def tcp_no_rx_memory():
             return s.recv(10)
         except (ConnectionResetError, socket.timeout) as e:
             return type(e).__name__
+
+    def reset_or_data(s):
+        """echo(), and on a lossy link a look at the connection when nothing came: TCP does not resend a reset, so
+        a lost one shows only when the host sends again (a connection left hanging stays silent then too)."""
+        got = echo(s)
+        if LOSSY and got == socket.timeout.__name__:
+            s.sendall(b"?")
+            got = echo(s)
+        return got
 
     switched = memory(True)
     with socket.create_connection((DUT, 7), timeout=10) as s:
@@ -388,7 +397,7 @@ def tcp_no_rx_memory():
     switched = memory(True) and switched
     with socket.create_connection((DUT, 7), timeout=10) as s:
         s.sendall(b"gone")
-        lasting = echo(s)
+        lasting = reset_or_data(s)
     switched = memory(False) and switched
     after = tcp_echo(4096)["ok"]
     return {"ok": switched and brief == b"short" and lasting == "ConnectionResetError" and after,
@@ -433,6 +442,18 @@ def tcp_client():
     ok_data = bytes(got) == pattern(256 * 1024)
     # On a lossy link the reply datagram itself may be lost; the data is what counts.
     return {"ok": ok_data and (reply == "CDONE 262144" or (LOSSY and reply is None)), "bytes": len(got), "reply": reply}
+
+
+def tcp_connect_syn_lost():
+    """connect() with its default timeout (3 s) when the link loses the sketch's first SYN: the next one has to come
+    with time to spare, not in the last half second. The time is the sketch's own."""
+    srv = socket.create_server((HOST, 5002))
+    took = []
+    for _ in range(3):
+        _, reply = command("Y 5002 1", 10, 1)
+        took.append(reply)
+    srv.close()
+    return {"ok": all(r and r.startswith("SYN OK ") and 900 < int(r.split()[2]) < 2300 for r in took), "each": took}
 
 
 def dhcp_server():
@@ -647,6 +668,8 @@ if ip_line:
     run("tcp_parallel", tcp_parallel, 150)
     run("tcp_no_rx_memory", tcp_no_rx_memory, 120)
     run("tcp_client", tcp_client, 120)
+    if not LOSSY:
+        run("tcp_connect_syn_lost", tcp_connect_syn_lost, 60)
     run("udp_loopback", lambda: loopback("127.0.0.1"), 60)
     run("udp_own_address", lambda: loopback(DUT), 60)
     run("dns", dns_lookup, 60)

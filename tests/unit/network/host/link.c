@@ -61,7 +61,22 @@ static void enqueue(dir_t *d, const uint8_t *f, size_t len)
     }
 }
 
-void link_send(const uint8_t *frame, size_t len) { enqueue(&up, frame, len); }
+static int lose_syns;
+void link_lose_syns(int n) { lose_syns = n; }
+
+/* IPv4, TCP, SYN without ACK (Ethernet's header is 14 bytes) */
+static int is_syn(const uint8_t *f, size_t len)
+{
+    if (len < 54 || f[12] != 0x08 || f[13] != 0x00 || f[23] != 6) return 0;
+    const size_t tcp = 14 + (size_t)(f[14] & 15) * 4;
+    return len >= tcp + 20 && (f[tcp + 13] & 0x12) == 0x02;
+}
+
+void link_send(const uint8_t *frame, size_t len)
+{
+    if (lose_syns && is_syn(frame, len)) { lose_syns--; up.lost++; return; }
+    enqueue(&up, frame, len);
+}
 
 volatile uint64_t link_last_poll_us;
 

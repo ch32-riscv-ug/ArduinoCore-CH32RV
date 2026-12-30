@@ -168,6 +168,12 @@
 #define MEMP_NUM_TCP_SEG 32
 #define MEMP_NUM_PBUF 16
 #endif
+/* The first retransmission, before a round trip has been measured. lwIP's 3000 sends a lost SYN again after 2.5 to
+ * 3.0 s (its timer ticks every 500 ms), at the end of NetworkClient::connect()'s 3 s: one lost packet failed the
+ * connection. 1500 gives 1.0 to 1.5 s, the shortest that keeps RFC 6298's 1 s. 12 SYNs (lwIP's limit; 6 before)
+ * keep the time until lwIP itself gives up, 18 s. */
+#define LWIP_TCP_RTO_TIME 1500
+#define TCP_SYNMAXRTX 12
 #define TCP_SND_QUEUELEN ((4 * TCP_SND_BUF + TCP_MSS - 1) / TCP_MSS)
 
 /* TCP initial sequence numbers and the DHCP / DNS transaction ids. */

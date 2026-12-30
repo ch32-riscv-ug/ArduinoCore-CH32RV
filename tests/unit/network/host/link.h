@@ -21,6 +21,8 @@ void link_stats_text(char *text, size_t size);
 extern volatile uint64_t link_last_poll_us;
 /* Optional: asked before each frame goes to the stack; while it says 0, frames wait in the link. */
 void link_rx_gate(int (*ready)(void));
+/* The next n TCP SYNs the stack sends are lost. */
+void link_lose_syns(int n);
 #ifdef __cplusplus
 }
 #endif

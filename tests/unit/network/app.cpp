@@ -294,6 +294,21 @@ static void serveCommands()
         memcpy(lastLine, line, sizeof lastLine);
         memcpy(lastText, text, sizeof lastText);
         reply(text);
+    } else if (line[0] == 'Y') {
+        /* "Y <port> <n>": connects with the default timeout while the link loses the first n SYNs. */
+        unsigned port = 0;
+        int syns = 0;
+        sscanf(line + 2, "%u %d", &port, &syns);
+        link_lose_syns(syns);
+        NetworkClient c;
+        const uint32_t start = millis();
+        const bool ok = c.connect(command.remoteIP(), (uint16_t)port);
+        const uint32_t took = millis() - start;
+        link_lose_syns(0);
+        c.stop();
+        char text[40];
+        snprintf(text, sizeof text, "SYN %s %u", ok ? "OK" : "FAIL", (unsigned)took);
+        reply(text);
     } else if (line[0] == 'K') {
         char text[200];
         link_stats_text(text, sizeof text);

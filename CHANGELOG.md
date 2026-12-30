@@ -103,6 +103,8 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 - (JA) CH32RVLogicCapture: `readBlock()` が、2^32 サンプル（1 MS/s で 71 分、12 MS/s で 6 分）を過ぎると塊を返さなくなっていたのを直した。
 - (EN) CH32X035 / X033: the PiocOneWire example could not read a device, as the PIOC drove the line high where it should have let it go. `CH32RVPioc::setOpenDrain()` has no effect on these chips and now returns false; the README shows how a program lets a line go on every series.
 - (JA) CH32X035 / X033: 例の PiocOneWire がデバイスを読めなかったのを直した。線を放すはずの所で、PIOC が High に駆動していた。`CH32RVPioc::setOpenDrain()` はこの石では効かないので、false を返すようにした。どの系列でも線を放せる書き方を README に載せた。
+- (EN) `NetworkClient::connect()`: when the first packet of a connection (the SYN) was lost, it was sent again only after 2.5 to 3 seconds, so the connection failed or came at the very end of the default 3 s timeout. It is now sent again after 1 to 1.5 seconds. The same holds for the first data packet of a connection.
+- (JA) `NetworkClient::connect()`: 接続の最初のパケット（SYN）が失われると、再送が 2.5〜3 秒後だったため、既定の制限時間 3 秒で接続に失敗するか、時間切れの直前につながっていた。1〜1.5 秒後に再送するようにした。接続して最初のデータのパケットも同じ。
 ### Fixed: USB / 直した不具合: USB
 - (EN) CH32RVUsbDevice, second-generation USBHS (CH32V205, V407 / V467, X305 / X315, H41x): receiving no longer stops when an acknowledgement is lost on the wire. The host then sends the same packet again; the controller left it out but took nothing more on that endpoint until the host cleared a halt or connected again. On endpoint 0 the repeated packet was taken as new data.
 - (JA) CH32RVUsbDevice、第 2 世代 USBHS（CH32V205・V407 / V467・X305 / X315・H41x）: 線の上で ACK が 1 回失われても、受信が止まらなくなった。ホストは同じパケットを送り直す。コントローラーはそれを捨てたあと、ホストが停止を解除するかつなぎ直すまで、その endpoint で何も受け取らなくなっていた。endpoint 0 では、送り直しのパケットを新しいデータとして受け取っていた。
