@@ -8,12 +8,12 @@
 <style>
 :root {
   --bg: #fbfbfa; --fg: #1d1d1f; --muted: #5f6368; --line: #e3e3e0; --card: #ffffff;
-  --accent: #0b6e4f; --accent-bg: #e7f3ee; --code: #f3f3f1; --warn-bg: #fff6e0; --warn-line: #e9c46a;
+  --accent: #0b6e4f; --accent-bg: #e7f3ee; --code: #f3f3f1;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #141517; --fg: #e8e8e6; --muted: #a0a4a8; --line: #2c2e31; --card: #1b1c1f;
-    --accent: #5ccf9f; --accent-bg: #16352a; --code: #232528; --warn-bg: #2d2615; --warn-line: #7a6320;
+    --accent: #5ccf9f; --accent-bg: #16352a; --code: #232528;
   }
 }
 * { box-sizing: border-box; }
@@ -27,10 +27,6 @@ h2 { font-size: 1.15rem; margin: 36px 0 10px; }
 p { margin: 8px 0; }
 .lead { color: var(--muted); margin-bottom: 20px; }
 .en { color: var(--muted); font-size: 0.93rem; }
-.note {
-  background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px;
-  padding: 10px 14px; margin: 16px 0;
-}
 .url {
   display: flex; gap: 8px; align-items: stretch; margin: 10px 0;
 }
@@ -64,9 +60,6 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.85rem; }
   <p class="lead">WCH CH32 RISC-V マイコン向けの、コミュニティ管理の Arduino コア<br>
     <span class="en">A community-maintained Arduino core for WCH CH32 RISC-V microcontrollers</span></p>
 
-  <div class="note">β版です（0.0.x）。版の間で破壊的変更が入ることがあります。<br>
-    <span class="en">This is a beta. A version may still break what the previous one did.</span></div>
-
   <h2>インストール <span class="en">/ Install</span></h2>
   <ol>
     <li>Arduino IDE の「ファイル → 基本設定 → 追加のボードマネージャのURL」に次を足す<br>
@@ -77,10 +70,12 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.85rem; }
     <button type="button" id="copy">コピー</button>
   </div>
   <ol start="2">
-    <li>ボードマネージャで「CH32 RISC-V」を入れる（toolchain と書き込みツール ch32rv も一緒に入る）<br>
-      <span class="en">Install "CH32 RISC-V" from the Boards Manager (the toolchain and the ch32rv uploader come with it)</span></li>
-    <li>port で WCH-Link の serial port か <code>wchlink://…</code>、OEP の probe なら <code>oep://…</code> を選び、書き込む<br>
-      <span class="en">Pick the port - a WCH-Link's serial port or <code>wchlink://…</code>, an OEP probe's <code>oep://…</code> - and upload</span></li>
+    <li>ボードマネージャで「CH32 RISC-V」を入れる（コンパイラ、書き込み、シリアルモニター、デバッガも一緒に入る）<br>
+      <span class="en">Install "CH32 RISC-V" from the Boards Manager (the compiler, uploader, serial monitor and debugger come with it)</span></li>
+    <li>Linux では、最初に一度だけ <a href="https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/blob/main/docs/guide/getting-started.ja.md#linux-の権限">udev のルール</a>を入れる<br>
+      <span class="en">On Linux, install the <a href="https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/blob/main/docs/guide/getting-started.md#permissions-on-linux">udev rules</a> once</span></li>
+    <li>配線、ボードとポートの選び方、LED の点滅までは <a href="https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/blob/main/docs/guide/getting-started.ja.md">はじめかた</a> にある<br>
+      <span class="en"><a href="https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/blob/main/docs/guide/getting-started.md">Getting started</a> goes from the wiring and choosing the board and port to a blinking LED</span></li>
   </ol>
   <p class="meta">arduino-cli:</p>
   <pre>arduino-cli core install ch32-riscv-ug:ch32rv \
@@ -95,6 +90,9 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.85rem; }
     <a href="https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/releases">Releases</a>
     <a href="https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/blob/main/README.ja.md">README（日本語）</a>
     <a href="https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/blob/main/README.md">README (English)</a>
+    <a href="https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/blob/main/docs/README.ja.md">ドキュメント（日本語）</a>
+    <a href="https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/blob/main/docs/README.md">Documentation (English)</a>
+    <a href="https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/blob/main/CHANGELOG.md">CHANGELOG</a>
     <a href="https://github.com/ch32-riscv-ug/ch32rv">ch32rv</a>
   </div>
 
