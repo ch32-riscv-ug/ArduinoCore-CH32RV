@@ -1,51 +1,51 @@
 {
-  "comment": "ch32rv 1.0.0 tool definition, taken from the ch32-riscv-ug/ch32rv release v1.0.0. No mirror is needed: this is the same organisation's own release, and its archives already contain the single root directory arduino-cli requires. Six host slots from four artifacts - the three Windows slots share the x64 build on purpose, see the per-entry comments. Adopting a new version is deliberate; rebuild this file rather than hand-editing it.",
+  "comment": "ch32rv 1.1.0 tool definition, taken from the ch32-riscv-ug/ch32rv release v1.1.0. No mirror is needed: this is the same organisation's own release, and its archives already contain the single root directory arduino-cli requires. Six host slots from four artifacts - the three Windows slots share the x64 build on purpose, see the per-entry comments. Adopting a new version is deliberate; rebuild this file rather than hand-editing it.",
   "name": "ch32rv",
-  "version": "1.0.0",
-  "upstreamTag": "v1.0.0",
+  "version": "1.1.0",
+  "upstreamTag": "v1.1.0",
   "systems": [
     {
       "host": "x86_64-pc-linux-gnu",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.0.0/ch32rv-1.0.0-x86_64-unknown-linux-gnu.tar.gz",
-      "archiveFileName": "ch32rv-1.0.0-x86_64-unknown-linux-gnu.tar.gz",
-      "checksum": "SHA-256:1c527e80d05acd8061d58bb6f71ba0c5d70895b5a034a4a2627b8da7e7b11c36",
-      "size": "3059717"
+      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.1.0/ch32rv-1.1.0-x86_64-unknown-linux-gnu.tar.gz",
+      "archiveFileName": "ch32rv-1.1.0-x86_64-unknown-linux-gnu.tar.gz",
+      "checksum": "SHA-256:3933e8718fd6887404ae39eacb7347524bb80171aa14c2cd27bfb3d171834b92",
+      "size": "3077661"
     },
     {
       "host": "aarch64-linux-gnu",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.0.0/ch32rv-1.0.0-aarch64-unknown-linux-gnu.tar.gz",
-      "archiveFileName": "ch32rv-1.0.0-aarch64-unknown-linux-gnu.tar.gz",
-      "checksum": "SHA-256:24824ef6b2af781b23a7d4f777de7cfb5c6739d32cd19541dd46f92fa6bf1b85",
-      "size": "2956207"
+      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.1.0/ch32rv-1.1.0-aarch64-unknown-linux-gnu.tar.gz",
+      "archiveFileName": "ch32rv-1.1.0-aarch64-unknown-linux-gnu.tar.gz",
+      "checksum": "SHA-256:be0561d2d4bf011112ea3a3fef9a9fc6098510d772a779c4bce2a3a25994f64b",
+      "size": "2966873"
     },
     {
       "host": "arm64-apple-darwin",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.0.0/ch32rv-1.0.0-aarch64-apple-darwin.tar.gz",
-      "archiveFileName": "ch32rv-1.0.0-aarch64-apple-darwin.tar.gz",
-      "checksum": "SHA-256:f67aadae00349c9094c5fa556ea2a6dab9316ebe44dfba3934fb8ac00670816b",
-      "size": "2815697"
+      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.1.0/ch32rv-1.1.0-aarch64-apple-darwin.tar.gz",
+      "archiveFileName": "ch32rv-1.1.0-aarch64-apple-darwin.tar.gz",
+      "checksum": "SHA-256:3d32bb7141810aeb1b138e5d986c915e23fa01d2b76db119174f94596b02e323",
+      "size": "2823344"
     },
     {
       "host": "x86_64-mingw32",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.0.0/ch32rv-1.0.0-x86_64-pc-windows-msvc.zip",
-      "archiveFileName": "ch32rv-1.0.0-x86_64-pc-windows-msvc.zip",
-      "checksum": "SHA-256:5a16e4347a8be4a794d6166c14804db3e08d644380c480eaa360eed94cd0d3ea",
-      "size": "2898623"
+      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.1.0/ch32rv-1.1.0-x86_64-pc-windows-msvc.zip",
+      "archiveFileName": "ch32rv-1.1.0-x86_64-pc-windows-msvc.zip",
+      "checksum": "SHA-256:97dfc0d1c5ef5c9ad69575c5c3c9ab795d2a6d75690b517b97fff8410946b747",
+      "size": "2918907"
     },
     {
       "host": "i686-mingw32",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.0.0/ch32rv-1.0.0-x86_64-pc-windows-msvc.zip",
-      "archiveFileName": "ch32rv-1.0.0-x86_64-pc-windows-msvc.zip",
-      "checksum": "SHA-256:5a16e4347a8be4a794d6166c14804db3e08d644380c480eaa360eed94cd0d3ea",
-      "size": "2898623",
+      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.1.0/ch32rv-1.1.0-x86_64-pc-windows-msvc.zip",
+      "archiveFileName": "ch32rv-1.1.0-x86_64-pc-windows-msvc.zip",
+      "checksum": "SHA-256:97dfc0d1c5ef5c9ad69575c5c3c9ab795d2a6d75690b517b97fff8410946b747",
+      "size": "2918907",
       "comment": "no 32-bit build: 64-bit Windows runs the x64 binary, and arduino-cli picks a host slot, not an architecture"
     },
     {
       "host": "arm64-mingw32",
-      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.0.0/ch32rv-1.0.0-x86_64-pc-windows-msvc.zip",
-      "archiveFileName": "ch32rv-1.0.0-x86_64-pc-windows-msvc.zip",
-      "checksum": "SHA-256:5a16e4347a8be4a794d6166c14804db3e08d644380c480eaa360eed94cd0d3ea",
-      "size": "2898623",
+      "url": "https://github.com/ch32-riscv-ug/ch32rv/releases/download/v1.1.0/ch32rv-1.1.0-x86_64-pc-windows-msvc.zip",
+      "archiveFileName": "ch32rv-1.1.0-x86_64-pc-windows-msvc.zip",
+      "checksum": "SHA-256:97dfc0d1c5ef5c9ad69575c5c3c9ab795d2a6d75690b517b97fff8410946b747",
+      "size": "2918907",
       "comment": "no native arm64 build: Windows on ARM runs the x64 binary under emulation, and USB access goes through the ordinary Win32 APIs"
     }
   ]

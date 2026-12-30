@@ -53,6 +53,9 @@ WINDOWS = os.name == "nt"
 ADDRESS = re.compile(r"(wchlink|oep)://[A-Za-z0-9_./-]+")
 # en: Series without a hardware breakpoint. ja: ハードウェアブレークポイントの無いシリーズ。
 NO_TRIGGER = ("CH32V003",)
+# en: the series whose triggers stop at a write to a variable (GDB's watch); the others keep no such trigger, or keep
+#     it and never stop. ja: 変数への書き込みで止まるトリガのある系列 (GDB の watch)。ほかは設定が残らないか、残っても止まらない。
+WATCH = ("CH32V407", "CH32V467", "CH32H415", "CH32H416", "CH32H417")
 
 # `turns` is what the debugger looks at, NONCE says which build is running, and the echo is the monitor's other
 # direction.
@@ -145,6 +148,14 @@ def start(argv, env):
                             stderr=subprocess.STDOUT, start_new_session=not WINDOWS)
 
 
+def own_deadlock(text):
+    """What to add when arduino-cli's goroutines show its own deadlock (1.5.1): its port watcher hands out the ports
+    known so far with a lock held, to a reader that has left because it found its port. Needs a PC with more than ten
+    ports. The upload itself is over by then: run the board again."""
+    ours = re.search(r"\[chan send[^\n]*\n(?:(?!\ngoroutine ).)*DiscoveryManager\)\.Watch\.func2", text, re.S)
+    return " (arduino-cli's own deadlock in its port watcher, not ch32rv)" if ours else ""
+
+
 class Output:
     """What a running process has printed so far."""
 
@@ -202,10 +213,14 @@ def targets(bench, boards_txt):
 class Board:
     def __init__(self, conf, env, work):
         self.__dict__.update(conf)
-        self.env = env
         self.dir = work / "build" / self.name
         self.logs = work / "results" / self.name
         self.logs.mkdir(parents=True)
+        # arduino-cli's own log, with times: it tells a port that came late from an upload that took long.
+        # And no question to Arduino's server about each USB port (a new data directory remembers no answer): on a PC
+        # with more than ten ports arduino-cli then loses ports, and waits --discovery-timeout for the one asked for.
+        self.env = dict(env, ARDUINO_LOGGING_LEVEL="trace", ARDUINO_LOGGING_FILE=str(self.logs / "arduino-cli.log"),
+                        ARDUINO_NETWORK_CLOUD_API_SKIP_BOARD_DETECTION_CALLS="true")
         self.nonce = {name: f"{name[0]}{secrets.token_hex(3)}" for name in BUILDS}
         self.case = ""
 
@@ -232,7 +247,7 @@ class Board:
             kill_tree(p)
             out.thread.join(5)
             self.note(f"$ arduino-cli {' '.join(map(str, args))}\n{out.text()}\nno end after {timeout} s; running:\n{running}\n")
-            raise Failure(f"arduino-cli {args[0]}: no end after {timeout} s") from None
+            raise Failure(f"arduino-cli {args[0]}: no end after {timeout} s{own_deadlock(out.text())}") from None
         out.thread.join(5)
         text = out.text()
         self.note(f"$ arduino-cli {' '.join(map(str, args))}\n{text}\nexit {p.returncode}\n")
@@ -333,6 +348,12 @@ def gdb_script(b):
              'printf "AT again turns=%d\\n", turns', "delete"]
     if b.series not in NO_TRIGGER:
         lines += ["monitor reset halt", "hbreak twice", "continue", 'printf "AT hardware x=%d\\n", x', "delete"]
+    # Set in loop(), not at the reset: the start-up code clears the variable, which stops there too.
+    lines += ["monitor reset halt", "tbreak loop", "continue", "watch turns", "continue"]
+    if b.series in WATCH:
+        lines += ['printf "AT watch turns=%d\\n", turns', "continue", 'printf "AT watch turns=%d\\n", turns', "delete"]
+    else:                                        # refused, and the program goes on once it is taken out
+        lines += ["delete", "tbreak twice", "continue", 'printf "AT unwatched x=%d\\n", x']
     return [*lines, "detach"]
 
 
@@ -340,6 +361,8 @@ def gdb_result(b, text):
     want = ["AT setup", "AT loop turns=0", "AT next turns=1", "AT twice x=1", "AT again turns=1"]
     if b.series not in NO_TRIGGER:
         want.append("AT hardware x=1")
+    want += (["AT watch turns=1", "AT watch turns=2"] if b.series in WATCH else
+             ["Could not insert hardware watchpoint", "AT unwatched x=1"])
     missing = [w for w in want if w not in text]
     need(not missing, f"the debugger did not get to {missing[:1]}: {text.strip()[-300:]}")
 

@@ -58,6 +58,9 @@ def isolated_environment(work, tool, toolchain):
         subprocess.run(["arduino-cli", "update"], env=env, capture_output=True, timeout=120, check=False)
     except subprocess.TimeoutExpired:
         pass
+    # arduino-cli asks Arduino's server about each USB port's VID:PID and remembers the answer for a day. Until it does,
+    # it loses ports on a PC with more than ten, and waits --discovery-timeout for the one asked for.
+    env["ARDUINO_NETWORK_CLOUD_API_SKIP_BOARD_DETECTION_CALLS"] = "true"
     env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
     # A short discovery timeout can fall back to serial before OEP/HID add events arrive.
     # Keep the standard plugin lifecycle and give the real CLI time to discover typed ports.

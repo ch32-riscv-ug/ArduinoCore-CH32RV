@@ -50,10 +50,13 @@ def test_a_board_can_be_spared_a_case_and_a_misspelt_one_is_refused(tmp_path):
             candidate_check.targets(path, BOARDS)
 
 
-def test_a_stop_the_debugger_missed_is_a_failure():
+@pytest.mark.parametrize("chip, watched", [
+    ("CH32V203", "Could not insert hardware watchpoint 7.\nAT unwatched x=1\n"),
+    ("CH32H417", "AT watch turns=1\nAT watch turns=2\n")])
+def test_a_stop_the_debugger_missed_is_a_failure(chip, watched):
     class Board:
-        series = "CH32V203"
-    text = "AT setup\nAT loop turns=0\nAT next turns=1\nAT twice x=1\nAT again turns=1\nAT hardware x=1\n"
+        series = chip
+    text = "AT setup\nAT loop turns=0\nAT next turns=1\nAT twice x=1\nAT again turns=1\nAT hardware x=1\n" + watched
     candidate_check.gdb_result(Board, text)
     for line in text.splitlines():
         with pytest.raises(install_check.Failure):
@@ -83,3 +86,11 @@ def test_an_unreleased_ch32rv_is_packed_as_a_release_is(tmp_path, monkeypatch, h
             assert member.mode & 0o111
             names = [member.name]
     assert names == [f"ch32rv-1.2.3-candidate.{digest}-{host}/{name}"]
+
+
+def test_arduino_clis_own_deadlock_is_told_from_a_tool_that_hangs():
+    watch = ("goroutine 66 gp=0x1 m=nil [chan send]:\nruntime.gopark(...)\n"
+             "github.com/arduino/arduino-cli/x/discoverymanager.(*DiscoveryManager).Watch.func2()\n\ngoroutine 5 [IO wait]:\n")
+    assert "own deadlock" in candidate_check.own_deadlock(watch)
+    assert candidate_check.own_deadlock(watch.replace("[chan send]", "[IO wait]")) == ""
+    assert candidate_check.own_deadlock("goroutine 1 [chan send]:\nmain.main()\n\n" + watch.replace("chan send", "select")) == ""

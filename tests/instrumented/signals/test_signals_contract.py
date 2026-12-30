@@ -1186,6 +1186,8 @@ def test_pulse_counter_etr(dut, oep_host, record_property):
 
 PULSE_IN_LOOP_US = 3.0      # a turn of pulseIn()'s loop at each of the two edges (2026-11-20: within 1 us on X035,
                             # V205 and H417 where the DUT's rate was known)
+PULSE_IN_READINGS = 5      # of each width, the median judged: an interrupt at an edge moves one reading by its length (V003's
+                           # 1 ms tick: 6 us, 15 us with a monitor on SerialDMSeq; at 1 kHz up to 3 % of the readings)
 PULSE_IN_SPAN_S = 6.0       # the DUT's rate over 6 s: its uncertainty (half the console round trips over it) about 0.8 % (2026-11-20)
 
 
@@ -1246,7 +1248,8 @@ def test_pulse_in(dut, oep_host, record_property):
     timeout 100 ms, and 0 for a timeout (the line held low, a high pulse looked for with a 20 ms timeout). Judged
     against the DUT's timebase as timerPulseIn() is (its micros() against the host's clock, over PULSE_IN_SPAN_S): off by the rate's
     uncertainty times the width, plus 2 ticks for the two micros() readings, plus PULSE_IN_LOOP_US for the loop's
-    turn at each edge (a digitalRead() and a micros() between the edge and its reading)."""
+    turn at each edge (a digitalRead() and a micros() between the edge and its reading). The median of
+    PULSE_IN_READINGS is judged, the readings are in the report."""
     from oep_client.fixture import Pwm
     case = settings(__file__)
     line = first_line(oep_host, case)
@@ -1261,8 +1264,9 @@ def test_pulse_in(dut, oep_host, record_property):
             high = 1e6 / made.hz * made.duty / Pwm.FULL
             for state, want in ((1, high), (0, 1e6 / made.hz - high)):
                 for long_ in (0, 1):
-                    width = int(ask(dut, f"pulsein {line['pin']} {state} 100000 {long_}", rb"PULSEIN (\d+)").group(1))
-                    got.append((hz, state, long_, want, width, made.hz))
+                    widths = [int(ask(dut, f"pulsein {line['pin']} {state} 100000 {long_}", rb"PULSEIN (\d+)").group(1))
+                              for _ in range(PULSE_IN_READINGS)]
+                    got.append((hz, state, long_, want, widths, made.hz))
         pwm.start(0, 1000, 0)
         timeouts = [int(ask(dut, f"pulsein {line['pin']} 1 20000 {long_}", rb"PULSEIN (\d+)").group(1))
                     for long_ in (0, 1)]
@@ -1277,13 +1281,14 @@ def test_pulse_in(dut, oep_host, record_property):
     record_property("timeouts", json.dumps(timeouts))
     wrong = [f"{'pulseInLong' if long_ else 'pulseIn'}(HIGH) with nothing on the line gave {t}, not 0"
              for long_, t in enumerate(timeouts) if t != 0]
-    for hz, state, long_, want, width, made_hz in got:
+    for hz, state, long_, want, widths, made_hz in got:
         name = "pulseInLong" if long_ else "pulseIn"
+        width = sorted(widths)[len(widths) // 2]
         expect = want * rate
         allowed = expect * rate_unc + 2.0 + PULSE_IN_LOOP_US
-        record_property(f"{name}_{hz}_{state}", f"{width} us for {expect:.1f} (+- {allowed:.1f})")
+        record_property(f"{name}_{hz}_{state}", f"{width} us for {expect:.1f} (+- {allowed:.1f}) of {widths}")
         if abs(width - expect) > allowed:
-            wrong.append(f"{name}({state}) on {line['pad']}: {width} us for {expect:.1f} +- {allowed:.1f} "
+            wrong.append(f"{name}({state}) on {line['pad']}: {width} us (the median of {widths}) for {expect:.1f} +- {allowed:.1f} "
                          f"({want:.1f} us at {made_hz:.1f} Hz on the probe's clock)")
     assert not wrong, " | ".join(wrong)
 
