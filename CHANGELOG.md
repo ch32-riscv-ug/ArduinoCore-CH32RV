@@ -7,6 +7,8 @@ section in the GitHub Release.
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+
+## 1.0.0
 ### New / 新機能
 - (EN) New library Preferences: named values kept in the internal flash across resets, power cuts and uploads, with arduino-esp32's API (`begin("app")`, `putInt()` / `getInt()`, the other types, `String`, bytes, `isKey()`, `remove()`, `clear()`). It works on every series. Each put that changes something writes the whole set of values into the next free units, so a power cut leaves the values before it, and the erases spread over the area. The area lies at the end of the flash (512 bytes on V003 to 16 KB on H417); `PREFERENCES_AREA(bytes)` chooses its size, and `PREFERENCES_AREA(bytes, name)` its place among the sketch's `CH32RV_FLASH_STORE` areas, in the order of the names, so it can be added to a sketch without moving the areas it has. About 1.7 KB of flash and 28 bytes of RAM, nothing unless used.
 - (JA) 新しいライブラリ Preferences。名前を付けた値を内蔵のフラッシュに残す。リセット、電源断、スケッチの書き込み直しでも残る。API は arduino-esp32 と同じ（`begin("app")`、`putInt()` / `getInt()`、ほかの型、`String`、バイト列、`isKey()`、`remove()`、`clear()`）で、全系列で使える。値が変わる put は、全部の値を次の空いた単位にまとめて書くので、途中で電源が切れても前の値が残り、消去の回数は領域に散る。領域はフラッシュの末尾（V003 の 512 バイト〜H417 の 16 KB）。`PREFERENCES_AREA(bytes)` で大きさを、`PREFERENCES_AREA(bytes, name)` で、スケッチの `CH32RV_FLASH_STORE` の領域の中での位置（名前の順）を選べる。すでにある領域を動かさずに足せる。フラッシュは約 1.7 KB、RAM は 28 バイトで、使わなければ 0。

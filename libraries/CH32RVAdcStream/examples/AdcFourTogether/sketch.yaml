@@ -24,13 +24,13 @@ profiles:
   ch32x305:
     fqbn: ch32-riscv-ug:ch32rv:CH32X305:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.37.0)
+      - platform: ch32-riscv-ug:ch32rv (1.0.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
 
   ch32x315:
     fqbn: ch32-riscv-ug:ch32rv:CH32X315:part=ANY
     platforms:
-      - platform: ch32-riscv-ug:ch32rv (0.37.0)
+      - platform: ch32-riscv-ug:ch32rv (1.0.0)
         platform_index_url: https://ch32-riscv-ug.github.io/ArduinoCore-CH32RV/package_ch32-riscv-ug_index.json
 
   # CH32L103: omitted, requires CH32RV_ADC_UNITS, which CH32L103 does not have
