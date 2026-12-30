@@ -21,6 +21,8 @@ import sys
 import time
 import uuid
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools/index"))
+from arduino_cli_hang import only_own_deadlock                # noqa: E402
 from harness.bench import CASES, PEER_CASES
 from harness import hostload
 from harness import place as places
@@ -401,6 +403,9 @@ CAPTURE_LOSS = "data lost while capturing"
 # builds, 2026-11-21: V006's wire and V003F4P6's softspi at 0 % idle) says nothing about the DUT: such a failed test
 # runs again, up to this many times, and the case passes only if it then passes.
 CAPTURE_LOSS_RETRIES = 2
+# arduino-cli hanging in its own port watcher after the upload was over says nothing about the DUT either (twice running
+# in one case at 0 % idle, 2026-12-30: h417 selfcheck): the case runs again from its upload, up to this many times.
+CLI_HANG_RETRIES = 2
 
 
 def junit_failed(path):
@@ -907,8 +912,18 @@ def main(argv=None):
                         # on): a case killed at the timeout leaves where it hung. v407 signals once ran out its 600 s
                         # after the build with nothing logged.
                         command += ["-o", f"faulthandler_timeout={timeout // 2}"]
+                        log = module.parent / "pytest.log"
                         try:
-                            invoke(command, module.parent / "pytest.log", env=case_env, timeout=timeout)
+                            for attempt in range(CLI_HANG_RETRIES + 1):
+                                try:
+                                    invoke(command, log, env=case_env, timeout=timeout)
+                                    break
+                                except RuntimeError:
+                                    if attempt == CLI_HANG_RETRIES or not only_own_deadlock(log.read_text(errors="replace")):
+                                        raise
+                                    kept = log.rename(log.with_name(f"pytest-cli-hang{attempt + 1}.log"))
+                                    result.setdefault("arduino_cli_hangs", []).append(kept.name)
+                                    save()
                         except RuntimeError:
                             failed = junit_failed(module.parent / "junit.xml") if args.execute else []
                             if not failed or case in ("power", "hid") or not all(

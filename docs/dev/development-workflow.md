@@ -55,7 +55,7 @@ Before a release of the core:
 - Check the dependencies' versions (`npx arduino-sketch-tool check . --recursive`, ch32rv, ch32rv-toolchain, wireskein, oep-client-python, pytest-embedded-*); decide one by one whether to raise an old one.
 - CI's example build (every series, `--fail-on-warning`), Tools menu build and install-test (Linux, Windows) pass.
 - On macOS, `tools/index/install_check.py <empty workdir>` passes after `fetch_tools.py` (CI does not run macOS).
-- On Windows, macOS and Linux, install into IDE 2 and upload an example, by hand. The index of `candidate_check.py --serve` lets you do it before the release. On Linux go through the udev instructions too (post_install and `ch32rv doctor --emit-udev`).
+- `candidate_check.py` with the bundled ch32rv (without `--ch32rv`) passes on Linux, Windows and macOS. Nothing has to be tried in the IDE's window. On Linux go through the udev instructions too (post_install and `ch32rv doctor --emit-udev`).
 - Read the README's entry points again.
 
 ## What CI covers

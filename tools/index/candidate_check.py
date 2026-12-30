@@ -47,6 +47,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 
 import install_check                                                       # noqa: E402
+from arduino_cli_hang import own_deadlock                                  # noqa: E402
 from install_check import ARCH, PACKAGER, Failure                          # noqa: E402
 
 WINDOWS = os.name == "nt"
@@ -148,14 +149,6 @@ def start(argv, env):
                             stderr=subprocess.STDOUT, start_new_session=not WINDOWS)
 
 
-def own_deadlock(text):
-    """What to add when arduino-cli's goroutines show its own deadlock (1.5.1): its port watcher hands out the ports
-    known so far with a lock held, to a reader that has left because it found its port. Needs a PC with more than ten
-    ports. The upload itself is over by then: run the board again."""
-    ours = re.search(r"\[chan send[^\n]*\n(?:(?!\ngoroutine ).)*DiscoveryManager\)\.Watch\.func2", text, re.S)
-    return " (arduino-cli's own deadlock in its port watcher, not ch32rv)" if ours else ""
-
-
 class Output:
     """What a running process has printed so far."""
 
@@ -247,7 +240,8 @@ class Board:
             kill_tree(p)
             out.thread.join(5)
             self.note(f"$ arduino-cli {' '.join(map(str, args))}\n{out.text()}\nno end after {timeout} s; running:\n{running}\n")
-            raise Failure(f"arduino-cli {args[0]}: no end after {timeout} s{own_deadlock(out.text())}") from None
+            why = " (arduino-cli's own deadlock in its port watcher, not ch32rv)" if own_deadlock(out.text()) else ""
+            raise Failure(f"arduino-cli {args[0]}: no end after {timeout} s{why}") from None
         out.thread.join(5)
         text = out.text()
         self.note(f"$ arduino-cli {' '.join(map(str, args))}\n{text}\nexit {p.returncode}\n")

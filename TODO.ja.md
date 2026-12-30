@@ -16,7 +16,6 @@
   - [ ] 単体試験の `test_lossy_link[1]`（パケットを落とすリンク）が 1 回だけ失敗した。落ちた項目の記録は残していない。同じ試験の 34 回（うち 18 回は CPU の空き 0 % で 6 本同時）では再現しない。
     次に出たら、失敗の出力（どの項目か、リンクの落とした数）を全部残して調べる。単体試験は出力をファイルに残して流す。
   - [ ] CI（例の全系列、ツールメニュー、install-test）が候補のコミットで通っていることを見る。
-  - [ ] Windows・macOS・Linux の IDE 2 で、入れて例を書き込むまでを手で通す（`candidate_check.py --serve` の index なら、リリースの前にできる）。
 - [ ] 0. **遠隔更新（Remote Update、ArduinoOTA）の残り**。リリースの時期はユーザーが決める。作りは [Remote Update の仕組み](docs/dev/remote-update.ja.md)。
   - [ ] メニューを出しているが実機で確かめていない系列: V208・V303・V305・V317・V467・H415・H416。ローダーは確かめた石と同じバイナリ（H416 だけ別）。台が要る。
   - [ ] V208 の遅い flash: データシートでは 480 KB − ゼロウェイト部だが、コアは無いもの（0）として扱い、Remote Update の上限も 41〜51 KB。台があれば `ch32rv_flash_chip_size()` で確かめて直す。
@@ -145,7 +144,8 @@
   3. 固まらないが遅い（未報告、1.5.1 で確認）: ポートごとに VID:PID を Arduino のサーバーへ問い合わせる間に 10 個の枠があふれると、
      500 ms で受け手を外す（`Watcher is not able to process events fast enough`）。目的のポートが届かず、`--discovery-timeout` いっぱい待つ。
      答えは 24 時間覚えるので、起きるのは覚えていないとき。試験と候補の確認では問い合わせを止めた（`network.cloud_api.skip_board_detection_calls`）。
-  - 試験の側: pytest-embedded-arduino-cli 1.14.0 から、upload の出力が 300 秒止まるか全体が 1800 秒を超えると止める（道具が起動する前に限り 1 回やり直す）。
+  - 1.5.1 でも 2 は起きる（全体試験の約 440 項目で 1 項目。偽の 60 ポートでは 105 回中 8 回で、3 の設定の有無で差は見えない）。
+  - 試験の側: `run_hardware.py` は upload の出力が 120 秒止まると打ち切る。goroutine の一覧が 2 と一致し、ほかの失敗が無いときだけ、その項目を流し直す（`tools/index/arduino_cli_hang.py`。2 回まで。`result.json` の `arduino_cli_hangs` に残る）。
 - [ ] V203RBT6 用のイメージが入った V407 が、SWIO に答えなくなった原因（未確認）。オプションバイトではない。残る見立ては、SYSPLL を設定せずに SYSCLK を PLL に切り替えたこと。台は BOOT0 + リセットで戻した。
 - [ ] H417 同士の SuperSpeed の残り（誤りは 10 万パケットに 1 つほどまで下げた。設定と測定値は ch32rv_usbss.h の `ch32rv_usbss_phy_near()`）:
   - スクランブルありでは、振幅と利得を直しても 0.5 秒に約 900 回 Recovery する。線の誤りとは別の原因で、未解明。
