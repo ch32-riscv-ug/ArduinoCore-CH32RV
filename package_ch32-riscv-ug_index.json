@@ -4477,8 +4477,8 @@
           "category": "Contributed",
           "url": "https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/releases/download/v1.0.0/ArduinoCore-CH32RV-1.0.0.tar.bz2",
           "archiveFileName": "ArduinoCore-CH32RV-1.0.0.tar.bz2",
-          "checksum": "SHA-256:5a7544e4261f344163bbbede86b0c8f903fb2759538ba7544fbf9643515f3bbd",
-          "size": "3685960",
+          "checksum": "SHA-256:eb1f244e9b056687b30b23cc9648e2f9b29c08bd7d9305f3e0f31f73caa420c7",
+          "size": "3684808",
           "help": {
             "online": "https://github.com/ch32-riscv-ug/ArduinoCore-CH32RV/issues"
           },
