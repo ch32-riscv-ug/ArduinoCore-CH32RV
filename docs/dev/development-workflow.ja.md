@@ -49,7 +49,7 @@ ch32rv を上げるときは、ch32rv のリリースより先に、その候補
 コアのリリースの前の確認:
 
 - 常駐ベンチの全台・全試験を流し、WireSkein の NG と unchecked を全部見る。
-- 依存の版を確かめる（`npx arduino-sketch-tool check . --recursive`、ch32rv、ch32rv-toolchain、wireskein、oep-client-python、pytest-embedded-*）。古いものは個別に上げるかを決める。
+- 依存の版を確かめる（`npx arduino-sketch-tool check libraries --recursive` と `… check tests/sketch_support --recursive`、ch32rv、ch32rv-toolchain、wireskein、oep-client-python、pytest-embedded-*）。古いものは個別に上げるかを決める。
 - CI の例のビルド（全系列、`--fail-on-warning`）、ツールメニューのビルド、install-test（Linux・Windows）が通っている。
 - macOS で `fetch_tools.py` の後に `tools/index/install_check.py <空の作業場所>` を通す（CI では macOS を動かさない）。
 - 同梱した ch32rv で `candidate_check.py` を Linux・Windows・macOS で通す（`--ch32rv` を付けない）。IDE の画面での確認は要らない。Linux は udev の案内（post_install と `ch32rv doctor --emit-udev`）も通す。
