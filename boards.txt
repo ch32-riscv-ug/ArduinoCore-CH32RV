@@ -6679,6 +6679,13 @@ CH32M007.menu.part.CH32M007G8R6.upload.maximum_size=63488
 CH32M007.menu.part.CH32M007G8R6.upload.maximum_data_size=8192
 CH32M007.menu.part.CH32M007G8R6.build.ch32rv_chip=CH32M007G8R6
 
+CH32M007.menu.part.CH32M007G8R7=CH32M007G8R7 (QSOP28, 62K/8K)
+CH32M007.menu.part.CH32M007G8R7.build.part=CH32M007G8R7
+CH32M007.menu.part.CH32M007G8R7.build.ldscript=ch32m007_62k_8k.ld
+CH32M007.menu.part.CH32M007G8R7.upload.maximum_size=63488
+CH32M007.menu.part.CH32M007G8R7.upload.maximum_data_size=8192
+CH32M007.menu.part.CH32M007G8R7.build.ch32rv_chip=CH32V006
+
 CH32M007.menu.part.CH32M007K8U7=CH32M007K8U7 (QFN32, 62K/8K)
 CH32M007.menu.part.CH32M007K8U7.build.part=CH32M007K8U7
 CH32M007.menu.part.CH32M007K8U7.build.ldscript=ch32m007_62k_8k.ld
@@ -8097,6 +8104,15 @@ CH32H417.menu.part.CH32H417WEU6.upload.maximum_size=524288
 CH32H417.menu.part.CH32H417WEU6.upload.maximum_data_size=524288
 CH32H417.menu.part.CH32H417WEU6.build.ch32rv_chip=CH32H417WEU6
 
+CH32H417.menu.part.CH32H417QFU6=CH32H417QFU6 (QFN128, 1984K/896K)
+CH32H417.menu.part.CH32H417QFU6.build.part=CH32H417QFU6
+CH32H417.menu.part.CH32H417QFU6.build.ldscript=ch32h417_1984k_896k.ld
+CH32H417.menu.part.CH32H417QFU6.build.update_flash=663552
+CH32H417.menu.part.CH32H417QFU6.build.update_far=0
+CH32H417.menu.part.CH32H417QFU6.upload.maximum_size=524288
+CH32H417.menu.part.CH32H417QFU6.upload.maximum_data_size=524288
+CH32H417.menu.part.CH32H417QFU6.build.ch32rv_chip=CH32H417
+
 CH32H417.menu.clock.400=V5F 400 MHz, V3F 100 MHz (default)
 CH32H417.menu.clock.400.build.clock_v5f_hz=400000000
 CH32H417.menu.clock.400.build.clock_hclk_hz=100000000
@@ -8245,7 +8261,7 @@ CH32H417.menu.stackcheck.on.build.stackcheck_defines=-DCH32RV_STACK_CHECK=1
 CH32H417.menu.update.off=Off: the sketch has the whole flash, an update replaces it (default)
 CH32H417.menu.update.off.build.update_defines=
 CH32H417.menu.update.off.build.update_ld_flags=
-CH32H417.menu.update.on=On: loader + sketch up to 304 KB, the previous sketch kept
+CH32H417.menu.update.on=On: loader + sketch up to 304-648 KB by part, the previous sketch kept
 CH32H417.menu.update.on.build.update_defines=-DCH32RV_UPDATE_LOADER -DCH32RV_UPDATE_LOADER_IMAGE=update-loader-h41x.bin
 CH32H417.menu.update.on.build.update_ld_flags=-Wl,--defsym=_ch32rv_update_loader=1 -Wl,-u,ch32rv_update_loader_image
 CH32H417.menu.update.on.build.flash_now={build.update_flash}

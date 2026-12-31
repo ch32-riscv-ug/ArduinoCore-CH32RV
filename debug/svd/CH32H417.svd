@@ -19110,6 +19110,7 @@
               <name>VIO18_SR</name>
               <bitOffset>8</bitOffset>
               <bitWidth>2</bitWidth>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
@@ -22928,11 +22929,13 @@
               <name>CFLUSH</name>
               <bitOffset>21</bitOffset>
               <bitWidth>1</bitWidth>
+              <access>write-only</access>
             </field>
             <field>
               <name>TSFSET</name>
               <bitOffset>30</bitOffset>
               <bitWidth>1</bitWidth>
+              <access>write-only</access>
             </field>
           </fields>
         </register>
@@ -24358,11 +24361,13 @@
               <name>VDES</name>
               <bitOffset>0</bitOffset>
               <bitWidth>1</bitWidth>
+              <access>read-only</access>
             </field>
             <field>
               <name>HDES</name>
               <bitOffset>1</bitOffset>
               <bitWidth>1</bitWidth>
+              <access>read-only</access>
             </field>
             <field>
               <name>VSYNCS</name>
@@ -24374,6 +24379,7 @@
               <name>HSYNCS</name>
               <bitOffset>3</bitOffset>
               <bitWidth>1</bitWidth>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
@@ -28343,6 +28349,7 @@
               <description>Remove reset flag</description>
               <bitOffset>24</bitOffset>
               <bitWidth>1</bitWidth>
+              <access>write-only</access>
             </field>
             <field>
               <name>PINRSTF</name>
@@ -28438,7 +28445,7 @@
               <name>DVPRST</name>
               <bitOffset>13</bitOffset>
               <bitWidth>1</bitWidth>
-              <access>read-only</access>
+              <access>read-write</access>
             </field>
             <field>
               <name>ETHRST</name>
@@ -29219,8 +29226,8 @@
           <fields>
             <field>
               <name>RNGEN</name>
-              <bitOffset>2</bitOffset>
-              <bitWidth>1</bitWidth>
+              <bitOffset>1</bitOffset>
+              <bitWidth>2</bitWidth>
               <access>read-write</access>
             </field>
             <field>
@@ -30854,7 +30861,7 @@
     <peripheral>
       <name>FMC_Bank3</name>
       <groupName>FMC_Bank3</groupName>
-      <baseAddress>0x40025480</baseAddress>
+      <baseAddress>0x40025460</baseAddress>
       <addressBlock>
         <offset>0</offset>
         <size>0x18</size>

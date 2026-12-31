@@ -8,10 +8,14 @@ workflow がそれを版の節に移し、その節を GitHub の Release の本
 
 ## Unreleased
 ### New / 新機能
+- (EN) New part numbers in Tools > Part Number: CH32H417QFU6 (1984 KB of flash) and CH32M007G8R7 (CH32M007G8R6 for up to 105 °C). Built from the datasheets; neither has been tried on a board.
+- (JA) ツール → Part Number に型番を追加: CH32H417QFU6（flash 1984 KB）と CH32M007G8R7（105℃ までの CH32M007G8R6）。データシートから作ったもので、どちらも実機では試していない。
 - (EN) Tools > Remote Update at On: a new sketch that stops before `setup()` (in a global constructor, for example) is replaced by the one before after about 9 seconds, by itself. Until now such a board stayed stopped until its power was cut. Nothing to write in the sketch. A sketch grows by 32 bytes (CH32V203), with Off by none. It is the loader's work, so a board with the loader from 1.0.0 needs one upload by a probe or by the chip's factory bootloader.
 - (JA) ツール → Remote Update が On のとき、新しいスケッチが `setup()` より前（グローバル変数のコンストラクタなど）で止まると、約 9 秒で自動的に前のスケッチに戻るようにした。これまでは、電源を切るまで止まったままだった。スケッチに書くことは無い。スケッチは 32 バイト増える（CH32V203。Off では増えない）。ローダーの働きなので、1.0.0 のローダーが入ったボードは、一度プローブか石の工場ブートローダーで書き込む必要がある。
 
 ### Fixed: core and libraries / 直した不具合: コアとライブラリ
+- (EN) CH32H41x: PC1 as the SAI's data pad (I2S library) gave no signal: its alternate function is 6, not 7 (corrected in the datasheet V2.0).
+- (JA) CH32H41x: PC1 を SAI のデータの端子（I2S ライブラリ）にすると信号が出なかった。代替機能の番号は 7 でなく 6（データシート V2.0 で訂正された）。
 - (EN) Tools > Remote Update at On: `CH32RV_NOINIT` variables lost their values at every restart (seen on CH32V203), because the update loader used the start of the RAM even with nothing to install. They now survive a restart as they do with Off, except the start right after an update or a rollback. An update over the network or over the sketch's own USB does not replace the loader: a board that has the one from 1.0.0 needs one upload by a probe or by the chip's factory bootloader. The size of a sketch does not change.
 - (JA) ツール → Remote Update が On のとき、`CH32RV_NOINIT` の変数の値が再起動のたびに消えていた（CH32V203 で確認）。更新のローダーが、入れ替えの仕事が無くても RAM の先頭を使っていたため。Off と同じように、再起動しても残るようにした（更新した直後と、前のスケッチに戻った直後の起動を除く）。ネットワーク越しの更新と、スケッチ自身の USB での更新では、ローダーは入れ替わらない。1.0.0 のローダーが入ったボードは、一度プローブか石の工場ブートローダーで書き込む必要がある。スケッチの大きさは変わらない。
 - (EN) Update, HTTPUpdate, ArduinoOTA and the USB firmware update accepted an image that was cut short when the length they were given was that of the short one, and installed it. An image now holds its own length, and one that is shorter is refused (`UPDATE_ERROR_SIZE`). The images themselves do not grow. Images built with 1.0.0 or before hold no length and are not checked for this.
