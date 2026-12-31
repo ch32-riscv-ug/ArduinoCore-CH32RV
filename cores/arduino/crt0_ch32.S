@@ -59,8 +59,20 @@
     .macro CH32RV_IRQ name
     .word   \name
     .endm
+/* The second reserved vector (4, at 0x10) holds the image's length: Update refuses an image that is shorter
+ * than it says. */
+    .set    ch32rv_rsv_i, 0
     .macro CH32RV_RSV
+    .set    ch32rv_rsv_i, ch32rv_rsv_i + 1
+#ifndef CH32RV_LOADCODE
+    .if     ch32rv_rsv_i == 2
+    .word   _ch32rv_size_program
+    .else
     .word   0
+    .endif
+#else
+    .word   0
+#endif
     .endm
 /* The image's name: the part number without its "CH32", eight characters at
  * offset 0x18 of the image ("V307VCT6"; "V307" and four zero bytes where no
@@ -127,7 +139,9 @@ _start:
     .option norvc
     j       8f
     .option pop
-    .space  20
+    .space  12
+    .word   _ch32rv_size_program        /* the image's length, at 0x10 as on the other series */
+    .space  4
     ch32rv_image_name 0
     ch32rv_image_name 1
 8:

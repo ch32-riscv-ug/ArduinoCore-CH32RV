@@ -20,6 +20,8 @@ static const volatile uint32_t *ld_tab;      /* the table in this loader's own p
 #define FEED() ((void)0)
 #endif
 
+#define WATCH_MS 8000u      /* a sketch's start up to setup(): clocks and global constructors */
+
 static const volatile uint32_t *at(uint32_t off) { return (const volatile uint32_t *)(FLASH_MEM + off); }
 
 static bool same(uint32_t to, const volatile uint32_t *w)
@@ -177,7 +179,7 @@ void loader(const volatile uint32_t *tab)
         unlock();
         crc_init();
     }
-    if (trial && a.phase == CH32RV_LD_TRIAL_BOOTED) {      /* it started once and was never confirmed */
+    if (trial && (a.phase == CH32RV_LD_TRIAL_BOOTED || a.phase == CH32RV_LD_TRIAL_WATCH)) {      /* it started once and was never confirmed */
         if (holds(CH32RV_LD_APP, a.len, a.crc)) {
             j = about(0, 0, 0);
             j.op = CH32RV_LD_OP_ROLLBACK;
@@ -225,11 +227,24 @@ void loader(const volatile uint32_t *tab)
         record(CH32RV_LD_JOURNAL, 0);
         a = get(CH32RV_LD_APPREC);
     }
-    if (valid(&a) && a.phase == CH32RV_LD_TRIAL_NEW) {
-        a.phase = CH32RV_LD_TRIAL_BOOTED;          /* this start is its one try */
+    bool watch = false;
+    if (valid(&a) && (a.phase == CH32RV_LD_TRIAL_NEW || a.phase == CH32RV_LD_TRIAL_REACHED)) {
+        /* This start is its one try: the first up to setup(), under a watchdog, for a sketch that never gets
+         * there; the core restarts it there, and this one is without. */
+        watch = a.phase == CH32RV_LD_TRIAL_NEW && *at(CH32RV_LD_APP + CH32RV_LD_IMAGE_LENGTH) != 0;
+        a.phase = watch ? CH32RV_LD_TRIAL_WATCH : CH32RV_LD_TRIAL_BOOTED;
         record(CH32RV_LD_APPREC, &a);
     }
     lock();
+    if (watch) {
+        CH32RV_IWDG_CTLR = CH32RV_IWDG_KEY_UNLOCK;
+        for (uint32_t n = 100000u; (CH32RV_IWDG_STATR & 3u) && n; n--) {
+        }
+        CH32RV_IWDG_PSCR = 6;                      /* LSI / 256 */
+        CH32RV_IWDG_RLDR = WATCH_MS * (CH32RV_LSI_HZ / 1000u) / 256u;
+        CH32RV_IWDG_CTLR = CH32RV_IWDG_KEY_FEED;
+        CH32RV_IWDG_CTLR = CH32RV_IWDG_KEY_START;
+    }
     ((void (*)(void))(CH32RV_LD_APP))();
     __builtin_unreachable();
 }

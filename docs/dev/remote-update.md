@@ -44,7 +44,9 @@ Its flash steps are the core's `internal/ch32rv_flash_ops.h`.
 1. The sketch writes the received area, checks its CRC-32, records the request and restarts.
 2. The loader checks the CRC-32 of the sketch that asked and of the received image. If either differs it drops the request (a probe wrote another sketch in between, for example).
 3. It copies the sketch in place to the kept area and the received one into place. Units that already hold the right bytes are passed over, so an install cut short goes on where it was at the next start.
-4. The new sketch starts once on trial. The core confirms it after `initVariant()` and before `setup()` (with `updateConfirmLater()`, the sketch does).
+4. The new sketch starts on trial, first under the watchdog (IWDG, 8 seconds). After `initVariant()` and before `setup()` the core confirms it - or, with
+   `updateConfirmLater()`, records that `setup()` was reached - and restarts once, which stops the watchdog. The next start runs `setup()`.
+   A sketch that never gets there is reset by the watchdog, and step 5 follows.
 5. A start that finds the sketch still unconfirmed puts the kept one back. If the sketch's area no longer matches the record's CRC (a probe wrote over it), it stays and the record is cleared.
 
 An update that keeps nothing (`Update.keepPrevious(false)`) has no trial and no way back.
@@ -61,6 +63,8 @@ An update that keeps nothing (`Update.keepPrevious(false)`) has no trial and no 
 
 ## Around it
 
+- **The image's length** is at 0x10 of the sketch (a reserved vector, filled at the link). `Update` refuses an image shorter than that. It is 0 in
+  images from core 1.0.0 and before: the length is not checked, and the loader starts them without the watchdog, which their core would not stop.
 - **Reset reason**: the start after an install is a system reset, so `getResetReason()` says software.
 - **Writing by probe with ch32rv**: the way that keeps the store turns into "save the store, erase the chip, write it back" when there is much to write, and the records go with it.
   Gone, the sketch counts as one the loader did not install; still there but not matching the sketch, they are not used. Both work.

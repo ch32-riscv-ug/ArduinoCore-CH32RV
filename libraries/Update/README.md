@@ -25,6 +25,8 @@ if (Update.end()) {
   areas are kept.
 - Before `end()` returns true it checks: every page reads back, the image starts with this core's reset entry, the
   length, and the staged flash's CRC-32 equals that of the bytes written. Otherwise false, and nothing changed.
+- An image that was cut short is refused with `UPDATE_ERROR_SIZE`, also when the size given to `begin()` is that of the
+  short file: the image holds its own length. One built with core 1.0.0 or before does not, and is not checked for this.
 - **It does not check whether the image was built for another chip.** Installing one leaves the board unable to start; a
   probe or the factory bootloader has to write it again. Put the part number in the names of the files you hand out.
 - The switch happens at the restart (`CH32RV.restart()` / `Update.restart()`): a copy over the sketch, from RAM, with
@@ -71,6 +73,12 @@ void loop() {
 | `Update.rollBack()` | Goes back to the sketch before and restarts (false when there is none) |
 | `Update.keepPrevious(false)` | The next update does not keep the sketch before (a faster install, and no way back) |
 
+- A new sketch that stops before `setup()` (in a global constructor, for example) is replaced by the one before after
+  about 9 seconds, by itself. The sketch needs nothing for it, and no watchdog is left running in `setup()`. The time a
+  sketch has to reach `setup()` is about 8 seconds. For what stops in `setup()` or later, use `updateConfirmLater()`
+  and a watchdog.
+- This is done by the loader, and an update does not replace the loader: a board with the one from core 1.0.0 needs one
+  upload by a probe or by the chip's factory bootloader. A sketch built with core 1.0.0 is started without it.
 - The loader feeds a running watchdog during the install. An unconfirmed sketch that hangs and is restarted by the
   watchdog is replaced by the one before.
 - Uploading again with a probe replaces the loader and the sketch. The sketch kept before no longer belongs to it, so

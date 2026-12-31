@@ -16,6 +16,8 @@
  *   - the image starts with this core's reset entry, a jump inside the image
  *     (MAGIC_BYTE: on the first page, and again at the end with the real
  *     length);
+ *   - the image is not shorter than the length it holds itself, at 0x10
+ *     (SIZE: at the same two places; 0 there: not known, not checked);
  *   - in order (begin with random false): the length is all of begin()'s
  *     size, and the staged flash's CRC-32 is that of the bytes written
  *     (SIZE / VERIFY at end).
@@ -84,6 +86,9 @@ uint8_t ch32rv_update_state(void);
 /* A sketch from before the last update is kept. */
 bool ch32rv_update_can_rollback(void);
 void ch32rv_update_confirm(void);
+/* setup() is next, in a sketch that confirms later (main.cpp). The first start of an update is under the loader's
+ * watchdog up to here; it and ch32rv_update_confirm() then restart once, which is what stops the watchdog. */
+void ch32rv_update_reached(void);
 /* Back to the kept sketch: does not return when there is one. */
 bool ch32rv_update_rollback(void);
 /* Whether the next install keeps the running sketch (the default) or not (faster, and no way back). */

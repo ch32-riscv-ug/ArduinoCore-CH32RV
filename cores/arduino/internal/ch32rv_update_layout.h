@@ -33,6 +33,11 @@ extern uint8_t _ch32rv_ld_base[];
 #define CH32RV_LD_CONFIRMED    0u
 #define CH32RV_LD_TRIAL_BOOTED 1u     /* started once and not confirmed: the next start goes back */
 #define CH32RV_LD_TRIAL_NEW    2u     /* installed with one kept, not started yet */
+#define CH32RV_LD_TRIAL_WATCH  3u     /* started under the loader's watchdog, setup() not reached: the next start goes back */
+#define CH32RV_LD_TRIAL_REACHED 4u    /* setup() reached under the watchdog: one start more, without it */
+/* The image's length, at 0x10 of a sketch (crt0_ch32.S). 0 in one built by core 1.0.0 or before: that one does
+ * not know WATCH either, and is started without the watchdog. */
+#define CH32RV_LD_IMAGE_LENGTH 0x10u
 
 struct ch32rv_ld_record {
     uint32_t magic, op, phase;

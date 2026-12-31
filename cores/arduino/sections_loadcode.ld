@@ -34,7 +34,9 @@ SECTIONS
     .reset :
     {
         KEEP(*(.reset))
-        . = ALIGN(4);
+        /* Up to where the next section loads from (16-byte boundaries): no bytes between that belong to no
+         * section, as in sections.ld. */
+        . = ALIGN(16);
     } >FLASH
 
     .image :

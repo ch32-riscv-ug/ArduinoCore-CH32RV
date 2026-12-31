@@ -30,7 +30,8 @@ SECTIONS
     .vector :
     {
         KEEP(*(.vector))
-        . = ALIGN(4);
+        /* Up to where .text loads from (16-byte boundaries), for the reason given at .fini_array. */
+        . = ALIGN(16);
     } >FLASH
 
     .init :

@@ -29,7 +29,7 @@
  * starts on trial: it is confirmed right before setup(), or - when the sketch
  * defines `bool updateConfirmLater() { return true; }` - when the sketch calls
  * confirm(); one that restarts without being confirmed is replaced by the
- * one before. rollBack() goes back to the one before at any time. A sketch
+ * one before, and so is one that does not reach setup() in about 8 seconds. rollBack() goes back to the one before at any time. A sketch
  * takes a third of the flash at most (the menu's entry says how much), and an
  * image file starts with the loader, which an update passes over.
  *

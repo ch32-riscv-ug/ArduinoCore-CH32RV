@@ -99,6 +99,7 @@ extern "C" __attribute__((weak)) void initVariant(void)
 
 #ifdef CH32RV_UPDATE_LOADER
 extern "C" void ch32rv_update_confirm(void);
+extern "C" void ch32rv_update_reached(void);
 __attribute__((weak)) bool updateConfirmLater() { return false; }
 #endif
 
@@ -111,6 +112,8 @@ int main(void)
 #ifdef CH32RV_UPDATE_LOADER
     if (!updateConfirmLater()) {     /* an update is kept once it starts, unless the sketch confirms it itself */
         ch32rv_update_confirm();
+    } else {
+        ch32rv_update_reached();
     }
 #endif
 #if defined(CH32RV_RUN_V5F)

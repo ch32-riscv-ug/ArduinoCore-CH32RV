@@ -7,9 +7,17 @@ section in the GitHub Release.
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+### New / 新機能
+- (EN) Tools > Remote Update at On: a new sketch that stops before `setup()` (in a global constructor, for example) is replaced by the one before after about 9 seconds, by itself. Until now such a board stayed stopped until its power was cut. Nothing to write in the sketch. A sketch grows by 32 bytes (CH32V203), with Off by none. It is the loader's work, so a board with the loader from 1.0.0 needs one upload by a probe or by the chip's factory bootloader.
+- (JA) ツール → Remote Update が On のとき、新しいスケッチが `setup()` より前（グローバル変数のコンストラクタなど）で止まると、約 9 秒で自動的に前のスケッチに戻るようにした。これまでは、電源を切るまで止まったままだった。スケッチに書くことは無い。スケッチは 32 バイト増える（CH32V203。Off では増えない）。ローダーの働きなので、1.0.0 のローダーが入ったボードは、一度プローブか石の工場ブートローダーで書き込む必要がある。
+
 ### Fixed: core and libraries / 直した不具合: コアとライブラリ
 - (EN) Tools > Remote Update at On: `CH32RV_NOINIT` variables lost their values at every restart (seen on CH32V203), because the update loader used the start of the RAM even with nothing to install. They now survive a restart as they do with Off, except the start right after an update or a rollback. An update over the network or over the sketch's own USB does not replace the loader: a board that has the one from 1.0.0 needs one upload by a probe or by the chip's factory bootloader. The size of a sketch does not change.
 - (JA) ツール → Remote Update が On のとき、`CH32RV_NOINIT` の変数の値が再起動のたびに消えていた（CH32V203 で確認）。更新のローダーが、入れ替えの仕事が無くても RAM の先頭を使っていたため。Off と同じように、再起動しても残るようにした（更新した直後と、前のスケッチに戻った直後の起動を除く）。ネットワーク越しの更新と、スケッチ自身の USB での更新では、ローダーは入れ替わらない。1.0.0 のローダーが入ったボードは、一度プローブか石の工場ブートローダーで書き込む必要がある。スケッチの大きさは変わらない。
+- (EN) Update, HTTPUpdate, ArduinoOTA and the USB firmware update accepted an image that was cut short when the length they were given was that of the short one, and installed it. An image now holds its own length, and one that is shorter is refused (`UPDATE_ERROR_SIZE`). The images themselves do not grow. Images built with 1.0.0 or before hold no length and are not checked for this.
+- (JA) Update・HTTPUpdate・ArduinoOTA・USB のファームウェア更新が、途中で切れたイメージを、渡された長さが切れた後のものなら受け付けて入れていた。イメージが自分の長さを持つようにし、それより短ければ断る（`UPDATE_ERROR_SIZE`）。イメージの大きさは増えない。1.0.0 以前で作ったイメージは長さを持たないので、これは確かめない。
+- (EN) The ELF still had bytes of the flash image outside every section: up to 12 after the vector table (V003, X035, M030, V205 and others) and between the parts of a CH32H41x image. A probe's write left there what the flash held before while the `.bin` has 0, so a CRC of the flash could differ from the file's. There are none now. A CH32H41x sketch can be up to 12 bytes larger; the `.bin` of the other series does not change.
+- (JA) ELF で、フラッシュのイメージのうちどの節にも入らないバイトが残っていた。ベクターテーブルの後ろ（V003・X035・M030・V205 など）と、CH32H41x のイメージの区画の間で、最大 12 バイト。プローブの書き込みでは前の中身が残り、`.bin` では 0 になるので、フラッシュの CRC がファイルと合わないことがあった。これを無くした。CH32H41x のスケッチは最大 12 バイト大きくなることがある。ほかの系列の `.bin` は変わらない。
 
 ## 1.0.0
 ### New / 新機能

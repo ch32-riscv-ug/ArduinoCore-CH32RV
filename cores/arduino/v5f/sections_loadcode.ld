@@ -55,7 +55,9 @@ SECTIONS
     .reset :
     {
         KEEP(*(.reset))
-        . = ALIGN(4);
+        /* Up to where the next section loads from (16-byte boundaries): no bytes between that belong to no
+         * section, as in sections.ld. */
+        . = ALIGN(16);
     } >FLASH
 
     .itcm :
@@ -85,6 +87,7 @@ SECTIONS
         *(.srodata*)
         . = ALIGN(4);
         PROVIDE(_itcm_end = .);
+        . = ALIGN(16);                 /* as .reset's */
     } >ITCM AT>FLASH
     PROVIDE(_itcm_lma = LOADADDR(.itcm));
 
@@ -102,6 +105,7 @@ SECTIONS
         *(.srodata*)
         . = ALIGN(4);
         PROVIDE( _edata = . );         /* the end of crt0's image copy */
+        . = ALIGN(16);                 /* as .reset's */
     } >RAM AT>FLASH
     PROVIDE(_image_lma = LOADADDR(.image));
 
@@ -134,8 +138,10 @@ SECTIONS
         PROVIDE(_dtcm_data_end = .);
     } >DTCM AT>FLASH
     PROVIDE(_dtcm_data_lma = LOADADDR(.dtcm_data));
-    PROVIDE( _ch32rv_image_end = MAX(MAX(LOADADDR(.image) + SIZEOF(.image), LOADADDR(.itcm) + SIZEOF(.itcm)),
-                                     LOADADDR(.dtcm_data) + SIZEOF(.dtcm_data)) );
+    /* An empty section's load address is still aligned, past the last byte there is: it does not count. */
+    PROVIDE( _ch32rv_image_end = MAX(MAX(SIZEOF(.image) ? LOADADDR(.image) + SIZEOF(.image) : 0,
+                                         LOADADDR(.itcm) + SIZEOF(.itcm)),
+                                     SIZEOF(.dtcm_data) ? LOADADDR(.dtcm_data) + SIZEOF(.dtcm_data) : 0) );
 
     /* Kept through a reset that leaves RAM powered - a software or watchdog
      * reset, the restart deepSleep() ends with: startup neither copies nor

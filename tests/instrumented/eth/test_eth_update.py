@@ -6,7 +6,7 @@ The images are the case's own .bin with the sketch's 16-character tag rewritten,
 board reports tells which image runs.
 
 - Refused, the sketch and its tag unchanged: a 404, a 304 for the version sent, a length over Update.capacity(),
-  bytes that are no sketch, a body cut in the middle.
+  bytes that are no sketch, a body cut in the middle, a shorter file whose length is right (the image holds its own).
 - An image received with rebootOnUpdate(false) is pending and is not installed by a reset that is no
   CH32RV.restart(): an NRST pulse where the probe labels <port>.nrst, otherwise the watchdog.
 - An update, sent chunked: the board restarts with the new tag.
@@ -18,7 +18,8 @@ board reports tells which image runs.
   leaves the RAM alone.
 - With the loader: the new sketch is confirmed and can roll back; rollBack() brings the previous one back; an image
   that confirms later (updateConfirmLater()) is on trial and a reset before confirm() brings the previous one
-  back; after confirm() a reset keeps it; keepPrevious(false) leaves nothing to roll back to.
+  back; after confirm() a reset keeps it; an image that stops before setup() is replaced by the previous one with
+  nobody's help (the loader's watchdog); keepPrevious(false) leaves nothing to roll back to.
 
 The board's RJ45 and this host must share a broadcast domain with a DHCP server, as for eth."""
 import http.server
@@ -37,6 +38,7 @@ import bench_ready  # noqa: E402
 FAILED, NO_UPDATES, OK = 0, 1, 2            # HTTPUpdateResult
 TOO_LESS_SPACE, FILE_NOT_FOUND = -100, -102  # HTTP_UE_*
 CONFIRMED, TRIAL, NO_RECORD = 0, 1, 255      # ch32rv_update_state()
+SIZE = 5                                     # UPDATE_ERROR_SIZE
 MARK = b"UPDTAG="
 FIRST = "0" * 16
 
@@ -91,8 +93,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         if kind == "garbage":
             body = secrets.token_bytes(len(s.image))
-        elif kind in ("img", "chunked", "cut"):
+        elif kind in ("img", "chunked", "cut", "short"):
             body = tagged(s.image, tag)
+            if kind == "short":
+                body = body[:len(body) * 3 // 4]
         else:
             self.send_response(404)
             self.send_header("Content-Length", "0")
@@ -259,6 +263,7 @@ def test_eth_update(dut, request, record_property):
         result, error = board.update_answer(f"{base}/cut/{'C' * 16}")
         assert result == FAILED and error != 0, f"a body cut in the middle: {result} {error}"
         record_property("cut_error", error)
+        assert board.update_answer(f"{base}/short/{'S' * 16}") == (FAILED, SIZE), "an image shorter than it says"
         after = board.info()
         assert (after["tag"], after["pending"]) == (FIRST, 0)
 
@@ -323,6 +328,12 @@ def test_eth_update(dut, request, record_property):
         board.keeps_noinit(reset_board)
         kept = board.info()
         assert (kept["tag"], kept["state"], kept["can_roll_back"]) == (tag_l, CONFIRMED, 1), f"after confirm(): {kept}"
+
+        # Stops before setup(): back to the one before, the loader's watchdog alone.
+        tag_e = "E" + secrets.token_hex(8)[:15]
+        times["stops_early"] = board.update_restart(f"{base}/img/{tag_e}")
+        back = board.info()
+        assert (back["tag"], back["state"], back["trial"]) == (tag_l, CONFIRMED, 0), f"after a sketch that stops: {back}"
 
         # keepPrevious(false): nothing to roll back to.
         tag_b = "B" + secrets.token_hex(8)[:15]

@@ -28,7 +28,8 @@
  * with L makes updateConfirmLater() true: that image stays on trial until
  * `confirm`. One that starts with H is on trial too and never gets to its
  * console: setup() starts the watchdog and stops, so the loader brings the
- * sketch before back.
+ * sketch before back. One that starts with E stops in a global constructor,
+ * before setup(), with no watchdog of its own.
  *
  * Always: ArduinoOTA on UDP 3232, password "bench". */
 #include <Arduino.h>
@@ -50,6 +51,14 @@
  * test rewrites in the image. */
 __attribute__((used)) static const char update_tag[] = "UPDTAG=0000000000000000";
 static const volatile char *const tag = update_tag + 7;
+
+static struct StopsEarly {
+    StopsEarly()
+    {
+        while (tag[0] == 'E') {
+        }
+    }
+} stops_early;
 
 static uint32_t across CH32RV_NOINIT;
 

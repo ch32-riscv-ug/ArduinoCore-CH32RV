@@ -126,8 +126,13 @@ static bool put_page(uint32_t offset)
     if (!ch32rv_flash_program_page(CH32RV_FLASH_CODE_START + u.base + offset, u.page) || !same(u.base + offset, u.page)) {
         return fail(CH32RV_UPDATE_WRITE);
     }
-    if (offset == 0 && !ch32rv_flash_image_plausible(u.page[0], u.size)) {
-        return fail(CH32RV_UPDATE_MAGIC_BYTE);
+    if (offset == 0) {
+        if (!ch32rv_flash_image_plausible(u.page[0], u.size)) {
+            return fail(CH32RV_UPDATE_MAGIC_BYTE);
+        }
+        if (u.page[4] > u.size) {               /* the image's own length: more than is to come */
+            return fail(CH32RV_UPDATE_SIZE);
+        }
     }
     return true;
 }
@@ -282,6 +287,9 @@ bool ch32rv_update_end(bool even_if_remaining)
     u.running = false;
     if (!ch32rv_flash_image_plausible(FLASH_AT(u.base)[0], u.size)) {
         return fail(CH32RV_UPDATE_MAGIC_BYTE);
+    }
+    if (FLASH_AT(u.base)[4] > u.size) {         /* cut short */
+        return fail(CH32RV_UPDATE_SIZE);
     }
     /* What is in the flash is what was given, all of it in its place. */
     const uint32_t staged = ch32rv_crc32((const void *)FLASH_AT(u.base), u.size);
@@ -442,6 +450,22 @@ void ch32rv_update_keep_previous(bool keep)
 #endif
 }
 
+#ifdef CH32RV_UPDATE_LOADER
+static void set_phase(struct ch32rv_ld_record *a, uint32_t phase)
+{
+    const bool watched = a->phase == CH32RV_LD_TRIAL_WATCH;
+    a->phase = phase;
+    a->check = rec_sum(a);
+    ch32rv_flash_write_unit_len(0x08000000u + CH32RV_LD_APPREC, a, sizeof *a);
+    if (watched) {
+        ch32rv_irq_disable_all();
+        for (;;) {
+            CH32RV_SYSTEM_RESET();              /* the only way to stop the loader's watchdog */
+        }
+    }
+}
+#endif
+
 void ch32rv_update_confirm(void)
 {
 #ifdef CH32RV_UPDATE_LOADER
@@ -449,9 +473,18 @@ void ch32rv_update_confirm(void)
     const struct ch32rv_ld_record *now = rec_at(CH32RV_LD_APPREC);
     struct ch32rv_ld_record a;
     if (rec_ok(now) && now->phase != CH32RV_LD_CONFIRMED && running_record(&a)) {
-        a.phase = CH32RV_LD_CONFIRMED;
-        a.check = rec_sum(&a);
-        ch32rv_flash_write_unit_len(0x08000000u + CH32RV_LD_APPREC, &a, sizeof a);
+        set_phase(&a, CH32RV_LD_CONFIRMED);
+    }
+#endif
+}
+
+void ch32rv_update_reached(void)
+{
+#ifdef CH32RV_UPDATE_LOADER
+    const struct ch32rv_ld_record *now = rec_at(CH32RV_LD_APPREC);
+    struct ch32rv_ld_record a;
+    if (rec_ok(now) && now->phase == CH32RV_LD_TRIAL_WATCH && running_record(&a)) {
+        set_phase(&a, CH32RV_LD_TRIAL_REACHED);
     }
 #endif
 }
