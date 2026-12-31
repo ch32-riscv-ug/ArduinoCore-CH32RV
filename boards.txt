@@ -6684,7 +6684,7 @@ CH32M007.menu.part.CH32M007G8R7.build.part=CH32M007G8R7
 CH32M007.menu.part.CH32M007G8R7.build.ldscript=ch32m007_62k_8k.ld
 CH32M007.menu.part.CH32M007G8R7.upload.maximum_size=63488
 CH32M007.menu.part.CH32M007G8R7.upload.maximum_data_size=8192
-CH32M007.menu.part.CH32M007G8R7.build.ch32rv_chip=CH32V006
+CH32M007.menu.part.CH32M007G8R7.build.ch32rv_chip=CH32M007G8R7
 
 CH32M007.menu.part.CH32M007K8U7=CH32M007K8U7 (QFN32, 62K/8K)
 CH32M007.menu.part.CH32M007K8U7.build.part=CH32M007K8U7
@@ -8111,7 +8111,7 @@ CH32H417.menu.part.CH32H417QFU6.build.update_flash=663552
 CH32H417.menu.part.CH32H417QFU6.build.update_far=0
 CH32H417.menu.part.CH32H417QFU6.upload.maximum_size=524288
 CH32H417.menu.part.CH32H417QFU6.upload.maximum_data_size=524288
-CH32H417.menu.part.CH32H417QFU6.build.ch32rv_chip=CH32H417
+CH32H417.menu.part.CH32H417QFU6.build.ch32rv_chip=CH32H417QFU6
 
 CH32H417.menu.clock.400=V5F 400 MHz, V3F 100 MHz (default)
 CH32H417.menu.clock.400.build.clock_v5f_hz=400000000
