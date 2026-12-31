@@ -13,6 +13,9 @@ board reports tells which image runs.
 - An update written by pieces at their offsets (beginRandomAccess() / writeAt()) under a 300 ms watchdog the
   sketch feeds only between the calls.
 - Without the loader: no previous sketch (canRollBack() false, rollBack() refused).
+- A CH32RV_NOINIT variable keeps its value through CH32RV.restart(), and with the loader also in a sketch the
+  loader installed and through the reset after confirm(): the loader runs at every start, and with no work it
+  leaves the RAM alone.
 - With the loader: the new sketch is confirmed and can roll back; rollBack() brings the previous one back; an image
   that confirms later (updateConfirmLater()) is on trial and a reset before confirm() brings the previous one
   back; after confirm() a reset keeps it; keepPrevious(false) leaves nothing to roll back to.
@@ -181,6 +184,17 @@ class Board:
         seen.append(self.mac())
         return seen
 
+    def noinit(self, value):
+        """What the sketch's CH32RV_NOINIT variable held; it holds `value` from now on."""
+        return int(ask(self.dut, f"noinit {value:x}", rb"NOINIT ([0-9a-f]{8})").group(1), 16)
+
+    def keeps_noinit(self, reset):
+        value = secrets.randbits(32) | 1
+        self.noinit(value)
+        reset()
+        held = self.noinit(0)
+        assert held == value, f"a CH32RV_NOINIT variable did not survive the reset: {held:#010x}, not {value:#010x}"
+
     def restarted(self, command):
         self.dut.write(command)
         self.dut.expect(rb"STARTUP \S+\r?\n", timeout=120)
@@ -226,6 +240,8 @@ def test_eth_update(dut, request, record_property):
         time.sleep(0.3)
         board.boot()
 
+    board.keeps_noinit(lambda: board.restarted("restart"))
+
     server = Server((board.host_ip, 0), Handler)
     server.image, server.capacity, server.seen = image, first["capacity"], []
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -263,6 +279,7 @@ def test_eth_update(dut, request, record_property):
         assert a["pending"] == 0
         if loader:
             assert (a["state"], a["trial"], a["can_roll_back"]) == (CONFIRMED, 0, 1), f"after an update: {a}"
+            board.keeps_noinit(lambda: board.restarted("restart"))
         else:
             assert (a["state"], a["can_roll_back"]) == (NO_RECORD, 0)
             assert ask(dut, "rollback", rb"ROLLBACK (\d)").group(1) == b"0"
@@ -303,7 +320,7 @@ def test_eth_update(dut, request, record_property):
         board.update_restart(f"{base}/img/{tag_l}")
         assert board.info()["trial"] == 1
         assert ask(dut, "confirm", rb"CONFIRM (\d)").group(1) == b"0"
-        reset_board()
+        board.keeps_noinit(reset_board)
         kept = board.info()
         assert (kept["tag"], kept["state"], kept["can_roll_back"]) == (tag_l, CONFIRMED, 1), f"after confirm(): {kept}"
 

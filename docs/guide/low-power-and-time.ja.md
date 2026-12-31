@@ -65,7 +65,7 @@ void setup() {
 - 残す間は休止の電流が増えます。データシートの代表値では、L103 で 0.37 → 2.8 µA、V203（64 KB 品）で 0.5 → 1.1 µA、V407 で 1.5 → 2.9 µA、V205 で 3.5 → 24 µA です。
 - V103 と、V30x の一部の石では残せず、`false` が返ります。数個の値なら、どちらでも `CH32RV.setBackupRegister()` に置けます。
 - スタンバイの無い系列（V003、V00x、M030、X033 / X035、X305 / X315、H41x）では RAM が消えないので、呼ばなくても残ります。呼んでも `true` が返るだけです。
-- `CH32RV_NOINIT` の変数は、`CH32RV.restart()`、ウォッチドッグ、NRST のリセットでも残ります。
+- `CH32RV_NOINIT` の変数は、`CH32RV.restart()`、ウォッチドッグ、NRST のリセットでも残ります。ただし、ツール → Remote Update で更新した直後と、前のスケッチに戻った直後の起動では残りません（ローダーが入れ替えに RAM を使うため）。
 
 動く例は [DeepSleepRecord](../../libraries/CH32RV/examples/06.System/DeepSleepRecord/README.ja.md) です。
 

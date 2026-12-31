@@ -55,6 +55,7 @@ An update that keeps nothing (`Update.keepPrevious(false)`) has no trial and no 
   (the debug interface too; an erase works). The loader sets the core's divider first.
 - **H41x: flash work starts right after a system reset.** A probe resets the chip twice in a row. When the second reset comes while the first start is reading the flash,
   the flash controller is not reset and a page write stops half-way. With work to do, the loader marks the RAM, makes one system reset, and only then writes.
+- **A start with no work leaves the RAM alone.** `CH32RV_NOINIT` variables are at the start of the RAM. With no work in the journal and no sketch on trial, the entry code (`start.S`) goes on to the sketch using registers only. Only a start with work copies the body to the RAM.
 - **H41x: nothing runs from the flash while it is written.** The loader's body runs from RAM: the first 6 KB (256-byte units), 12 KB (4 KiB units) or 16 KB (H41x).
 - **Watchdog**: one started by software stops at a reset. One that runs from power-on (Watchdog Auto Start) does not, so the loader feeds it while it erases, writes and computes CRCs.
 

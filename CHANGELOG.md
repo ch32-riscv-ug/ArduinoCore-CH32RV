@@ -7,6 +7,9 @@ section in the GitHub Release.
 workflow がそれを版の節に移し、その節を GitHub の Release の本文にします。
 
 ## Unreleased
+### Fixed: core and libraries / 直した不具合: コアとライブラリ
+- (EN) Tools > Remote Update at On: `CH32RV_NOINIT` variables lost their values at every restart (seen on CH32V203), because the update loader used the start of the RAM even with nothing to install. They now survive a restart as they do with Off, except the start right after an update or a rollback. An update over the network or over the sketch's own USB does not replace the loader: a board that has the one from 1.0.0 needs one upload by a probe or by the chip's factory bootloader. The size of a sketch does not change.
+- (JA) ツール → Remote Update が On のとき、`CH32RV_NOINIT` の変数の値が再起動のたびに消えていた（CH32V203 で確認）。更新のローダーが、入れ替えの仕事が無くても RAM の先頭を使っていたため。Off と同じように、再起動しても残るようにした（更新した直後と、前のスケッチに戻った直後の起動を除く）。ネットワーク越しの更新と、スケッチ自身の USB での更新では、ローダーは入れ替わらない。1.0.0 のローダーが入ったボードは、一度プローブか石の工場ブートローダーで書き込む必要がある。スケッチの大きさは変わらない。
 
 ## 1.0.0
 ### New / 新機能

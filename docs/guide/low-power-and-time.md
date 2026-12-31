@@ -65,7 +65,7 @@ void setup() {
 - The sleep takes more current. The datasheets' typical values: 0.37 → 2.8 µA on L103, 0.5 → 1.1 µA on V203 (the 64 KB parts), 1.5 → 2.9 µA on V407, 3.5 → 24 µA on V205.
 - V103 and some V30x chips cannot keep it and return `false`. A few values fit in `CH32RV.setBackupRegister()` on either.
 - Series without a standby mode (V003, V00x, M030, X033 / X035, X305 / X315, H41x) never lose the RAM: the values stay without the call, which only returns `true` there.
-- `CH32RV_NOINIT` variables also survive `CH32RV.restart()`, a watchdog reset and an NRST reset.
+- `CH32RV_NOINIT` variables also survive `CH32RV.restart()`, a watchdog reset and an NRST reset. Not the start right after an update or a rollback with Tools > Remote Update: the loader uses the RAM for the work.
 
 A working example is [DeepSleepRecord](../../libraries/CH32RV/examples/06.System/DeepSleepRecord/README.md).
 

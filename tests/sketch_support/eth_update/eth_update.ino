@@ -19,6 +19,7 @@
  *   mac                    the MAC's counters and registers: MAC ...
  *   ota                    ArduinoOTA's callbacks so far: OTA <onStart> <onEnd> <onError> <last error or -1>
  *                          <onProgress calls>
+ *   noinit <hex>           a CH32RV_NOINIT variable: NOINIT <what it held>, and holds <hex> from now on
  *   restart                CH32RV.restart()
  *   hang                   the watchdog at 500 ms, never fed: a reset that is not a restart
  *
@@ -49,6 +50,8 @@
  * test rewrites in the image. */
 __attribute__((used)) static const char update_tag[] = "UPDTAG=0000000000000000";
 static const volatile char *const tag = update_tag + 7;
+
+static uint32_t across CH32RV_NOINIT;
 
 static bool begun;
 static char line[200];
@@ -213,6 +216,9 @@ static void reply(char *command)
         }
 #endif
         CONSOLE.print("\n");
+    } else if (strncmp(command, "noinit ", 7) == 0) {
+        CONSOLE.printf("NOINIT %08lx\n", (unsigned long)across);
+        across = strtoul(command + 7, nullptr, 16);
     } else if (strcmp(command, "restart") == 0) {
         CONSOLE.flush();
         CH32RV.restart();
