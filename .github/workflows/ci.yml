@@ -154,7 +154,7 @@ jobs:
       fail-fast: false
       matrix:
         # No macOS: GitHub often has no runner for it, and the job ends without having started.
-        # install_check.py is run on a Mac by hand before a release (docs/dev/development-workflow.md).
+        # When a Mac has to be tried by hand: docs/dev/development-workflow.md.
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:

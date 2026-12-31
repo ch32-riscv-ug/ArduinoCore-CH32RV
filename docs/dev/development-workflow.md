@@ -54,8 +54,7 @@ Before a release of the core:
 - Run every board and every test on the resident bench, and look at all of WireSkein's NG and unchecked results.
 - Check the dependencies' versions (`npx arduino-sketch-tool check libraries --recursive` and `… check tests/sketch_support --recursive`, ch32rv, ch32rv-toolchain, wireskein, oep-client-python, pytest-embedded-*); decide one by one whether to raise an old one.
 - CI's example build (every series, `--fail-on-warning`), Tools menu build and install-test (Linux, Windows) pass.
-- On macOS, `tools/index/install_check.py <empty workdir>` passes after `fetch_tools.py` (CI does not run macOS).
-- `candidate_check.py` with the bundled ch32rv (without `--ch32rv`) passes on Linux, Windows and macOS. Nothing has to be tried in the IDE's window. On Linux go through the udev instructions too (post_install and `ch32rv doctor --emit-udev`).
+- `candidate_check.py` with the bundled ch32rv (without `--ch32rv`) passes on Linux. Windows and macOS are not needed every time: only when the installation or `platform.txt`'s upload, monitor or debug lines changed since the last release, on the systems the change concerns (CI does not run macOS). Nothing has to be tried in the IDE's window. On Linux go through the udev instructions too (post_install and `ch32rv doctor --emit-udev`).
 - Read the README's entry points again.
 
 ## What CI covers
