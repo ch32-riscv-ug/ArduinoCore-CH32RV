@@ -73,8 +73,9 @@ void loop() {
 | `Update.rollBack()` | Goes back to the sketch before and restarts (false when there is none) |
 | `Update.keepPrevious(false)` | The next update does not keep the sketch before (a faster install, and no way back) |
 
-- A new sketch that stops before `setup()` (in a global constructor, for example) is replaced by the one before after
-  about 9 seconds, by itself. The sketch needs nothing for it, and no watchdog is left running in `setup()`. The time a
+- A new sketch that stops before `setup()` (in a global constructor, for example) is given up after about 9 seconds,
+  and the loader writes the one before back. That takes about as long again as the install did. The sketch needs nothing
+  for it, and no watchdog is left running in `setup()`. The time a
   sketch has to reach `setup()` is about 8 seconds. For what stops in `setup()` or later, use `updateConfirmLater()`
   and a watchdog.
 - This is done by the loader, and an update does not replace the loader: a board with the one from core 1.0.0 needs one
