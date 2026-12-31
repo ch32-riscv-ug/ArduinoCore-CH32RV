@@ -165,7 +165,7 @@ ADC の rail テストは channel の大きな異常検出には有用ですが�
 | ADC 内部チャネル（Vrefint・温度・VDD）と L103 のオフセット補正 | V00x 以外の温度センサ持ち・Vrefint 持ちの系列 | 現行: selfcheck::test_vref、selfsys::test_temperature。手動: X035・L103・V103・V307 で値を確認 | V20x / V30x の校正値、外部電圧との照合 |
 | `analogReadMilliVolts()` | あり（全系列はビルドのみ） | 現行: selfapi::test_millivolts（駆動した端子が 1 で電源の 80〜110 %、0 で 10 % 以下。広い幅だけ） | 精度（外部の電圧源でカーブを取るマニュアル試験）、中間の電圧 |
 | CRC（`CH32RV.crc32()`） | あり（CRC の回路のある系列はハードウェア、ほかはソフト。ビルドのみ） | 現行: selfapi::test_crc（既知の値、分けた計算、番地のずれ） | 長いデータ、割り込みの中から同時に使うとき |
-| 乱数（`ch32rv_random()` / `ch32rv_fill_random()`） | あり（V30x・V4x7・H41x はハードウェア、ほかはソフト。ビルドのみ） | 現行: selfapi::test_rng（止まっていない、ビットが偏りすぎない。統計の目安だけ） | 乱数の質（NIST などの検定）、回路の誤りからの戻り |
+| 乱数（`ch32rv_random()` / `ch32rv_fill_random()`） | あり（V30x・V4x7・H41x はハードウェア、ほかはソフト。ビルドのみ） | 現行: selfapi::test_rng（止まっていない、ビットが偏りすぎない。統計の目安だけ）、test_rng_words（2048 語に同じ語が無い）、test_rng_boots（32 回の再起動の最初の語がみな違う） | 乱数の質（NIST などの検定）、回路の誤りからの戻り |
 | 割り込みの優先度（`ch32rv_irq_set_priority()`） | あり（全系列はビルドのみ） | 現行: selfapi::test_priorities（タイマー 2 本: 下げたほうの処理に上のほうが入れ子で入る、同じレベルと逆では入らない） | 3 レベル以上（V30x・M030・V5F）、V103（HPE なし）、コアの割り込み（SysTick・USART）を下げたとき |
 | IWDG（`wdtEnable` の時間） | M030 以外 | 現行: system::test_watchdog（250 ms と 1000 ms を外から測る）。手動: 1 秒のリセット | 長い時間 |
 | 内蔵フラッシュへの保存（`ch32rv_flash.h`、例 FlashSettings / FlashSettingsTwoBanks） | 全系列 | 現行: tests/instrumented/flash（全関数と断る範囲、ソフトのリセット後の読み戻し、書く間の時間）。手動（PERSIST-01 M19〜M21）: 12 系列で全関数と 2 つの例、V003・V203・X035 で 2 面の電源断 130 回 | 自動の電源断、寿命、書き込みの経路ごとの保持（約束しない） |

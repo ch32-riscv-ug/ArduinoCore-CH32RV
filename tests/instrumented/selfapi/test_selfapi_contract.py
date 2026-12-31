@@ -12,6 +12,10 @@ selfapi.rng: 64 ch32rv_random() words and 8 ch32rv_fill_random() runs of 7 bytes
 Statistical sanity only - a stuck or constant source fails; randomness itself is not measured. The sketch says
 whether the hardware generator answered (V30x, V4x7, H41x) or the software mix (not cryptographic).
 
+selfapi.rng-words / rng-boots (V30x, V4x7, H41x; n/a elsewhere): no two of 2048 words of ch32rv_rng_read() are alike,
+nor the first words of 32 restarts (chance: 0.0005 and 0.0000001). The generator with one of its two enable bits gives
+some 2000 different raw words, and right after it is turned on the same ones every time.
+
 selfapi.millivolts: on up to four ADC1 pads (not kept off, not held) driven 1 and then 0 as an output,
 analogReadMilliVolts()'s path (the reading against the Vrefint measured just before it) gives at least 80 % and at
 most 110 % + 50 mV of the supply at 1 and at most 10 % of it at 0 - the supply being CH32RV.getVddMillivolts(),
@@ -238,6 +242,21 @@ def test_rng(dut, ready, record_property):
     if len(set(fills)) != len(fills):
         wrong.append("ch32rv_fill_random() repeated itself")
     assert not wrong, ("hardware generator: " if hw else "software mix: ") + " | ".join(wrong)
+
+
+def test_rng_words(dut, ready):
+    m = ask(dut, "rngmany", rb"RNGMANY (\w+)", timeout=15)
+    if m.group(1) == b"NONE":
+        pytest.skip("no random number generator on this series")
+    assert m.group(1) == b"0", f"of 2048 words, equal to another: {m.group(1).decode()}"
+
+
+def test_rng_boots(dut, ready):
+    m = ask(dut, "rngboots", rb"RNG(?:MANY|BOOTS) (\w+)", timeout=20)
+    if m.group(1) == b"NONE":
+        pytest.skip("no random number generator on this series")
+    dut.expect(rb"STARTUP \w+", timeout=10)
+    assert m.group(1) == b"0", f"of the first words of 32 restarts, equal to another: {m.group(1).decode()}"
 
 
 # CH32H41x's high-speed pads run on VIO18 (1.2 V on the evaluation board): driven 1 they read that, not the supply.

@@ -5,6 +5,8 @@
  *   crc                       CRC <block 1/0> <crc32("123456789")> <crc32 of the bytes 1..128>
  *                             <the same in pieces of 1, 2, 3, 5, 7, ...> <crc32 of bytes 2..127 (unaligned)>
  *   rng                       RNG <generator 1/0> <8 ch32rv_random() words, hex> <ch32rv_fill_random() of 7 bytes, hex>
+ *   rngmany                   RNGMANY <of 2048 words of ch32rv_rng_read(), those equal to another>; NONE without a generator
+ *   rngboots                  32 restarts, the first word of each kept: RNGBOOTS <those equal to another>, ahead of STARTUP
  *   adcpins                   ADCPINS <pin> ...: every bonded pad with an ADC channel
  *   fast <a> <b>              CH32RVAdcStream on the two pads at its fastest step, a driven 1 and b 0 by this chip:
  *                             FAST <begin() 1/0> <rate> <step> <rounds> <a's lowest> <b's highest> <full scale>
@@ -197,6 +199,56 @@ static void rng_check()
     }
     CONSOLE.printf("\r\n");
 }
+
+#ifdef CH32RV_RNG_BASE
+#include <ch32rv_rng.h>
+#define RNG_BOOTS 32u
+#define RNG_BOOTS_ON 0x52B00752u
+static uint32_t rng_boots_on CH32RV_NOINIT, rng_boots_n CH32RV_NOINIT, rng_boots[RNG_BOOTS] CH32RV_NOINIT;
+
+static int by_value(const void *a, const void *b)
+{
+    const uint32_t x = *(const uint32_t *)a, y = *(const uint32_t *)b;
+    return x < y ? -1 : x > y;
+}
+
+static uint32_t same_words(uint32_t *w, uint32_t n)
+{
+    qsort(w, n, sizeof *w, by_value);
+    uint32_t same = 0;
+    for (uint32_t i = 1; i < n; i++) {
+        same += w[i] == w[i - 1];
+    }
+    return same;
+}
+
+static void rng_many()
+{
+    const uint32_t n = 2048;
+    uint32_t *w = (uint32_t *)malloc(n * sizeof *w);
+    if (!w || !ch32rv_rng_read(w, n * sizeof *w)) {
+        CONSOLE.println(w ? "RNGMANY FAILED" : "RNGMANY NORAM");
+    } else {
+        CONSOLE.printf("RNGMANY %lu\r\n", (unsigned long)same_words(w, n));
+    }
+    free(w);
+}
+
+/* In setup(), before the console: true once the last of the restarts is here. */
+static bool rng_boot()
+{
+    if (rng_boots_on != RNG_BOOTS_ON || rng_boots_n >= RNG_BOOTS) {
+        rng_boots_on = 0;
+        return false;
+    }
+    (void)ch32rv_rng_read(&rng_boots[rng_boots_n], sizeof rng_boots[0]);
+    if (++rng_boots_n < RNG_BOOTS) {
+        CH32RV.restart();
+    }
+    rng_boots_on = 0;
+    return true;
+}
+#endif
 
 #if defined(NUM_ANALOG_INPUTS) && CH32RV_ADC_CLOCK_OK
 #define SELFAPI_ADC 1
@@ -2393,6 +2445,18 @@ static void reply(char *command)
         crc_check();
     } else if (!strcmp(argv[0], "rng")) {
         rng_check();
+#ifdef CH32RV_RNG_BASE
+    } else if (!strcmp(argv[0], "rngmany")) {
+        rng_many();
+    } else if (!strcmp(argv[0], "rngboots")) {
+        rng_boots_n = 0;
+        rng_boots_on = RNG_BOOTS_ON;
+        CONSOLE.flush();
+        CH32RV.restart();
+#else
+    } else if (!strcmp(argv[0], "rngmany") || !strcmp(argv[0], "rngboots")) {
+        CONSOLE.println("RNGMANY NONE");
+#endif
 #if SELFAPI_ADC
     } else if (!strcmp(argv[0], "adcpins")) {
         adc_pins();
@@ -2452,7 +2516,15 @@ static void reply(char *command)
 
 void setup()
 {
+#ifdef CH32RV_RNG_BASE
+    const bool boots = rng_boot();
+#endif
     CONSOLE_BEGIN(115200);
+#ifdef CH32RV_RNG_BASE
+    if (boots) {
+        CONSOLE.printf("RNGBOOTS %lu\r\n", (unsigned long)same_words(rng_boots, RNG_BOOTS));
+    }
+#endif
     CONSOLE.print("STARTUP ");  // a restart in the middle of a test shows (run_hardware.py)
     CONSOLE.println(CH32RV.getResetReasonName());
 }

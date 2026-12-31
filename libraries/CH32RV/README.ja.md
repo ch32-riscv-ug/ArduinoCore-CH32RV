@@ -250,8 +250,9 @@ ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // #include <ch32rv_pri
   1 つのコアだけが使います。使うと V003 で約 140 バイト。
 - **乱数。** `ch32rv_random()` / `ch32rv_fill_random(buf, len)` は arduino-esp32 の `esp_random()` /
   `esp_fill_random()` を、このコアの名前にしたものです（`esp_` の名前は置かない）。V30x・V4x7・H41x
-  （`CH32RV_RNG_BASE`）ではハードウェアの乱数で、生の 4 語を混ぜて 1 語にします（V307 と H417 では生の語が
-  繰り返し、決まったバイトの形に偏った。`ch32rv_rng_read()` は生のままで、Mbed TLS が自分で整える）。ほかの系列と、乱数の回路が直らない誤りを返したときは、石の固有の
+  （`CH32RV_RNG_BASE`）ではハードウェアの乱数です（`ch32rv_rng_read()` と同じもの）。回路の出す語は 1 つでは
+  32 ビット分の乱数にならないので、20 µs ずつ空けて読んだ 4 語を混ぜて 1 語にします。1 語に約 80 µs、最初の
+  呼び出しだけ 1 ms 余分にかかります。ほかの系列と、乱数の回路が直らない誤りを返したときは、石の固有の
   ID と呼んだときの SysTick の値を混ぜたソフトの値です。石ごと・実行ごとに変わりますが予測でき、**暗号には使えません**
   （誤りを false で返すのは `ch32rv_rng_read()`）。`random()` / `randomSeed()` は Arduino の決まりのままです:
   `randomSeed()` を呼ばなければ毎回同じ列、`randomSeed(n)` で同じ列の再現。Arduino のリファレンスが両方を書いて

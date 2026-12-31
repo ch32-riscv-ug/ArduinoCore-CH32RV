@@ -10,7 +10,9 @@
 extern "C" {
 #endif
 
-/* Fills out with len bytes from the generator, starting it on first use.
+/* Fills out with len bytes from the generator, starting it on first use
+ * (1 ms, once). Every 4 bytes are four of its words, 20 us apart, mixed:
+ * about 80 us.
  * false when the series has no generator, or it reported a seed or clock
  * error that did not clear: the caller must not use what is in out then. */
 bool ch32rv_rng_read(void *out, size_t len);

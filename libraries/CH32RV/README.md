@@ -288,9 +288,9 @@ ch32rv_irq_set_priority(irqn, CH32RV_IRQ_PRIORITY(1));   // needs #include <ch32
   the same results. On H41x one core at a time. About 140 bytes on V003 when used.
 - **Random words.** `ch32rv_random()` / `ch32rv_fill_random(buf, len)` are arduino-esp32's `esp_random()` /
   `esp_fill_random()` under this core's names (no `esp_` symbols here). On V30x, V4x7 and H41x (`CH32RV_RNG_BASE`)
-  they come from the hardware generator, four of its raw words folded into each one (its raw words repeated
-  and leaned to byte patterns on V307 and H417; `ch32rv_rng_read()` stays raw for Mbed TLS, which conditions it
-  itself). Elsewhere - and if the generator ever reports an error that does not clear -
+  they come from the hardware generator (the same words as `ch32rv_rng_read()`). One word of the circuit is not 32
+  bits' worth of randomness, so each word given out is four of them, read 20 µs apart and mixed: about 80 µs a word,
+  and 1 ms more at the first call. Elsewhere - and if the generator ever reports an error that does not clear -
   they are a software mix of the chip's unique ID and the SysTick count at each call: different from chip to chip
   and run to run, but predictable, **not cryptographic** (`ch32rv_rng_read()` is the call that says false instead).
   `random()` / `randomSeed()` are left as Arduino defines them: without `randomSeed()` the sequence is the same every

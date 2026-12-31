@@ -1234,6 +1234,18 @@ scope = "series"
 kind = "self"
 
 [[item]]
+id = "selfapi-rng-words"    # ch32rv_rng_read(): no two of 2048 words alike (V30x, V4x7, H41x)
+test = "selfapi::test_rng_words"
+scope = "series"
+kind = "self"
+
+[[item]]
+id = "selfapi-rng-boots"    # ch32rv_rng_read(): the first words of 32 restarts all differ
+test = "selfapi::test_rng_boots"
+scope = "series"
+kind = "self"
+
+[[item]]
 id = "selfapi-adc-fastest"  # CH32RVAdcStream at its fastest step on two of its own pads driven 1 and 0: within 12 % of them
 test = "selfapi::test_adc_fastest"
 scope = "series"
