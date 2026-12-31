@@ -22309,8 +22309,8 @@
           <fields>
             <field>
               <name>RNGEN</name>
-              <bitOffset>2</bitOffset>
-              <bitWidth>1</bitWidth>
+              <bitOffset>1</bitOffset>
+              <bitWidth>2</bitWidth>
               <access>read-write</access>
             </field>
             <field>
